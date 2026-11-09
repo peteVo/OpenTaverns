@@ -111,6 +111,10 @@ Platform controls and collection volumes use nearly square corners (2px); Tideca
 - **Secondary actions:** Flat, labeled controls with clear borders or underlined link treatment. Primary actions, inputs, navigation links, and rules controls provide at least 44px target height where styled by the shared platform.
 - **Fields:** Warm light surface, dark text, near-square border, and clear label. Preserve legible placeholders and visible focus.
 
+### Host-only creation
+
+The creation panel offers an unchecked **Host only — don’t play** checkbox, with helper text explaining that players join on their own screens and that this screen has no player seat or private cards. The spectator option belongs to joining an existing table. A short, readable status banner identifies an authenticated nonplaying host above every game lobby and table. Management controls use the server's `isHost` capability, independently of player identity. Preserve the restored dark green home welcome area and current collection layout.
+
 ### Home collection volumes
 Each volume previews its own game grammar and palette before a table is opened. Keep selection explicit and provide a separate “How to play” entry for every game. The collection is asymmetric rather than seven matching feature cards.
 

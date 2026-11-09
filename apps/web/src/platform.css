@@ -230,3 +230,8 @@ button, a { touch-action: manipulation; }
 @media (forced-colors: active) {
   .game-volume.chosen, button[aria-pressed=true] { outline: 2px solid Highlight; }
 }
+
+.home .host-only-option { display: grid; grid-template-columns: 18px 1fr; align-items: start; column-gap: 10px; min-height: 44px; color: #f5f1e8; font-size: .9rem; font-weight: 600; }
+.home .host-only-option input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: #dfb58c; }
+.home .host-only-option small { grid-column: 2; color: #d5dfd0; font-size: .82rem; font-weight: 400; line-height: 1.45; }
+.host-only-banner { padding: 12px max(20px, env(safe-area-inset-left)); background: #263e33; color: #fbf9f2; text-align: center; font-size: .95rem; }

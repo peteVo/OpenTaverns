@@ -17,6 +17,7 @@ type Props = {
   name: string; setName: (name: string) => void;
   code: string; codeInput: string; setCodeInput: (code: string) => void;
   spectator: boolean; setSpectator: (watch: boolean) => void;
+  hostOnly: boolean; setHostOnly: (hostOnly: boolean) => void;
   loading: boolean; error: string; create: () => Promise<void>; join: () => Promise<void>;
 };
 
@@ -33,7 +34,7 @@ function GameMark({ game }: { game: RulesGame }) {
 }
 
 export default function Home(props: Props) {
-  const { gameId, setGameId, name, setName, code, codeInput, setCodeInput, pacing, setPacing, loading, error, spectator, setSpectator, create, join } = props;
+  const { gameId, setGameId, name, setName, code, codeInput, setCodeInput, pacing, setPacing, loading, error, spectator, setSpectator, hostOnly, setHostOnly, create, join } = props;
   const submitting = useRef(false);
   async function enter(joinTable: boolean) { if (submitting.current) return; submitting.current = true; try { await (joinTable ? join() : create()); } finally { submitting.current = false; } }
   const nameRef = useRef<HTMLInputElement>(null);
@@ -48,10 +49,10 @@ export default function Home(props: Props) {
       <section className="home-entry" id="table-entry" aria-labelledby="entry-heading"><div className="entry-intro"><h2 id="entry-heading">{code ? 'Your seat is waiting.' : 'Make an evening of it.'}</h2><p>{code ? 'Enter your name to join this invitation.' : 'Start a new table or join your friends.'}</p></div>
         <form className="entry-form" aria-busy={loading} onSubmit={event => { event.preventDefault(); const submitter = (event.nativeEvent as SubmitEvent).submitter; void enter(!!code || submitter?.getAttribute('name') === 'join'); }}>
           <label>Your name<input ref={nameRef} value={name} maxLength={24} onChange={event => setName(event.target.value)} placeholder="What should friends call you?" autoComplete="nickname" aria-describedby={error ? 'entry-error' : undefined}/></label>
-          {!code && <><label>Choose a game<select value={gameId} onChange={event => setGameId(event.target.value as RulesGame)}>{games.map(game => <option key={game.id} value={game.id}>{game.name} · {game.players} players</option>)}</select></label>{['blackout','tidecall','werewolf','mosaic','wildways'].includes(gameId) && <label>Table pace<select value={pacing} onChange={event => setPacing(event.target.value as Props['pacing'])}><option value="RELAXED">Relaxed · generous discussion</option><option value="STANDARD">Standard · steady pace</option><option value="FAST">Fast · short windows</option></select></label>}<div className="entry-game-note"><span>{selected.players} players</span><RulesButton gameId={gameId} label="How to play"/></div><button className="primary-button" type="submit" name="create" disabled={loading}>{loading ? 'Opening your table…' : 'Create a table'}<span aria-hidden="true">↗</span></button></>}
+          {!code && <><label>Choose a game<select value={gameId} onChange={event => setGameId(event.target.value as RulesGame)}>{games.map(game => <option key={game.id} value={game.id}>{game.name} · {game.players} players</option>)}</select></label>{['blackout','tidecall','werewolf','mosaic','wildways'].includes(gameId) && <label>Table pace<select value={pacing} onChange={event => setPacing(event.target.value as Props['pacing'])}><option value="RELAXED">Relaxed · generous discussion</option><option value="STANDARD">Standard · steady pace</option><option value="FAST">Fast · short windows</option></select></label>}<label className="host-only-option"><input type="checkbox" checked={hostOnly} onChange={event => setHostOnly(event.target.checked)}/>Host only — don’t play<small>Players join on their own screens. You won’t take a seat or see private cards.</small></label><div className="entry-game-note"><span>{selected.players} players</span><RulesButton gameId={gameId} label="How to play"/></div><button className="primary-button" type="submit" name="create" disabled={loading}>{loading ? 'Opening your table…' : 'Create a table'}<span aria-hidden="true">↗</span></button></>}
           <div className="join-divider">{code ? 'Your invitation' : 'Have an invitation?'}</div>
           <div className="join-row"><input ref={codeRef} aria-label="Table code" value={code || codeInput} readOnly={!!code} maxLength={6} onChange={event => setCodeInput(event.target.value.toUpperCase())} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); if (!loading) void enter(true); } }} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="TABLE CODE"/><button type="submit" name="join" disabled={loading}>{loading ? 'Joining…' : 'Join table →'}</button></div>
-          <label className="watch-option"><input type="checkbox" checked={spectator} onChange={event => setSpectator(event.target.checked)}/>Watch as spectator</label>
+          {(code || codeInput) && <label className="watch-option"><input type="checkbox" checked={spectator} onChange={event => setSpectator(event.target.checked)}/>Watch as spectator</label>}
           {error && <p className="error" id="entry-error" role="alert">{error}</p>}
         </form>
       </section>

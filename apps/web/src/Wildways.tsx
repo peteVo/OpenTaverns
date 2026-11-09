@@ -9,7 +9,7 @@ import './wildways.css';
 
 type Locale = 'en' | 'de' | 'vi';
 type Seat = { id: string; name: string; connected: boolean; bot: boolean };
-type Room = { matchId: string; code: string; gameId: 'wildways'; inviteUrl: string; host: string; self: string | null; spectator: boolean; seats: Seat[]; game: View | null; deadlineAt: number | null };
+type Room = { matchId: string; code: string; gameId: 'wildways'; inviteUrl: string; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: Seat[]; game: View | null; deadlineAt: number | null };
 type Props = { room: Room; send: (action: Action) => void; start: () => void; rematch: () => void; manageBot: (replaceSeatId?: string) => Promise<void>; error: string };
 type Stage = { offer: string | null; orientation: Orientation; coord: Coord | null; marker: MarkerMode | null };
 const blank = (): Stage => ({ offer: null, orientation: 0, coord: null, marker: null });
@@ -83,7 +83,7 @@ function MapBoard({ board, legal, stage, canPlace, onPlace, inspected, onInspect
 }
 
 function Lobby({ room, start, manageBot, error, onRules, t, locale, setLocale, dark, toggleTheme }: {room:Room;start:Props['start'];manageBot:Props['manageBot'];error:string;onRules:(section:string)=>void;t:(s:string)=>string;locale:Locale;setLocale:(locale:Locale)=>void;dark:boolean;toggleTheme:()=>void}) {
-  const host=room.host===room.self, minimum=2;
+  const host=room.isHost, minimum=2;
   return <section className="wy-lobby"><header className="wy-header"><a href="/" className="brand">OPEN<span>TAVERNS</span></a><span>WILDWAYS / {t('table')} {room.code}</span><div className="wy-header-actions"><label className="wy-language" aria-label={t('language')}><select value={locale} onChange={e=>setLocale(e.target.value as Locale)}><option value="en">EN</option><option value="de">DE</option><option value="vi">VI</option></select></label><button onClick={toggleTheme}>{dark?t('light'):t('dark')}</button><button onClick={()=>onRules('top')}>{t('rules')}</button></div></header>
     <div className="wy-lobby-stage"><div className="wy-lobby-copy"><h1>{t('lobby')}</h1><p>{t('lobbyText')}</p><div className="wy-landscape-mark" aria-hidden="true"><span className="wy-landscape-hill"/><i/><b/></div><div className="wy-lobby-facts"><span>2–5 {t('players')}</span><span>8 {t('markers').toLowerCase()}</span><span>3 habitats</span></div></div>
       <aside className="wy-invite"><div className="wy-invite-copy"><small>{t('invite')} / {room.code}</small><p>{room.inviteUrl}</p><CopyInviteButton url={room.inviteUrl} label={t('copyLink')} className="wy-secondary"/></div><div className="wy-qr"><QRCodeSVG value={room.inviteUrl} size={108} marginSize={3} title={`${t('scan')} Wildways`}/><small>{t('scan')}</small></div></aside>
@@ -98,7 +98,7 @@ export default function Wildways({room,send,start,rematch,manageBot,error:server
   const [clock,setClock]=useState(Date.now());
   const [rules,setRules]=useState<string|null>(null), [stage,setStage]=useState<Stage>(blank), [submitting,setSubmitting]=useState(false), [inspected,setInspected]=useState<string|null>(null), [inspectedLayer,setInspectedLayer]=useState<MarkerMode>('habitat'), [highlight,setHighlight]=useState<Set<string>>(new Set());
   const [announcement,setAnnouncement]=useState(''); const lastRevision=useRef(room.game?.revision ?? -1), lastMatch=useRef(room.matchId), own=room.game?.players.find(p=>p.id===room.self);
-  const t=(s:string)=>tr(locale,s); const view=room.game; const isHost=room.host===room.self;
+  const t=(s:string)=>tr(locale,s); const view=room.game; const isHost=room.isHost;
   const setLocale=(next:Locale)=>{setLocaleState(next);localStorage.setItem('wildways-language',next);};
   const toggleTheme=()=>setDark(d=>{localStorage.setItem('wildways-theme',d?'light':'dark');return !d;});
   useEffect(()=>{const id=window.setInterval(()=>setClock(Date.now()),1000);return()=>window.clearInterval(id);},[]);

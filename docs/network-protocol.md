@@ -14,7 +14,9 @@ All HTTP and WebSocket traffic uses one origin. The server issues a random 256-b
 | `POST` | `/api/tables/:code/rematch` | Host starts a fresh finished Tidecall, Werewolf, Mosaic or Wildways match in the same Table |
 | `GET` | `/health` | Liveness |
 
-Creation has `{ "name": "Minh", "gameId": "saigon-grid" }`; join has `{ "name": "Linh", "spectator": false }`. A room view includes code, invitation URL, game ID, host ID, self ID or null, spectator flag, seat connection states, and that game's projection when started. Eliminated Saigon Grid players receive the spectator projection. A room code is not an authentication secret; the cookie is the seat credential.
+Creation has `{ "name": "Minh", "gameId": "saigon-grid", "hostOnly": false }`; `hostOnly` is an optional boolean defaulting to false. Join has `{ "name": "Linh", "spectator": false }`. A room view includes code, invitation URL, game ID, host ID, self ID or null, spectator flag, seat connection states, and that game's projection when started. Eliminated Saigon Grid players receive the spectator projection. A room code is not an authentication secret; the cookie is the seat credential.
+
+Room views also expose `hostName`, `hostOnly` (the table has a nonplaying host) and `isHost` (this authenticated viewer may manage the table). A host-only creator has `self: null`, `spectator: true`, zero initial seats and a public host ID outside the seat list. The server's separate private host credential never enters the room projection. Creation, Werewolf setup, bot management, start and supported rematch routes use server-checked ownership; game actions still require an actual player seat. A host-only creator calling join remains unseated. Capacity and readiness count only actual seats. Existing seated hosts retain automatic host transfer; a dedicated host-only owner retains ownership while disconnected, preventing players or spectators from claiming it by reconnecting.
 
 ## Tidecall additions
 

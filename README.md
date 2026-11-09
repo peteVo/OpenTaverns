@@ -43,6 +43,10 @@ npm run dev
 
 Open `http://localhost:5173`. The web development server forwards API and WebSocket traffic to the authoritative server on port 3000. Choose a game and create a table, then open the invitation in separate browser profiles or devices. The host can add bots in the lobby.
 
+To use the hosting laptop or PC as a shared host screen, select **Host only — don’t play** before creating the table. That screen can share the invitation, add bots, configure Werewolf, start the match and manage supported rematches without occupying a player seat or receiving private cards/roles. Players join from their own phones or browser profiles. Leave the option unchecked to host and play as before.
+
+Host-only ownership stays with the creating browser's cookie, including after refresh, disconnect and server restart. Opening its invitation again in that browser keeps it host-only. Use another browser/profile/device to play. Losing that cookie loses those table controls; a nickname or invitation code cannot reclaim them. The PC must keep running the server even if its browser tab is closed. Host-only controls do not grant the server-wide deletion key.
+
 The web development server listens on all network interfaces for local Wi-Fi testing. The API and WebSocket proxy target `localhost:3000`; keep the server on its default port unless you also update the Vite proxy configuration in `apps/web/vite.config.ts`.
 
 For local diagnosis, the development server exposes full table state at `http://localhost:3000/api/debug/tables/CODE`. It is disabled in production and restricted to loopback access.
@@ -58,7 +62,7 @@ Open `http://localhost:3000`. The server serves the built client and WebSockets 
 
 ## Saved tables and host management
 
-All seven games save tables automatically to `data/` after every accepted action and room change, before sending the new state. Restart with the same data directory and players can reopen their original links using the same browser cookies. Private hands, roles, locked choices, scores, bots and retry IDs are retained. Human seats begin Away; timed matches pause until the first seated player reconnects, with at least 30 seconds to resume.
+All seven games save tables automatically to `data/` after every accepted action and room change, before sending the new state. Restart with the same data directory and players can reopen their original links using the same browser cookies. Private hands, roles, locked choices, scores, bots and retry IDs are retained. Human seats begin Away; timed matches pause until a seated player or the dedicated host-only owner reconnects, with at least 30 seconds to resume.
 
 The server prints a **private Host management link** at startup. Open it to list all saved tables, reopen invitations and permanently delete tables. The collection footer also links to **Host register** at `/manage`; it requires the key from the private link. A deletion confirmation identifies the table and connected players. Deleting closes connected clients and removes the saved snapshot.
 

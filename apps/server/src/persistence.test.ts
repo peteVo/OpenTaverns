@@ -69,3 +69,58 @@ test('only the server host can list and delete; deleted tables stay deleted afte
   expect((await call(`/api/tables/${code}/join`,'','POST',{name:'Late'})).response.ok).toBe(false);
   const saved=JSON.parse(readFileSync(resolve(directory,`${(await call('/api/admin/tables',login.cookie)).data.tables[0].code}.json`),'utf8'));expect(saved.version).toBe(1);
 },20000);
+
+
+test('host-only ownership, empty lobbies and private spectator views survive restart', async () => {
+  const fixtures: { code: string; cookie: string; host: string; gameId: string }[] = [];
+  const empty = await call('/api/tables', '', 'POST', { name: 'Hosting laptop', gameId: 'wildways', hostOnly: true });
+  expect(empty.data.seats).toHaveLength(0);
+  for (const [gameId, count] of [['hearthlands', 3], ['saigon-grid', 2], ['blackout', 5], ['tidecall', 3], ['werewolf', 8], ['mosaic', 2], ['wildways', 2]] as const) {
+    const owner = await call('/api/tables', '', 'POST', { name: 'Hosting laptop', gameId, hostOnly: true, seed: 42 });
+    expect(owner.response.status).toBe(201);
+    const code = owner.data.code as string;
+    await wire(code, owner.cookie);
+    for (let index = 0; index < count; index++) {
+      const player = await call(`/api/tables/${code}/join`, '', 'POST', { name: `Player ${index + 1}` });
+      expect(player.data.isHost).toBe(false);
+      await wire(code, player.cookie);
+    }
+    const started = await call(`/api/tables/${code}/start`, owner.cookie, 'POST', {});
+    expect(started.response.ok).toBe(true);
+    expect(started.data.game.players).toHaveLength(count);
+    fixtures.push({ code, cookie: owner.cookie, host: owner.data.host, gameId });
+  }
+  const bots = await call('/api/tables', '', 'POST', { name: 'Bot host', gameId: 'mosaic', hostOnly: true, seed: 42 });
+  for (let index = 0; index < 2; index++) expect((await call(`/api/tables/${bots.data.code}/bots`, bots.cookie, 'POST', {})).response.ok).toBe(true);
+  expect((await call(`/api/tables/${bots.data.code}/start`, bots.cookie, 'POST', {})).response.ok).toBe(true);
+  await stop(); await start();
+  const emptyRestored = await call(`/api/tables/${empty.data.code}`, empty.cookie);
+  expect(emptyRestored.data).toMatchObject({ isHost: true, hostOnly: true, self: null, spectator: true, hostName: 'Hosting laptop', seats: [] });
+  for (const fixture of fixtures) {
+    const restored = await call(`/api/tables/${fixture.code}`, fixture.cookie);
+    expect(restored.data).toMatchObject({ host: fixture.host, isHost: true, hostOnly: true, self: null, spectator: true, hostName: 'Hosting laptop' });
+    expect(restored.data.seats.some((seat: { id: string }) => seat.id === fixture.host)).toBe(false);
+    expect(restored.data.game.players.some((player: { id: string }) => player.id === fixture.host)).toBe(false);
+    if (['blackout', 'tidecall', 'werewolf'].includes(fixture.gameId)) expect(restored.data.game.self).toBeNull();
+    if (fixture.gameId === 'hearthlands') expect(restored.data.game.private).toBeNull();
+    const text = JSON.stringify(restored.data);
+    for (const secret of ['token', 'rng', 'random', 'actionLog']) expect(text).not.toContain(`"${secret}":`);
+    if (fixture.gameId === 'hearthlands') expect(restored.data.game.seed).toBeNull();
+    else expect(restored.data.game).not.toHaveProperty('seed');
+    const outsider = await call(`/api/tables/${fixture.code}/join`, '', 'POST', { name: 'Watcher', spectator: true });
+    expect((await call(`/api/tables/${fixture.code}/bots`, outsider.cookie, 'POST', {})).response.ok).toBe(false);
+    await wire(fixture.code, outsider.cookie);
+    expect((await call(`/api/tables/${fixture.code}`, fixture.cookie)).data.deadlineAt).toBeNull();
+    await wire(fixture.code, fixture.cookie);
+    expect((await call(`/api/tables/${fixture.code}`, fixture.cookie)).data.isHost).toBe(true);
+  }
+  const pausedBots = await call(`/api/tables/${bots.data.code}`, bots.cookie);
+  const revision = pausedBots.data.game.revision;
+  expect(pausedBots.data.deadlineAt).toBeNull();
+  const watcher = await call(`/api/tables/${bots.data.code}/join`, '', 'POST', { name: 'Watcher', spectator: true });
+  await wire(bots.data.code, watcher.cookie);
+  await delay(200);
+  expect((await call(`/api/tables/${bots.data.code}`, bots.cookie)).data.game.revision).toBe(revision);
+  await wire(bots.data.code, bots.cookie);
+  await expect.poll(async () => (await call(`/api/tables/${bots.data.code}`, bots.cookie)).data.game.revision).toBeGreaterThan(revision);
+}, 30000);

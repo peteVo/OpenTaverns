@@ -1,12 +1,19 @@
 # Current status
 
-**Evidence checked:** 2026-10-22. This release includes Wildways, the seventh game, alongside the six previously released games. Its baseline was `2c7f3ab` (`design: revamp collection and responsive game interfaces`). These are local validation results, not evidence of remote deployment.
+**Evidence checked:** 2026-11-09. All seven games remain implemented. The latest local change adds a dedicated nonplaying host across the platform, based on `b5b896b`. These are local validation results, not evidence of remote deployment.
 
 ## Implemented
 
 - Seven registered games: Hearthlands, Saigon Grid, Blackout, Tidecall, Werewolf, Mosaic and Wildways. Each game keeps its own headless rules package and renderer, integrated through the shared table, server and Rules UI.
 - Wildways provides a shared seeded landscape, public three-tile market, habitat and route networks, Survey Marker influence, public Milestones, previews, bots and simulations. See [Wildways rules and engine](wildways-engine.md).
 - The platform provides the shared browser client and authoritative HTTP/WebSocket server, cookie-backed seats, spectators, table codes/invites/QR, action validation, viewer projections, retry protection, reconnect, bot takeover, rematches, and atomic local table snapshots. Runtime rooms remain single-process; see [architecture](ARCHITECTURE.md) and [table storage](table-storage.md).
+
+## Latest release: nonplaying hosts
+
+- Creation now offers **Host only — don’t play** across all seven games. Management ownership is separate from a player seat; the host receives public spectator data and retains ownership through disconnect and restart. Existing seated hosts keep their behavior.
+- Final checks passed: 347 unit tests, typecheck, lint/build, 52 development browser checks (3 intentional skips), 6 production checks (1 development-only skip), 3 final Blackout scenario checks, and 2,400 complete simulations across every allowed player count and both Werewolf rulesets.
+- Long bot-only games continue beyond 100 actions. Browser startup no longer creates a temporary false Away seat while settling viewer identity. Blackout's spectator role-reveal text now describes player activity without implying the spectator has a role.
+- See [host-only behavior, test matrix and evidence limits](host-only-validation.md). Physical-device, assistive-technology and human balance checks remain unverified.
 
 ## Wildways release evidence
 
