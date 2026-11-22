@@ -4,7 +4,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { composition, defaultSettings, roleDefinitions, roles, type Action, type Prompt, type Role, type Settings, type View } from '@opentaverns/werewolf/client';
 import { RulesSheet } from './Rules';
 import './werewolf.css';
-type Room={code:string;matchId:string;inviteUrl:string;host:string;self:string|null;spectator:boolean;seats:{id:string;name:string;connected:boolean;bot:boolean}[];game:View|null;werewolfSettings?:Settings;deadlineAt:number|null};
+type Room={code:string;matchId:string;inviteUrl:string;host:string;hostName:string;hostOnly:boolean;isHost:boolean;self:string|null;spectator:boolean;seats:{id:string;name:string;connected:boolean;bot:boolean}[];game:View|null;werewolfSettings?:Settings;deadlineAt:number|null};
 type Props={room:Room;send:(action:Action)=>void;start:()=>void;rematch:()=>void;manageBot:(id?:string)=>void;configure:(settings:Settings)=>Promise<void>;error:string};
 export function RoleIllustration({role}:{role:Role}){
   const art:Record<Role,React.ReactNode>={
@@ -64,7 +64,7 @@ function RoleReveal({room,send,onClose,onRules}:{room:Room;send:Props['send'];on
   return <dialog ref={dialog} className="ww-role-dialog" aria-label="Your private character" onClose={onClose}><button className="ww-close" aria-label="Hide role" onClick={()=>dialog.current?.close()}>Hide ×</button><span className="ww-kicker">SEALED / YOUR CHARACTER</span>{!revealed?<><div className="ww-seal" aria-hidden="true">☾</div><h2>A secret to keep.</h2><p>Reveal your character when only you can see the screen.</p><button className="ww-primary" onClick={()=>setRevealed(true)}>Reveal my role</button></>:<><RoleIllustration role={self.role}/><h2>{self.role}</h2><p>{roleDefinitions[self.role].summary}</p><p><b>{self.alignment==='WEREWOLVES'?'Your pack must eliminate every Villager.':'Help eliminate every Werewolf.'}</b>{self.lover?' A mixed-team Lover pair instead wins by surviving alone together. Your partner’s role stays unknown.':''}</p>{!self.confirmed&&room.game!.phase==='ROLE_REVEAL'?<button className="ww-primary" onClick={()=>{send({type:'CONFIRM_ROLE',window:self.prompt!.window});dialog.current?.close();}}>I understand →</button>:<button className="ww-primary" onClick={()=>dialog.current?.close()}>Hide my character</button>}<button className="ww-text" onClick={()=>onRules(self.role.toLowerCase().replaceAll(' ','-'))}>Character rules</button></>}</dialog>;
 }
 export default function Werewolf({room,send,start,rematch,manageBot,configure,error}:Props){
-  const view=room.game;const host=room.host===room.self;const [rulesSection,setRules]=useState<string|null>(null);const [role,setRole]=useState(false);const [privateOpen,setPrivateOpen]=useState(false);const [history,setHistory]=useState(false);const [truthDay,setTruthDay]=useState(1);
+  const view=room.game;const host=room.isHost;const [rulesSection,setRules]=useState<string|null>(null);const [role,setRole]=useState(false);const [privateOpen,setPrivateOpen]=useState(false);const [history,setHistory]=useState(false);const [truthDay,setTruthDay]=useState(1);
   const [now,setNow]=useState(Date.now());
   useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(timer);},[]);
   const [settings,setSettings]=useState<Settings>(room.werewolfSettings||defaultSettings);const [busy,setBusy]=useState(false);const [setupError,setSetupError]=useState('');

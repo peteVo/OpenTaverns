@@ -82,7 +82,7 @@ test('Wildways grants one disconnect grace per deadline and reconnect preserves 
     expect(created.ok()).toBe(true);
     const code = (await created.json()).code as string;
     expect((await guest.request.post(`/api/tables/${code}/join`, { data: { name: 'Guest' } })).ok()).toBe(true);
-    // Establish the host before the guest so normal Away-host transfer does not race setup.
+    // Connect the creator first so normal seated-host transfer does not race this timer check.
     await wire(host, code);
     await wire(guest, code);
     expect((await host.request.post(`/api/tables/${code}/start`, { data: {} })).ok()).toBe(true);

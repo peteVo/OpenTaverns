@@ -32,7 +32,7 @@ Saigon Grid uses a serializable seeded random state for dice and shuffled event 
 
 Blackout also has a serializable `gameVersion: 1` state and deterministic incident/role shuffles. Its action log reconstructs a complete match. The explicit phase machine accepts independent responses and votes from several seats without a single active player. Locks and votes remain server-side while pending, and a timeout supplies a safe Stabilize or Save default. Its full history is released in a post-game truth timeline. The room server owns per-phase deadlines, disconnect grace, and bot takeover; Blackout owns the rules for what those events do.
 
-The live room registry is backed by atomic versioned JSON snapshots after accepted actions and room changes, before broadcasts. Saved credentials, game state and retry IDs restore the same table after process restart. Human presence is reset and timed matches pause until a seated player reconnects. A data-directory lock enforces one writer. Keep the server single-instance until shared storage and cross-instance coordination exist. See [table storage and host management](table-storage.md).
+The live room registry is backed by atomic versioned JSON snapshots after accepted actions and room changes, before broadcasts. Saved credentials, game state and retry IDs restore the same table after process restart. Human presence is reset and timed matches pause until a seated player or the dedicated host-only owner reconnects. A data-directory lock enforces one writer. Keep the server single-instance until shared storage and cross-instance coordination exist. See [table storage and host management](table-storage.md).
 
 ## State delivery
 
@@ -49,6 +49,12 @@ Tidecall reuses room pacing, disconnect grace and bot takeover. The server advan
 Host-controlled rematch keeps the existing Table, current host, seats, cookies and spectators. It requires connected human seats or explicit bot replacement and resets only the selected game. Accepted action IDs remain registered and a new match ID prevents cross-match replay. Production uses a fresh seed. The platform still uses small explicit dispatch branches rather than a universal card-game framework.
 
 All ten game modules supply structured content to the same Rules sheet. Game renderers are loaded as separate client chunks and use the existing React/CSS/SVG stack. No new runtime dependency is required.
+
+## Nonplaying table hosts
+
+Table creation accepts an optional `hostOnly` flag. A dedicated host has a separate public identity/name and a private cookie-bound credential in the room snapshot, outside `seats` and game `players`. The server publishes `isHost`, `hostName` and a boolean `hostOnly`, while still deriving gameplay projections only from a player seat. All seven renderers use `isHost` for management controls; nonplaying hosts receive the ordinary public spectator projection and cannot submit gameplay actions.
+
+Host-only ownership persists through refresh, disconnect and restart, without automatic transfer to a connected player. Legacy seated-host rooms keep their existing transfer behavior. Rejoining from the dedicated host's cookie cannot silently create a player. An authorized host reconnect can resume a restored paused room, including one with only bots; an ordinary spectator cannot. Long bot games continue in bounded batches instead of stopping after the first 100 actions. The server-wide Host register key remains a separate privilege.
 
 ## Adding a game
 

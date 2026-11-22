@@ -1,3 +1,7 @@
+# Ten-game synchronization update — 2026-11-22
+
+The three new games are checkpointed and synchronized with upstream’s nonplaying-host feature. All ten games retain their player boundaries and private/public projections; new renderers support the host capability without adding a host player. Shutdown now pauses outstanding bot/timer work before closing sockets. Post-merge validation passed 502 unit/integration tests, typecheck, lint and build, with targeted real-browser checks. See the [synchronization/publication record](integration-publish-validation.md) for exact commands, outcomes and retained captures. Earlier per-game reports below are historical; their uncommitted-work statements describe that earlier stage.
+
 # Night Transit implementation update — 2026-11-22
 
 Night Transit is integrated as the tenth game, preserving the existing local Clockwork Couriers and Starloom implementations and the seven earlier engines. One Shadow faces five agents controlled by a cooperative Detective team. The original 100-station city, tickets, atomic Double Moves, Veil clues, scheduled sightings, public-knowledge deduction, secure role projections, team notes, bots and post-game pursuit replay are implemented. See the [engine guide](night-transit-engine.md), [release validation](night-transit-release-validation.md), [simulation data](night-transit-simulation.json) and [independent design review](night-transit-design-review.md) for verified results and limits. Verified locally: 501 unit/integration tests, 1,000 reproduced simulations, typecheck/lint/build, 6 production security cases, and all 70 exercised development browser cases across the full run and a fixture-correction rerun. The full browser command had one setup race; see the release record for the exact non-green command result. These are local results; no deployment was performed.
@@ -18,13 +22,20 @@ The previous seven-game release evidence below remains historical evidence for t
 
 # Current status
 
-**Evidence checked:** 2026-10-22. This release includes Wildways, the seventh game, alongside the six previously released games. Its baseline was `2c7f3ab` (`design: revamp collection and responsive game interfaces`). These are local validation results, not evidence of remote deployment.
+**Evidence checked:** 2026-11-09. All seven games remain implemented. The latest local change adds a dedicated nonplaying host across the platform, based on `b5b896b`. These are local validation results, not evidence of remote deployment.
 
 ## Implemented
 
 - Seven registered games: Hearthlands, Saigon Grid, Blackout, Tidecall, Werewolf, Mosaic and Wildways. Each game keeps its own headless rules package and renderer, integrated through the shared table, server and Rules UI.
 - Wildways provides a shared seeded landscape, public three-tile market, habitat and route networks, Survey Marker influence, public Milestones, previews, bots and simulations. See [Wildways rules and engine](wildways-engine.md).
 - The platform provides the shared browser client and authoritative HTTP/WebSocket server, cookie-backed seats, spectators, table codes/invites/QR, action validation, viewer projections, retry protection, reconnect, bot takeover, rematches, and atomic local table snapshots. Runtime rooms remain single-process; see [architecture](ARCHITECTURE.md) and [table storage](table-storage.md).
+
+## Latest release: nonplaying hosts
+
+- Creation now offers **Host only — don’t play** across all seven games. Management ownership is separate from a player seat; the host receives public spectator data and retains ownership through disconnect and restart. Existing seated hosts keep their behavior.
+- Final checks passed: 347 unit tests, typecheck, lint/build, 52 development browser checks (3 intentional skips), 6 production checks (1 development-only skip), 3 final Blackout scenario checks, and 2,400 complete simulations across every allowed player count and both Werewolf rulesets.
+- Long bot-only games continue beyond 100 actions. Browser startup no longer creates a temporary false Away seat while settling viewer identity. Blackout's spectator role-reveal text now describes player activity without implying the spectator has a role.
+- See [host-only behavior, test matrix and evidence limits](host-only-validation.md). Physical-device, assistive-technology and human balance checks remain unverified.
 
 ## Wildways release evidence
 

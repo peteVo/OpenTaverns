@@ -242,3 +242,7 @@ button, a { touch-action: manipulation; }
 .starloom-volume{background:#202d48;color:#ead5a2}.starloom-volume:hover{background:#2a3a58}.starloom-volume .edition-art{color:#d7bf83}.starloom-volume .volume-description{color:#d8dfed}.starloom-volume .volume-meta{color:#d4bf92}
 /* Night Transit keeps its original atlas identity on the shared shelf. */
 .night-transit-volume{background:#182d3c;color:#f0d19b}.night-transit-volume:hover{background:#244555}.night-transit-volume .edition-art{color:#9fbdc7}.night-transit-volume .volume-meta{color:#dfc18d}.night-transit-volume .volume-description{color:#d1dfe0}
+.home .host-only-option { display: grid; grid-template-columns: 18px 1fr; align-items: start; column-gap: 10px; min-height: 44px; color: #f5f1e8; font-size: .9rem; font-weight: 600; }
+.home .host-only-option input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: #dfb58c; }
+.home .host-only-option small { grid-column: 2; color: #d5dfd0; font-size: .82rem; font-weight: 400; line-height: 1.45; }
+.host-only-banner { padding: 12px max(20px, env(safe-area-inset-left)); background: #263e33; color: #fbf9f2; text-align: center; font-size: .95rem; }
