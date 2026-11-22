@@ -47,3 +47,17 @@ This log records decisions visible in the current code and documentation. **Conf
 ## Decisions not recorded
 
 The repository does not establish historical rationale for individual game balance, styling choices beyond `DESIGN.md`, or the choice of Render as the only production platform. Do not add explanations for those as remembered fact; cite implementation evidence and mark inference if later needed.
+
+## Clockwork Couriers movement and privacy — confirmed 2026-11-06
+
+Use a pure simultaneous proposal resolver: reject invalid streets, settle destination contests, forbid direct swaps, propagate occupied-cell failures, then apply survivors together. Exactly one Priority Pass wins a contest but cannot override other movement constraints. Contracts score from the permanent graph, independent of temporary closures.
+
+Private program maps and future random draws remain server-side. Explicit per-viewer projections reveal programs only after all players lock or timeout. Independent submissions tolerate revisions only within the current planning window; clock transitions have round/phase/tick identity and are system-only. Preserve the existing table lifecycle and use a new match seed even for a development rematch. Evidence: `packages/clockwork-couriers/src/`, server schema/dispatch, unit/persistence tests and the release record.
+
+## Starloom integration (2026-11-20)
+
+Add a ninth game without replacing the existing eight. Strict two-stage additive activation reads generated primary output only, so linked instruments cannot recurse. Public projections exclude future RNG/deck state; bots and client previews use only this projection. Reuse existing authenticated seat actions, revisions, persistent retry IDs, table snapshots and rematches. Keep the requested initial scoring and card values pending human balance evidence.
+
+## Night Transit boundaries — 2026-11-20
+
+Preserve one-versus-team play: five fixed-order agents are divided evenly among Detective seats; no individual Detective scores or objectives. Keep Shadow truth separate from chronological public evidence. Deduction replays clue-compatible edges, movement-time occupancy and non-capture evidence, with no hidden-position parameter. Double Moves validate both legs before mutation. Team pings and per-player shared notes provide private cooperation without a new chat service; private annotations remain author-only. The final response after step20 precedes escape victory. Existing table authority, revisions, retries, storage, takeover and rematch systems remain the integration boundary.

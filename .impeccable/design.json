@@ -1,22 +1,1665 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-21T16:03:52Z",
+  "generatedAt": "2026-11-22T14:19:19Z",
   "title": "Design System: OpenTaverns",
   "extensions": {
     "typographyMeta": {
-      "display": { "displayName": "Fraunces display", "purpose": "Home headline and large game titles." },
-      "body": { "displayName": "DM Sans body", "purpose": "Instructions, controls, navigation, and rules text." }
+      "display": {
+        "displayName": "Fraunces display",
+        "purpose": "Home headline and large game titles."
+      },
+      "body": {
+        "displayName": "DM Sans body",
+        "purpose": "Instructions, controls, navigation, and rules text."
+      },
+      "cc-table-title": {
+        "displayName": "Clockwork table title",
+        "purpose": "Fraunces title; contracts at 700px and 360px inside the local game header."
+      },
+      "cc-program-title": {
+        "displayName": "Clockwork programmer title",
+        "purpose": "Fraunces heading above the three-command strip, with local responsive size changes."
+      },
+      "sl-table-title": {
+        "displayName": "Starloom table title",
+        "purpose": "Inherited Fraunces game name; contracts at 740px and 359px."
+      },
+      "sl-phase-title": {
+        "displayName": "Starloom phase title",
+        "purpose": "Current drafting, purchase, round-result or finale heading."
+      },
+      "sl-section-title": {
+        "displayName": "Starloom section title",
+        "purpose": "Observatory, shared dice, Discovery and table headings."
+      },
+      "sl-body": {
+        "displayName": "Starloom body",
+        "purpose": "Inherited DM Sans instructions and controls; 13px at 740px."
+      },
+      "nt-table-title": {
+        "displayName": "Night Transit table title",
+        "purpose": "Local shipped table title role; scoped to the transit atlas."
+      },
+      "nt-phase-title": {
+        "displayName": "Night Transit phase title",
+        "purpose": "Current turn or match-outcome heading."
+      },
+      "nt-section-title": {
+        "displayName": "Night Transit section title",
+        "purpose": "Local shipped section title role; scoped to the transit atlas."
+      },
+      "nt-lobby-title": {
+        "displayName": "Night Transit lobby title",
+        "purpose": "Local shipped lobby title role; scoped to the transit atlas."
+      },
+      "nt-lobby-wordmark": {
+        "displayName": "Night Transit lobby wordmark",
+        "purpose": "Local shipped lobby wordmark role; scoped to the transit atlas."
+      },
+      "nt-phone-wordmark": {
+        "displayName": "Night Transit phone wordmark",
+        "purpose": "Local shipped phone wordmark role; scoped to the transit atlas."
+      },
+      "nt-body": {
+        "displayName": "Night Transit body",
+        "purpose": "Inherited DM Sans instructions and controls."
+      },
+      "nt-phone-body": {
+        "displayName": "Night Transit phone body",
+        "purpose": "Local shipped phone body role; scoped to the transit atlas."
+      },
+      "nt-support": {
+        "displayName": "Night Transit support",
+        "purpose": "Local shipped support role; scoped to the transit atlas."
+      },
+      "nt-compact-label": {
+        "displayName": "Night Transit compact label",
+        "purpose": "Local shipped compact label role; scoped to the transit atlas."
+      },
+      "nt-map-label": {
+        "displayName": "Night Transit map label",
+        "purpose": "Compact map/zoom and clue metadata; not general prose."
+      },
+      "nt-phone-map-label": {
+        "displayName": "Night Transit phone map label",
+        "purpose": "Narrow map/step metadata and header controls."
+      },
+      "nt-route-value": {
+        "displayName": "Night Transit route value",
+        "purpose": "Local shipped route value role; scoped to the transit atlas."
+      },
+      "nt-current-station": {
+        "displayName": "Night Transit current station",
+        "purpose": "Local shipped current station role; scoped to the transit atlas."
+      },
+      "nt-agent-station": {
+        "displayName": "Night Transit agent station",
+        "purpose": "Local shipped agent station role; scoped to the transit atlas."
+      },
+      "nt-notebook-title": {
+        "displayName": "Night Transit notebook title",
+        "purpose": "Georgia native notebook and team disclosure headings."
+      },
+      "nt-phone-brand": {
+        "displayName": "Night Transit phone brand",
+        "purpose": "Local shipped phone brand role; scoped to the transit atlas."
+      },
+      "nt-narrow-brand": {
+        "displayName": "Night Transit narrow brand",
+        "purpose": "Local shipped narrow brand role; scoped to the transit atlas."
+      },
+      "nt-phone-phase-title": {
+        "displayName": "Night Transit phone phase title",
+        "purpose": "Local shipped phone phase title role; scoped to the transit atlas."
+      },
+      "nt-narrow-table-title": {
+        "displayName": "Night Transit narrow table title",
+        "purpose": "Local shipped narrow table title role; scoped to the transit atlas."
+      }
     },
     "shadows": [
-      { "name": "rules-dialog", "value": "0 28px 80px #0b1718a8", "purpose": "Separate the open Rules document from its backdrop." }
+      {
+        "name": "rules-dialog",
+        "value": "0 28px 80px #0b1718a8",
+        "purpose": "Separate the open Rules document from its backdrop."
+      },
+      {
+        "name": "cc-contract-selected",
+        "value": "inset 0 0 0 2px var(--cc-focus)",
+        "purpose": "Selection boundary on a Clockwork contract row; not ambient elevation."
+      },
+      {
+        "name": "sl-die",
+        "value": "drop-shadow(0 4px 3px #0004)",
+        "purpose": "Small material lift beneath original SVG dice."
+      },
+      {
+        "name": "sl-phone-action",
+        "value": "0 6px 28px #070f2870",
+        "purpose": "Separate the fixed phone draft or purchase action surface from scrolling content."
+      },
+      {
+        "name": "sl-track-selected",
+        "value": "inset 0 0 0 1px var(--sl-brass)",
+        "purpose": "Selected track boundary, alongside the brass outer border."
+      },
+      {
+        "name": "sl-declared-dark-depth",
+        "value": "0 12px 36px #09102355",
+        "purpose": "Declared --sl-shadow dark material token; no rendered selector currently consumes this property."
+      },
+      {
+        "name": "sl-declared-light-depth",
+        "value": "0 12px 36px #28344718",
+        "purpose": "Declared .sl-light --sl-shadow material token; no rendered selector currently consumes this property."
+      },
+      {
+        "name": "nt-map-tool",
+        "value": "0 3px 12px #08192330",
+        "purpose": "Separate zoom/fit controls from the SVG city."
+      },
+      {
+        "name": "nt-phone-action",
+        "value": "0 8px 30px #07192370",
+        "purpose": "Separate the fixed phone movement tray from the scrolling atlas."
+      }
     ],
     "motion": [
-      { "name": "platform-state", "value": "180ms cubic-bezier(.2,.8,.2,1)", "purpose": "Short state feedback for platform controls when reduced motion is not requested." }
+      {
+        "name": "platform-state",
+        "value": "180ms cubic-bezier(.2,.8,.2,1)",
+        "purpose": "Short state feedback for platform controls when reduced motion is not requested."
+      },
+      {
+        "name": "cc-robot-tick",
+        "value": "transform 720ms cubic-bezier(.18,.8,.25,1)",
+        "purpose": "All robots interpolate to the same accepted tick snapshot. Transition removed for reduced motion."
+      },
+      {
+        "name": "cc-blocked-bump",
+        "value": "cc-bump 380ms ease-out",
+        "purpose": "A blocked robot briefly translates/rotates; only under prefers-reduced-motion: no-preference."
+      },
+      {
+        "name": "cc-parcel-feedback",
+        "value": "cc-parcel 900ms cubic-bezier(.2,.8,.2,1)",
+        "purpose": "Parcel event opacity/scale feedback; only under prefers-reduced-motion: no-preference."
+      },
+      {
+        "name": "sl-control-state",
+        "value": "background .18s ease, border-color .18s ease",
+        "purpose": "Local button state transitions; removed for reduced motion."
+      },
+      {
+        "name": "sl-activation",
+        "value": "sl-activate .65s cubic-bezier(.16,1,.3,1) both",
+        "purpose": "Accepted Base/Primary/Linked rows reveal with 100ms per-row delay, a raised-surface pulse and clip-path inset. Skip removes the effect; previews/history do not animate; reduced motion disables it."
+      },
+      {
+        "name": "nt-control-state",
+        "value": "background .18s ease, border-color .18s ease",
+        "purpose": "Local control state feedback; removed for reduced motion."
+      },
+      {
+        "name": "nt-sighting",
+        "value": "nt-sighting 750ms cubic-bezier(.16,1,.3,1)",
+        "purpose": "Accepted sighting silhouette/ring and used sighting-clue brightness/stroke response; removed for reduced motion."
+      }
     ],
     "breakpoints": [
-      { "name": "collection-single-column", "value": "760px", "purpose": "Stack home content and game volumes." },
-      { "name": "rules-fullscreen", "value": "680px", "purpose": "Use a full-screen Rules document with horizontal section navigation." }
-    ]
+      {
+        "name": "collection-single-column",
+        "value": "760px",
+        "purpose": "Stack home content and game volumes."
+      },
+      {
+        "name": "rules-fullscreen",
+        "value": "680px",
+        "purpose": "Use a full-screen Rules document with horizontal section navigation."
+      },
+      {
+        "name": "cc-wide-gap",
+        "value": "1500px",
+        "purpose": "At or above this width, use a 48px city/control gap."
+      },
+      {
+        "name": "cc-compact-columns",
+        "value": "950px",
+        "purpose": "At or below this width, reduce game side padding, control column and gap."
+      },
+      {
+        "name": "cc-phone-flow",
+        "value": "700px",
+        "purpose": "At or below this width, stack board/programmer/contracts and use compact slots plus adjacent pass/lock controls."
+      },
+      {
+        "name": "cc-narrow-phone",
+        "value": "360px",
+        "purpose": "At or below this width, reduce header spacing and show contracts in one column. With five couriers, hide repeated compact-score points-unit labels; retain numeric scores, numbered robots, full-name score titles, the list Score label and full standings units."
+      },
+      {
+        "name": "sl-wide-dice",
+        "value": "1500px",
+        "purpose": "At or above this width, increase dice spacing and dice-tray padding."
+      },
+      {
+        "name": "sl-compact-columns",
+        "value": "1050px",
+        "purpose": "At or below this width, use a 230px rail, stacked tracks and a three-column market."
+      },
+      {
+        "name": "sl-phone-flow",
+        "value": "740px",
+        "purpose": "At or below this width, stack the workbench and public rail, use six-column dice rows, two-column market, and a fixed draft or purchase action surface with content clearance."
+      },
+      {
+        "name": "sl-narrow-phone",
+        "value": "359px",
+        "purpose": "At or below this width, use a one-column market and compact header/type."
+      },
+      {
+        "name": "sl-compact-phone-header",
+        "value": "420px",
+        "purpose": "At or below this width, keep the header on one row with compact controls and reduce the observatory title/projected-score width."
+      },
+      {
+        "name": "nt-compact-columns",
+        "value": "1050px",
+        "purpose": "Use a 280px case rail, 20px gap and one-column route list."
+      },
+      {
+        "name": "nt-phone-flow",
+        "value": "740px",
+        "purpose": "Stack atlas and rail; fixed Movement/Notebook dock, collapsible 44svh action tray and three-column route list."
+      },
+      {
+        "name": "nt-narrow-phone",
+        "value": "370px",
+        "purpose": "Compact header, two-column routes and one-column station results."
+      }
+    ],
+    "colorMeta": {
+      "cc-paper": {
+        "role": "neutral",
+        "displayName": "Clockwork Page ground"
+      },
+      "cc-surface": {
+        "role": "neutral",
+        "displayName": "Clockwork Command tray"
+      },
+      "cc-ink": {
+        "role": "primary",
+        "displayName": "Clockwork City ink"
+      },
+      "cc-muted": {
+        "role": "neutral",
+        "displayName": "Clockwork Supporting ink"
+      },
+      "cc-line": {
+        "role": "neutral",
+        "displayName": "Clockwork Control boundary"
+      },
+      "cc-city": {
+        "role": "neutral",
+        "displayName": "Clockwork City ground"
+      },
+      "cc-road": {
+        "role": "neutral",
+        "displayName": "Clockwork Street bed"
+      },
+      "cc-block": {
+        "role": "neutral",
+        "displayName": "Clockwork Neighborhood"
+      },
+      "cc-block-line": {
+        "role": "neutral",
+        "displayName": "Clockwork Neighborhood outline"
+      },
+      "cc-brass": {
+        "role": "secondary",
+        "displayName": "Clockwork Mechanical brass"
+      },
+      "cc-accent": {
+        "role": "secondary",
+        "displayName": "Clockwork Parcel coral"
+      },
+      "cc-focus": {
+        "role": "neutral",
+        "displayName": "Clockwork Route and focus"
+      },
+      "cc-dark-paper": {
+        "role": "neutral",
+        "displayName": "Clockwork dark Page ground"
+      },
+      "cc-dark-surface": {
+        "role": "neutral",
+        "displayName": "Clockwork dark Command tray"
+      },
+      "cc-dark-ink": {
+        "role": "primary",
+        "displayName": "Clockwork dark City ink"
+      },
+      "cc-dark-muted": {
+        "role": "neutral",
+        "displayName": "Clockwork dark Supporting ink"
+      },
+      "cc-dark-line": {
+        "role": "neutral",
+        "displayName": "Clockwork dark Control boundary"
+      },
+      "cc-dark-city": {
+        "role": "neutral",
+        "displayName": "Clockwork dark City ground"
+      },
+      "cc-dark-road": {
+        "role": "neutral",
+        "displayName": "Clockwork dark Street bed"
+      },
+      "cc-dark-block": {
+        "role": "neutral",
+        "displayName": "Clockwork dark Neighborhood"
+      },
+      "cc-dark-block-line": {
+        "role": "neutral",
+        "displayName": "Clockwork dark Neighborhood outline"
+      },
+      "cc-dark-accent": {
+        "role": "secondary",
+        "displayName": "Clockwork dark Parcel coral"
+      },
+      "cc-dark-focus": {
+        "role": "neutral",
+        "displayName": "Clockwork dark Route and focus"
+      },
+      "sl-bg": {
+        "role": "neutral",
+        "displayName": "Starloom Bg",
+        "tonalRamp": [
+          "oklch(15% 0.0436 269.54)",
+          "oklch(26% 0.0436 269.54)",
+          "oklch(38% 0.0436 269.54)",
+          "oklch(49% 0.0436 269.54)",
+          "oklch(61% 0.0436 269.54)",
+          "oklch(72% 0.0436 269.54)",
+          "oklch(84% 0.0436 269.54)",
+          "oklch(95% 0.0436 269.54)"
+        ]
+      },
+      "sl-surface": {
+        "role": "neutral",
+        "displayName": "Starloom Surface",
+        "tonalRamp": [
+          "oklch(15% 0.0498 266.00)",
+          "oklch(26% 0.0498 266.00)",
+          "oklch(38% 0.0498 266.00)",
+          "oklch(49% 0.0498 266.00)",
+          "oklch(61% 0.0498 266.00)",
+          "oklch(72% 0.0498 266.00)",
+          "oklch(84% 0.0498 266.00)",
+          "oklch(95% 0.0498 266.00)"
+        ]
+      },
+      "sl-raised": {
+        "role": "neutral",
+        "displayName": "Starloom Raised",
+        "tonalRamp": [
+          "oklch(15% 0.0507 264.20)",
+          "oklch(26% 0.0507 264.20)",
+          "oklch(38% 0.0507 264.20)",
+          "oklch(49% 0.0507 264.20)",
+          "oklch(61% 0.0507 264.20)",
+          "oklch(72% 0.0507 264.20)",
+          "oklch(84% 0.0507 264.20)",
+          "oklch(95% 0.0507 264.20)"
+        ]
+      },
+      "sl-ink": {
+        "role": "neutral",
+        "displayName": "Starloom Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0191 93.67)",
+          "oklch(26% 0.0191 93.67)",
+          "oklch(38% 0.0191 93.67)",
+          "oklch(49% 0.0191 93.67)",
+          "oklch(61% 0.0191 93.67)",
+          "oklch(72% 0.0191 93.67)",
+          "oklch(84% 0.0191 93.67)",
+          "oklch(95% 0.0191 93.67)"
+        ]
+      },
+      "sl-muted": {
+        "role": "neutral",
+        "displayName": "Starloom Muted",
+        "tonalRamp": [
+          "oklch(15% 0.0250 259.82)",
+          "oklch(26% 0.0250 259.82)",
+          "oklch(38% 0.0250 259.82)",
+          "oklch(49% 0.0250 259.82)",
+          "oklch(61% 0.0250 259.82)",
+          "oklch(72% 0.0250 259.82)",
+          "oklch(84% 0.0250 259.82)",
+          "oklch(95% 0.0250 259.82)"
+        ]
+      },
+      "sl-line": {
+        "role": "neutral",
+        "displayName": "Starloom Line",
+        "tonalRamp": [
+          "oklch(15% 0.0473 262.04)",
+          "oklch(26% 0.0473 262.04)",
+          "oklch(38% 0.0473 262.04)",
+          "oklch(49% 0.0473 262.04)",
+          "oklch(61% 0.0473 262.04)",
+          "oklch(72% 0.0473 262.04)",
+          "oklch(84% 0.0473 262.04)",
+          "oklch(95% 0.0473 262.04)"
+        ]
+      },
+      "sl-brass": {
+        "role": "primary",
+        "displayName": "Starloom Brass",
+        "tonalRamp": [
+          "oklch(15% 0.0881 86.84)",
+          "oklch(26% 0.0881 86.84)",
+          "oklch(38% 0.0881 86.84)",
+          "oklch(49% 0.0881 86.84)",
+          "oklch(61% 0.0881 86.84)",
+          "oklch(72% 0.0881 86.84)",
+          "oklch(84% 0.0881 86.84)",
+          "oklch(95% 0.0881 86.84)"
+        ]
+      },
+      "sl-action": {
+        "role": "primary",
+        "displayName": "Starloom Action",
+        "tonalRamp": [
+          "oklch(15% 0.0908 85.42)",
+          "oklch(26% 0.0908 85.42)",
+          "oklch(38% 0.0908 85.42)",
+          "oklch(49% 0.0908 85.42)",
+          "oklch(61% 0.0908 85.42)",
+          "oklch(72% 0.0908 85.42)",
+          "oklch(84% 0.0908 85.42)",
+          "oklch(95% 0.0908 85.42)"
+        ]
+      },
+      "sl-action-ink": {
+        "role": "primary",
+        "displayName": "Starloom Action Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0345 269.88)",
+          "oklch(26% 0.0345 269.88)",
+          "oklch(38% 0.0345 269.88)",
+          "oklch(49% 0.0345 269.88)",
+          "oklch(61% 0.0345 269.88)",
+          "oklch(72% 0.0345 269.88)",
+          "oklch(84% 0.0345 269.88)",
+          "oklch(95% 0.0345 269.88)"
+        ]
+      },
+      "sl-light-bg": {
+        "role": "neutral",
+        "displayName": "Starloom Light Bg",
+        "tonalRamp": [
+          "oklch(15% 0.0135 97.45)",
+          "oklch(26% 0.0135 97.45)",
+          "oklch(38% 0.0135 97.45)",
+          "oklch(49% 0.0135 97.45)",
+          "oklch(61% 0.0135 97.45)",
+          "oklch(72% 0.0135 97.45)",
+          "oklch(84% 0.0135 97.45)",
+          "oklch(95% 0.0135 97.45)"
+        ]
+      },
+      "sl-light-surface": {
+        "role": "neutral",
+        "displayName": "Starloom Light Surface",
+        "tonalRamp": [
+          "oklch(15% 0.0121 96.42)",
+          "oklch(26% 0.0121 96.42)",
+          "oklch(38% 0.0121 96.42)",
+          "oklch(49% 0.0121 96.42)",
+          "oklch(61% 0.0121 96.42)",
+          "oklch(72% 0.0121 96.42)",
+          "oklch(84% 0.0121 96.42)",
+          "oklch(95% 0.0121 96.42)"
+        ]
+      },
+      "sl-light-raised": {
+        "role": "neutral",
+        "displayName": "Starloom Light Raised",
+        "tonalRamp": [
+          "oklch(15% 0.0056 211.04)",
+          "oklch(26% 0.0056 211.04)",
+          "oklch(38% 0.0056 211.04)",
+          "oklch(49% 0.0056 211.04)",
+          "oklch(61% 0.0056 211.04)",
+          "oklch(72% 0.0056 211.04)",
+          "oklch(84% 0.0056 211.04)",
+          "oklch(95% 0.0056 211.04)"
+        ]
+      },
+      "sl-light-ink": {
+        "role": "neutral",
+        "displayName": "Starloom Light Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0468 263.50)",
+          "oklch(26% 0.0468 263.50)",
+          "oklch(38% 0.0468 263.50)",
+          "oklch(49% 0.0468 263.50)",
+          "oklch(61% 0.0468 263.50)",
+          "oklch(72% 0.0468 263.50)",
+          "oklch(84% 0.0468 263.50)",
+          "oklch(95% 0.0468 263.50)"
+        ]
+      },
+      "sl-light-muted": {
+        "role": "neutral",
+        "displayName": "Starloom Light Muted",
+        "tonalRamp": [
+          "oklch(15% 0.0388 252.74)",
+          "oklch(26% 0.0388 252.74)",
+          "oklch(38% 0.0388 252.74)",
+          "oklch(49% 0.0388 252.74)",
+          "oklch(61% 0.0388 252.74)",
+          "oklch(72% 0.0388 252.74)",
+          "oklch(84% 0.0388 252.74)",
+          "oklch(95% 0.0388 252.74)"
+        ]
+      },
+      "sl-light-line": {
+        "role": "neutral",
+        "displayName": "Starloom Light Line",
+        "tonalRamp": [
+          "oklch(15% 0.0195 250.65)",
+          "oklch(26% 0.0195 250.65)",
+          "oklch(38% 0.0195 250.65)",
+          "oklch(49% 0.0195 250.65)",
+          "oklch(61% 0.0195 250.65)",
+          "oklch(72% 0.0195 250.65)",
+          "oklch(84% 0.0195 250.65)",
+          "oklch(95% 0.0195 250.65)"
+        ]
+      },
+      "sl-light-brass": {
+        "role": "primary",
+        "displayName": "Starloom Light Brass",
+        "tonalRamp": [
+          "oklch(15% 0.0848 78.94)",
+          "oklch(26% 0.0848 78.94)",
+          "oklch(38% 0.0848 78.94)",
+          "oklch(49% 0.0848 78.94)",
+          "oklch(61% 0.0848 78.94)",
+          "oklch(72% 0.0848 78.94)",
+          "oklch(84% 0.0848 78.94)",
+          "oklch(95% 0.0848 78.94)"
+        ]
+      },
+      "sl-light-action": {
+        "role": "primary",
+        "displayName": "Starloom Light Action",
+        "tonalRamp": [
+          "oklch(15% 0.0574 256.64)",
+          "oklch(26% 0.0574 256.64)",
+          "oklch(38% 0.0574 256.64)",
+          "oklch(49% 0.0574 256.64)",
+          "oklch(61% 0.0574 256.64)",
+          "oklch(72% 0.0574 256.64)",
+          "oklch(84% 0.0574 256.64)",
+          "oklch(95% 0.0574 256.64)"
+        ]
+      },
+      "sl-light-action-ink": {
+        "role": "primary",
+        "displayName": "Starloom Light Action Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0227 84.59)",
+          "oklch(26% 0.0227 84.59)",
+          "oklch(38% 0.0227 84.59)",
+          "oklch(49% 0.0227 84.59)",
+          "oklch(61% 0.0227 84.59)",
+          "oklch(72% 0.0227 84.59)",
+          "oklch(84% 0.0227 84.59)",
+          "oklch(95% 0.0227 84.59)"
+        ]
+      },
+      "sl-die-azure": {
+        "role": "secondary",
+        "displayName": "Starloom Die Azure",
+        "tonalRamp": [
+          "oklch(15% 0.0977 247.95)",
+          "oklch(26% 0.0977 247.95)",
+          "oklch(38% 0.0977 247.95)",
+          "oklch(49% 0.0977 247.95)",
+          "oklch(61% 0.0977 247.95)",
+          "oklch(72% 0.0977 247.95)",
+          "oklch(84% 0.0977 247.95)",
+          "oklch(95% 0.0977 247.95)"
+        ]
+      },
+      "sl-die-azure-edge": {
+        "role": "secondary",
+        "displayName": "Starloom Die Azure Edge",
+        "tonalRamp": [
+          "oklch(15% 0.0812 244.58)",
+          "oklch(26% 0.0812 244.58)",
+          "oklch(38% 0.0812 244.58)",
+          "oklch(49% 0.0812 244.58)",
+          "oklch(61% 0.0812 244.58)",
+          "oklch(72% 0.0812 244.58)",
+          "oklch(84% 0.0812 244.58)",
+          "oklch(95% 0.0812 244.58)"
+        ]
+      },
+      "sl-die-violet": {
+        "role": "secondary",
+        "displayName": "Starloom Die Violet",
+        "tonalRamp": [
+          "oklch(15% 0.1046 305.05)",
+          "oklch(26% 0.1046 305.05)",
+          "oklch(38% 0.1046 305.05)",
+          "oklch(49% 0.1046 305.05)",
+          "oklch(61% 0.1046 305.05)",
+          "oklch(72% 0.1046 305.05)",
+          "oklch(84% 0.1046 305.05)",
+          "oklch(95% 0.1046 305.05)"
+        ]
+      },
+      "sl-die-violet-edge": {
+        "role": "secondary",
+        "displayName": "Starloom Die Violet Edge",
+        "tonalRamp": [
+          "oklch(15% 0.0826 308.83)",
+          "oklch(26% 0.0826 308.83)",
+          "oklch(38% 0.0826 308.83)",
+          "oklch(49% 0.0826 308.83)",
+          "oklch(61% 0.0826 308.83)",
+          "oklch(72% 0.0826 308.83)",
+          "oklch(84% 0.0826 308.83)",
+          "oklch(95% 0.0826 308.83)"
+        ]
+      },
+      "sl-die-amber": {
+        "role": "secondary",
+        "displayName": "Starloom Die Amber",
+        "tonalRamp": [
+          "oklch(15% 0.0935 73.86)",
+          "oklch(26% 0.0935 73.86)",
+          "oklch(38% 0.0935 73.86)",
+          "oklch(49% 0.0935 73.86)",
+          "oklch(61% 0.0935 73.86)",
+          "oklch(72% 0.0935 73.86)",
+          "oklch(84% 0.0935 73.86)",
+          "oklch(95% 0.0935 73.86)"
+        ]
+      },
+      "sl-die-amber-edge": {
+        "role": "secondary",
+        "displayName": "Starloom Die Amber Edge",
+        "tonalRamp": [
+          "oklch(15% 0.1063 81.15)",
+          "oklch(26% 0.1063 81.15)",
+          "oklch(38% 0.1063 81.15)",
+          "oklch(49% 0.1063 81.15)",
+          "oklch(61% 0.1063 81.15)",
+          "oklch(72% 0.1063 81.15)",
+          "oklch(84% 0.1063 81.15)",
+          "oklch(95% 0.1063 81.15)"
+        ]
+      },
+      "sl-die-teal": {
+        "role": "secondary",
+        "displayName": "Starloom Die Teal",
+        "tonalRamp": [
+          "oklch(15% 0.0740 187.63)",
+          "oklch(26% 0.0740 187.63)",
+          "oklch(38% 0.0740 187.63)",
+          "oklch(49% 0.0740 187.63)",
+          "oklch(61% 0.0740 187.63)",
+          "oklch(72% 0.0740 187.63)",
+          "oklch(84% 0.0740 187.63)",
+          "oklch(95% 0.0740 187.63)"
+        ]
+      },
+      "sl-die-teal-edge": {
+        "role": "secondary",
+        "displayName": "Starloom Die Teal Edge",
+        "tonalRamp": [
+          "oklch(15% 0.0713 175.12)",
+          "oklch(26% 0.0713 175.12)",
+          "oklch(38% 0.0713 175.12)",
+          "oklch(49% 0.0713 175.12)",
+          "oklch(61% 0.0713 175.12)",
+          "oklch(72% 0.0713 175.12)",
+          "oklch(84% 0.0713 175.12)",
+          "oklch(95% 0.0713 175.12)"
+        ]
+      },
+      "sl-die-pip": {
+        "role": "secondary",
+        "displayName": "Starloom Die Pip",
+        "tonalRamp": [
+          "oklch(15% 0.0248 89.21)",
+          "oklch(26% 0.0248 89.21)",
+          "oklch(38% 0.0248 89.21)",
+          "oklch(49% 0.0248 89.21)",
+          "oklch(61% 0.0248 89.21)",
+          "oklch(72% 0.0248 89.21)",
+          "oklch(84% 0.0248 89.21)",
+          "oklch(95% 0.0248 89.21)"
+        ]
+      },
+      "sl-die-highlight": {
+        "role": "secondary",
+        "displayName": "Starloom Die Highlight",
+        "tonalRamp": [
+          "oklch(15% 0.0000 89.88)",
+          "oklch(26% 0.0000 89.88)",
+          "oklch(38% 0.0000 89.88)",
+          "oklch(49% 0.0000 89.88)",
+          "oklch(61% 0.0000 89.88)",
+          "oklch(72% 0.0000 89.88)",
+          "oklch(84% 0.0000 89.88)",
+          "oklch(95% 0.0000 89.88)"
+        ]
+      },
+      "sl-insight": {
+        "role": "secondary",
+        "displayName": "Starloom Insight",
+        "tonalRamp": [
+          "oklch(15% 0.0706 245.49)",
+          "oklch(26% 0.0706 245.49)",
+          "oklch(38% 0.0706 245.49)",
+          "oklch(49% 0.0706 245.49)",
+          "oklch(61% 0.0706 245.49)",
+          "oklch(72% 0.0706 245.49)",
+          "oklch(84% 0.0706 245.49)",
+          "oklch(95% 0.0706 245.49)"
+        ]
+      },
+      "sl-energy": {
+        "role": "secondary",
+        "displayName": "Starloom Energy",
+        "tonalRamp": [
+          "oklch(15% 0.0644 166.78)",
+          "oklch(26% 0.0644 166.78)",
+          "oklch(38% 0.0644 166.78)",
+          "oklch(49% 0.0644 166.78)",
+          "oklch(61% 0.0644 166.78)",
+          "oklch(72% 0.0644 166.78)",
+          "oklch(84% 0.0644 166.78)",
+          "oklch(95% 0.0644 166.78)"
+        ]
+      },
+      "sl-prestige": {
+        "role": "secondary",
+        "displayName": "Starloom Prestige",
+        "tonalRamp": [
+          "oklch(15% 0.0972 84.88)",
+          "oklch(26% 0.0972 84.88)",
+          "oklch(38% 0.0972 84.88)",
+          "oklch(49% 0.0972 84.88)",
+          "oklch(61% 0.0972 84.88)",
+          "oklch(72% 0.0972 84.88)",
+          "oklch(84% 0.0972 84.88)",
+          "oklch(95% 0.0972 84.88)"
+        ]
+      },
+      "sl-light-insight": {
+        "role": "secondary",
+        "displayName": "Starloom Light Insight",
+        "tonalRamp": [
+          "oklch(15% 0.1036 249.00)",
+          "oklch(26% 0.1036 249.00)",
+          "oklch(38% 0.1036 249.00)",
+          "oklch(49% 0.1036 249.00)",
+          "oklch(61% 0.1036 249.00)",
+          "oklch(72% 0.1036 249.00)",
+          "oklch(84% 0.1036 249.00)",
+          "oklch(95% 0.1036 249.00)"
+        ]
+      },
+      "sl-light-energy": {
+        "role": "secondary",
+        "displayName": "Starloom Light Energy",
+        "tonalRamp": [
+          "oklch(15% 0.0822 166.38)",
+          "oklch(26% 0.0822 166.38)",
+          "oklch(38% 0.0822 166.38)",
+          "oklch(49% 0.0822 166.38)",
+          "oklch(61% 0.0822 166.38)",
+          "oklch(72% 0.0822 166.38)",
+          "oklch(84% 0.0822 166.38)",
+          "oklch(95% 0.0822 166.38)"
+        ]
+      },
+      "sl-light-prestige": {
+        "role": "secondary",
+        "displayName": "Starloom Light Prestige",
+        "tonalRamp": [
+          "oklch(15% 0.0915 71.16)",
+          "oklch(26% 0.0915 71.16)",
+          "oklch(38% 0.0915 71.16)",
+          "oklch(49% 0.0915 71.16)",
+          "oklch(61% 0.0915 71.16)",
+          "oklch(72% 0.0915 71.16)",
+          "oklch(84% 0.0915 71.16)",
+          "oklch(95% 0.0915 71.16)"
+        ]
+      },
+      "sl-error": {
+        "role": "neutral",
+        "displayName": "Starloom Error",
+        "tonalRamp": [
+          "oklch(15% 0.0825 13.63)",
+          "oklch(26% 0.0825 13.63)",
+          "oklch(38% 0.0825 13.63)",
+          "oklch(49% 0.0825 13.63)",
+          "oklch(61% 0.0825 13.63)",
+          "oklch(72% 0.0825 13.63)",
+          "oklch(84% 0.0825 13.63)",
+          "oklch(95% 0.0825 13.63)"
+        ]
+      },
+      "sl-error-ink": {
+        "role": "neutral",
+        "displayName": "Starloom Error Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0203 62.87)",
+          "oklch(26% 0.0203 62.87)",
+          "oklch(38% 0.0203 62.87)",
+          "oklch(49% 0.0203 62.87)",
+          "oklch(61% 0.0203 62.87)",
+          "oklch(72% 0.0203 62.87)",
+          "oklch(84% 0.0203 62.87)",
+          "oklch(95% 0.0203 62.87)"
+        ]
+      },
+      "sl-qr-paper": {
+        "role": "neutral",
+        "displayName": "Starloom Qr Paper",
+        "tonalRamp": [
+          "oklch(15% 0.0268 95.34)",
+          "oklch(26% 0.0268 95.34)",
+          "oklch(38% 0.0268 95.34)",
+          "oklch(49% 0.0268 95.34)",
+          "oklch(61% 0.0268 95.34)",
+          "oklch(72% 0.0268 95.34)",
+          "oklch(84% 0.0268 95.34)",
+          "oklch(95% 0.0268 95.34)"
+        ]
+      },
+      "sl-qr-ink": {
+        "role": "neutral",
+        "displayName": "Starloom Qr Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0486 275.99)",
+          "oklch(26% 0.0486 275.99)",
+          "oklch(38% 0.0486 275.99)",
+          "oklch(49% 0.0486 275.99)",
+          "oklch(61% 0.0486 275.99)",
+          "oklch(72% 0.0486 275.99)",
+          "oklch(84% 0.0486 275.99)",
+          "oklch(95% 0.0486 275.99)"
+        ]
+      },
+      "sl-cover": {
+        "role": "neutral",
+        "displayName": "Starloom Cover",
+        "tonalRamp": [
+          "oklch(15% 0.0524 263.93)",
+          "oklch(26% 0.0524 263.93)",
+          "oklch(38% 0.0524 263.93)",
+          "oklch(49% 0.0524 263.93)",
+          "oklch(61% 0.0524 263.93)",
+          "oklch(72% 0.0524 263.93)",
+          "oklch(84% 0.0524 263.93)",
+          "oklch(95% 0.0524 263.93)"
+        ]
+      },
+      "sl-cover-hover": {
+        "role": "neutral",
+        "displayName": "Starloom Cover Hover",
+        "tonalRamp": [
+          "oklch(15% 0.0568 262.35)",
+          "oklch(26% 0.0568 262.35)",
+          "oklch(38% 0.0568 262.35)",
+          "oklch(49% 0.0568 262.35)",
+          "oklch(61% 0.0568 262.35)",
+          "oklch(72% 0.0568 262.35)",
+          "oklch(84% 0.0568 262.35)",
+          "oklch(95% 0.0568 262.35)"
+        ]
+      },
+      "sl-cover-ink": {
+        "role": "neutral",
+        "displayName": "Starloom Cover Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0703 88.24)",
+          "oklch(26% 0.0703 88.24)",
+          "oklch(38% 0.0703 88.24)",
+          "oklch(49% 0.0703 88.24)",
+          "oklch(61% 0.0703 88.24)",
+          "oklch(72% 0.0703 88.24)",
+          "oklch(84% 0.0703 88.24)",
+          "oklch(95% 0.0703 88.24)"
+        ]
+      },
+      "sl-cover-art": {
+        "role": "neutral",
+        "displayName": "Starloom Cover Art",
+        "tonalRamp": [
+          "oklch(15% 0.0824 88.63)",
+          "oklch(26% 0.0824 88.63)",
+          "oklch(38% 0.0824 88.63)",
+          "oklch(49% 0.0824 88.63)",
+          "oklch(61% 0.0824 88.63)",
+          "oklch(72% 0.0824 88.63)",
+          "oklch(84% 0.0824 88.63)",
+          "oklch(95% 0.0824 88.63)"
+        ]
+      },
+      "sl-cover-description": {
+        "role": "neutral",
+        "displayName": "Starloom Cover Description",
+        "tonalRamp": [
+          "oklch(15% 0.0206 264.47)",
+          "oklch(26% 0.0206 264.47)",
+          "oklch(38% 0.0206 264.47)",
+          "oklch(49% 0.0206 264.47)",
+          "oklch(61% 0.0206 264.47)",
+          "oklch(72% 0.0206 264.47)",
+          "oklch(84% 0.0206 264.47)",
+          "oklch(95% 0.0206 264.47)"
+        ]
+      },
+      "sl-cover-meta": {
+        "role": "neutral",
+        "displayName": "Starloom Cover Meta",
+        "tonalRamp": [
+          "oklch(15% 0.0643 85.83)",
+          "oklch(26% 0.0643 85.83)",
+          "oklch(38% 0.0643 85.83)",
+          "oklch(49% 0.0643 85.83)",
+          "oklch(61% 0.0643 85.83)",
+          "oklch(72% 0.0643 85.83)",
+          "oklch(84% 0.0643 85.83)",
+          "oklch(95% 0.0643 85.83)"
+        ]
+      },
+      "sl-depth-dark": {
+        "role": "neutral",
+        "displayName": "Starloom Depth Dark",
+        "tonalRamp": [
+          "oklch(15% 0.0408 266.95 / 0.333)",
+          "oklch(26% 0.0408 266.95 / 0.333)",
+          "oklch(38% 0.0408 266.95 / 0.333)",
+          "oklch(49% 0.0408 266.95 / 0.333)",
+          "oklch(61% 0.0408 266.95 / 0.333)",
+          "oklch(72% 0.0408 266.95 / 0.333)",
+          "oklch(84% 0.0408 266.95 / 0.333)",
+          "oklch(95% 0.0408 266.95 / 0.333)"
+        ]
+      },
+      "sl-depth-light": {
+        "role": "neutral",
+        "displayName": "Starloom Depth Light",
+        "tonalRamp": [
+          "oklch(15% 0.0378 259.43 / 0.094)",
+          "oklch(26% 0.0378 259.43 / 0.094)",
+          "oklch(38% 0.0378 259.43 / 0.094)",
+          "oklch(49% 0.0378 259.43 / 0.094)",
+          "oklch(61% 0.0378 259.43 / 0.094)",
+          "oklch(72% 0.0378 259.43 / 0.094)",
+          "oklch(84% 0.0378 259.43 / 0.094)",
+          "oklch(95% 0.0378 259.43 / 0.094)"
+        ]
+      },
+      "sl-die-shadow": {
+        "role": "neutral",
+        "displayName": "Starloom Die Shadow",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.00 / 0.267)",
+          "oklch(26% 0.0000 0.00 / 0.267)",
+          "oklch(38% 0.0000 0.00 / 0.267)",
+          "oklch(49% 0.0000 0.00 / 0.267)",
+          "oklch(61% 0.0000 0.00 / 0.267)",
+          "oklch(72% 0.0000 0.00 / 0.267)",
+          "oklch(84% 0.0000 0.00 / 0.267)",
+          "oklch(95% 0.0000 0.00 / 0.267)"
+        ]
+      },
+      "sl-phone-shadow": {
+        "role": "neutral",
+        "displayName": "Starloom Phone Shadow",
+        "tonalRamp": [
+          "oklch(15% 0.0527 267.09 / 0.439)",
+          "oklch(26% 0.0527 267.09 / 0.439)",
+          "oklch(38% 0.0527 267.09 / 0.439)",
+          "oklch(49% 0.0527 267.09 / 0.439)",
+          "oklch(61% 0.0527 267.09 / 0.439)",
+          "oklch(72% 0.0527 267.09 / 0.439)",
+          "oklch(84% 0.0527 267.09 / 0.439)",
+          "oklch(95% 0.0527 267.09 / 0.439)"
+        ]
+      },
+      "nt-bg": {
+        "role": "neutral",
+        "displayName": "Night Transit Bg",
+        "tonalRamp": [
+          "oklch(15% 0.0356 243.20)",
+          "oklch(26% 0.0356 243.20)",
+          "oklch(38% 0.0356 243.20)",
+          "oklch(49% 0.0356 243.20)",
+          "oklch(61% 0.0356 243.20)",
+          "oklch(72% 0.0356 243.20)",
+          "oklch(84% 0.0356 243.20)",
+          "oklch(95% 0.0356 243.20)"
+        ]
+      },
+      "nt-map": {
+        "role": "neutral",
+        "displayName": "Night Transit Map",
+        "tonalRamp": [
+          "oklch(15% 0.0396 231.65)",
+          "oklch(26% 0.0396 231.65)",
+          "oklch(38% 0.0396 231.65)",
+          "oklch(49% 0.0396 231.65)",
+          "oklch(61% 0.0396 231.65)",
+          "oklch(72% 0.0396 231.65)",
+          "oklch(84% 0.0396 231.65)",
+          "oklch(95% 0.0396 231.65)"
+        ]
+      },
+      "nt-surface": {
+        "role": "neutral",
+        "displayName": "Night Transit Surface",
+        "tonalRamp": [
+          "oklch(15% 0.0403 237.36)",
+          "oklch(26% 0.0403 237.36)",
+          "oklch(38% 0.0403 237.36)",
+          "oklch(49% 0.0403 237.36)",
+          "oklch(61% 0.0403 237.36)",
+          "oklch(72% 0.0403 237.36)",
+          "oklch(84% 0.0403 237.36)",
+          "oklch(95% 0.0403 237.36)"
+        ]
+      },
+      "nt-raised": {
+        "role": "neutral",
+        "displayName": "Night Transit Raised",
+        "tonalRamp": [
+          "oklch(15% 0.0423 230.24)",
+          "oklch(26% 0.0423 230.24)",
+          "oklch(38% 0.0423 230.24)",
+          "oklch(49% 0.0423 230.24)",
+          "oklch(61% 0.0423 230.24)",
+          "oklch(72% 0.0423 230.24)",
+          "oklch(84% 0.0423 230.24)",
+          "oklch(95% 0.0423 230.24)"
+        ]
+      },
+      "nt-ink": {
+        "role": "neutral",
+        "displayName": "Night Transit Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0238 88.24)",
+          "oklch(26% 0.0238 88.24)",
+          "oklch(38% 0.0238 88.24)",
+          "oklch(49% 0.0238 88.24)",
+          "oklch(61% 0.0238 88.24)",
+          "oklch(72% 0.0238 88.24)",
+          "oklch(84% 0.0238 88.24)",
+          "oklch(95% 0.0238 88.24)"
+        ]
+      },
+      "nt-muted": {
+        "role": "neutral",
+        "displayName": "Night Transit Muted",
+        "tonalRamp": [
+          "oklch(15% 0.0218 215.28)",
+          "oklch(26% 0.0218 215.28)",
+          "oklch(38% 0.0218 215.28)",
+          "oklch(49% 0.0218 215.28)",
+          "oklch(61% 0.0218 215.28)",
+          "oklch(72% 0.0218 215.28)",
+          "oklch(84% 0.0218 215.28)",
+          "oklch(95% 0.0218 215.28)"
+        ]
+      },
+      "nt-line": {
+        "role": "neutral",
+        "displayName": "Night Transit Line",
+        "tonalRamp": [
+          "oklch(15% 0.0363 221.88)",
+          "oklch(26% 0.0363 221.88)",
+          "oklch(38% 0.0363 221.88)",
+          "oklch(49% 0.0363 221.88)",
+          "oklch(61% 0.0363 221.88)",
+          "oklch(72% 0.0363 221.88)",
+          "oklch(84% 0.0363 221.88)",
+          "oklch(95% 0.0363 221.88)"
+        ]
+      },
+      "nt-amber": {
+        "role": "primary",
+        "displayName": "Night Transit Amber",
+        "tonalRamp": [
+          "oklch(15% 0.0961 79.80)",
+          "oklch(26% 0.0961 79.80)",
+          "oklch(38% 0.0961 79.80)",
+          "oklch(49% 0.0961 79.80)",
+          "oklch(61% 0.0961 79.80)",
+          "oklch(72% 0.0961 79.80)",
+          "oklch(84% 0.0961 79.80)",
+          "oklch(95% 0.0961 79.80)"
+        ]
+      },
+      "nt-street": {
+        "role": "neutral",
+        "displayName": "Night Transit Street",
+        "tonalRamp": [
+          "oklch(15% 0.0317 212.69)",
+          "oklch(26% 0.0317 212.69)",
+          "oklch(38% 0.0317 212.69)",
+          "oklch(49% 0.0317 212.69)",
+          "oklch(61% 0.0317 212.69)",
+          "oklch(72% 0.0317 212.69)",
+          "oklch(84% 0.0317 212.69)",
+          "oklch(95% 0.0317 212.69)"
+        ]
+      },
+      "nt-tram": {
+        "role": "secondary",
+        "displayName": "Night Transit Tram",
+        "tonalRamp": [
+          "oklch(15% 0.1100 77.08)",
+          "oklch(26% 0.1100 77.08)",
+          "oklch(38% 0.1100 77.08)",
+          "oklch(49% 0.1100 77.08)",
+          "oklch(61% 0.1100 77.08)",
+          "oklch(72% 0.1100 77.08)",
+          "oklch(84% 0.1100 77.08)",
+          "oklch(95% 0.1100 77.08)"
+        ]
+      },
+      "nt-metro": {
+        "role": "secondary",
+        "displayName": "Night Transit Metro",
+        "tonalRamp": [
+          "oklch(15% 0.0716 240.50)",
+          "oklch(26% 0.0716 240.50)",
+          "oklch(38% 0.0716 240.50)",
+          "oklch(49% 0.0716 240.50)",
+          "oklch(61% 0.0716 240.50)",
+          "oklch(72% 0.0716 240.50)",
+          "oklch(84% 0.0716 240.50)",
+          "oklch(95% 0.0716 240.50)"
+        ]
+      },
+      "nt-alert": {
+        "role": "secondary",
+        "displayName": "Night Transit Alert",
+        "tonalRamp": [
+          "oklch(15% 0.1038 32.86)",
+          "oklch(26% 0.1038 32.86)",
+          "oklch(38% 0.1038 32.86)",
+          "oklch(49% 0.1038 32.86)",
+          "oklch(61% 0.1038 32.86)",
+          "oklch(72% 0.1038 32.86)",
+          "oklch(84% 0.1038 32.86)",
+          "oklch(95% 0.1038 32.86)"
+        ]
+      },
+      "nt-water": {
+        "role": "neutral",
+        "displayName": "Night Transit Water",
+        "tonalRamp": [
+          "oklch(15% 0.0576 231.22)",
+          "oklch(26% 0.0576 231.22)",
+          "oklch(38% 0.0576 231.22)",
+          "oklch(49% 0.0576 231.22)",
+          "oklch(61% 0.0576 231.22)",
+          "oklch(72% 0.0576 231.22)",
+          "oklch(84% 0.0576 231.22)",
+          "oklch(95% 0.0576 231.22)"
+        ]
+      },
+      "nt-node": {
+        "role": "neutral",
+        "displayName": "Night Transit Node",
+        "tonalRamp": [
+          "oklch(15% 0.0371 231.56)",
+          "oklch(26% 0.0371 231.56)",
+          "oklch(38% 0.0371 231.56)",
+          "oklch(49% 0.0371 231.56)",
+          "oklch(61% 0.0371 231.56)",
+          "oklch(72% 0.0371 231.56)",
+          "oklch(84% 0.0371 231.56)",
+          "oklch(95% 0.0371 231.56)"
+        ]
+      },
+      "nt-action": {
+        "role": "primary",
+        "displayName": "Night Transit Action",
+        "tonalRamp": [
+          "oklch(15% 0.0961 79.80)",
+          "oklch(26% 0.0961 79.80)",
+          "oklch(38% 0.0961 79.80)",
+          "oklch(49% 0.0961 79.80)",
+          "oklch(61% 0.0961 79.80)",
+          "oklch(72% 0.0961 79.80)",
+          "oklch(84% 0.0961 79.80)",
+          "oklch(95% 0.0961 79.80)"
+        ]
+      },
+      "nt-action-ink": {
+        "role": "neutral",
+        "displayName": "Night Transit Action Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0373 239.05)",
+          "oklch(26% 0.0373 239.05)",
+          "oklch(38% 0.0373 239.05)",
+          "oklch(49% 0.0373 239.05)",
+          "oklch(61% 0.0373 239.05)",
+          "oklch(72% 0.0373 239.05)",
+          "oklch(84% 0.0373 239.05)",
+          "oklch(95% 0.0373 239.05)"
+        ]
+      },
+      "nt-light-bg": {
+        "role": "neutral",
+        "displayName": "Night Transit Light Bg",
+        "tonalRamp": [
+          "oklch(15% 0.0165 91.56)",
+          "oklch(26% 0.0165 91.56)",
+          "oklch(38% 0.0165 91.56)",
+          "oklch(49% 0.0165 91.56)",
+          "oklch(61% 0.0165 91.56)",
+          "oklch(72% 0.0165 91.56)",
+          "oklch(84% 0.0165 91.56)",
+          "oklch(95% 0.0165 91.56)"
+        ]
+      },
+      "nt-light-map": {
+        "role": "neutral",
+        "displayName": "Night Transit Light Map",
+        "tonalRamp": [
+          "oklch(15% 0.0163 118.14)",
+          "oklch(26% 0.0163 118.14)",
+          "oklch(38% 0.0163 118.14)",
+          "oklch(49% 0.0163 118.14)",
+          "oklch(61% 0.0163 118.14)",
+          "oklch(72% 0.0163 118.14)",
+          "oklch(84% 0.0163 118.14)",
+          "oklch(95% 0.0163 118.14)"
+        ]
+      },
+      "nt-light-surface": {
+        "role": "neutral",
+        "displayName": "Night Transit Light Surface",
+        "tonalRamp": [
+          "oklch(15% 0.0177 92.68)",
+          "oklch(26% 0.0177 92.68)",
+          "oklch(38% 0.0177 92.68)",
+          "oklch(49% 0.0177 92.68)",
+          "oklch(61% 0.0177 92.68)",
+          "oklch(72% 0.0177 92.68)",
+          "oklch(84% 0.0177 92.68)",
+          "oklch(95% 0.0177 92.68)"
+        ]
+      },
+      "nt-light-raised": {
+        "role": "neutral",
+        "displayName": "Night Transit Light Raised",
+        "tonalRamp": [
+          "oklch(15% 0.0126 156.98)",
+          "oklch(26% 0.0126 156.98)",
+          "oklch(38% 0.0126 156.98)",
+          "oklch(49% 0.0126 156.98)",
+          "oklch(61% 0.0126 156.98)",
+          "oklch(72% 0.0126 156.98)",
+          "oklch(84% 0.0126 156.98)",
+          "oklch(95% 0.0126 156.98)"
+        ]
+      },
+      "nt-light-ink": {
+        "role": "neutral",
+        "displayName": "Night Transit Light Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0391 235.47)",
+          "oklch(26% 0.0391 235.47)",
+          "oklch(38% 0.0391 235.47)",
+          "oklch(49% 0.0391 235.47)",
+          "oklch(61% 0.0391 235.47)",
+          "oklch(72% 0.0391 235.47)",
+          "oklch(84% 0.0391 235.47)",
+          "oklch(95% 0.0391 235.47)"
+        ]
+      },
+      "nt-light-muted": {
+        "role": "neutral",
+        "displayName": "Night Transit Light Muted",
+        "tonalRamp": [
+          "oklch(15% 0.0352 220.50)",
+          "oklch(26% 0.0352 220.50)",
+          "oklch(38% 0.0352 220.50)",
+          "oklch(49% 0.0352 220.50)",
+          "oklch(61% 0.0352 220.50)",
+          "oklch(72% 0.0352 220.50)",
+          "oklch(84% 0.0352 220.50)",
+          "oklch(95% 0.0352 220.50)"
+        ]
+      },
+      "nt-light-line": {
+        "role": "neutral",
+        "displayName": "Night Transit Light Line",
+        "tonalRamp": [
+          "oklch(15% 0.0224 200.34)",
+          "oklch(26% 0.0224 200.34)",
+          "oklch(38% 0.0224 200.34)",
+          "oklch(49% 0.0224 200.34)",
+          "oklch(61% 0.0224 200.34)",
+          "oklch(72% 0.0224 200.34)",
+          "oklch(84% 0.0224 200.34)",
+          "oklch(95% 0.0224 200.34)"
+        ]
+      },
+      "nt-light-amber": {
+        "role": "primary",
+        "displayName": "Night Transit Light Amber",
+        "tonalRamp": [
+          "oklch(15% 0.0833 74.46)",
+          "oklch(26% 0.0833 74.46)",
+          "oklch(38% 0.0833 74.46)",
+          "oklch(49% 0.0833 74.46)",
+          "oklch(61% 0.0833 74.46)",
+          "oklch(72% 0.0833 74.46)",
+          "oklch(84% 0.0833 74.46)",
+          "oklch(95% 0.0833 74.46)"
+        ]
+      },
+      "nt-light-street": {
+        "role": "neutral",
+        "displayName": "Night Transit Light Street",
+        "tonalRamp": [
+          "oklch(15% 0.0293 187.40)",
+          "oklch(26% 0.0293 187.40)",
+          "oklch(38% 0.0293 187.40)",
+          "oklch(49% 0.0293 187.40)",
+          "oklch(61% 0.0293 187.40)",
+          "oklch(72% 0.0293 187.40)",
+          "oklch(84% 0.0293 187.40)",
+          "oklch(95% 0.0293 187.40)"
+        ]
+      },
+      "nt-light-tram": {
+        "role": "secondary",
+        "displayName": "Night Transit Light Tram",
+        "tonalRamp": [
+          "oklch(15% 0.0979 66.43)",
+          "oklch(26% 0.0979 66.43)",
+          "oklch(38% 0.0979 66.43)",
+          "oklch(49% 0.0979 66.43)",
+          "oklch(61% 0.0979 66.43)",
+          "oklch(72% 0.0979 66.43)",
+          "oklch(84% 0.0979 66.43)",
+          "oklch(95% 0.0979 66.43)"
+        ]
+      },
+      "nt-light-metro": {
+        "role": "secondary",
+        "displayName": "Night Transit Light Metro",
+        "tonalRamp": [
+          "oklch(15% 0.0838 237.14)",
+          "oklch(26% 0.0838 237.14)",
+          "oklch(38% 0.0838 237.14)",
+          "oklch(49% 0.0838 237.14)",
+          "oklch(61% 0.0838 237.14)",
+          "oklch(72% 0.0838 237.14)",
+          "oklch(84% 0.0838 237.14)",
+          "oklch(95% 0.0838 237.14)"
+        ]
+      },
+      "nt-light-alert": {
+        "role": "secondary",
+        "displayName": "Night Transit Light Alert",
+        "tonalRamp": [
+          "oklch(15% 0.1365 29.93)",
+          "oklch(26% 0.1365 29.93)",
+          "oklch(38% 0.1365 29.93)",
+          "oklch(49% 0.1365 29.93)",
+          "oklch(61% 0.1365 29.93)",
+          "oklch(72% 0.1365 29.93)",
+          "oklch(84% 0.1365 29.93)",
+          "oklch(95% 0.1365 29.93)"
+        ]
+      },
+      "nt-light-water": {
+        "role": "neutral",
+        "displayName": "Night Transit Light Water",
+        "tonalRamp": [
+          "oklch(15% 0.0304 207.05)",
+          "oklch(26% 0.0304 207.05)",
+          "oklch(38% 0.0304 207.05)",
+          "oklch(49% 0.0304 207.05)",
+          "oklch(61% 0.0304 207.05)",
+          "oklch(72% 0.0304 207.05)",
+          "oklch(84% 0.0304 207.05)",
+          "oklch(95% 0.0304 207.05)"
+        ]
+      },
+      "nt-light-node": {
+        "role": "neutral",
+        "displayName": "Night Transit Light Node",
+        "tonalRamp": [
+          "oklch(15% 0.0231 93.33)",
+          "oklch(26% 0.0231 93.33)",
+          "oklch(38% 0.0231 93.33)",
+          "oklch(49% 0.0231 93.33)",
+          "oklch(61% 0.0231 93.33)",
+          "oklch(72% 0.0231 93.33)",
+          "oklch(84% 0.0231 93.33)",
+          "oklch(95% 0.0231 93.33)"
+        ]
+      },
+      "nt-light-action": {
+        "role": "primary",
+        "displayName": "Night Transit Light Action",
+        "tonalRamp": [
+          "oklch(15% 0.0479 233.42)",
+          "oklch(26% 0.0479 233.42)",
+          "oklch(38% 0.0479 233.42)",
+          "oklch(49% 0.0479 233.42)",
+          "oklch(61% 0.0479 233.42)",
+          "oklch(72% 0.0479 233.42)",
+          "oklch(84% 0.0479 233.42)",
+          "oklch(95% 0.0479 233.42)"
+        ]
+      },
+      "nt-light-action-ink": {
+        "role": "neutral",
+        "displayName": "Night Transit Light Action Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0366 86.17)",
+          "oklch(26% 0.0366 86.17)",
+          "oklch(38% 0.0366 86.17)",
+          "oklch(49% 0.0366 86.17)",
+          "oklch(61% 0.0366 86.17)",
+          "oklch(72% 0.0366 86.17)",
+          "oklch(84% 0.0366 86.17)",
+          "oklch(95% 0.0366 86.17)"
+        ]
+      },
+      "nt-error": {
+        "role": "neutral",
+        "displayName": "Night Transit Error",
+        "tonalRamp": [
+          "oklch(15% 0.0810 20.91)",
+          "oklch(26% 0.0810 20.91)",
+          "oklch(38% 0.0810 20.91)",
+          "oklch(49% 0.0810 20.91)",
+          "oklch(61% 0.0810 20.91)",
+          "oklch(72% 0.0810 20.91)",
+          "oklch(84% 0.0810 20.91)",
+          "oklch(95% 0.0810 20.91)"
+        ]
+      },
+      "nt-error-ink": {
+        "role": "neutral",
+        "displayName": "Night Transit Error Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0276 76.21)",
+          "oklch(26% 0.0276 76.21)",
+          "oklch(38% 0.0276 76.21)",
+          "oklch(49% 0.0276 76.21)",
+          "oklch(61% 0.0276 76.21)",
+          "oklch(72% 0.0276 76.21)",
+          "oklch(84% 0.0276 76.21)",
+          "oklch(95% 0.0276 76.21)"
+        ]
+      },
+      "nt-qr-paper": {
+        "role": "neutral",
+        "displayName": "Night Transit Qr Paper",
+        "tonalRamp": [
+          "oklch(15% 0.0286 84.59)",
+          "oklch(26% 0.0286 84.59)",
+          "oklch(38% 0.0286 84.59)",
+          "oklch(49% 0.0286 84.59)",
+          "oklch(61% 0.0286 84.59)",
+          "oklch(72% 0.0286 84.59)",
+          "oklch(84% 0.0286 84.59)",
+          "oklch(95% 0.0286 84.59)"
+        ]
+      },
+      "nt-qr-ink": {
+        "role": "neutral",
+        "displayName": "Night Transit Qr Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0381 238.02)",
+          "oklch(26% 0.0381 238.02)",
+          "oklch(38% 0.0381 238.02)",
+          "oklch(49% 0.0381 238.02)",
+          "oklch(61% 0.0381 238.02)",
+          "oklch(72% 0.0381 238.02)",
+          "oklch(84% 0.0381 238.02)",
+          "oklch(95% 0.0381 238.02)"
+        ]
+      },
+      "nt-cover": {
+        "role": "neutral",
+        "displayName": "Night Transit Cover",
+        "tonalRamp": [
+          "oklch(15% 0.0386 240.99)",
+          "oklch(26% 0.0386 240.99)",
+          "oklch(38% 0.0386 240.99)",
+          "oklch(49% 0.0386 240.99)",
+          "oklch(61% 0.0386 240.99)",
+          "oklch(72% 0.0386 240.99)",
+          "oklch(84% 0.0386 240.99)",
+          "oklch(95% 0.0386 240.99)"
+        ]
+      },
+      "nt-cover-hover": {
+        "role": "neutral",
+        "displayName": "Night Transit Cover Hover",
+        "tonalRamp": [
+          "oklch(15% 0.0475 230.94)",
+          "oklch(26% 0.0475 230.94)",
+          "oklch(38% 0.0475 230.94)",
+          "oklch(49% 0.0475 230.94)",
+          "oklch(61% 0.0475 230.94)",
+          "oklch(72% 0.0475 230.94)",
+          "oklch(84% 0.0475 230.94)",
+          "oklch(95% 0.0475 230.94)"
+        ]
+      },
+      "nt-cover-ink": {
+        "role": "neutral",
+        "displayName": "Night Transit Cover Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0779 81.19)",
+          "oklch(26% 0.0779 81.19)",
+          "oklch(38% 0.0779 81.19)",
+          "oklch(49% 0.0779 81.19)",
+          "oklch(61% 0.0779 81.19)",
+          "oklch(72% 0.0779 81.19)",
+          "oklch(84% 0.0779 81.19)",
+          "oklch(95% 0.0779 81.19)"
+        ]
+      },
+      "nt-cover-art": {
+        "role": "neutral",
+        "displayName": "Night Transit Cover Art",
+        "tonalRamp": [
+          "oklch(15% 0.0355 219.97)",
+          "oklch(26% 0.0355 219.97)",
+          "oklch(38% 0.0355 219.97)",
+          "oklch(49% 0.0355 219.97)",
+          "oklch(61% 0.0355 219.97)",
+          "oklch(72% 0.0355 219.97)",
+          "oklch(84% 0.0355 219.97)",
+          "oklch(95% 0.0355 219.97)"
+        ]
+      },
+      "nt-cover-meta": {
+        "role": "neutral",
+        "displayName": "Night Transit Cover Meta",
+        "tonalRamp": [
+          "oklch(15% 0.0760 81.03)",
+          "oklch(26% 0.0760 81.03)",
+          "oklch(38% 0.0760 81.03)",
+          "oklch(49% 0.0760 81.03)",
+          "oklch(61% 0.0760 81.03)",
+          "oklch(72% 0.0760 81.03)",
+          "oklch(84% 0.0760 81.03)",
+          "oklch(95% 0.0760 81.03)"
+        ]
+      },
+      "nt-cover-description": {
+        "role": "neutral",
+        "displayName": "Night Transit Cover Description",
+        "tonalRamp": [
+          "oklch(15% 0.0151 202.04)",
+          "oklch(26% 0.0151 202.04)",
+          "oklch(38% 0.0151 202.04)",
+          "oklch(49% 0.0151 202.04)",
+          "oklch(61% 0.0151 202.04)",
+          "oklch(72% 0.0151 202.04)",
+          "oklch(84% 0.0151 202.04)",
+          "oklch(95% 0.0151 202.04)"
+        ]
+      },
+      "nt-map-tool-shadow": {
+        "role": "neutral",
+        "displayName": "Night Transit Map Tool Shadow",
+        "tonalRamp": [
+          "oklch(15% 0.0304 236.48 / 0.188)",
+          "oklch(26% 0.0304 236.48 / 0.188)",
+          "oklch(38% 0.0304 236.48 / 0.188)",
+          "oklch(49% 0.0304 236.48 / 0.188)",
+          "oklch(61% 0.0304 236.48 / 0.188)",
+          "oklch(72% 0.0304 236.48 / 0.188)",
+          "oklch(84% 0.0304 236.48 / 0.188)",
+          "oklch(95% 0.0304 236.48 / 0.188)"
+        ]
+      },
+      "nt-phone-shadow": {
+        "role": "neutral",
+        "displayName": "Night Transit Phone Shadow",
+        "tonalRamp": [
+          "oklch(15% 0.0313 235.08 / 0.439)",
+          "oklch(26% 0.0313 235.08 / 0.439)",
+          "oklch(38% 0.0313 235.08 / 0.439)",
+          "oklch(49% 0.0313 235.08 / 0.439)",
+          "oklch(61% 0.0313 235.08 / 0.439)",
+          "oklch(72% 0.0313 235.08 / 0.439)",
+          "oklch(84% 0.0313 235.08 / 0.439)",
+          "oklch(95% 0.0313 235.08 / 0.439)"
+        ]
+      }
+    }
   },
   "components": [
     {
@@ -41,18 +1684,136 @@
       "description": "Copy an invitation link; the interface provides selectable text fallback when clipboard access fails.",
       "html": "<div class=\"ds-copy\"><button>Copy invitation link</button><span>Link copied</span></div>",
       "css": ".ds-copy { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; font: 400 1rem 'DM Sans', sans-serif; color: #26312b; } .ds-copy button { min-height: 44px; padding: 9px 14px; border: 1px solid #6c7a6d; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; } .ds-copy button:hover { background: color-mix(in srgb, currentColor 10%, transparent); } .ds-copy button:focus-visible { outline: 3px solid #a75837; outline-offset: 2px; }"
+    },
+    {
+      "name": "Clockwork lock action · light",
+      "kind": "button",
+      "refersTo": "cc-button-primary",
+      "description": "Local light-theme primary lock action. Desktop height 48px; phone commit height 44px.",
+      "html": "<button class=\"ds-cc-primary\">Lock three commands</button>",
+      "css": ".ds-cc-primary {font-family:'DM Sans',sans-serif;cursor:pointer;width:100%;min-height:48px;border:0;border-radius:6px;padding:8px 12px;background:#203f42;color:#fff2cb;font-size:.9rem;font-weight:700;} .ds-cc-primary:not(:disabled):hover {background:#315d5f;} .ds-cc-primary:focus-visible {outline:3px solid var(--cc-focus,#176d87);outline-offset:3px;} .ds-cc-primary:disabled {opacity:.55;cursor:not-allowed;} @media(max-width:700px) {.ds-cc-primary {min-height:44px;font-size:.8rem;padding-inline:6px;}}"
+    },
+    {
+      "name": "Clockwork lock action · dark",
+      "kind": "button",
+      "refersTo": "cc-button-primary-dark",
+      "description": "Local dark-theme primary action retains brass with dark text.",
+      "html": "<button class=\"ds-cc-primary-dark\">Lock three commands</button>",
+      "css": ".ds-cc-primary-dark {font-family:'DM Sans',sans-serif;cursor:pointer;width:100%;min-height:48px;border:0;border-radius:6px;padding:8px 12px;background:var(--cc-brass,#efd18c);color:#203f42;font-size:.9rem;font-weight:700;} .ds-cc-primary-dark:not(:disabled):hover {background:#f5deaa;} .ds-cc-primary-dark:focus-visible {outline:3px solid var(--cc-focus,#efc260);outline-offset:3px;} .ds-cc-primary-dark:disabled {opacity:.55;cursor:not-allowed;} @media(max-width:700px) {.ds-cc-primary-dark {min-height:44px;font-size:.8rem;padding-inline:6px;}}"
+    },
+    {
+      "name": "Clockwork three-slot programmer",
+      "kind": "custom",
+      "refersTo": "cc-programmer",
+      "description": "Three selectable command slots; the selected slot has a city tint and focus-colored border. Preview shows the desktop tray and phone slot treatment.",
+      "html": "<section class=\"ds-cc-programmer\"><h2>Program your route</h2><div class=\"ds-cc-slots\"><button class=\"ds-cc-slot\" aria-pressed=\"false\"><span>Step 1</span><svg width=\"30\" height=\"30\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><g transform=\"rotate(90 12 12)\"><path d=\"M12 20V4m-7 7 7-7 7 7\"/></g></svg><strong>East</strong></button><button class=\"ds-cc-slot\" aria-pressed=\"false\"><span>Step 2</span><svg width=\"30\" height=\"30\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><g transform=\"rotate(180 12 12)\"><path d=\"M12 20V4m-7 7 7-7 7 7\"/></g></svg><strong>South</strong></button><button class=\"ds-cc-slot\" aria-pressed=\"true\"><span>Step 3</span><svg width=\"30\" height=\"30\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><g transform=\"rotate(270 12 12)\"><path d=\"M12 20V4m-7 7 7-7 7 7\"/></g></svg><strong>West</strong></button></div></section>",
+      "css": ".ds-cc-programmer {padding:20px;border-radius:12px;background:var(--cc-surface,#faf8ed);color:var(--cc-ink,#203f42);font-family:'DM Sans',sans-serif;} .ds-cc-programmer h2 {margin:0 0 16px;font:500 1.35rem/1.15 Fraunces,Georgia,serif;} .ds-cc-slots {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;} .ds-cc-slot {font-family:'DM Sans',sans-serif;cursor:pointer;display:grid;justify-items:center;gap:5px;min-height:111px;padding:10px 5px;border:1px solid var(--cc-line,#b6c9c4);border-radius:6px;background:var(--cc-paper,#eef2e9);color:inherit;} .ds-cc-slot>span {font-size:.7rem;} .ds-cc-slot>strong {font-size:.8rem;} .ds-cc-slot[aria-pressed=true] {border:2px solid var(--cc-focus,#176d87);background:var(--cc-city,#c3ded6);padding:9px 4px;} .ds-cc-slot:hover {background:var(--cc-city,#c3ded6);} .ds-cc-slot:focus-visible {outline:3px solid var(--cc-focus,#176d87);outline-offset:3px;} @media(max-width:950px) {.ds-cc-programmer {padding:16px;}} @media(max-width:700px) {.ds-cc-programmer {padding:12px;border-radius:10px;} .ds-cc-programmer h2 {font-size:1.15rem;margin-bottom:8px;} .ds-cc-slot {min-height:64px;padding:5px;gap:2px;grid-template-columns:1fr auto;} .ds-cc-slot>span {grid-column:1/-1;font-size:.65rem;} .ds-cc-slot>svg {width:25px;height:25px;justify-self:end;} .ds-cc-slot>strong {font-size:.72rem;justify-self:start;} .ds-cc-slot[aria-pressed=true] {padding:4px;}} @media(max-width:360px) {.ds-cc-programmer {padding:10px;} .ds-cc-programmer h2 {font-size:1rem;}}"
+    },
+    {
+      "name": "Clockwork command direction",
+      "kind": "button",
+      "description": "Labeled absolute-direction button from the five-control North/East/South/West/Wait group. Programming requires no dragging.",
+      "html": "<button class=\"ds-cc-direction\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 20V4m-7 7 7-7 7 7\"/></svg><span>North</span></button>",
+      "css": ".ds-cc-direction {font-family:'DM Sans',sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:60px;padding:8px 2px;border:1px solid var(--cc-line,#b6c9c4);border-radius:6px;background:var(--cc-paper,#eef2e9);color:var(--cc-ink,#203f42);} .ds-cc-direction span {font-size:.7rem;} .ds-cc-direction:not(:disabled):hover {background:var(--cc-city,#c3ded6);} .ds-cc-direction:focus-visible {outline:3px solid var(--cc-focus,#176d87);outline-offset:3px;} .ds-cc-direction:disabled {opacity:.55;cursor:not-allowed;} @media(max-width:700px) {.ds-cc-direction {min-height:50px;padding:5px 1px;gap:1px;} .ds-cc-direction span {font-size:.65rem;}}"
+    },
+    {
+      "name": "Clockwork public contract",
+      "kind": "button",
+      "refersTo": "cc-contract",
+      "description": "Divider-led public parcel row. Selection tints the row, outlines it and highlights endpoints on the city.",
+      "html": "<button class=\"ds-cc-contract\" aria-pressed=\"true\"><span class=\"ds-cc-value\">P1<strong>8 <small>pts</small></strong></span><span class=\"ds-cc-route\"><span><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 4h12v13H6zM9 17l-3 5m9-5 3 5M6 12h12M9 7h1m4 0h1\"/></svg><b>D3</b> Copper Station</span><span class=\"ds-cc-destination\"><span>→</span><b>D4</b> Gearworks</span></span></button>",
+      "css": ".ds-cc-contract {font-family:'DM Sans',sans-serif;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;min-height:88px;padding:12px 6px;border:0;border-bottom:1px solid var(--cc-line,#b6c9c4);border-radius:0;background:transparent;color:var(--cc-ink,#203f42);text-align:left;} .ds-cc-contract[aria-pressed=true] {background:var(--cc-city,#c3ded6);box-shadow:inset 0 0 0 2px var(--cc-focus,#176d87);} .ds-cc-contract:hover {background:var(--cc-city,#c3ded6);} .ds-cc-contract:focus-visible {outline:3px solid var(--cc-focus,#176d87);outline-offset:3px;} .ds-cc-value {min-width:42px;font-size:.7rem;color:var(--cc-muted,#496267);} .ds-cc-value>strong {display:flex;align-items:baseline;gap:3px;color:var(--cc-accent,#ae4534);font-size:1.55rem;font-weight:700;} .ds-cc-value small {font-size:.65rem;} .ds-cc-route {min-width:0;font-size:.8rem;} .ds-cc-route>span {display:flex;gap:6px;align-items:center;overflow-wrap:anywhere;} .ds-cc-route b {white-space:nowrap;} .ds-cc-route svg {flex-shrink:0;} .ds-cc-destination {color:var(--cc-muted,#496267);margin-top:5px;} .ds-cc-destination>span {width:19px;text-align:center;}"
+    },
+    {
+      "name": "Clockwork local language select",
+      "kind": "input",
+      "description": "Native English/German/Vietnamese language selector in the local game header; platform defaults remain English.",
+      "html": "<label class=\"ds-cc-language\"><span>Language / Sprache / Ngôn ngữ</span><select aria-label=\"Language / Sprache / Ngôn ngữ\"><option>EN</option><option>DE</option><option>VI</option></select></label>",
+      "css": ".ds-cc-language {font-family:'DM Sans',sans-serif;color:var(--cc-ink,#203f42);} .ds-cc-language>span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);} .ds-cc-language select {min-height:44px;border:1px solid var(--cc-line,#b6c9c4);border-radius:6px;padding:7px;background:transparent;color:inherit;font-family:inherit;font-size:.875rem;} .ds-cc-language select:focus-visible {outline:3px solid var(--cc-focus,#176d87);outline-offset:3px;} @media(max-width:700px) {.ds-cc-language select {font-size:.75rem;padding:4px;}}"
+    },
+    {
+      "name": "Starloom confirm action · dark",
+      "kind": "button",
+      "refersTo": "sl-button-primary",
+      "description": "Local 44px-minimum primary draft or purchase confirmation; selection is committed separately from preview.",
+      "html": "<button class=\"ds-sl-action\">Confirm assignment</button>",
+      "css": ".ds-sl-action {min-height:44px;padding:9px 14px;border:1px solid transparent;border-radius:7px;background:#edce8c;color:#22283a;font:700 14px/1.3 \"DM Sans\",sans-serif;cursor:pointer;transition:background .18s ease,border-color .18s ease;} .ds-sl-action:hover:not(:disabled) {filter:brightness(1.08);} .ds-sl-action:focus-visible {outline:3px solid #ddc181;outline-offset:4px;} .ds-sl-action:disabled {opacity:.54;cursor:default;} @media(prefers-reduced-motion:reduce) {.ds-sl-action {transition:none;}}"
+    },
+    {
+      "name": "Starloom confirm action · light",
+      "kind": "button",
+      "refersTo": "sl-button-primary-light",
+      "description": "Local 44px-minimum primary draft or purchase confirmation; selection is committed separately from preview.",
+      "html": "<button class=\"ds-sl-action-light\">Confirm assignment</button>",
+      "css": ".ds-sl-action-light {min-height:44px;padding:9px 14px;border:1px solid transparent;border-radius:7px;background:#283d5a;color:#fff7e7;font:700 14px/1.3 \"DM Sans\",sans-serif;cursor:pointer;transition:background .18s ease,border-color .18s ease;} .ds-sl-action-light:hover:not(:disabled) {filter:brightness(1.08);} .ds-sl-action-light:focus-visible {outline:3px solid #79591f;outline-offset:4px;} .ds-sl-action-light:disabled {opacity:.54;cursor:default;} @media(prefers-reduced-motion:reduce) {.ds-sl-action-light {transition:none;}}"
+    },
+    {
+      "name": "Starloom patterned die",
+      "kind": "custom",
+      "description": "Original Azure circle-pip die, selected with a brass boundary and explicit color/value name. Violet diamonds, Amber triangles and Teal crosses identify the other roles.",
+      "html": "<button class=\"ds-sl-die\" aria-pressed=\"true\" aria-label=\"Azure 3\"><svg viewBox=\"0 0 48 48\" aria-hidden=\"true\"><rect x=\"2\" y=\"2\" width=\"44\" height=\"44\" rx=\"8\" fill=\"#316899\" stroke=\"#7badd7\" stroke-width=\"2\"/><path d=\"M9 6h29M6 10v27\" stroke=\"#fff\" opacity=\".3\" fill=\"none\"/><g fill=\"#fff8e6\" stroke=\"#fff8e6\"><circle cx=\"15\" cy=\"15\" r=\"2.6\"/><circle cx=\"24\" cy=\"24\" r=\"2.6\"/><circle cx=\"33\" cy=\"33\" r=\"2.6\"/></g></svg><span>Azure</span></button>",
+      "css": ".ds-sl-die {width:70px;min-height:44px;display:flex;align-items:center;flex-direction:column;gap:4px;padding:5px;border:2px solid #ddc181;border-radius:12px;background:#2c3954;color:#f1eddf;font:400 10px/1.5 \"DM Sans\",sans-serif;cursor:pointer;} .ds-sl-die svg {display:block;width:48px;height:48px;filter:drop-shadow(0 4px 3px #0004);} .ds-sl-die:hover {border-color:#edce8c;} .ds-sl-die:focus-visible {outline:3px solid #ddc181;outline-offset:4px;} .ds-sl-die:disabled {opacity:.24;cursor:default;}"
+    },
+    {
+      "name": "Night Transit confirm · dark",
+      "kind": "button",
+      "refersTo": "nt-button-primary",
+      "description": "Explicit confirmation after station and route preview, with separate disabled/pending states.",
+      "html": "<button class=\"ds-nt-action\">Confirm move</button>",
+      "css": ".ds-nt-action{min-height:44px;padding:9px 13px;border:1px solid transparent;border-radius:7px;background:#efc784;color:#192e3c;font:700 14px/1.35 \"DM Sans\",sans-serif;cursor:pointer;transition:background .18s ease,border-color .18s ease}.ds-nt-action:hover:not(:disabled){filter:brightness(1.08)}.ds-nt-action:focus-visible{outline:3px solid #efc784;outline-offset:4px}.ds-nt-action:disabled{opacity:.5;cursor:default}@media(prefers-reduced-motion:reduce){.ds-nt-action{transition:none}}"
+    },
+    {
+      "name": "Night Transit confirm · light",
+      "kind": "button",
+      "refersTo": "nt-button-primary-light",
+      "description": "Daylight counterpart to the local move confirmation.",
+      "html": "<button class=\"ds-nt-action-light\">Confirm move</button>",
+      "css": ".ds-nt-action-light{min-height:44px;padding:9px 13px;border:1px solid transparent;border-radius:7px;background:#224253;color:#f8ecd2;font:700 14px/1.35 \"DM Sans\",sans-serif;cursor:pointer;transition:background .18s ease,border-color .18s ease}.ds-nt-action-light:hover:not(:disabled){filter:brightness(1.08)}.ds-nt-action-light:focus-visible{outline:3px solid #75521c;outline-offset:4px}.ds-nt-action-light:disabled{opacity:.5;cursor:default}@media(prefers-reduced-motion:reduce){.ds-nt-action-light{transition:none}}"
+    },
+    {
+      "name": "Night Transit case atlas",
+      "kind": "custom",
+      "refersTo": "nt-map",
+      "description": "Excerpt of the original SVG map grammar: patterned Tram/Metro routes, numbered interchange and agent shield.",
+      "html": "<div class=\"ds-nt-map\"><svg viewBox=\"0 0 240 150\" role=\"img\" aria-label=\"Tram and Metro routes, station 46, agent 1\"><path d=\"M122-20C94 35 145 85 115 170\" stroke=\"#244e62\" stroke-width=\"35\" fill=\"none\"/><path d=\"M25 110 100 40 205 110\" stroke=\"#e4b367\" stroke-width=\"4\" stroke-dasharray=\"9 3\" fill=\"none\"/><path d=\"M25 40 100 110 205 40\" stroke=\"#89b9dc\" stroke-width=\"6\" stroke-dasharray=\"3 4\" fill=\"none\" opacity=\".8\"/><circle cx=\"100\" cy=\"110\" r=\"21\" fill=\"none\" stroke=\"#efc784\" stroke-width=\"3\"/><circle cx=\"100\" cy=\"110\" r=\"12\" fill=\"#19313d\" stroke=\"#b8cbd0\" stroke-width=\"1.4\"/><text x=\"100\" y=\"114.5\" fill=\"#f0e9d8\" font-size=\"13\" font-weight=\"600\" text-anchor=\"middle\">46</text><g transform=\"translate(116 89)\"><path d=\"M-13-15h26V2L0 12-13 2z\" fill=\"#efc784\" stroke=\"#142634\" stroke-width=\"1.8\"/><text text-anchor=\"middle\" fill=\"#142634\" font-size=\"14\" font-weight=\"700\">1</text></g></svg></div>",
+      "css": ".ds-nt-map{background:#1b3542;border-radius:14px;overflow:hidden;max-width:420px;font-family:\"DM Sans\",sans-serif}.ds-nt-map svg{display:block;width:100%;height:auto}"
+    },
+    {
+      "name": "Night Transit legal route",
+      "kind": "button",
+      "refersTo": "nt-route-choice",
+      "description": "Transport icon/name and destination numeral with selected border and raised surface.",
+      "html": "<button class=\"ds-nt-route\" aria-pressed=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" aria-hidden=\"true\"><rect x=\"5\" y=\"4\" width=\"14\" height=\"14\" rx=\"3\"/><path d=\"M8 4V2h8v2M5 11h14M9 18l-3 4m9-4 3 4M9 15h1m4 0h1\"/></svg><span>Tram</span><b>46</b></button>",
+      "css": ".ds-nt-route{display:flex;align-items:center;gap:6px;min-height:48px;min-width:130px;padding:8px;border:1px solid #efc784;border-radius:7px;background:#294654;color:#f0e9d8;font:400 11px/1.35 \"DM Sans\",sans-serif;cursor:pointer;transition:background .18s ease,border-color .18s ease}.ds-nt-route svg{width:20px;height:20px;flex:none}.ds-nt-route b{margin-left:auto;font-size:16px;font-weight:650;font-variant-numeric:tabular-nums}.ds-nt-route:hover:not(:disabled){background:#294654;border-color:#efc784}.ds-nt-route:focus-visible{outline:3px solid #efc784;outline-offset:4px}.ds-nt-route:disabled{opacity:.5;cursor:default}@media(prefers-reduced-motion:reduce){.ds-nt-route{transition:none}}"
+    },
+    {
+      "name": "Night Transit notebook",
+      "kind": "custom",
+      "refersTo": "nt-notebook",
+      "description": "Native disclosure with a divider-led case timeline and explicit public sighting station.",
+      "html": "<details class=\"ds-nt-notebook\" open><summary>Notebook · Movement clues</summary><ol><li><b>Step 3</b><span>Tram</span><strong>Sighting 46</strong></li></ol></details>",
+      "css": ".ds-nt-notebook{border-top:1px solid #506c76;padding-top:10px;background:#142634;color:#f0e9d8;font:400 14px/1.5 \"DM Sans\",sans-serif;max-width:420px}.ds-nt-notebook summary{font:22px Georgia,serif;min-height:44px;align-content:center;cursor:pointer}.ds-nt-notebook summary:focus-visible{outline:3px solid #efc784;outline-offset:4px}.ds-nt-notebook ol{list-style:none;padding:0;margin:10px 0}.ds-nt-notebook li{display:flex;gap:9px;flex-wrap:wrap;align-items:center;border-top:1px solid #506c76;padding:10px 0;font-size:11px}.ds-nt-notebook li>b{color:#b8cbd0;width:50px}.ds-nt-notebook strong{color:#efc784;margin-left:auto;font-weight:650}"
     }
   ],
   "narrative": {
-    "northStar": "A shared table, with six distinct game worlds.",
-    "overview": "OpenTaverns is a contemporary place for friends to open a shared table. The platform gives the collection a calm, editorial frame; each game remains the main visual object and keeps its own palette and board language. The home page now puts the practical task first: choose a game, create a table, or join with an invitation, followed by an asymmetric shelf that previews all six games.\n\nFraunces brings a bookish display voice, while DM Sans keeps instructions and controls direct. The shared interface uses warm paper, forest ink, flat controls, and clear focus states. Game-specific themes remain local to each game. English is the current interface language; long names and proper-name diacritics should remain legible, but no localization system is implemented.",
+    "northStar": "A shared table, with ten distinct game worlds.",
+    "overview": "OpenTaverns is a contemporary place for friends to open a shared table. The platform gives the collection a calm, editorial frame; each game remains the main visual object and keeps its own palette and board language. The home page puts the practical task first: choose a game, create a table, or join with an invitation, followed by an asymmetric shelf that previews all ten games.\n\nFraunces brings a bookish display voice, while DM Sans keeps instructions and controls direct. The shared interface uses warm paper, forest ink, flat controls, and clear focus states. Game-specific themes remain local to each game. The shared platform stays in English; Wildways, Clockwork Couriers, Starloom and Night Transit provide their own English, German and Vietnamese rules and table controls. Long names and proper-name diacritics should remain legible. Clockwork's miniature mechanical city, Starloom's armillary observatory and Night Transit's original noir transit atlas extend the existing table while preserving incumbent game identities.",
     "keyCharacteristics": [
-      "Task-first table entry, then an asymmetric six-volume collection shelf.",
-      "One typography pairing and shared control language across six separate game identities.",
+      "Task-first table entry, then an asymmetric ten-volume collection shelf.",
+      "One typography pairing and shared control language across ten separate game identities.",
       "Game boards and game-specific color systems stay visually distinct."
     ],
     "rules": [
-      { "name": "The Two-Voice Rule", "body": "Use Fraunces for display and game values; use DM Sans for instructions and controls. Avoid decorative italic headlines.", "section": "typography" }
+      {
+        "name": "The Night Transit Evidence Rule",
+        "body": "Route colors always accompany distinct line patterns, transport glyphs or written transport names; station numbers, numbered agent shields, the Shadow silhouette and sighting rings carry state beyond color.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two-Voice Rule",
+        "body": "Use Fraunces for display and game values; use DM Sans for instructions and controls. Avoid decorative italic headlines.",
+        "section": "typography"
+      }
     ],
     "dos": [
       "Do preserve each game's local visual identity when changing shared platform styles.",
@@ -62,7 +1823,7 @@
       "Do ensure long names and Vietnamese diacritics render cleanly in the chosen fonts."
     ],
     "donts": [
-      "Don't flatten the six games into a single palette or matching-card collection.",
+      "Don't flatten the ten games into a single palette or matching-card collection.",
       "Don't use fake wood, parchment, neon, casino styling, gradients, or glass containers in the shared platform.",
       "Don't hide roles, choices, or status distinctions behind color alone.",
       "Don't use ambient floating or glow; motion should respond to interface state and respect reduced-motion settings."

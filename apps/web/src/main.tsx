@@ -7,6 +7,9 @@ import type { Action as GridAction, View as GridView } from '@opentaverns/saigon
 import type { Action as BlackoutAction, View as BlackoutView } from '@opentaverns/blackout/client';
 import type { Action as TidecallAction, View as TidecallView } from '@opentaverns/tidecall/client';
 import type { DraftAction as MosaicAction, View as MosaicView } from '@opentaverns/mosaic/client';
+import type { Action as NightAction, View as NightView, Settings as NightSettings } from '@opentaverns/night-transit/client';
+import type { Action as StarloomAction, View as StarloomView } from '@opentaverns/starloom/client';
+import type { Action as ClockworkAction, View as ClockworkView } from '@opentaverns/clockwork-couriers/client';
 import type { Action as WildwaysAction, View as WildwaysView } from '@opentaverns/wildways/client';
 import type { Action as WerewolfAction, View as WerewolfView, Settings as WerewolfSettings } from '@opentaverns/werewolf/client';
 import { RulesButton } from './Rules';
@@ -17,6 +20,9 @@ import Home from './Home';
 const SaigonGrid = lazy(() => import('./SaigonGrid'));
 const Blackout = lazy(() => import('./Blackout'));
 const Mosaic = lazy(() => import('./Mosaic'));
+const NightTransit = lazy(() => import('./NightTransit'));
+const Starloom = lazy(() => import('./Starloom'));
+const ClockworkCouriers = lazy(() => import('./ClockworkCouriers'));
 const Wildways = lazy(() => import('./Wildways'));
 const Werewolf = lazy(() => import('./Werewolf'));
 const Tidecall = lazy(() => import('./Tidecall'));
@@ -29,8 +35,11 @@ type TidecallRoomView = RoomBase & { gameId: 'tidecall'; game: TidecallView | nu
 type WerewolfRoomView = RoomBase & {gameId:'werewolf';game:WerewolfView|null;werewolfSettings:WerewolfSettings;deadlineAt:number|null};
 type MosaicRoomView = RoomBase & {gameId:'mosaic';game:MosaicView|null;deadlineAt:number|null};
 type WildwaysRoomView = RoomBase & {gameId:'wildways';game:WildwaysView|null;deadlineAt:number|null};
-type RoomView = WildwaysRoomView | MosaicRoomView | WerewolfRoomView | HearthRoomView | GridRoomView | BlackoutRoomView | TidecallRoomView;
-type GameMessage = { type: 'GAME_ACTION'; id: string; matchId?: string; expectedRevision?: number; action: Action | GridAction | BlackoutAction | TidecallAction | WerewolfAction | MosaicAction | WildwaysAction };
+type NightRoomView = RoomBase & {gameId:'night-transit';game:NightView|null;deadlineAt:number|null;nightTransitSettings?:NightSettings};
+type StarloomRoomView = RoomBase & {gameId:'starloom';game:StarloomView|null;deadlineAt:number|null};
+type ClockworkRoomView = RoomBase & {gameId:'clockwork-couriers';game:ClockworkView|null;deadlineAt:number|null};
+type RoomView = NightRoomView | StarloomRoomView | ClockworkRoomView | WildwaysRoomView | MosaicRoomView | WerewolfRoomView | HearthRoomView | GridRoomView | BlackoutRoomView | TidecallRoomView;
+type GameMessage = { type: 'GAME_ACTION'; id: string; matchId?: string; expectedRevision?: number; action: Action | GridAction | BlackoutAction | TidecallAction | WerewolfAction | MosaicAction | WildwaysAction | ClockworkAction | StarloomAction | NightAction };
 type Mode = 'Trail' | 'Lodge' | 'Hall' | 'Rover' | 'Scout' | 'Survey' | null;
 const terrainInk: Record<string, string> = { Woodlands: '#5e7868', Highlands: '#8c8e82', Farmland: '#d8ad60', Meadows: '#9aaf78', Ironlands: '#8a7870', Badlands: '#c7b9a5' };
 const materialInk: Record<Material, string> = { Timber: '#4d745c', Stone: '#787d83', Provisions: '#bb893b', Textiles: '#937b9d', Metal: '#9a6c59' };
@@ -174,11 +183,17 @@ function GameRoom({ room, send, start, manageBot, error }: { room: HearthRoomVie
 function App() {
   const [room, setRoom] = useState<RoomView | null>(null);
   function receiveRoom(incoming: RoomView) {
-    setRoom(current => current?.gameId === 'wildways' && incoming.gameId === 'wildways' && current.code === incoming.code && current.matchId === incoming.matchId && current.game && incoming.game && current.game.revision > incoming.game.revision
-      ? { ...incoming, game: current.game, deadlineAt: current.deadlineAt }
-      : incoming);
+    setRoom(current => {
+      if (current?.code === incoming.code && current.matchId === incoming.matchId) {
+        if (current.gameId === 'wildways' && incoming.gameId === 'wildways' && current.game && incoming.game && current.game.revision > incoming.game.revision) return {...incoming, game:current.game, deadlineAt:current.deadlineAt};
+        if (current.gameId === 'night-transit' && incoming.gameId === 'night-transit' && current.game && incoming.game && (current.game.revision > incoming.game.revision || current.game.revision===incoming.game.revision && (current.game.team?.revision??0)>(incoming.game.team?.revision??0))) return {...incoming, game:current.game, deadlineAt:current.deadlineAt};
+        if (current.gameId === 'starloom' && incoming.gameId === 'starloom' && current.game && incoming.game && current.game.revision > incoming.game.revision) return {...incoming, game:current.game, deadlineAt:current.deadlineAt};
+        if (current.gameId === 'clockwork-couriers' && incoming.gameId === 'clockwork-couriers' && current.game && incoming.game && current.game.revision > incoming.game.revision) return {...incoming, game:current.game, deadlineAt:current.deadlineAt};
+      }
+      return incoming;
+    });
   }
-  const [gameId, setGameId] = useState<'hearthlands' | 'saigon-grid' | 'blackout' | 'tidecall' | 'werewolf' | 'mosaic' | 'wildways'>('hearthlands');
+  const [gameId, setGameId] = useState<'hearthlands' | 'saigon-grid' | 'blackout' | 'tidecall' | 'werewolf' | 'mosaic' | 'wildways' | 'clockwork-couriers' | 'starloom' | 'night-transit'>('hearthlands');
   const [pacing, setPacing] = useState<'RELAXED' | 'STANDARD' | 'FAST'>('RELAXED');
   const [codeInput, setCodeInput] = useState('');
   const [name, setName] = useState(localStorage.getItem('opentaverns_name') || '');
@@ -198,14 +213,15 @@ function App() {
     document.addEventListener('visibilitychange', wake);
     return () => { stopped = true; clearTimeout(retry); document.removeEventListener('visibilitychange', wake); socket.current?.close(); };
   }, [code, room?.self, room?.spectator]);
-  async function create() { if (!name.trim()) { setError('Enter a display name.'); return; } setLoading(true); setError(''); try { localStorage.setItem('opentaverns_name', name); const data = await post<RoomView>('/api/tables', { name, gameId, ...((gameId === 'blackout' || gameId === 'tidecall' || gameId === 'werewolf' || gameId === 'mosaic' || gameId === 'wildways') ? { pacing } : {}) }); history.pushState({}, '', `/t/${data.code}`); window.scrollTo(0, 0); receiveRoom(data); } catch (e) { setError((e as Error).message); } finally { setLoading(false); } }
+  async function create() { if (!name.trim()) { setError('Enter a display name.'); return; } setLoading(true); setError(''); try { localStorage.setItem('opentaverns_name', name); const data = await post<RoomView>('/api/tables', { name, gameId, ...((gameId === 'blackout' || gameId === 'tidecall' || gameId === 'werewolf' || gameId === 'mosaic' || gameId === 'wildways' || gameId === 'clockwork-couriers' || gameId === 'starloom' || gameId === 'night-transit') ? { pacing } : {}) }); history.pushState({}, '', `/t/${data.code}`); window.scrollTo(0, 0); receiveRoom(data); } catch (e) { setError((e as Error).message); } finally { setLoading(false); } }
   async function join() { const target = (code || codeInput).trim().toUpperCase(); if (!/^[A-Z0-9]{6}$/.test(target) || !name.trim()) { setError('Enter your name and a six character table code.'); return; } setLoading(true); setError(''); try { localStorage.setItem('opentaverns_name', name); const data = await post<RoomView>(`/api/tables/${target}/join`, { name, spectator }); history.pushState({}, '', `/t/${target}`); window.scrollTo(0, 0); receiveRoom(data); } catch (e) { setError((e as Error).message); } finally { setLoading(false); } }
-  function send(action: Action | GridAction | BlackoutAction | TidecallAction | WerewolfAction | MosaicAction | WildwaysAction) { setError(''); const message: GameMessage = { type: 'GAME_ACTION', matchId: room?.matchId, id: actionId(), action, expectedRevision: room?.gameId === 'saigon-grid' || room?.gameId === 'blackout' || room?.gameId === 'tidecall' || room?.gameId === 'mosaic' || room?.gameId === 'wildways' ? room.game?.revision : undefined }; if (!transmit(socket.current, message)) pendingActions.current.push(message); }
+  function send(action: Action | GridAction | BlackoutAction | TidecallAction | WerewolfAction | MosaicAction | WildwaysAction | ClockworkAction | StarloomAction | NightAction) { setError(''); const message: GameMessage = { type: 'GAME_ACTION', matchId: room?.matchId, id: actionId(), action, expectedRevision: room?.gameId === 'saigon-grid' || room?.gameId === 'blackout' || room?.gameId === 'tidecall' || room?.gameId === 'mosaic' || room?.gameId === 'wildways' || room?.gameId === 'clockwork-couriers' || room?.gameId === 'starloom' || room?.gameId === 'night-transit' ? room.game?.revision : undefined }; if (!transmit(socket.current, message)) pendingActions.current.push(message); }
   async function start() { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/start`, {})); } catch (e) { setError((e as Error).message); } }
   async function rematch() { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/rematch`, {})); } catch (e) { setError((e as Error).message); } }
   async function manageBot(replaceSeatId?: string) { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/bots`, replaceSeatId ? { replaceSeatId } : {})); } catch (e) { setError((e as Error).message); } }
+  async function configureNight(settings:NightSettings) {try{receiveRoom(await post<RoomView>(`/api/tables/${code}/setup`,settings));}catch(e){setError((e as Error).message);}}
   async function configureWerewolf(settings:WerewolfSettings) {receiveRoom(await post<RoomView>(`/api/tables/${code}/setup`,settings));}
-  if (room) return <>{room.gameId==='wildways'?<Suspense fallback={<div className="ot-loading" role="status">Opening Wildways…</div>}><Wildways room={room} send={send} start={start} rematch={rematch} manageBot={manageBot} error={error}/></Suspense>:room.gameId==='mosaic'?<Suspense fallback={<div className="ot-loading" role="status">Opening Mosaic…</div>}><Mosaic room={room} send={send} start={start} rematch={rematch} manageBot={manageBot} error={error}/></Suspense>:room.gameId==='werewolf'?<Suspense fallback={<div className="ot-loading" role="status">Opening Werewolf…</div>}><Werewolf room={room} send={send} start={start} rematch={rematch} manageBot={manageBot} configure={configureWerewolf} error={error}/></Suspense>:room.gameId === 'tidecall' ? <Suspense fallback={<div className="ot-loading" role="status">Opening Tidecall…</div>}><Tidecall room={room} send={send} start={start} rematch={rematch} manageBot={manageBot} error={error}/></Suspense> : room.gameId === 'blackout' ? <Suspense fallback={<div className="ot-loading" role="status">Opening Blackout…</div>}><Blackout room={room} send={send} start={start} manageBot={manageBot} error={error}/></Suspense> : room.gameId === 'saigon-grid' ? <Suspense fallback={<div className="grid-loading ot-loading" role="status">Opening Saigon Grid…</div>}><SaigonGrid room={room} send={send} start={start} manageBot={manageBot} error={error}/></Suspense> : <GameRoom room={room} send={send} start={start} manageBot={manageBot} error={error}/ >}{!connected && <div className="connection-banner" role="status" aria-live="polite">Reconnecting to the table…</div>}</>;
+  if (room) return <>{room.gameId==='night-transit'?<Suspense fallback={<div className="ot-loading" role="status">Opening Night Transit…</div>}><NightTransit room={room} send={send} start={start} rematch={rematch} manageBot={manageBot} configure={configureNight} error={error}/></Suspense>:room.gameId==='starloom'?<Suspense fallback={<div className="ot-loading" role="status">Opening Starloom…</div>}><Starloom room={room} send={send} start={start} rematch={rematch} manageBot={manageBot} error={error}/></Suspense>:room.gameId==='clockwork-couriers'?<Suspense fallback={<div className="ot-loading" role="status">Opening Clockwork Couriers…</div>}><ClockworkCouriers room={room} send={send} start={start} rematch={rematch} manageBot={manageBot} error={error}/></Suspense>:room.gameId==='wildways'?<Suspense fallback={<div className="ot-loading" role="status">Opening Wildways…</div>}><Wildways room={room} send={send} start={start} rematch={rematch} manageBot={manageBot} error={error}/></Suspense>:room.gameId==='mosaic'?<Suspense fallback={<div className="ot-loading" role="status">Opening Mosaic…</div>}><Mosaic room={room} send={send} start={start} rematch={rematch} manageBot={manageBot} error={error}/></Suspense>:room.gameId==='werewolf'?<Suspense fallback={<div className="ot-loading" role="status">Opening Werewolf…</div>}><Werewolf room={room} send={send} start={start} rematch={rematch} manageBot={manageBot} configure={configureWerewolf} error={error}/></Suspense>:room.gameId === 'tidecall' ? <Suspense fallback={<div className="ot-loading" role="status">Opening Tidecall…</div>}><Tidecall room={room} send={send} start={start} rematch={rematch} manageBot={manageBot} error={error}/></Suspense> : room.gameId === 'blackout' ? <Suspense fallback={<div className="ot-loading" role="status">Opening Blackout…</div>}><Blackout room={room} send={send} start={start} manageBot={manageBot} error={error}/></Suspense> : room.gameId === 'saigon-grid' ? <Suspense fallback={<div className="grid-loading ot-loading" role="status">Opening Saigon Grid…</div>}><SaigonGrid room={room} send={send} start={start} manageBot={manageBot} error={error}/></Suspense> : <GameRoom room={room} send={send} start={start} manageBot={manageBot} error={error}/ >}{!connected && <div className="connection-banner" role="status" aria-live="polite">Reconnecting to the table…</div>}</>;
   if (deleted) return <main className="lobby"><a className="brand" href="/">OPENTAVERNS</a><h1>This table has closed.</h1><p>The server host deleted this table and its saved game.</p><button className="primary-button" onClick={()=>{setDeleted(false);setError('' );}}>Back to games →</button></main>;
   return <Home gameId={gameId} setGameId={setGameId} pacing={pacing} setPacing={setPacing} name={name} setName={setName} code={code || ''} codeInput={codeInput} setCodeInput={setCodeInput} spectator={spectator} setSpectator={setSpectator} loading={loading} error={error} create={create} join={join}/>;
 }

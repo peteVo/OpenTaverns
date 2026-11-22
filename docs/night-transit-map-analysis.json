@@ -1,0 +1,133 @@
+{
+  "stations": 100,
+  "edges": 217,
+  "minimumNeighbors": 2,
+  "maximumNeighbors": 10,
+  "diameter": 10,
+  "centralStations": [
+    {
+      "station": 46,
+      "neighbors": 10,
+      "meanDistance": 2.7676767676767677
+    },
+    {
+      "station": 18,
+      "neighbors": 7,
+      "meanDistance": 3.111111111111111
+    },
+    {
+      "station": 72,
+      "neighbors": 7,
+      "meanDistance": 3.1515151515151514
+    },
+    {
+      "station": 47,
+      "neighbors": 6,
+      "meanDistance": 3.1717171717171717
+    },
+    {
+      "station": 57,
+      "neighbors": 7,
+      "meanDistance": 3.1818181818181817
+    },
+    {
+      "station": 33,
+      "neighbors": 7,
+      "meanDistance": 3.2323232323232323
+    },
+    {
+      "station": 45,
+      "neighbors": 6,
+      "meanDistance": 3.2323232323232323
+    },
+    {
+      "station": 66,
+      "neighbors": 5,
+      "meanDistance": 3.393939393939394
+    },
+    {
+      "station": 56,
+      "neighbors": 3,
+      "meanDistance": 3.4545454545454546
+    },
+    {
+      "station": 39,
+      "neighbors": 6,
+      "meanDistance": 3.4646464646464645
+    }
+  ],
+  "rosters": [
+    {
+      "starts": [
+        12,
+        19,
+        45,
+        74,
+        92
+      ],
+      "candidateCount": 26,
+      "agentMeanDistances": [
+        3.5656565656565657,
+        3.7373737373737375,
+        3.2323232323232323,
+        4.242424242424242,
+        3.717171717171717
+      ],
+      "nearestCandidateDistance": 3
+    },
+    {
+      "starts": [
+        8,
+        31,
+        56,
+        80,
+        94
+      ],
+      "candidateCount": 47,
+      "agentMeanDistances": [
+        4,
+        4.636363636363637,
+        3.4545454545454546,
+        4.929292929292929,
+        5.313131313131313
+      ],
+      "nearestCandidateDistance": 3
+    },
+    {
+      "starts": [
+        15,
+        29,
+        61,
+        77,
+        98
+      ],
+      "candidateCount": 28,
+      "agentMeanDistances": [
+        4.252525252525253,
+        3.9393939393939394,
+        4.353535353535354,
+        3.9494949494949494,
+        4.8686868686868685
+      ],
+      "nearestCandidateDistance": 3
+    },
+    {
+      "starts": [
+        3,
+        36,
+        59,
+        71,
+        96
+      ],
+      "candidateCount": 39,
+      "agentMeanDistances": [
+        5.0606060606060606,
+        3.6262626262626263,
+        4.171717171717172,
+        3.909090909090909,
+        4.545454545454546
+      ],
+      "nearestCandidateDistance": 3
+    }
+  ]
+}

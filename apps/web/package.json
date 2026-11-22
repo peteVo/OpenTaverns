@@ -16,6 +16,9 @@
     "react-dom": "^19.1.1",
     "@opentaverns/werewolf": "*",
     "@opentaverns/mosaic": "*",
-    "@opentaverns/wildways": "*"
+    "@opentaverns/wildways": "*",
+    "@opentaverns/clockwork-couriers": "*",
+    "@opentaverns/starloom": "*",
+    "@opentaverns/night-transit": "*"
   }
 }

@@ -1,3 +1,4 @@
+import { nextBotAction as nextNightBotAction } from '@opentaverns/night-transit/simulate';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
@@ -14,14 +15,14 @@ async function start(){output='';server=spawn(process.execPath,[resolve(director
 async function stop(){for(const ws of sockets)ws.terminate();sockets.clear();if(server?.exitCode===null){const exited=once(server,'exit');server.kill();await exited;}}
 async function call(path:string,cookie='',method='GET',data?:object){const response=await fetch(base+path,{method,headers:{cookie,...(data?{'content-type':'application/json'}:{})},body:data?JSON.stringify(data):undefined});return{response,data:await response.json(),cookie:response.headers.get('set-cookie')?.split(';')[0]||cookie};}
 async function wire(code:string,cookie:string){const ws=new WebSocket(`${base.replace('http','ws')}/ws?table=${code}`,{headers:{cookie}});sockets.add(ws);await once(ws,'open');await delay(40);return ws;}
-async function action(ws:WebSocket,value:object,matchId:string,id:string=crypto.randomUUID()){const received=new Promise<{type:string;error?:string}>(resolve=>{const listener=(data:Buffer)=>{const message=JSON.parse(data.toString());if(['STATE','ACTION_ACK','ACTION_REJECTED'].includes(message.type)){ws.off('message',listener);resolve(message);}};ws.on('message',listener);});ws.send(JSON.stringify({type:'GAME_ACTION',matchId,id,action:value}));return received;}
+async function action(ws:WebSocket,value:object,matchId:string,id:string=crypto.randomUUID(),expectedRevision?:number,ackOnly=false){const received=new Promise<{type:string;error?:string}>(resolve=>{const listener=(data:Buffer)=>{const message=JSON.parse(data.toString());if(message.type==='ACTION_ACK'||message.type==='ACTION_REJECTED'||!ackOnly&&message.type==='STATE'){ws.off('message',listener);resolve(message);}};ws.on('message',listener);});ws.send(JSON.stringify({type:'GAME_ACTION',matchId,id,action:value,expectedRevision}));return received;}
 beforeAll(async()=>{await build({entryPoints:['apps/server/src/index.ts'],bundle:true,platform:'node',format:'esm',external:['ws','zod','cookie'],outfile:resolve(directory,'server.mjs')});await start();},20000);afterAll(async()=>{await stop();if(directory.startsWith(root+sep))rmSync(directory,{recursive:true,force:true});});
 
-test('all seven games, private locks, cookies and retries survive process restart',async()=>{
+test('all ten games, private locks, cookies and retries survive process restart',async()=>{
   const fixtures=[];
-  for(const gameId of ['hearthlands','saigon-grid','blackout','tidecall','werewolf','mosaic','wildways']){
+  for(const gameId of ['hearthlands','saigon-grid','blackout','tidecall','werewolf','mosaic','wildways','clockwork-couriers','starloom','night-transit']){
     const created=await call('/api/tables','','POST',{name:'Host',gameId,seed:42,pacing:'FAST'});expect(created.response.status).toBe(201);const code=created.data.code as string;const cookies=[created.cookie];
-    const count=(gameId==='mosaic'||gameId==='wildways')?2:gameId==='werewolf'?8:gameId==='blackout'?5:3;
+    const count=(gameId==='mosaic'||gameId==='wildways'||gameId==='clockwork-couriers'||gameId==='starloom'||gameId==='night-transit')?2:gameId==='werewolf'?8:gameId==='blackout'?5:3;
     for(let i=1;i<count;i++)cookies.push((await call(`/api/tables/${code}/join`,'','POST',{name:`Player ${i}`})).cookie);
     const connections=[];for(const cookie of cookies)connections.push(await wire(code,cookie));
     expect((await call(`/api/tables/${code}/start`,cookies[0],'POST',{})).response.ok).toBe(true);
@@ -31,6 +32,9 @@ test('all seven games, private locks, cookies and retries survive process restar
     if(gameId==='blackout'){await action(connections[0]!,{type:'CONFIRM_ROLE'},before.data.matchId);}
     if(gameId==='mosaic'){const g=before.data.game;const index=g.players.findIndex((p:{id:string})=>p.id===g.active);retryCookie=cookies[index]!;const pair=g.market[0];retryAction={type:'DRAFT_AND_PLACE',revision:g.revision,round:g.round,turn:g.turn,offer:pair.id,placements:pair.tiles.map((t:{id:string},i:number)=>({tile:t.id,row:0,col:i}))};retryId=crypto.randomUUID();expect((await action(connections[index]!,retryAction,before.data.matchId,retryId)).type).toBe('STATE');}
     if(gameId==='wildways'){const g=before.data.game;const index=g.players.findIndex((p:{id:string})=>p.id===g.active);retryCookie=cookies[index]!;const offer=g.market[0];retryAction={type:'PLACE_LANDSCAPE_TILE',revision:g.revision,round:g.round,turn:g.turn,offer:offer.id,tile:offer.tile.id,x:1,y:0,orientation:0,marker:'habitat'};retryId=crypto.randomUUID();expect((await action(connections[index]!,retryAction,before.data.matchId,retryId)).type).toBe('STATE');for(const secret of ['bag','seed','rng','actionLog'])expect((await call(`/api/tables/${code}`,cookies[index])).data.game).not.toHaveProperty(secret);}
+    if(gameId==='night-transit'){retryAction=nextNightBotAction(before.data.game,before.data.self)!;retryId=crypto.randomUUID();expect((await action(connections[0]!,retryAction,before.data.matchId,retryId,before.data.game.revision)).type).toBe('STATE');const detective=await call(`/api/tables/${code}`,cookies[1]);expect((await action(connections[1]!,{type:'TEAM_NOTE',revision:detective.data.game.revision,text:'Persistent team-only clue'},before.data.matchId,crypto.randomUUID(),detective.data.game.revision)).type).toBe('STATE');}
+    if(gameId==='starloom'){const g=before.data.game;const index=g.players.findIndex((p:{id:string})=>p.id===g.active);retryCookie=cookies[index]!;retryAction={type:'DRAFT_DIE',round:g.round,revision:g.revision,die:g.dice[0].id,track:'Observation',focus:0};retryId=crypto.randomUUID();expect((await action(connections[index]!,retryAction,before.data.matchId,retryId,g.revision)).type).toBe('STATE');for(const secret of ['deck','seed','rng','actionLog'])expect((await call(`/api/tables/${code}`,cookies[index])).data.game).not.toHaveProperty(secret);}
+    if(gameId==='clockwork-couriers'){retryAction={type:'LOCK_PROGRAM',round:1,program:{commands:['EAST','SOUTH','WAIT'],priority:0}};retryId=crypto.randomUUID();expect((await action(connections[0]!,retryAction,before.data.matchId,retryId,before.data.game.revision)).type).toBe('STATE');expect((await call(`/api/tables/${code}`,cookies[0])).data.game.self.program).toEqual((retryAction as {program:object}).program);}
     if(gameId==='tidecall'){
       await expect.poll(async()=>(await call(`/api/tables/${code}`,cookies[0])).data.game.phase,{timeout:10000}).toBe('FORECAST_REQUIRED'); retryId=crypto.randomUUID();expect((await action(connections[0]!,{type:'LOCK_FORECAST',round:1,value:2},before.data.matchId,retryId)).type).toBe('STATE');
       expect((await call(`/api/tables/${code}`,cookies[0])).data.game.self.forecast).toBe(2);
@@ -50,8 +54,9 @@ test('all seven games, private locks, cookies and retries survive process restar
     const expected=structuredClone(fixture.game);for(const p of expected.players)p.connected=restored.data.seats.find((s:{id:string})=>s.id===p.id).bot;
     expect(restored.data.game).toEqual(expected);
     const spectator=await call(`/api/tables/${fixture.code}`,fixture.spectator);expect(spectator.response.ok).toBe(true);expect(spectator.data.self).toBeNull();
-    if(fixture.gameId==='blackout'||fixture.gameId==='tidecall'||fixture.gameId==='werewolf'){expect(spectator.data.game.self).toBeNull();expect(restored.data.deadlineAt).toBeNull();}
-    if(fixture.retryId){const ws=await wire(fixture.code,fixture.retryCookie);expect((await action(ws,fixture.retryAction||{type:'LOCK_FORECAST',round:1,value:2},fixture.matchId,fixture.retryId)).type).toBe('ACTION_ACK');expect((await call(`/api/tables/${fixture.code}`,fixture.cookies[0])).data.deadlineAt).toBeGreaterThan(Date.now()+25000);}
+    if(fixture.gameId==='blackout'||fixture.gameId==='tidecall'||fixture.gameId==='werewolf'||fixture.gameId==='clockwork-couriers'){expect(spectator.data.game.self).toBeNull();expect(restored.data.deadlineAt).toBeNull();}
+    if(fixture.gameId==='night-transit'){expect(restored.data.game.team).toBeNull();expect(spectator.data.game.self).toBeNull();expect(spectator.data.game.team).toBeNull();const detective=await call(`/api/tables/${fixture.code}`,fixture.cookies[1]);expect(Object.values(detective.data.game.team.notes)).toContain('Persistent team-only clue');expect(detective.data.game.self.station).toBeNull();}
+    if(fixture.retryId){const ws=await wire(fixture.code,fixture.retryCookie);expect((await action(ws,fixture.retryAction||{type:'LOCK_FORECAST',round:1,value:2},fixture.matchId,fixture.retryId,undefined,true)).type).toBe('ACTION_ACK');expect((await call(`/api/tables/${fixture.code}`,fixture.cookies[0])).data.deadlineAt).toBeGreaterThan(Date.now()+25000);}
   }
 },40000);
 
@@ -59,13 +64,13 @@ test('only the server host can list and delete; deleted tables stay deleted afte
   expect((await call('/api/admin/tables')).response.status).toBe(403);
   expect((await call('/api/admin/login','','POST',{key:'wrong'})).response.status).toBe(403);
   const login=await call('/api/admin/login','','POST',{key});expect(login.response.ok).toBe(true);expect(login.response.headers.get('set-cookie')).toContain('HttpOnly');
-  const listed=await call('/api/admin/tables',login.cookie);expect(listed.data.tables).toHaveLength(10);
+  const listed=await call('/api/admin/tables',login.cookie);expect(listed.data.tables).toHaveLength(13);
   const text=JSON.stringify(listed.data);for(const forbidden of ['token','faction','forecast','rng','actionLog','hand'])expect(text).not.toContain(`"${forbidden}"`);
   const code=listed.data.tables.find((t:{gameId:string})=>t.gameId==='tidecall').code;
   expect((await call(`/api/admin/tables/${code}`,'','DELETE')).response.status).toBe(403);
   const cross=await fetch(`${base}/api/admin/tables/${code}`,{method:'DELETE',headers:{cookie:login.cookie,origin:'https://another.example'}});expect(cross.status).toBe(403);
   expect((await call(`/api/admin/tables/${code}`,login.cookie,'DELETE')).response.ok).toBe(true);
-  await stop();await start();expect((await call('/api/admin/tables',login.cookie)).data.tables).toHaveLength(9);
+  await stop();await start();expect((await call('/api/admin/tables',login.cookie)).data.tables).toHaveLength(12);
   expect((await call(`/api/tables/${code}/join`,'','POST',{name:'Late'})).response.ok).toBe(false);
   const saved=JSON.parse(readFileSync(resolve(directory,`${(await call('/api/admin/tables',login.cookie)).data.tables[0].code}.json`),'utf8'));expect(saved.version).toBe(1);
 },20000);

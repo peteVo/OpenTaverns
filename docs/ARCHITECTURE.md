@@ -48,7 +48,7 @@ Tidecall reuses room pacing, disconnect grace and bot takeover. The server advan
 
 Host-controlled rematch keeps the existing Table, current host, seats, cookies and spectators. It requires connected human seats or explicit bot replacement and resets only the selected game. Accepted action IDs remain registered and a new match ID prevents cross-match replay. Production uses a fresh seed. The platform still uses small explicit dispatch branches rather than a universal card-game framework.
 
-All seven game modules supply structured content to the same Rules sheet. Game renderers are loaded as separate client chunks and use the existing React/CSS/SVG stack. No new runtime dependency is required.
+All ten game modules supply structured content to the same Rules sheet. Game renderers are loaded as separate client chunks and use the existing React/CSS/SVG stack. No new runtime dependency is required.
 
 ## Adding a game
 
@@ -79,3 +79,17 @@ All players and spectators receive the same public projection: board, remaining 
 ## Verified scope and limitations
 
 The components above are implemented in the repository. Named scenario routes are development-only; they are not production game content. Persistence is a local single-writer JSON store, not a distributed database. Rooms and live sockets are process-local, so the current server must run as one instance. Client-side preview state (for example, Mosaic or Wildways placement staging) is distinct from accepted server state. E2E tests use Playwright configured for the installed Microsoft Edge browser channel.
+
+## Clockwork Couriers: secret programs and simultaneous traffic
+
+Clockwork Couriers owns the 7×7 city graph, 2–5 robots, three-command programs, eight rounds, roadworks, traffic tokens, contracts and delivery scores. A pure proposal/contest/swap/dependency resolver applies each tick simultaneously. The explicit PLANNING → PROGRAM_REVEAL → TICK_RESOLUTION → ROUND_RESULTS/MATCH_OVER machine advances through server deadlines. Clock transitions include round/phase/tick identity. Clients animate accepted positions and do not advance the rules.
+
+Per-viewer projections expose only the viewer's own locked program during planning. Public reveal records are created only when all locks arrive or a timeout fills missing Wait programs. RNG, seed and private action log remain server-side. Independent locks accept revisions within the current planning window; session-derived actor identity, immutable locks, strict schemas, match IDs, retry IDs and latest-tab control protect submission. Shared persistence, reconnect, grace, Away takeover and rematch retain the table. Rematches always use a fresh Clockwork seed, including incremented explicit development seeds. See [the engine guide](clockwork-couriers-engine.md).
+
+## Starloom
+
+`packages/starloom` owns deterministic dice, snake drafting, atomic purchases, the 16-card-type registry, bounded two-stage activations, nine Discovery conditions, scores, projections, bots and legal development replays. The existing server dispatch, sessions, revision/idempotency boundary, storage, deadlines and rematch lifecycle serve Starloom. `Starloom.tsx` uses the headless activation engine for local previews; future deck/RNG information is never projected. See [the engine guide](starloom-engine.md).
+
+## Night Transit: role projections and public-knowledge deduction
+
+`packages/night-transit` owns the original transit graph, secret Shadow state, five assigned agents, tickets, atomic Double Moves, exact sightings, outcome timing, public history and deduction. Public events are separate from private route truth. The server projects each authenticated seat; spectators and the Shadow never receive Detective notes/pings, and Detectives never receive live Shadow locations. Coordination uses private revisions without resetting the movement deadline. The lazy renderer operates an original SVG map and shared Rules. Bots receive role-authorized views. See [the engine guide](night-transit-engine.md).

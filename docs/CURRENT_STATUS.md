@@ -1,3 +1,21 @@
+# Night Transit implementation update — 2026-11-22
+
+Night Transit is integrated as the tenth game, preserving the existing local Clockwork Couriers and Starloom implementations and the seven earlier engines. One Shadow faces five agents controlled by a cooperative Detective team. The original 100-station city, tickets, atomic Double Moves, Veil clues, scheduled sightings, public-knowledge deduction, secure role projections, team notes, bots and post-game pursuit replay are implemented. See the [engine guide](night-transit-engine.md), [release validation](night-transit-release-validation.md), [simulation data](night-transit-simulation.json) and [independent design review](night-transit-design-review.md) for verified results and limits. Verified locally: 501 unit/integration tests, 1,000 reproduced simulations, typecheck/lint/build, 6 production security cases, and all 70 exercised development browser cases across the full run and a fixture-correction rerun. The full browser command had one setup race; see the release record for the exact non-green command result. These are local results; no deployment was performed.
+
+The earlier dated evidence below is preserved as history.
+
+# Starloom implementation update — 2026-11-20
+
+Starloom is integrated as the ninth game, preserving the existing local Clockwork implementation and the previous seven games. It implements competitive dice drafting, six-round observatory engines, all16 instruments, bounded two-stage linked effects, all9 Discovery definitions, scoring, bots and existing multiplayer/table lifecycle. See the [engine guide](starloom-engine.md), [release validation](starloom-release-validation.md), [simulation data](starloom-simulation.json) and [independent design review](starloom-design-review.md). These are local results; no deployment was performed.
+
+The earlier dated release evidence below is preserved as history.
+
+# Clockwork Couriers integration — 2026-11-06
+
+The collection now registers eight games. Clockwork Couriers adds a separate headless package and lazy renderer while retaining the seven released engines and shared table/session/Rules boundaries. Its deterministic simultaneous movement, private programs, eight-round delivery economy, bots, simulations, localized UI and original SVG city are implemented. Validation commands, measured results and remaining hardware/playtest limits are recorded in [the Clockwork release record](clockwork-couriers-release-validation.md).
+
+The previous seven-game release evidence below remains historical evidence for that release.
+
 # Current status
 
 **Evidence checked:** 2026-10-22. This release includes Wildways, the seventh game, alongside the six previously released games. Its baseline was `2c7f3ab` (`design: revamp collection and responsive game interfaces`). These are local validation results, not evidence of remote deployment.

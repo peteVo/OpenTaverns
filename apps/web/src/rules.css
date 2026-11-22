@@ -128,3 +128,4 @@
   .ot-rules p, .ot-rules li { font-size: .93rem; }
 }
 @media (prefers-reduced-motion: reduce) { .ot-rules article { scroll-behavior: auto; } }
+.ot-rules-clockwork-couriers { --rules-accent:#205e64; }

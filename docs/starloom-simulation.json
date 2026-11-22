@@ -1,0 +1,349 @@
+{
+  "date": "2026-11-20",
+  "configuration": "Requested initial rules unchanged; strict event-ledger invariants enabled",
+  "matches": 1000,
+  "results": [
+    {
+      "game": "starloom",
+      "players": 2,
+      "completed": 250,
+      "seeds": [
+        1,
+        250
+      ],
+      "averageScore": 38.564,
+      "averagePrestige": 24.642,
+      "instrumentsPerPlayer": 3.364,
+      "unspentResources": 9.062,
+      "focusUsedPerPlayer": 1.472,
+      "seatWins": [
+        128,
+        122
+      ],
+      "discoveryClaims": {
+        "twin-lenses": {
+          "selected": 83,
+          "claimed": 62
+        },
+        "power-surge": {
+          "selected": 86,
+          "claimed": 6
+        },
+        "threefold": {
+          "selected": 83,
+          "claimed": 83
+        },
+        "clear-signal": {
+          "selected": 78,
+          "claimed": 6
+        },
+        "balanced": {
+          "selected": 83,
+          "claimed": 54
+        },
+        "resonance": {
+          "selected": 79,
+          "claimed": 63
+        },
+        "grand": {
+          "selected": 86,
+          "claimed": 54
+        },
+        "deep-scan": {
+          "selected": 79,
+          "claimed": 8
+        },
+        "spectrum": {
+          "selected": 93,
+          "claimed": 93
+        }
+      },
+      "trackUse": {
+        "Observation": 1181,
+        "Research": 1430,
+        "Transmission": 3389
+      },
+      "instrumentTriggers": {
+        "violet-relay": 490,
+        "pulse-router": 538,
+        "amber-capacitor": 274,
+        "orbit-mill": 169,
+        "echo-chamber": 38,
+        "prism-array": 334,
+        "azure-filter": 277,
+        "midnight-reactor": 441,
+        "dynamo-coil": 207,
+        "comet-lens": 157,
+        "longwave-beacon": 721,
+        "broadcast-lattice": 145,
+        "spectral-ledger": 340,
+        "signal-booster": 957,
+        "meridian-beacon": 69,
+        "orbit-clock": 31
+      },
+      "linkedTriggers": 283,
+      "averageActivationOutput": 3.3985,
+      "invalidActions": 0,
+      "deadlocks": 0,
+      "invariantFailures": 0
+    },
+    {
+      "game": "starloom",
+      "players": 3,
+      "completed": 250,
+      "seeds": [
+        1,
+        250
+      ],
+      "averageScore": 35.936,
+      "averagePrestige": 23.786666666666665,
+      "instrumentsPerPlayer": 3.1586666666666665,
+      "unspentResources": 9.505333333333333,
+      "focusUsedPerPlayer": 1.4453333333333334,
+      "seatWins": [
+        65,
+        92,
+        96
+      ],
+      "discoveryClaims": {
+        "twin-lenses": {
+          "selected": 83,
+          "claimed": 64
+        },
+        "power-surge": {
+          "selected": 86,
+          "claimed": 17
+        },
+        "threefold": {
+          "selected": 83,
+          "claimed": 83
+        },
+        "clear-signal": {
+          "selected": 78,
+          "claimed": 13
+        },
+        "balanced": {
+          "selected": 83,
+          "claimed": 58
+        },
+        "resonance": {
+          "selected": 79,
+          "claimed": 66
+        },
+        "grand": {
+          "selected": 86,
+          "claimed": 60
+        },
+        "deep-scan": {
+          "selected": 79,
+          "claimed": 4
+        },
+        "spectrum": {
+          "selected": 93,
+          "claimed": 93
+        }
+      },
+      "trackUse": {
+        "Observation": 1800,
+        "Research": 2182,
+        "Transmission": 5018
+      },
+      "instrumentTriggers": {
+        "violet-relay": 654,
+        "amber-capacitor": 461,
+        "pulse-router": 811,
+        "orbit-mill": 254,
+        "comet-lens": 198,
+        "echo-chamber": 104,
+        "midnight-reactor": 680,
+        "spectral-ledger": 585,
+        "signal-booster": 1168,
+        "azure-filter": 430,
+        "prism-array": 436,
+        "dynamo-coil": 373,
+        "meridian-beacon": 161,
+        "longwave-beacon": 995,
+        "broadcast-lattice": 253,
+        "orbit-clock": 37
+      },
+      "linkedTriggers": 555,
+      "averageActivationOutput": 3.324777777777778,
+      "invalidActions": 0,
+      "deadlocks": 0,
+      "invariantFailures": 0
+    },
+    {
+      "game": "starloom",
+      "players": 4,
+      "completed": 250,
+      "seeds": [
+        1,
+        250
+      ],
+      "averageScore": 35.211,
+      "averagePrestige": 23.382,
+      "instrumentsPerPlayer": 3.218,
+      "unspentResources": 9.688,
+      "focusUsedPerPlayer": 1.476,
+      "seatWins": [
+        56,
+        73,
+        57,
+        67
+      ],
+      "discoveryClaims": {
+        "twin-lenses": {
+          "selected": 83,
+          "claimed": 73
+        },
+        "power-surge": {
+          "selected": 86,
+          "claimed": 24
+        },
+        "threefold": {
+          "selected": 83,
+          "claimed": 83
+        },
+        "clear-signal": {
+          "selected": 78,
+          "claimed": 29
+        },
+        "balanced": {
+          "selected": 83,
+          "claimed": 70
+        },
+        "resonance": {
+          "selected": 79,
+          "claimed": 69
+        },
+        "grand": {
+          "selected": 86,
+          "claimed": 71
+        },
+        "deep-scan": {
+          "selected": 79,
+          "claimed": 12
+        },
+        "spectrum": {
+          "selected": 93,
+          "claimed": 93
+        }
+      },
+      "trackUse": {
+        "Observation": 2555,
+        "Research": 2893,
+        "Transmission": 6552
+      },
+      "instrumentTriggers": {
+        "violet-relay": 961,
+        "amber-capacitor": 604,
+        "pulse-router": 1080,
+        "meridian-beacon": 237,
+        "comet-lens": 348,
+        "midnight-reactor": 943,
+        "orbit-mill": 386,
+        "signal-booster": 1377,
+        "azure-filter": 629,
+        "prism-array": 570,
+        "dynamo-coil": 471,
+        "echo-chamber": 111,
+        "longwave-beacon": 1228,
+        "broadcast-lattice": 381,
+        "spectral-ledger": 879,
+        "orbit-clock": 69
+      },
+      "linkedTriggers": 798,
+      "averageActivationOutput": 3.327,
+      "invalidActions": 0,
+      "deadlocks": 0,
+      "invariantFailures": 0
+    },
+    {
+      "game": "starloom",
+      "players": 5,
+      "completed": 250,
+      "seeds": [
+        1,
+        250
+      ],
+      "averageScore": 34.0024,
+      "averagePrestige": 22.9904,
+      "instrumentsPerPlayer": 3.0904,
+      "unspentResources": 9.7896,
+      "focusUsedPerPlayer": 1.5024,
+      "seatWins": [
+        49,
+        46,
+        48,
+        57,
+        54
+      ],
+      "discoveryClaims": {
+        "twin-lenses": {
+          "selected": 83,
+          "claimed": 74
+        },
+        "power-surge": {
+          "selected": 86,
+          "claimed": 25
+        },
+        "threefold": {
+          "selected": 83,
+          "claimed": 83
+        },
+        "clear-signal": {
+          "selected": 78,
+          "claimed": 29
+        },
+        "balanced": {
+          "selected": 83,
+          "claimed": 71
+        },
+        "resonance": {
+          "selected": 79,
+          "claimed": 71
+        },
+        "grand": {
+          "selected": 86,
+          "claimed": 74
+        },
+        "deep-scan": {
+          "selected": 79,
+          "claimed": 16
+        },
+        "spectrum": {
+          "selected": 93,
+          "claimed": 93
+        }
+      },
+      "trackUse": {
+        "Observation": 3220,
+        "Research": 3473,
+        "Transmission": 8307
+      },
+      "instrumentTriggers": {
+        "amber-capacitor": 759,
+        "violet-relay": 1105,
+        "orbit-mill": 530,
+        "pulse-router": 1322,
+        "meridian-beacon": 354,
+        "azure-filter": 852,
+        "signal-booster": 1545,
+        "comet-lens": 471,
+        "spectral-ledger": 1071,
+        "dynamo-coil": 538,
+        "midnight-reactor": 1077,
+        "echo-chamber": 103,
+        "prism-array": 702,
+        "broadcast-lattice": 449,
+        "longwave-beacon": 1532,
+        "orbit-clock": 105
+      },
+      "linkedTriggers": 1011,
+      "averageActivationOutput": 3.275733333333333,
+      "invalidActions": 0,
+      "deadlocks": 0,
+      "invariantFailures": 0
+    }
+  ]
+}

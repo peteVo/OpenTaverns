@@ -6,3 +6,6 @@ test-results/
 playwright-report/
 data/
 .test-data/
+
+# Generated local design-review captures
+.impeccable/review/

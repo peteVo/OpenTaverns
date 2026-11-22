@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "runDate": "2026-11-06",
+  "matches": 1000,
+  "results": [
+    {
+      "game": "clockwork-couriers",
+      "players": 2,
+      "completed": 250,
+      "seeds": [
+        1000,
+        1249
+      ],
+      "averageScore": 13.54,
+      "deliveriesPerPlayer": 2.5,
+      "contractsByValue": {
+        "3": 403,
+        "5": 405,
+        "8": 442
+      },
+      "collisions": 329,
+      "blocked": 374,
+      "directSwapParticipants": 84,
+      "cycleParticipants": 0,
+      "priorityPasses": 267,
+      "priorityWins": 32,
+      "priorityContests": 160,
+      "prioritySuccessRate": 0.1198501872659176,
+      "roadworksBlocks": 1,
+      "undeliveredCargo": 277,
+      "seatWins": [
+        123,
+        136
+      ],
+      "zeroDeliveryMatches": 0,
+      "deadlocks": 0,
+      "invariantViolations": 0,
+      "invalidActions": 0,
+      "durationMs": 61356.067276
+    },
+    {
+      "game": "clockwork-couriers",
+      "players": 3,
+      "completed": 250,
+      "seeds": [
+        1250,
+        1499
+      ],
+      "averageScore": 12.6,
+      "deliveriesPerPlayer": 2.372,
+      "contractsByValue": {
+        "3": 621,
+        "5": 559,
+        "8": 599
+      },
+      "collisions": 928,
+      "blocked": 1049,
+      "directSwapParticipants": 281,
+      "cycleParticipants": 0,
+      "priorityPasses": 638,
+      "priorityWins": 102,
+      "priorityContests": 282,
+      "prioritySuccessRate": 0.15987460815047022,
+      "roadworksBlocks": 10,
+      "undeliveredCargo": 415,
+      "seatWins": [
+        81,
+        84,
+        93
+      ],
+      "zeroDeliveryMatches": 0,
+      "deadlocks": 0,
+      "invariantViolations": 0,
+      "invalidActions": 0,
+      "durationMs": 92212.80037499996
+    },
+    {
+      "game": "clockwork-couriers",
+      "players": 4,
+      "completed": 250,
+      "seeds": [
+        1500,
+        1749
+      ],
+      "averageScore": 10.45,
+      "deliveriesPerPlayer": 1.944,
+      "contractsByValue": {
+        "3": 637,
+        "5": 639,
+        "8": 668
+      },
+      "collisions": 1984,
+      "blocked": 2259,
+      "directSwapParticipants": 415,
+      "cycleParticipants": 0,
+      "priorityPasses": 1306,
+      "priorityWins": 234,
+      "priorityContests": 742,
+      "prioritySuccessRate": 0.17917304747320062,
+      "roadworksBlocks": 16,
+      "undeliveredCargo": 580,
+      "seatWins": [
+        70,
+        63,
+        61,
+        62
+      ],
+      "zeroDeliveryMatches": 0,
+      "deadlocks": 0,
+      "invariantViolations": 0,
+      "invalidActions": 0,
+      "durationMs": 120905.31191700013
+    },
+    {
+      "game": "clockwork-couriers",
+      "players": 5,
+      "completed": 250,
+      "seeds": [
+        1750,
+        1999
+      ],
+      "averageScore": 9.5768,
+      "deliveriesPerPlayer": 1.8496,
+      "contractsByValue": {
+        "3": 891,
+        "5": 690,
+        "8": 731
+      },
+      "collisions": 2821,
+      "blocked": 3211,
+      "directSwapParticipants": 740,
+      "cycleParticipants": 0,
+      "priorityPasses": 1799,
+      "priorityWins": 285,
+      "priorityContests": 833,
+      "prioritySuccessRate": 0.1584213451917732,
+      "roadworksBlocks": 29,
+      "undeliveredCargo": 721,
+      "seatWins": [
+        42,
+        61,
+        52,
+        53,
+        51
+      ],
+      "zeroDeliveryMatches": 0,
+      "deadlocks": 0,
+      "invariantViolations": 0,
+      "invalidActions": 0,
+      "durationMs": 142582.390516
+    }
+  ]
+}

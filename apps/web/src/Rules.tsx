@@ -6,13 +6,16 @@ import { rules as tidecallRules } from '@opentaverns/tidecall/rules';
 import { rules as werewolfRules } from '@opentaverns/werewolf/rules';
 import { rules as mosaicRules } from '@opentaverns/mosaic/rules';
 import { rulesByLanguage as wildwaysRulesByLanguage } from '@opentaverns/wildways/rules';
+import { rulesByLanguage as nightRulesByLanguage } from '@opentaverns/night-transit/rules';
+import { rulesByLanguage as starloomRulesByLanguage } from '@opentaverns/starloom/rules';
+import { rulesByLanguage as clockworkRulesByLanguage } from '@opentaverns/clockwork-couriers/rules';
 import './rules.css';
 
-export type RulesGame = 'hearthlands' | 'saigon-grid' | 'blackout' | 'tidecall' | 'werewolf' | 'mosaic' | 'wildways';
+export type RulesGame = 'hearthlands' | 'saigon-grid' | 'blackout' | 'tidecall' | 'werewolf' | 'mosaic' | 'wildways' | 'clockwork-couriers' | 'starloom' | 'night-transit';
 export type RulesLocale = 'en' | 'de' | 'vi';
 type Section = { id: string; title: string; paragraphs: readonly string[]; example?: string };
 type Rules = { title: string; summary: string; quick: readonly string[]; sections: readonly Section[] };
-const content: Record<Exclude<RulesGame, 'wildways'>, Rules> = { hearthlands: hearthlandsRules, 'saigon-grid': saigonGridRules, blackout: blackoutRules, tidecall: tidecallRules, werewolf: werewolfRules, mosaic: mosaicRules };
+const content: Record<Exclude<RulesGame, 'wildways' | 'clockwork-couriers' | 'starloom' | 'night-transit'>, Rules> = { hearthlands: hearthlandsRules, 'saigon-grid': saigonGridRules, blackout: blackoutRules, tidecall: tidecallRules, werewolf: werewolfRules, mosaic: mosaicRules };
 const labels: Record<RulesLocale, { eyebrow: string; close: string; nav: string; quick: string; back: string; rules: string; details: string }> = {
   en: { eyebrow: 'OPEN TAVERNS / HOW TO PLAY', close: 'Close', nav: 'Rules sections', quick: 'Quick rules', back: '↑ Back to quick rules', rules: 'rules', details: 'rule details' },
   de: { eyebrow: 'OPEN TAVERNS / SPIELANLEITUNG', close: 'Schließen', nav: 'Regelabschnitte', quick: 'Kurzregeln', back: '↑ Zurück zu den Kurzregeln', rules: 'Regeln', details: 'Regeldetails' },
@@ -22,7 +25,7 @@ const labels: Record<RulesLocale, { eyebrow: string; close: string; nav: string;
 export function RulesSheet({ gameId, section, onClose, locale = 'en' }: { gameId: RulesGame; section?: string; onClose: () => void; locale?: RulesLocale }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [current, setCurrent] = useState(section || 'top');
-  const rules: Rules = gameId === 'wildways' ? wildwaysRulesByLanguage[locale] : content[gameId];
+  const rules: Rules = gameId === 'night-transit' ? nightRulesByLanguage[locale] : gameId === 'starloom' ? starloomRulesByLanguage[locale] : gameId === 'clockwork-couriers' ? clockworkRulesByLanguage[locale] : gameId === 'wildways' ? wildwaysRulesByLanguage[locale] : content[gameId];
   const text = labels[locale];
 
   useEffect(() => {

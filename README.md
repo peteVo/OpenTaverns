@@ -1,6 +1,6 @@
 # OpenTaverns
 
-OpenTaverns is a browser-based multiplayer game table for friends. It includes seven games: **Hearthlands** (3–6 players), an illustrated frontier strategy game; **Saigon Grid** (2–6), a city game about auctions, development, negotiation, and debt; **Blackout** (5–10), hidden-role infrastructure crisis; **Tidecall** (3–6), prediction and trick-taking with private hands; **Werewolf** (8–18), a digital adaptation of *The Werewolves of Miller’s Hollow Classic* with an automatic moderator and optional Defender/Village Idiot roles; **Mosaic** (2–4), original ceramic tile drafting and composition; and **Wildways** (2–5), a shared landscape game about habitats, route networks, influence and public milestones. Players create or join a table by code, invitation link, or QR code and choose a display name. No account is needed.
+OpenTaverns is a browser-based multiplayer game table for friends. It includes ten games: **Hearthlands** (3–6 players), an illustrated frontier strategy game; **Saigon Grid** (2–6), a city game about auctions, development, negotiation, and debt; **Blackout** (5–10), hidden-role infrastructure crisis; **Tidecall** (3–6), prediction and trick-taking with private hands; **Werewolf** (8–18), a digital adaptation of *The Werewolves of Miller’s Hollow Classic* with an automatic moderator and optional Defender/Village Idiot roles; **Mosaic** (2–4), original ceramic tile drafting and composition; **Clockwork Couriers** (2–5), simultaneous secret movement programs and competitive robot deliveries; **Starloom** (2–5), competitive dice drafting and astronomical engine building; **Night Transit** (2–6), one Shadow against a cooperative team controlling five Detective agents; and **Wildways** (2–5), a shared landscape game about habitats, route networks, influence and public milestones. Players create or join a table by code, invitation link, or QR code and choose a display name. No account is needed.
 
 The application uses React, TypeScript, Vite, and a Node.js/WebSocket server. Each game has a separate rules engine; the server validates actions and sends each player only the state they are allowed to see. Tables are saved locally so a single server can restore them after restart.
 
@@ -32,6 +32,32 @@ The application uses React, TypeScript, Vite, and a Node.js/WebSocket server. Ea
 
 [See Wildways' phone preview](docs/images/wildways/phone-preview.png), [release validation](docs/wildways-release-validation.md), and [simulation results](docs/WILDWAYS_SIMULATION.md).
 
+## Night Transit
+
+One Shadow moves secretly through an original 100-station city while a single Detective team coordinates five agents. Follow Street, Tram and Metro clues, exact sightings, Veils and atomic Double Moves. Capture or trap the Shadow together; otherwise the Shadow escapes after step 20 and the final response. No individual Detective scores. Includes private team notes/pings, personal notebook notes, an optional public-evidence deduction overlay, bots, practice with a bot Shadow, reconnect, fresh rematches and post-game truth replay.
+
+The original SVG city supports pan, pinch, wheel zoom, fit, centering and an accessible station search/route list. Phone controls use a collapsible movement/notebook dock. UI and shared Rules are available in English, German and Vietnamese, with light/dark map themes.
+
+![Night Transit Detective pursuit on desktop](docs/images/night-transit/pursuit-desktop.png)
+
+[Phone Double Move preview](docs/images/night-transit/phone-double-preview.png) · [Public sighting](docs/images/night-transit/phone-sighting.png) · [Shared Detective victory](docs/images/night-transit/phone-capture.png)
+
+See the [engine guide](docs/night-transit-engine.md), [release validation](docs/night-transit-release-validation.md), and [simulation evidence](docs/night-transit-simulation.json). Run `npm run simulate -- --game night-transit --games 1000 --players 4`.
+
+## Starloom
+
+Draft two dice each round in rotating snake order, direct them through three observatory tracks, and assemble an engine from 16 instrument types. Exactly two activation stages make linked combinations predictable; three public Discovery races reward competing strategies. Six rounds, two Focus tokens, transparent final scoring. Includes authoritative multiplayer, bots, spectators, reconnect, rematches, original SVG instruments and patterned dice, exact previews, phone controls, themes and English/German/Vietnamese UI and shared Rules.
+
+![Starloom observatory and linked activation preview](docs/images/starloom/observatory-desktop.png)
+
+[Phone drafting](docs/images/starloom/phone-draft.png), [instrument purchase](docs/images/starloom/phone-purchase.png), [light observatory](docs/images/starloom/light-phone.png) and [final results](docs/images/starloom/results-phone.png).
+
+See the [engine guide](docs/starloom-engine.md), [validation record](docs/starloom-release-validation.md), and [simulation evidence](docs/starloom-simulation.json). Run `npm run simulate -- --game starloom --games 1000 --players 4`.
+
+## Clockwork Couriers
+
+Program three secret movement commands, then watch every robot resolve together across a compact 7×7 city. Race for four public parcel contracts, use two limited Priority Passes, and route around changing roadworks. Eight rounds, 24 ticks: highest delivered value wins, then delivery count and scored travel distance. The game includes bots, spectators, saved private programs, reconnect, timers, rematches, original SVG city artwork, phone controls, light/dark themes and English/German/Vietnamese Rules. See the [desktop city](docs/images/clockwork/city-desktop.png), [phone programmer](docs/images/clockwork/program-phone.png), [engine guide](docs/clockwork-couriers-engine.md) and [release validation](docs/clockwork-couriers-release-validation.md).
+
 ## Start locally
 
 Requirements: Node.js 20.19+ or 22.12+ and npm (the installed Vite version's supported Node range).
@@ -58,7 +84,7 @@ Open `http://localhost:3000`. The server serves the built client and WebSockets 
 
 ## Saved tables and host management
 
-All seven games save tables automatically to `data/` after every accepted action and room change, before sending the new state. Restart with the same data directory and players can reopen their original links using the same browser cookies. Private hands, roles, locked choices, scores, bots and retry IDs are retained. Human seats begin Away; timed matches pause until the first seated player reconnects, with at least 30 seconds to resume.
+All ten games save tables automatically to `data/` after every accepted action and room change, before sending the new state. Restart with the same data directory and players can reopen their original links using the same browser cookies. Private hands, roles, locked choices, scores, bots and retry IDs are retained. Human seats begin Away; timed matches pause until the first seated player reconnects, with at least 30 seconds to resume.
 
 The server prints a **private Host management link** at startup. Open it to list all saved tables, reopen invitations and permanently delete tables. The collection footer also links to **Host register** at `/manage`; it requires the key from the private link. A deletion confirmation identifies the table and connected players. Deleting closes connected clients and removes the saved snapshot.
 
@@ -90,9 +116,10 @@ Run `npm run dev` on the host computer. Open `http://HOST_IP:5173` from devices 
 | `npm run simulate -- --game werewolf --games 1000 --players 12` | Classic Werewolf bot simulation, 8–18 seats; add `--ruleset CLASSIC_PLUS` for Defender/Idiot |
 | `npm run simulate -- --game mosaic --games 1000 --players 4` | Mosaic complete-match simulations and pattern/Commission metrics, 2–4 seats |
 | `npm run simulate -- --game wildways --games 100 --players 4` | Wildways complete-match scoring and network diagnostics, 2–5 seats |
+| `npm run simulate -- --game clockwork-couriers --games 250 --players 5 --seed 1750` | Clockwork deliveries, traffic, tokens and invariant diagnostics, 2–5 seats |
 | `node scripts/tidecall-scoring.mjs` | Compare Tidecall scoring candidates and unconditional zero strategy |
 
-The browser suite is configured for Microsoft Edge (`channel: 'msedge'`) and requires Edge installed on the computer. Development-only scenario tests can be selected with `npm run test:e2e -- --development`; those fixtures are not exposed by production servers.
+The browser suite is configured for Microsoft Edge (`channel: 'msedge'`) and requires Edge installed on the computer. On a machine with another Chromium-family browser, set `OPENTAVERNS_BROWSER_PATH` to its executable path (for example `/usr/bin/chromium`) to override the default Edge channel. Development-only scenario tests can be selected with `npm run test:e2e -- --development`; those fixtures are not exposed by production servers.
 
 ## Project guides
 
@@ -130,7 +157,7 @@ Players travel a 28-stop metropolitan circuit, buy real Ho Chi Minh City street 
 
 Every player has a secret faction and an unrelated public profession. Most are Operators; a minority are Disruptors who know one another. Each Incident opens two Work Orders. The rotating Shift Lead assigns separate teams, and assigned players privately lock Stabilize, Diagnose, or, for Disruptors, Interfere. Diagnose sacrifices progress for shared Insight, so a failed order is not proof of sabotage. Two Insight can fund a private simultaneous Audit vote; an Audit reveals the number of Interfere actions on one order, never the actor.
 
-The four systems have public Stability from 0 to 5. Failed orders lower Stability and raise Crisis. Disruptors win at Crisis 5 or when two systems are Offline after resolution. Operators win by surviving eight rounds. Nobody is eliminated early. After the match, a complete round-by-round truth view reveals factions, assignments, actions, abilities, and Audit results. The in-game **Rules** button is available in all seven games without leaving the table. See [Blackout's engine and privacy guide](docs/blackout-engine.md).
+The four systems have public Stability from 0 to 5. Failed orders lower Stability and raise Crisis. Disruptors win at Crisis 5 or when two systems are Offline after resolution. Operators win by surviving eight rounds. Nobody is eliminated early. After the match, a complete round-by-round truth view reveals factions, assignments, actions, abilities, and Audit results. The in-game **Rules** button is available in all eight games without leaving the table. See [Blackout's engine and privacy guide](docs/blackout-engine.md).
 
 ## How Tidecall works
 
@@ -166,12 +193,13 @@ The map, market, influence, control, scores, Milestones and turn history are pub
 - `packages/tidecall`: deterministic card rules, eight Tides, private hands and simultaneous locks, scoring, replay, bots, invariants and scenarios.
 - `packages/werewolf`: Classic and two verified expansion characters, private scheduler, queued death reactions, projections, replay, bots and scenarios.
 - `packages/mosaic`: deterministic paired drafting, connected placement, pure patterns/Commissions, supply invariants, public projections, bots, replay and scenarios.
+- `packages/clockwork-couriers`: deterministic city graph, simultaneous traffic, private programs, public contracts, scoring, projections, bots, replay and scenarios.
 - `packages/wildways`: deterministic landscape tile supply, habitat/route networks, influence control, scoring, public Milestones, projections, bots and scenarios.
 - `apps/server`: shared room and session management, runtime message validation, game dispatch, authoritative actions, WebSocket state delivery, and static hosting.
-- `apps/web`: collection, shared table and Rules flows, and separate React renderers for all seven games. The client proposes actions; it never decides their validity. Game renderers load on demand.
+- `apps/web`: collection, shared table and Rules flows, and separate React renderers for all eight games. The client proposes actions; it never decides their validity. Game renderers load on demand.
 - `tests/e2e`: multi-browser create/join, a complete six-seat match through victory, refresh and disconnect recovery, host transfer, trade races, security checks, and desktop/mobile screenshots.
 
-The server sends Hearthlands inventory and unrevealed Chronicle Cards only to their owner. Saigon Grid portfolios and its ledger are public; its random state and event decks stay server-side. Blackout sends each player only their own faction, allies if Disruptor, and locked response. Live spectators see public assignments and outcomes without factions or action choices. Blackout's private votes remain hidden until all required votes arrive or the window expires. Its validated action log reconstructs a match. All seven rule states serialize as JSON and are stored in atomic room snapshots without changing the rules packages.
+The server sends Hearthlands inventory and unrevealed Chronicle Cards only to their owner. Saigon Grid portfolios and its ledger are public; its random state and event decks stay server-side. Blackout sends each player only their own faction, allies if Disruptor, and locked response. Live spectators see public assignments and outcomes without factions or action choices. Blackout's private votes remain hidden until all required votes arrive or the window expires. Its validated action log reconstructs a match. All eight rule states serialize as JSON and are stored in atomic room snapshots without changing the rules packages.
 
 See [architecture](docs/ARCHITECTURE.md), [network protocol](docs/network-protocol.md), and [security](docs/security.md).
 
@@ -189,4 +217,4 @@ Do not scale this version to multiple instances: rooms are process-local, and a 
 
 ## Current limits and next steps
 
-Tables survive process restarts using their saved data directory. Deployment replacements require a persistent disk/volume. Offline play and sound are not included. Blackout has a post-game truth timeline and replayable engine log, but no interactive live replay viewer. Multi-instance public hosting still requires shared storage and coordinated actions. The seven rules packages remain separate from room/session code.
+Tables survive process restarts using their saved data directory. Deployment replacements require a persistent disk/volume. Offline play and sound are not included. Blackout has a post-game truth timeline and replayable engine log, but no interactive live replay viewer. Multi-instance public hosting still requires shared storage and coordinated actions. The eight rules packages remain separate from room/session code.
