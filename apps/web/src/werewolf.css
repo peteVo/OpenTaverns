@@ -15,6 +15,21 @@
 
 @media(max-width:760px){.ww-crowded .ww-house>small:not(.ww-seat-number){display:none}.ww-crowded .ww-house svg{height:25px;width:25px}}
 
+.ww-game-header .club-wordmark{flex:none;color:inherit;font-size:clamp(1.05rem,2vw,1.7rem)}
+.ww-game-header .club-wordmark svg{width:28px;color:var(--ww-window);fill:var(--ww-window)}
+.ww-game-header .ww-game-title{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:.72rem;letter-spacing:.1em;color:inherit}
+.ww-game-header .ww-game-title em{font-style:normal}
+.ww-game-header button{min-height:44px}
+.ww-game>.ww-seat-list{padding-block:8px}
+.ww-game>.ww-seat-list summary{overflow-wrap:anywhere}
+.ww-private-area[hidden]{display:none}
+@media(max-width:760px){
+  .ww-game-header .club-wordmark{min-width:44px;justify-content:center}
+  .ww-game-header .club-wordmark span{display:none}
+  .ww-game-header .ww-game-title{font-size:.75rem;letter-spacing:.06em}
+  .ww-game>.ww-seat-list{padding:4px 22px 8px}
+}
+
 /* Phone refinement: surface the active choice and protect the village from crowding. */
 @media(max-width:760px){
   .ww-game-layout .ww-action-area{order:-1}
