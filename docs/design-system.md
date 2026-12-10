@@ -23,3 +23,59 @@ Its original [`NightMap.tsx`](../apps/web/src/NightMap.tsx) SVG uses a fictional
 The broad atlas and 320px case rail contract at 1050px, then stack at 740px. The phone Movement/Notebook dock preserves 44px actions; its collapsible tray scrolls within 44svh and page-bottom clearance reserves the tab row. Route choices use three columns on phones and two at 370px; narrow search results use one column. Explicit route preview/confirmation, search, fit and centering complement map gestures. Notebook/team disclosures preserve permitted history, notes and pings; the finale retains truth replay. Local EN/DE/VI and dark/light preferences reuse the shared Rules presentation without restyling its controls. The sidecar captures the map, route, confirmation and notebook primitives, 180ms control response, 750ms sighting response and reduced-motion suppression.
 
 Browser review evidence is in `.impeccable/review/night-transit/`: desktop, mobile, 320px, 360px, tablet and landscape summaries plus `captures.json` for the broader state/locale/theme manifest. The matching 189-capture pass includes the Street-text/ticket-numeral and translated duration/sighting-copy finish fixes. Captures establish browser rendering only. Physical-device gestures, screen-reader speech and human balance/playtime remain separate verification.
+
+---
+
+# OpenTaverns 2.0 — proposed Retro Board Game Club direction
+
+The preceding notes and canonical DESIGN.md describe the shipped system. The following is the approved direction for the upcoming M02–M03 redesign, not a claim that the new theme is implemented. Preserve existing working layouts and accessibility until the replacement is tested; update DESIGN.md, PRODUCT.md, the Impeccable sidecar and code tokens coherently as the redesign lands.
+
+## Creative direction
+A 1960s–1980s independent board game shop: screen-printed covers, big expressive lettering, playful geometric layouts, warm ink and paper, tactile pieces. The website is a curated game catalogue and social gathering place, not a software dashboard or a medieval fantasy tavern. Borrow from vintage packaging and print composition without copying identifiable logos, posters or commercial game artwork.
+
+## Starting palette (validate contrast before implementation)
+| Token inspiration | Light | After Hours |
+|---|---|---|
+| Background | Cream `#F3E8D0` | Warm charcoal `#292923` |
+| Ink/text | `#292923` | Ivory `#F3E8D0` |
+| Accent | Burnt orange `#D05A32` | Amber `#D9AD42` |
+| Secondary | Avocado `#77834B` | Muted olive `#596445` |
+| Additional | Mustard `#D9AD42` | Brick `#BD634F` |
+
+Treat these as art-direction swatches, not automatically accessible text/background pairs. Derive tested semantic tokens for focus, links, destructive actions, disabled states and status. Target WCAG 2.2 AA contrast; never depend on color alone. After Hours is an intentional dark composition, not inverted artwork.
+
+## Typography and components
+Use a chunky retro display face for headings/wordmark, legible sans for body and tabular digits for scores. Candidates: Fraunces (display), DM Sans (body), IBM Plex Mono (numbers), or better locally available licensed alternatives. Verify glyphs for English, German and Vietnamese, font weights, fallback and loading. Avoid fake retro readability loss. Use strong hierarchy, generous whitespace, subtle or square corners, thin printed rules, occasional offset shadows and restrained tactile depth. Texture should be subtle and nonessential to reading.
+
+## Layout
+- Home / Lobby: immediate Host and Join actions; short human copy; game shelf feels like a curated retail catalogue, not a marketing dashboard.
+- Game Shelf: distinctive covers, player counts, play time, genre, quick rules, compatible-group filtering. Let artwork do the storytelling.
+- Game Night: persistent social table with votes and current activity; no needless panels.
+- Workshop: tutorials and solo practice, contextual instructions.
+- My Club: optional profile/friends/stats, not a compulsory login wall.
+- Archive: clear match timelines and results.
+- Active games: board/table dominates. Shared interaction conventions, game-specific composition. Responsive sheets for secondary info, reachable controls, accessible station/tile/card selection, no drag-only essential actions.
+
+## Game art direction (apply only to titles actually present)
+| Game | Art direction |
+|---|---|
+| Hearthlands | Vintage landscape atlas, woodcut geography, natural pigments |
+| Wildways | National-park printmaking, illustrated habitats, tactile survey markers |
+| Saigon Grid | Vietnamese urban modernism, original architectural motifs and street signage |
+| Blackout | Retro industrial technical manual, schematics, emergency signage |
+| Werewolf | European folklore linocuts, distinct role illustrations, day/night drama |
+| Tidecall | Maritime printmaking, elegant original playing cards |
+| Mosaic | Bauhaus ceramic patterns and bold pigments |
+| Clockwork Couriers | Vintage tin toys and miniature mechanical city |
+| Starloom | Engraved celestial atlas and precision instruments |
+| Night Transit | Mid-century detective noir and fictional transit map |
+| Cipher | Retro spy dossiers, typographic word tiles and coded print graphics |
+| Guildforge | Vintage guild insignia, hand-printed heraldry, illustrated trading cards |
+
+Give every released game original box-cover artwork with consistent cover framing/metadata, not identical layouts recolored. Assets must have documented origin/licensing; no copied game logos, copyrighted card art or random scraped images. Prefer efficient original vector/illustration assets; optimize raster art, avoid excessive dependencies.
+
+## Anti-slop rules
+No generic blue/purple gradients, glassmorphism, gratuitous glows, floating ornaments, repetitive card-within-card dashboards, excessive pills, emoji as a visual identity, generic icon-only game artwork, bloated hero copy or motion for decoration. Avoid nostalgia gimmicks such as constant scanlines, unreadable pixel fonts, excessive grain. Use real layout composition, artwork, contrast and type instead. Do not remove useful controls for aesthetics.
+
+## Verification
+Read installed Impeccable instructions and invoke only supported workflows. Baseline screenshots, implement, render actual gameplay, critique, fix, rerender; at least two meaningful passes for major surfaces. Test 320/360/390px phones, tablet, laptop, wide desktop, portrait/landscape where meaningful; EN/DE/VI, keyboard, screen reader smoke tests, reduced motion, light/dark, loading/error/reconnect, hidden-role states. Capture evidence and note actual limitations. No claim of visual QA without browser inspection.

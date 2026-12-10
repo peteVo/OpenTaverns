@@ -1,10 +1,10 @@
 # Agent guide
 
-OpenTaverns is a browser-based multiplayer table for seven games. Preserve the existing platform and game boundaries; do not create a second app or replace a completed game while adding another.
+OpenTaverns is a browser-based multiplayer table for ten games. Preserve the existing platform and game boundaries; do not create a second app or replace a completed game while adding another.
 
 ## Read first
 
-1. This file and `README.md` for commands and product scope.
+1. This file and `README.md` for commands and product scope. For OpenTaverns 2.0, also read `GOAL.md`, `PLANS.md`, and `ORCHESTRATOR.md` before starting.
 2. `docs/CURRENT_STATUS.md` and `docs/DECISIONS.md` for evidence, limitations, and established choices.
 3. `docs/ARCHITECTURE.md`, then the relevant game engine guide and source.
 4. Check `git status --short --branch` and inspect the recent history before editing. Preserve pre-existing changes.
@@ -42,10 +42,19 @@ npm run simulate -- --game wildways --games 100 --players 4
 - Keep game rules in that game's headless package. Treat the server as authoritative; validate every client intention at the server boundary.
 - Preserve explicit per-viewer projections. Never send hidden cards, roles, choices, random state, credentials, or private notes to unauthorized clients and rely on CSS to conceal them.
 - Follow existing validation, idempotency, revisions, latest-tab, reconnect, bot-takeover, serialization, and invariant patterns.
-- Keep all seven games working. Update package/workspace exports, server dispatch, UI registration, Rules, tests, simulations, and docs when a real change crosses those boundaries.
+- Keep all ten existing games working, plus any games added by the roadmap. Update package/workspace exports, server dispatch, UI registration, Rules, tests, simulations, and docs when a real change crosses those boundaries.
 - Keep dependencies small. Use the project's existing React/CSS/SVG and Node/TypeScript conventions.
 - For interface work, inspect rendered desktop and narrow/mobile states, correct concrete visual problems, and report any unverified hardware/accessibility checks.
 
 ## Private files and completion
 
 Never commit `.env`, credentials, host-management keys, `data/` snapshots, private browser credentials, generated `dist/`, or unrelated user changes. Do not stage everything. Before finishing, inspect the diff and run relevant tests plus typecheck/lint/build for application changes. Report commands actually run and any check you could not perform.
+
+## OpenTaverns 2.0 instructions
+
+- Treat GOAL.md and PLANS.md as the roadmap and ORCHESTRATOR.md as the execution protocol. Read docs/design-system.md for UI work and docs/new-games.md for Cipher/Guildforge.
+- GPT-6.2 Sol High orchestrates. All delegated agents must be verifiably Luna only; no other models, no silent fallback. If the restriction cannot be enforced, do not delegate; orchestrator performs the work and records the limitation.
+- Safely sync verified upstream before development; preserve local changes. No destructive Git operations. Commit and push completed, verified work to the appropriate remote branch without waiting for separate approval; follow the required policy in ORCHESTRATOR.md. Manual deployment is separate.
+- Inspect actual code and implemented games. Preserve existing rules, server authority, private projections and reconnect. Use Impeccable primary for design; verify installed skill. No copied assets, generic dashboard design or unverified test claims.
+- Agents have exclusive, bounded write scopes, targeted acceptance tests and evidence. Orchestrator reviews and integrates. Maintain persistent progress ledger. Only mark milestone verified with actual evidence.
+- Guest-first, mobile-first, accessible, EN/DE/VI, data minimization, explicit feature flags and rollback. No unapproved paid dependencies. Do not expose hidden info through replay or bots.

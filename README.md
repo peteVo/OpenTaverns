@@ -224,3 +224,18 @@ Do not scale this version to multiple instances: rooms are process-local, and a 
 ## Current limits and next steps
 
 Tables survive process restarts using their saved data directory. Deployment replacements require a persistent disk/volume. Offline play and sound are not included. Blackout has a post-game truth timeline and replayable engine log, but no interactive live replay viewer. Multi-instance public hosting still requires shared storage and coordinated actions. The eight rules packages remain separate from room/session code.
+
+## OpenTaverns 2.0 — The Retro Board Game Club
+
+Planned release direction: a warm retro board game catalogue with original game artwork, refined mobile gameplay, interactive tutorials and practice, persistent Game Night parties, optional club accounts and friends, match history and replays, achievements, installable PWA, supported asynchronous play and moderated public matchmaking. Planned new games: Cipher (team word association) and Guildforge (competitive deck building).
+
+These are planned features, not claims about current availability. Check actual implementation and milestone evidence before listing a feature as released.
+
+Development references:
+- [Product goal](GOAL.md)
+- [Milestone roadmap](PLANS.md)
+- [Orchestration protocol](ORCHESTRATOR.md)
+- [Retro design direction](docs/design-system.md)
+- [New-game briefs](docs/new-games.md)
+
+For local development, follow [APPLY.md](APPLY.md). Completed verified changes are committed and pushed according to [ORCHESTRATOR.md](ORCHESTRATOR.md).
