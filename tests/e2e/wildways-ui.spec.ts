@@ -11,12 +11,15 @@ async function assertDarkContrast(page:Page) {
  });for(const reading of readings)expect(reading.ratio,reading.selector).toBeGreaterThanOrEqual(reading.selector.endsWith('h1')?3:4.5);
 }
 
-test('Wildways touch stages a rotated tile and marker, preserves Rules draft and commits once',async({browser})=>{
- const contexts=await Promise.all([0,1].map(()=>browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true})));
+for(const reducedMotion of ['no-preference','reduce'] as const) test(`Wildways touch stages and commits a rotated tile with ${reducedMotion} motion`,async({browser})=>{
+ const contexts=await Promise.all([0,1].map(()=>browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion})));
  try{const pages=await Promise.all(contexts.map(c=>c.newPage()));const errors:string[]=[];for(const p of pages){p.on('pageerror',e=>errors.push(e.message));await p.goto('/');}
   const response=await pages[0]!.request.post('/api/tables',{data:{name:'Nguyễn Huệ',gameId:'wildways',pacing:'RELAXED'}});expect(response.ok()).toBe(true);const code=(await response.json()).code;
   await pages[1]!.request.post(`/api/tables/${code}/join`,{data:{name:'Gemeinsamer Spieleabend'}});for(const p of pages)await p.goto(`/t/${code}`);await expect(pages[0]!.getByRole('button',{name:'Begin Wildways'})).toBeEnabled();await pages[0]!.getByRole('button',{name:'Begin Wildways'}).tap();
   await expect(pages[0]!.locator('.wy-map-viewport')).toBeVisible();const state=await(await pages[0]!.request.get(`/api/tables/${code}`)).json();const page=pages[state.game.players.findIndex((p:{id:string})=>p.id===state.game.active)]!;
+  const motion=await page.locator('.wy-offer').first().evaluate(button=>({prefersReduced:matchMedia('(prefers-reduced-motion: reduce)').matches,maxTransitionMs:Math.max(...getComputedStyle(button).transitionDuration.split(',').map(duration=>duration.trim().endsWith('ms')?parseFloat(duration):parseFloat(duration)*1000))}));
+  expect(motion.prefersReduced).toBe(reducedMotion==='reduce');
+  if(reducedMotion==='reduce')expect(motion.maxTransitionMs).toBeLessThan(1);else expect(motion.maxTransitionMs).toBeGreaterThan(1);
   await page.locator('.wy-offer').first().tap();await page.getByRole('button',{name:'Rotate right',exact:true}).tap();await page.locator('.wy-map-cell.is-legal').first().tap();await expect(page.locator('.wy-map-cell.is-staged')).toHaveCount(1);await page.getByRole('button',{name:/Habitat survey/}).tap();await expect(page.locator('.wy-map-cell.is-staged .wy-survey-marker')).toHaveCount(1);
   await page.getByRole('button',{name:'Rules',exact:true}).tap();await expect(page.getByRole('dialog')).toBeVisible();await page.getByRole('button',{name:'Close rules'}).tap();await expect(page.getByRole('button',{name:'Rules',exact:true})).toBeFocused();await expect(page.locator('.wy-map-cell.is-staged .wy-survey-marker')).toHaveCount(1);
   const canvas=page.locator('.wy-map-canvas');const before=await canvas.getAttribute('style');await page.getByRole('button',{name:'Zoom in',exact:true}).tap();expect(await canvas.getAttribute('style')).not.toBe(before);await page.getByRole('button',{name:'Fit map',exact:true}).tap();

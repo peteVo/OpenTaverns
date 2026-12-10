@@ -58,3 +58,47 @@
 @media(max-width:359px){
   .bo-team-picks{grid-template-columns:1fr}
 }
+
+.bo-game .bo-top{min-height:64px;height:auto}
+.bo-game .bo-top .club-wordmark{flex:none;font-size:clamp(1.05rem,2vw,1.7rem)}
+.bo-game .bo-top .club-wordmark svg{width:28px;color:var(--bo-amber);fill:var(--bo-night)}
+.bo-game .bo-top .bo-game-title{display:inline;margin-right:auto;font:650 clamp(1.05rem,2vw,1.55rem)/1.1 Fraunces,Georgia,serif;letter-spacing:0}
+.bo-game .bo-top .bo-game-title em{font:700 .7rem 'DM Sans',sans-serif;letter-spacing:.1em}
+.bo-game .bo-top button{min-width:44px;min-height:44px}
+.bo-game .bo-top :is(a,button):focus-visible{outline:3px solid var(--bo-amber);outline-offset:2px}
+.bo-game .bo-main{grid-template-areas:"status decision" "diagram decision";grid-template-rows:auto 1fr}
+.bo-city-summary{grid-area:status;background:#dce5df;padding:14px clamp(14px,3vw,45px) 0}
+.bo-game .bo-city{grid-area:diagram}
+.bo-game .bo-action{grid-area:decision;order:0}
+.bo-city-summary .bo-system-list{grid-template-columns:repeat(5,minmax(0,1fr));margin:0 auto}
+.bo-city-summary .bo-system-list small{color:#315852;text-transform:uppercase}
+.bo-city-summary .bo-system-list :is(.critical,.offline) small,.bo-crisis-readout>span{color:#a34531}
+.bo-game .bo-secret>.bo-eyebrow{color:var(--bo-amber)}
+.bo-game .bo-secret>strong{color:var(--bo-white)}
+.bo-game .bo-primary{background:#a54c36;color:#fff4e6}
+.bo-game .bo-primary:hover:not(:disabled){background:#8c402f}
+
+@media(max-width:1050px){
+  .bo-game .bo-main{grid-template-areas:"status" "decision" "diagram";grid-template-rows:auto}
+  .bo-city-summary{padding-bottom:10px}
+}
+@media(max-width:680px){
+  .bo-game .bo-top{min-height:60px;padding:6px 10px;gap:6px}
+  .bo-game .bo-top .club-wordmark{min-width:44px;justify-content:center}
+  .bo-game .bo-top .club-wordmark span{display:none}
+  .bo-game .bo-top .bo-game-title{font-size:clamp(.86rem,3.8vw,1.15rem)}
+  .bo-game .bo-top>div{gap:6px}
+  .bo-city-summary{padding:9px 12px 6px}
+  .bo-city-summary .bo-system-list>div{gap:2px;padding:7px 4px;overflow-wrap:anywhere}
+  .bo-city-summary .bo-system-list>div:first-child{padding-left:0}
+  .bo-city-summary .bo-system-list span{font-size:1.13rem}
+  .bo-city-summary .bo-system-list small{font-size:.57rem;letter-spacing:0}
+}
+@media(max-width:390px){
+  .bo-game .bo-status{padding-block:16px}
+  .bo-game .bo-status h1{font-size:clamp(2.15rem,11vw,2.7rem);margin-block:8px 12px}
+  .bo-game .bo-status>div{padding-top:10px}
+  .bo-game .bo-status>div span{margin-top:5px}
+  .bo-game .bo-secret{padding-block:18px 24px;gap:12px}
+  .bo-game .bo-response-choices button{min-height:60px;padding:10px 12px}
+}

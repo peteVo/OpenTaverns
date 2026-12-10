@@ -46,3 +46,11 @@
   .mx-seat>button{grid-column:2;justify-self:start;margin-top:4px}
   .mx-lobby-controls{display:grid;grid-template-columns:1fr}
 }
+
+/* Landscape phones pair the ceramic work surface with its staging controls. */
+@media(max-width:760px) and (min-width:640px) and (orientation:landscape){
+  .mx-composition{max-width:none;margin:0;display:grid;grid-template-columns:minmax(0,310px) minmax(260px,1fr);column-gap:16px;align-items:start}
+  .mx-market-head,.mx-market,.mx-board-heading,.mx-help,.mx-brief-peek,.mx-player-strip{grid-column:1 / -1}
+  .mx-board-frame{grid-column:1}
+  .mx-placing{grid-column:2;align-self:start;padding-top:0}
+}

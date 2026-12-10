@@ -514,6 +514,10 @@ The city circuit uses a blueprint grid, canal strokes, district colors and Vietn
 
 The navigation table uses deep teal contours, a brass compass mark and original suit illustrations. On phones the dealing status and dealer caption have separate space. The private hand keeps up to four fully visible cards per row and centers a partial row. Crew names wrap before they lose letters, including Vietnamese display names at 320px.
 
+### Blackout shift desk
+
+The shift desk uses dark teal for private actions and light drafting paper for the public city systems. A five-column readout puts each system's stability and the crisis count ahead of the decision on phones and above the city diagram on desktop. Spectators receive the public response count. Private choices and briefing controls remain with the seated viewer who can use them.
+
 Clockwork uses this same Rules component with local English, German and Vietnamese content and shared localized document labels. Its generic button, hover and focus selectors exclude `.ot-rules` descendants, preserving the document header's close contrast and Rules focus styling inside both local themes. Keep that containment when editing local controls.
 
 ### Clockwork programmer and contracts
