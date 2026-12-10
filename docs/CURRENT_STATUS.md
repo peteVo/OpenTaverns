@@ -1,3 +1,7 @@
+# OpenTaverns 2.0 baseline — 2026-12-10
+
+The 2.0 implementation branch starts from the synchronized ten-game platform. The [development ledger](development-progress.md) records current implementation scope, browser captures, test results and milestone status. The roadmap adds Cipher and Guildforge and retains all ten existing games.
+
 # Ten-game synchronization update — 2026-11-22
 
 The three new games are checkpointed and synchronized with upstream’s nonplaying-host feature. All ten games retain their player boundaries and private/public projections; new renderers support the host capability without adding a host player. Shutdown now pauses outstanding bot/timer work before closing sockets. Post-merge validation passed 502 unit/integration tests, typecheck, lint and build, with targeted real-browser checks. See the [synchronization/publication record](integration-publish-validation.md) for exact commands, outcomes and retained captures. Earlier per-game reports below are historical; their uncommitted-work statements describe that earlier stage.

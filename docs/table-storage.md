@@ -31,7 +31,7 @@ All management routes except login require the host credential. Writes also chec
 
 Snapshots optionally contain a nonplaying host identity and private session credential, separate from seats. Older snapshots without it retain their seated-host behavior. Empty host-only lobbies and active games restore using the same cookie. The nonplaying owner receives only public projections and remains unseated when opening the invitation again. An owner reconnect, or a seated player reconnect, may resume a restored match; an ordinary spectator cannot resume it. Dedicated ownership does not automatically transfer during disconnects. Keep the original browser cookie to retain controls.
 
-The restart integration test covers all seven host-only game types, a zero-seat lobby, private-view redaction and resuming an all-bot match only after the owner reconnects.
+The restart integration test covers all ten host-only game types, a zero-seat lobby, private-view redaction and resuming an all-bot match only after the owner reconnects.
 
 ## Operating and backing up
 
@@ -41,7 +41,7 @@ An OS process restart is covered. Deployment replacement also requires a persist
 
 ## Verification
 
-Storage tests cover atomic replacement/reopening, private payloads and retry IDs, permanent deletion, path validation, corrupt snapshots and concurrent/stale locks. Process integration starts four real games, changes state, locks a Forecast, restarts the server, compares all public/private projections, checks spectator redaction, retries an accepted action and checks paused/resumed deadlines. Authorization tests cover key login, denied ordinary requests, cross-origin deletion, safe summaries and deletion surviving restart. Browser tests cover register login, desktop/mobile layouts, native confirmation, cancellation, live deletion notice and logout.
+Storage tests cover atomic replacement and reopening, private payloads and retry IDs, permanent deletion, path validation, corrupt snapshots and concurrent or stale locks. Process integration starts all ten games and checks the restored public and private projections, spectator views, accepted action IDs and paused deadlines after restart. Authorization tests cover key login, denied ordinary requests, cross-origin deletion, safe summaries and deletion surviving restart. Browser tests cover register login, desktop and mobile layouts, native confirmation, cancellation, live deletion notice and logout.
 
 The 2026-10-13 validation passed 155 tests, typecheck, lint, production build, 20 production browser tests and six development scenario tests across the four games. Restart checks also preserve a locked Blackout response and locked Compass decision. A failed snapshot replacement leaves the previous save intact. Test runs use isolated disposable data directories and never alter the operator's saved tables.
 

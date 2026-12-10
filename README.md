@@ -200,12 +200,14 @@ The map, market, influence, control, scores, Milestones and turn history are pub
 - `packages/werewolf`: Classic and two verified expansion characters, private scheduler, queued death reactions, projections, replay, bots and scenarios.
 - `packages/mosaic`: deterministic paired drafting, connected placement, pure patterns/Commissions, supply invariants, public projections, bots, replay and scenarios.
 - `packages/clockwork-couriers`: deterministic city graph, simultaneous traffic, private programs, public contracts, scoring, projections, bots, replay and scenarios.
+- `packages/starloom`: seeded dice drafting, instrument activations, Discoveries, scoring, public projections, bots and scenarios.
+- `packages/night-transit`: transit graph and movement, private Shadow state and Detective coordination, deduction, bots and post-game pursuit replay.
 - `packages/wildways`: deterministic landscape tile supply, habitat/route networks, influence control, scoring, public Milestones, projections, bots and scenarios.
 - `apps/server`: shared room and session management, runtime message validation, game dispatch, authoritative actions, WebSocket state delivery, and static hosting.
-- `apps/web`: collection, shared table and Rules flows, and separate React renderers for all eight games. The client proposes actions; it never decides their validity. Game renderers load on demand.
+- `apps/web`: collection, shared table and Rules flows, and separate React renderers for all ten games. The server validates client actions. Game renderers load on demand.
 - `tests/e2e`: multi-browser create/join, a complete six-seat match through victory, refresh and disconnect recovery, host transfer, trade races, security checks, and desktop/mobile screenshots.
 
-The server sends Hearthlands inventory and unrevealed Chronicle Cards only to their owner. Saigon Grid portfolios and its ledger are public; its random state and event decks stay server-side. Blackout sends each player only their own faction, allies if Disruptor, and locked response. Live spectators see public assignments and outcomes without factions or action choices. Blackout's private votes remain hidden until all required votes arrive or the window expires. Its validated action log reconstructs a match. All eight rule states serialize as JSON and are stored in atomic room snapshots without changing the rules packages.
+The server sends Hearthlands inventory and unrevealed Chronicle Cards only to their owner. Saigon Grid portfolios and its ledger are public. Its random state and event decks stay server-side. Blackout sends each player only their own faction, allies if Disruptor, and locked response. Live spectators see public assignments and outcomes. Blackout's private votes remain hidden until all required votes arrive or the window expires. Its validated action log reconstructs a match. All ten game states serialize as JSON in atomic room snapshots.
 
 See [architecture](docs/ARCHITECTURE.md), [network protocol](docs/network-protocol.md), and [security](docs/security.md).
 
@@ -223,7 +225,7 @@ Do not scale this version to multiple instances: rooms are process-local, and a 
 
 ## Current limits and next steps
 
-Tables survive process restarts using their saved data directory. Deployment replacements require a persistent disk/volume. Offline play and sound are not included. Blackout has a post-game truth timeline and replayable engine log, but no interactive live replay viewer. Multi-instance public hosting still requires shared storage and coordinated actions. The eight rules packages remain separate from room/session code.
+Tables survive process restarts using their saved data directory. Deployment replacements require a persistent disk or volume. Multiplayer play requires a live connection. Blackout has a post-game truth timeline and replayable engine log. Multi-instance public hosting still requires shared storage and coordinated actions.
 
 ## OpenTaverns 2.0 — The Retro Board Game Club
 
@@ -234,6 +236,7 @@ These are planned features, not claims about current availability. Check actual 
 Development references:
 - [Product goal](GOAL.md)
 - [Milestone roadmap](PLANS.md)
+- [Development progress and validation](docs/development-progress.md)
 - [Orchestration protocol](ORCHESTRATOR.md)
 - [Retro design direction](docs/design-system.md)
 - [New-game briefs](docs/new-games.md)

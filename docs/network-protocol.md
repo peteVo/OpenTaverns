@@ -10,8 +10,8 @@ All HTTP and WebSocket traffic uses one origin. The server issues a random 256-b
 | `POST` | `/api/tables/:code/join` | Claim or restore a seat, or enter as spectator |
 | `GET` | `/api/tables/:code` | Current projected room for this session |
 | `POST` | `/api/tables/:code/bots` | Host adds a bot or replaces an Away seat during play |
-| `POST` | `/api/tables/:code/start` | Host starts Hearthlands/Tidecall with 3–6, Saigon Grid with 2–6, Blackout with 5–10, Werewolf with 8–18, Mosaic with 2–4, or Wildways with 2–5 connected seats |
-| `POST` | `/api/tables/:code/rematch` | Host starts a fresh finished Tidecall, Werewolf, Mosaic or Wildways match in the same Table |
+| `POST` | `/api/tables/:code/start` | Host starts Hearthlands or Tidecall with 3–6, Saigon Grid or Night Transit with 2–6, Blackout with 5–10, Werewolf with 8–18, Mosaic with 2–4, or Wildways, Clockwork Couriers or Starloom with 2–5 connected seats |
+| `POST` | `/api/tables/:code/rematch` | Host starts a fresh Tidecall, Werewolf, Mosaic, Wildways, Clockwork Couriers, Starloom or Night Transit match in the same table after the previous match ends |
 | `GET` | `/health` | Liveness |
 
 Creation has `{ "name": "Minh", "gameId": "saigon-grid", "hostOnly": false }`; `hostOnly` is an optional boolean defaulting to false. Join has `{ "name": "Linh", "spectator": false }`. A room view includes code, invitation URL, game ID, host ID, self ID or null, spectator flag, seat connection states, and that game's projection when started. Eliminated Saigon Grid players receive the spectator projection. A room code is not an authentication secret; the cookie is the seat credential.

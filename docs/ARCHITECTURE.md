@@ -52,7 +52,7 @@ All ten game modules supply structured content to the same Rules sheet. Game ren
 
 ## Nonplaying table hosts
 
-Table creation accepts an optional `hostOnly` flag. A dedicated host has a separate public identity/name and a private cookie-bound credential in the room snapshot, outside `seats` and game `players`. The server publishes `isHost`, `hostName` and a boolean `hostOnly`, while still deriving gameplay projections only from a player seat. All seven renderers use `isHost` for management controls; nonplaying hosts receive the ordinary public spectator projection and cannot submit gameplay actions.
+Table creation accepts an optional `hostOnly` flag. A dedicated host has a separate public identity/name and a private cookie-bound credential in the room snapshot, outside `seats` and game `players`. The server publishes `isHost`, `hostName` and a boolean `hostOnly`, while still deriving gameplay projections only from a player seat. All ten renderers use `isHost` for management controls. Nonplaying hosts receive the public spectator projection and cannot submit gameplay actions.
 
 Host-only ownership persists through refresh, disconnect and restart, without automatic transfer to a connected player. Legacy seated-host rooms keep their existing transfer behavior. Rejoining from the dedicated host's cookie cannot silently create a player. An authorized host reconnect can resume a restored paused room, including one with only bots; an ordinary spectator cannot. Long bot games continue in bounded batches instead of stopping after the first 100 actions. The server-wide Host register key remains a separate privilege.
 
