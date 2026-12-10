@@ -21,14 +21,14 @@ test('ten seats complete a private simultaneous response, audit, and reconnect',
     await host.getByRole('button', { name: /Choose Blackout/ }).click();
     await host.getByPlaceholder('What should friends call you?').fill('Player 1');
     await host.getByRole('button', { name: /Create a table/ }).click();
-    await expect(host.locator('.bo-lobby')).toBeVisible();
+    await expect(host.locator('main.club-lobby')).toBeVisible();
     const code = new URL(host.url()).pathname.split('/').pop()!;
     for (let index = 1; index < 10; index++) {
       const page = pages[index]!;
       await page.goto(`/t/${code}`);
       await page.getByPlaceholder('What should friends call you?').fill(`Player ${index + 1}`);
       await page.getByRole('button', { name: /Join table/ }).click();
-      await expect(page.locator('.bo-lobby')).toBeVisible();
+      await expect(page.locator('main.club-lobby')).toBeVisible();
     }
     await expect.poll(async () => (await state(host, code)).seats.filter((seat: { connected: boolean }) => seat.connected).length).toBe(10);
     await expect(host.getByRole('button', { name: /Begin Blackout/ })).toBeEnabled();
@@ -111,12 +111,12 @@ test('a newer tab controls one seat and an Away responder becomes a bot', async 
     await host.getByRole('button', { name: /Choose Blackout/ }).click();
     await host.getByPlaceholder('What should friends call you?').fill('Host');
     await host.getByRole('button', { name: /Create a table/ }).click();
-    await expect(host.locator('.bo-lobby')).toBeVisible();
+    await expect(host.locator('main.club-lobby')).toBeVisible();
     const code = new URL(host.url()).pathname.split('/').pop()!;
     await guest.goto(`/t/${code}`);
     await guest.getByPlaceholder('What should friends call you?').fill('Guest');
     await guest.getByRole('button', { name: /Join table/ }).click();
-    await expect(guest.locator('.bo-lobby')).toBeVisible();
+    await expect(guest.locator('main.club-lobby')).toBeVisible();
     for (let count = 3; count <= 5; count++) {
       await host.getByRole('button', { name: /Add a bot/ }).click();
       await expect.poll(async () => (await state(host, code)).seats.length).toBe(count);
@@ -166,7 +166,7 @@ test('the server rejects forged phase advancement, assignments, and spectator ac
     await host.goto('/'); await host.getByRole('button', { name: /Choose Blackout/ }).click();
     await host.getByPlaceholder('What should friends call you?').fill('Host');
     await host.getByRole('button', { name: /Create a table/ }).click();
-    await expect(host.locator('.bo-lobby')).toBeVisible();
+    await expect(host.locator('main.club-lobby')).toBeVisible();
     const code = new URL(host.url()).pathname.split('/').pop()!;
     for (let index = 0; index < 4; index++) { await host.getByRole('button', { name: /Add a bot/ }).click(); await expect.poll(async () => (await state(host, code)).seats.length).toBe(index + 2); }
     await host.getByRole('button', { name: /Begin Blackout/ }).click();

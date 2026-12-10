@@ -32,7 +32,7 @@ test('host can add bots and they finish setup and turns automatically', async ({
   await page.goto('/');
   await page.getByPlaceholder('What should friends call you?').fill('Host');
   await page.getByRole('button', { name: /Create a table/ }).click();
-  await expect(page.getByRole('heading', { name: 'Pull up a chair.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hearthlands', exact: true })).toBeVisible();
   const code = new URL(page.url()).pathname.split('/').pop()!;
   await page.getByRole('button', { name: 'Add a bot' }).click();
   await page.getByRole('button', { name: 'Add a bot' }).click();
@@ -79,13 +79,13 @@ test('host can replace an Away seat with a bot', async ({ browser }) => {
   await host.goto('/');
   await host.getByPlaceholder('What should friends call you?').fill('Host');
   await host.getByRole('button', { name: /Create a table/ }).click();
-  await expect(host.getByRole('heading', { name: 'Pull up a chair.' })).toBeVisible();
+  await expect(host.getByRole('heading', { name: 'Hearthlands', exact: true })).toBeVisible();
   expect(await host.evaluate(() => window.scrollY)).toBe(0);
   const code = new URL(host.url()).pathname.split('/').pop()!;
   await friend.goto(`/t/${code}`);
   await friend.getByPlaceholder('What should friends call you?').fill('Away soon');
   await friend.getByRole('button', { name: /Join table/ }).click();
-  await expect(friend.getByRole('heading', { name: 'Pull up a chair.' })).toBeVisible();
+  await expect(friend.getByRole('heading', { name: 'Hearthlands', exact: true })).toBeVisible();
   const denied = await friend.evaluate(async code => {
     const response = await fetch(`/api/tables/${code}/bots`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
     return { status: response.status, body: await response.json() };
@@ -96,7 +96,7 @@ test('host can replace an Away seat with a bot', async ({ browser }) => {
   await expect.poll(() => host.evaluate(async code => (await (await fetch(`/api/tables/${code}`)).json()).seats[1].connected, code)).toBe(false);
   await host.setViewportSize({ width: 1425, height: 801 });
   await host.screenshot({ path: 'test-results/lobby-away-final-1425.png' });
-  await host.getByRole('button', { name: 'Replace with bot' }).click();
+  await host.getByRole('button', { name: 'Replace Away soon with bot' }).click();
   await expect(host.getByText('Wayfarer 1')).toBeVisible();
   await host.getByRole('button', { name: 'Add a bot' }).click();
   await expect(host.getByText('3 / 6')).toBeVisible();
@@ -127,20 +127,25 @@ test('three friends start, play setup, refresh, and keep a spectator private', a
   const errors: string[] = []; for (const page of pages) page.on('pageerror', error => errors.push(error.message));
   const [host, friend1, friend2, spectator] = pages;
   await host!.goto('/'); await host!.getByPlaceholder('What should friends call you?').fill('Minh'); await host!.getByRole('button', { name: /Create a table/ }).click();
-  await expect(host!.getByRole('heading', { name: 'Pull up a chair.' })).toBeVisible();
+  await expect(host!.getByRole('heading', { name: 'Hearthlands', exact: true })).toBeVisible();
   const code = new URL(host!.url()).pathname.split('/').pop()!;
-  const invite = (await host!.locator('.invitation code').textContent())!;
+  await contexts[0]!.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await host!.getByRole('button', { name: 'Copy link', exact: true }).click();
+  await expect(host!.getByRole('button', { name: 'Copied', exact: true })).toBeVisible();
+  const invite = await host!.evaluate(() => navigator.clipboard.readText());
   expect(new URL(invite).pathname).toBe(`/t/${code}`);
-  await expect(host!.locator('.invitation-qr svg title')).toHaveText('Scan to open this table');
+  await expect(host!.locator('.club-table-code code')).toHaveText(code);
+  await host!.locator('.club-invite-scan > summary').click();
+  await expect(host!.locator('.club-invite-scan svg')).toBeVisible();
   await host!.screenshot({ path: 'test-results/lobby.png', fullPage: true });
   await host!.setViewportSize({ width: 390, height: 844 });
   expect(await host!.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await expect(host!.locator('.invitation-qr svg')).toBeVisible();
+  await expect(host!.locator('.club-invite-scan svg')).toBeVisible();
   await host!.screenshot({ path: 'test-results/lobby-mobile.png', fullPage: true });
   await host!.setViewportSize({ width: 1280, height: 900 });
   for (const [page, name] of [[friend1!, 'Anna'], [friend2!, 'Phat']] as const) {
     await page.goto(`/t/${code}`); await page.getByPlaceholder('What should friends call you?').fill(name); await page.getByRole('button', { name: /Join table/ }).click();
-    await expect(page.getByRole('heading', { name: 'Pull up a chair.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Hearthlands', exact: true })).toBeVisible();
   }
   await expect(host!.getByText('3 / 6')).toBeVisible();
   await host!.getByRole('button', { name: /Begin Hearthlands/ }).click();
@@ -151,7 +156,7 @@ test('three friends start, play setup, refresh, and keep a spectator private', a
   await host!.screenshot({ path: 'test-results/invitation-dialog.png' });
   await host!.getByRole('button', { name: 'Close invitation' }).click();
   await host!.evaluate(() => (window as Window & { __tableSocket?: WebSocket }).__tableSocket?.close());
-  await expect(host!.locator('.connection-banner')).toBeVisible();
+  await expect(host!.locator('.club-connection')).toBeVisible();
   await host!.locator('.site-selectable .site-hit').first().click();
   await expect(host!.locator('.link-selectable').first()).toBeVisible();
   await host!.screenshot({ path: 'test-results/setup-lodge-placed.png' });
@@ -197,10 +202,10 @@ test('host privilege transfers after a lobby disconnect', async ({ browser }) =>
   const hostContext = await browser.newContext(); const friendContext = await browser.newContext();
   const host = await hostContext.newPage(), friend = await friendContext.newPage();
   await host.goto('/'); await host.getByPlaceholder('What should friends call you?').fill('Host'); await host.getByRole('button', { name: /Create a table/ }).click();
-  await expect(host.getByRole('heading', { name: 'Pull up a chair.' })).toBeVisible();
+  await expect(host.getByRole('heading', { name: 'Hearthlands', exact: true })).toBeVisible();
   const code = new URL(host.url()).pathname.split('/').pop()!;
   await friend.goto(`/t/${code}`); await friend.getByPlaceholder('What should friends call you?').fill('Friend'); await friend.getByRole('button', { name: /Join table/ }).click();
-  await expect(friend.getByRole('heading', { name: 'Pull up a chair.' })).toBeVisible();
+  await expect(friend.getByRole('heading', { name: 'Hearthlands', exact: true })).toBeVisible();
   await host.close();
   await expect.poll(() => friend.evaluate(async code => { const r = await (await fetch(`/api/tables/${code}`)).json(); return r.host === r.self; }, code)).toBe(true);
   await hostContext.close(); await friendContext.close();
@@ -211,12 +216,12 @@ test('six browser seats can enter one match', async ({ browser }) => {
   const pages = await Promise.all(contexts.map(c => c.newPage()));
   const host = pages[0]!;
   await host.goto('/'); await host.getByPlaceholder('What should friends call you?').fill('Seat 1'); await host.getByRole('button', { name: /Create a table/ }).click();
-  await expect(host.getByRole('heading', { name: 'Pull up a chair.' })).toBeVisible();
+  await expect(host.getByRole('heading', { name: 'Hearthlands', exact: true })).toBeVisible();
   const code = new URL(host.url()).pathname.split('/').pop()!;
-  for (let i = 1; i < 6; i++) { const page = pages[i]!; await page.goto(`/t/${code}`); await page.getByPlaceholder('What should friends call you?').fill(`Seat ${i + 1}`); await page.getByRole('button', { name: /Join table/ }).click(); await expect(page.getByRole('heading', { name: 'Pull up a chair.' })).toBeVisible(); }
+  for (let i = 1; i < 6; i++) { const page = pages[i]!; await page.goto(`/t/${code}`); await page.getByPlaceholder('What should friends call you?').fill(`Seat ${i + 1}`); await page.getByRole('button', { name: /Join table/ }).click(); await expect(page.getByRole('heading', { name: 'Hearthlands', exact: true })).toBeVisible(); }
   await expect(host.getByText('6 / 6')).toBeVisible();
   const observer = pages[6]!; await observer.goto(`/t/${code}`); await observer.getByPlaceholder('What should friends call you?').fill('Extra'); await observer.getByRole('button', { name: /Join table/ }).click();
-  await expect(observer.getByText('You are watching as a spectator.')).toBeVisible();
+  await expect(observer.getByText('You’re watching this table.')).toBeVisible();
   await host.getByRole('button', { name: /Begin Hearthlands/ }).click();
   await expect(host.getByRole('heading', { name: /Place a Lodge/ })).toBeVisible();
   for (const index of [0, 1, 2, 3, 4, 5, 5, 4, 3, 2, 1, 0]) {
@@ -238,11 +243,11 @@ test('server rejects forged actions, identity, and cross-site requests', async (
   const pages = await Promise.all(contexts.map(c => c.newPage()));
   const [host, friend, third] = pages;
   await host!.goto('/'); await host!.getByPlaceholder('What should friends call you?').fill('Host'); await host!.getByRole('button', { name: /Create a table/ }).click();
-  await expect(host!.getByRole('heading', { name: 'Pull up a chair.' })).toBeVisible();
+  await expect(host!.getByRole('heading', { name: 'Hearthlands', exact: true })).toBeVisible();
   const code = new URL(host!.url()).pathname.split('/').pop()!;
   for (const [page, name] of [[friend!, 'Friend'], [third!, 'Third']] as const) {
     await page.goto(`/t/${code}`); await page.getByPlaceholder('What should friends call you?').fill(name); await page.getByRole('button', { name: /Join table/ }).click();
-    await expect(page.getByRole('heading', { name: 'Pull up a chair.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Hearthlands', exact: true })).toBeVisible();
   }
   const crossSite = await contexts[0]!.request.post(`/api/tables/${code}/start`, { headers: { Origin: 'https://elsewhere.example' }, data: {} });
   expect(crossSite.status()).toBe(403);

@@ -1,0 +1,127 @@
+import { useRef, useState, type ReactNode } from 'react';
+import { gameCatalog, type GameId } from '@opentaverns/game-catalog';
+import { QRCodeSVG } from 'qrcode.react';
+import { CatalogueArt } from './CatalogueArt';
+import { ClubPreferenceControls, ClubWordmark, type ClubPreferences } from './ClubPreferences';
+import { CopyInviteButton } from './InvitationCopy';
+import { RulesButton } from './Rules';
+import { catalogueGenres, catalogueText } from './catalogue-text';
+import { lobbyText } from './lobby-text';
+import './club-lobby.css';
+
+type Seat = { id: string; name: string; connected: boolean; bot: boolean };
+type LobbyRoom = {
+  gameId: GameId; code: string; inviteUrl: string; seats: Seat[];
+  host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean;
+};
+
+export type LobbyOptions = {
+  preferences: ClubPreferences;
+  connected: boolean;
+  retry?: () => void;
+};
+
+type Props = LobbyOptions & {
+  room: LobbyRoom;
+  error: string;
+  start: () => Promise<void>;
+  manageBot: (seat?: string) => Promise<void>;
+  settings?: ReactNode;
+  setupReady?: boolean;
+  assignments?: ReadonlyMap<string, string>;
+};
+
+const startLabels: Partial<Record<GameId, string>> = {
+  'clockwork-couriers': 'Begin deliveries', starloom: 'Start observing', 'night-transit': 'Begin pursuit',
+};
+
+export function ConnectionNotice({ preferences, retry }: Pick<LobbyOptions, 'preferences' | 'retry'>) {
+  const text = lobbyText[preferences.locale];
+  return <div className="club-connection club-surface" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.locale}>
+    <span role="status">{text.reconnecting}</span>
+    {retry && <button type="button" className="club-button" onClick={retry}>{text.retry}</button>}
+  </div>;
+}
+
+export function ClubLobby({ room, preferences, connected, retry, error, start, manageBot, settings, setupReady = true, assignments }: Props) {
+  const { locale, afterHours } = preferences;
+  const text = lobbyText[locale];
+  const { name, minPlayers, maxPlayers } = gameCatalog[room.gameId];
+  const [busy, setBusy] = useState<'start' | 'seats' | null>(null);
+  const actionPending = useRef(false);
+  const hasAway = room.seats.some(seat => !seat.bot && !seat.connected);
+  const ready = connected && room.seats.length >= minPlayers && room.seats.length <= maxPlayers && !hasAway && setupReady;
+  const startLabel = (locale === 'en' ? startLabels[room.gameId] : undefined) ?? text.start(name);
+  const readiness = room.seats.length < minPlayers ? text.minimum(minPlayers) : hasAway ? text.awayHint : setupReady ? text.enough : text.unsaved;
+
+  async function act(kind: 'start' | 'seats', seat?: string) {
+    if (actionPending.current) return;
+    actionPending.current = true;
+    setBusy(kind);
+    try { await (kind === 'start' ? start() : manageBot(seat)); }
+    finally { actionPending.current = false; setBusy(null); }
+  }
+
+  return <main className="club-surface club-lobby" data-theme={afterHours ? 'after-hours' : 'daylight'} lang={locale}>
+    {!connected && <ConnectionNotice preferences={preferences} retry={retry}/>}
+    <header className="club-masthead">
+      <div className="club-header-inner">
+        <ClubWordmark/>
+        <nav className="club-lobby-nav" aria-label={catalogueText[locale].navigation}>
+          <ClubPreferenceControls preferences={preferences}/>
+        </nav>
+      </div>
+    </header>
+    <div className="club-lobby-layout">
+      <div className="club-lobby-intro">
+        <div className="club-table-title">
+          <div className="club-edition club-table-illustration" data-game={room.gameId}><CatalogueArt game={room.gameId}/></div>
+          <div><h1>{name}</h1><p>{catalogueGenres[room.gameId][locale]} · {minPlayers}–{maxPlayers} {catalogueText[locale].playerRange}</p></div>
+        </div>
+        {room.isHost && room.hostOnly
+          ? <p className="club-table-role"><strong>{text.hostOnly}</strong> · {room.hostName}</p>
+          : room.spectator && <p className="club-table-role">{text.spectator}</p>}
+      </div>
+      <aside className="club-invite-ticket" aria-labelledby="invite-heading">
+        <div className="club-invite-heading">
+          <h2 id="invite-heading">{text.invite}</h2>
+          <p className="club-table-code"><span>{text.table}</span> <code>{room.code}</code></p>
+        </div>
+        <div className="club-invite-actions">
+          <CopyInviteButton url={room.inviteUrl} className="club-button" locale={locale}/>
+          <RulesButton className="club-button" gameId={room.gameId} label={text.rules} locale={locale}/>
+        </div>
+        <details className="club-invite-scan">
+          <summary>{text.scanned}</summary>
+          <QRCodeSVG value={room.inviteUrl} size={132} marginSize={3} title={text.scanned}/>
+        </details>
+      </aside>
+      <div className="club-lobby-main">
+        <section className="club-seat-section" aria-labelledby="seat-heading">
+          <div className="club-section-heading"><h2 id="seat-heading">{text.players}</h2><span>{room.seats.length} / {maxPlayers}</span></div>
+          {room.seats.length === 0 && <p className="club-table-note">{text.empty}</p>}
+          <ol className="club-roster" role="list">
+            {room.seats.map(seat => <li key={seat.id}>
+              <span className="club-seat-name">{seat.name}{seat.id === room.self && <small> · {text.you}</small>}{assignments?.get(seat.id) && <small className="club-assignment">{assignments.get(seat.id)}</small>}</span>
+              <span className="club-seat-state" data-away={!seat.bot && !seat.connected}>{seat.bot ? text.bot : seat.connected ? text.connected : text.away}{seat.id === room.host ? ` · ${text.host}` : ''}</span>
+              {room.isHost && !seat.connected && !seat.bot && seat.id !== room.host &&
+                <button className="club-button club-seat-replace" type="button" disabled={!connected || !!busy} onClick={() => void act('seats', seat.id)}>{text.replaceSeat(seat.name)}</button>}
+            </li>)}
+          </ol>
+          {room.isHost ? <>
+            <div className="club-table-actions">
+              <button className="club-primary" type="button" disabled={!ready || !!busy} onClick={() => void act('start')}>{busy === 'start' ? text.opening : startLabel}</button>
+              <button className="club-button" type="button" disabled={!connected || !!busy || room.seats.length >= maxPlayers} onClick={() => void act('seats')}>{text.add}</button>
+            </div>
+            {connected && <p className="club-table-note">{readiness}{!setupReady && <> <a href="#club-game-setup">{text.settings}</a></>}</p>}
+          </> : <p className="club-table-note">{text.waiting}</p>}
+          {error && <p className="club-error" role="alert">{error}</p>}
+        </section>
+        {settings && <section className="club-game-setup" id="club-game-setup" aria-labelledby="setup-heading">
+          <h2 id="setup-heading">{text.settings}</h2>
+          {settings}
+        </section>}
+      </div>
+    </div>
+  </main>;
+}

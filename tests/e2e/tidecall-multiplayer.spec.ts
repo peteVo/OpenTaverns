@@ -12,9 +12,9 @@ test('six independent seats finish ten rounds with private locks, retries, recon
   const contexts=await Promise.all(Array.from({length:7},()=>browser.newContext({viewport:{width:390,height:844}})));
   try{
     const pages=await Promise.all(contexts.map(c=>c.newPage()));const host=pages[0]!;await host.goto('/');
-    await host.getByRole('button',{name:/Choose Tidecall/}).click();await host.getByPlaceholder('What should friends call you?').fill('Captain');await host.getByRole('button',{name:/Create a table/}).click();await expect(host.locator('.tc-lobby')).toBeVisible();const code=host.url().split('/').pop()!;
+    await host.getByRole('button',{name:/Choose Tidecall/}).click();await host.getByPlaceholder('What should friends call you?').fill('Captain');await host.getByRole('button',{name:/Create a table/}).click();await expect(host.locator('main.club-lobby')).toBeVisible();const code=host.url().split('/').pop()!;
     await host.screenshot({path:'test-results/tidecall-lobby-mobile.png',fullPage:true});
-    for(let i=1;i<7;i++){const page=pages[i]!;await page.goto(`/t/${code}`);await page.getByPlaceholder('What should friends call you?').fill(`Crew ${i}`);if(i===6)await page.getByRole('checkbox',{name:'Watch as spectator'}).check();await page.getByRole('button',{name:/Join table/}).click();await expect(page.locator('.tc-lobby')).toBeVisible();}
+    for(let i=1;i<7;i++){const page=pages[i]!;await page.goto(`/t/${code}`);await page.getByPlaceholder('What should friends call you?').fill(`Crew ${i}`);if(i===6)await page.getByRole('checkbox',{name:'Watch as spectator'}).check();await page.getByRole('button',{name:/Join table/}).click();await expect(page.locator('main.club-lobby')).toBeVisible();}
     await expect.poll(async()=>(await state(host,code)).seats.filter(s=>s.connected).length).toBe(6);await host.getByRole('button',{name:/Begin Tidecall/}).click();await expect(host.locator('.tc-game-heading')).toBeVisible();
     for(const page of pages)await wire(page,code);
     const spectator=pages[6]!;expect((await state(spectator,code)).game.self).toBeNull();

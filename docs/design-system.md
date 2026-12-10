@@ -6,7 +6,7 @@ Shared `--ot-*` foundation tokens live in [`platform.css`](../apps/web/src/platf
 
 Game boards and palettes are owned by their renderers. Tidecall's local tokens remain in root [`tokens.css`](../tokens.css) under `--color-tc-*`, `--font-tc-*` and related names. Wildways owns its `.wy` / `.wy-dark` nature-atlas system and `--w-*` properties. Clockwork owns `.cc` / `.cc-dark` and `--cc-*` properties in [`clockwork-couriers.css`](../apps/web/src/clockwork-couriers.css). DESIGN.md's `cc-*` and `cc-dark-*` frontmatter records those actual local values; it does not promote them to platform globals. Starloom owns `.sl` / `.sl-light` and `--sl-*` properties in [`starloom.css`](../apps/web/src/starloom.css); its dark-default indigo enamel and daylight instrument-paper values, four dice fills/edges, resource colors and collection-cover literals are registered as `sl-*` / `sl-light-*` tokens in DESIGN.md. The other six game identities remain distinct.
 
-The shared platform defaults to English. Wildways, Clockwork, Starloom and Night Transit supply local English, German and Vietnamese controls and structured Rules content through the shared Rules presentation; these remain local rather than a platform-wide localization framework. Clockwork's language and theme preferences are local, and proper depot names remain unchanged. Preserve longer names, Vietnamese diacritics, text labels, numbered silhouettes and patterned state distinctions.
+The shared catalogue and lobby support English, German and Vietnamese. Wildways, Clockwork, Starloom and Night Transit also supply localized game controls and Rules content. Other Rules bodies use an explicitly marked English fallback. Game theme settings are local to the individual renderers. Preserve longer names, Vietnamese diacritics, text labels, numbered silhouettes and patterned state distinctions.
 
 Clockwork's original SVG city, robots, depots, command icons and route marks are code-native assets; no generated raster art ships. Its desktop city/control columns become a continuous phone flow, with three command slots, five direction/Wait controls and adjacent pass/lock actions. Reduced motion removes robot translation and optional bump/parcel effects. Ordinary buttons support programming without dragging. See [the engine guide](clockwork-couriers-engine.md) for authoritative movement, privacy, timing and UI limitations.
 
@@ -26,7 +26,28 @@ Browser review evidence is in `.impeccable/review/night-transit/`: desktop, mobi
 
 ---
 
-# OpenTaverns 2.0 — proposed Retro Board Game Club direction
+## Shared club surfaces
+
+The catalogue, guest entry, lobby and shared Rules sheet use the same Fraunces and DM Sans pairing, wordmark, focus and control treatments. The language and theme preferences persist in the current browser. The cover geometry is original to [CatalogueArt.tsx](../apps/web/src/CatalogueArt.tsx).
+
+| Semantic role | Daylight | After Hours |
+|---|---|---|
+| Page paper | `#f3e8d0` | `#292923` |
+| Counter and invitation ticket | `#e9d8b8` | `#39392f` |
+| Fields and secondary actions | `#fcf4e3` | `#272722` |
+| Ink | `#292923` | `#f3e8d0` |
+| Supporting text | `#4d5837` | `#cac0a9` |
+| Rules and dividers | `#9c8565` | `#a19475` |
+| Control outlines | `#806949` | `#a19475` |
+| Accent | `#993b25` | `#d9ad42` |
+| Text on accent | `#fff1d2` | `#292923` |
+| Focus outline | `#7b351e` | `#efc96a` |
+
+Primary controls, fields, nav controls and the QR disclosure have at least 44px target height. The lobby ticket follows the title in reading order and moves beside the roster at desktop widths. The room code is always visible. A native disclosure shows the invitation QR and copy falls back to a focused, selected input if clipboard access fails. Game-specific setup retains the host and readiness checks. The shared status region announces connection recovery without moving focus.
+
+The lobby styles and shared palette live in [club-lobby.css](../apps/web/src/club-lobby.css) and [catalogue.css](../apps/web/src/catalogue.css). The browser QA checks text and border contrast, focus return, keyboard access, overflow, and 320/360/390px and desktop renders. See [the development ledger](development-progress.md) for run results and limitations.
+
+## OpenTaverns 2.0 art direction
 
 The roadmap specifies the direction below for M02 and M03. Update DESIGN.md, PRODUCT.md, the Impeccable sidecar and code tokens coherently as each design slice lands.
 

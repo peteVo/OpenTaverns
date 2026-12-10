@@ -216,7 +216,10 @@ test('host-only setup and mid-match bot takeover preserve owner and seat boundar
     const settingsRoom = await settingsResponse.json() as Room;
     expect(settingsRoom.werewolfSettings?.nightSeconds).toBe(15);
     const updatedSettings = { ...settingsRoom.werewolfSettings!, nightSeconds: 20 };
-    expect((await owner.request.post(`/api/tables/${werewolf.code}/setup`, { data: updatedSettings })).ok()).toBe(true);
+    await owner.goto(`/t/${werewolf.code}`);
+    await owner.getByRole('spinbutton', { name: 'Seconds per private night window', exact: true }).fill('20');
+    await owner.getByRole('button', { name: 'Save table setup', exact: true }).click();
+    await expect.poll(async () => (await state(owner, werewolf.code)).werewolfSettings?.nightSeconds).toBe(20);
     const deniedSetup = await visitor.request.post(`/api/tables/${werewolf.code}/setup`, { data: updatedSettings });
     expect(deniedSetup.ok()).toBe(false);
     expect((await deniedSetup.json() as { error: string }).error).toMatch(/Only the host/i);

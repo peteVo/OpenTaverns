@@ -1,11 +1,13 @@
+import { ClubLobby, type LobbyOptions } from './ClubLobby';
 import { CopyInviteButton } from './InvitationCopy';
 import React, { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { composition, defaultSettings, roleDefinitions, roles, type Action, type Prompt, type Role, type Settings, type View } from '@opentaverns/werewolf/client';
 import { RulesSheet } from './Rules';
+import { werewolfSetupText } from './werewolf-setup-text';
 import './werewolf.css';
 type Room={code:string;matchId:string;inviteUrl:string;host:string;hostName:string;hostOnly:boolean;isHost:boolean;self:string|null;spectator:boolean;seats:{id:string;name:string;connected:boolean;bot:boolean}[];game:View|null;werewolfSettings?:Settings;deadlineAt:number|null};
-type Props={room:Room;send:(action:Action)=>void;start:()=>void;rematch:()=>void;manageBot:(id?:string)=>void;configure:(settings:Settings)=>Promise<void>;error:string};
+type Props={room:Room;send:(action:Action)=>void;start:()=>Promise<void>;rematch:()=>void;manageBot:(id?:string)=>Promise<void>;configure:(settings:Settings)=>Promise<void>;clubLobby?:LobbyOptions;error:string};
 export function RoleIllustration({role}:{role:Role}){
   const art:Record<Role,React.ReactNode>={
     'Simple Villager':<><path d="M24 68 60 36l36 32v39H24zM35 59V32h12v17"/><path d="M51 107V77h18v30M32 72h12v14H32M78 72h12v14H78"/></>,
@@ -63,17 +65,82 @@ function RoleReveal({room,send,onClose,onRules}:{room:Room;send:Props['send'];on
   useEffect(()=>{dialog.current?.showModal();},[]);
   return <dialog ref={dialog} className="ww-role-dialog" aria-label="Your private character" onClose={onClose}><button className="ww-close" aria-label="Hide role" onClick={()=>dialog.current?.close()}>Hide ×</button><span className="ww-kicker">SEALED / YOUR CHARACTER</span>{!revealed?<><div className="ww-seal" aria-hidden="true">☾</div><h2>A secret to keep.</h2><p>Reveal your character when only you can see the screen.</p><button className="ww-primary" onClick={()=>setRevealed(true)}>Reveal my role</button></>:<><RoleIllustration role={self.role}/><h2>{self.role}</h2><p>{roleDefinitions[self.role].summary}</p><p><b>{self.alignment==='WEREWOLVES'?'Your pack must eliminate every Villager.':'Help eliminate every Werewolf.'}</b>{self.lover?' A mixed-team Lover pair instead wins by surviving alone together. Your partner’s role stays unknown.':''}</p>{!self.confirmed&&room.game!.phase==='ROLE_REVEAL'?<button className="ww-primary" onClick={()=>{send({type:'CONFIRM_ROLE',window:self.prompt!.window});dialog.current?.close();}}>I understand →</button>:<button className="ww-primary" onClick={()=>dialog.current?.close()}>Hide my character</button>}<button className="ww-text" onClick={()=>onRules(self.role.toLowerCase().replaceAll(' ','-'))}>Character rules</button></>}</dialog>;
 }
-export default function Werewolf({room,send,start,rematch,manageBot,configure,error}:Props){
+export default function Werewolf({room,send,start,rematch,manageBot,configure,clubLobby,error}:Props){
   const view=room.game;const host=room.isHost;const [rulesSection,setRules]=useState<string|null>(null);const [role,setRole]=useState(false);const [privateOpen,setPrivateOpen]=useState(false);const [history,setHistory]=useState(false);const [truthDay,setTruthDay]=useState(1);
   const [now,setNow]=useState(Date.now());
   useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(timer);},[]);
   const [settings,setSettings]=useState<Settings>(room.werewolfSettings||defaultSettings);const [busy,setBusy]=useState(false);const [setupError,setSetupError]=useState('');
-  useEffect(()=>{setSettings(room.werewolfSettings||defaultSettings);},[room.werewolfSettings]);
+  const savedSettings = JSON.stringify(room.werewolfSettings ?? defaultSettings);
+  useEffect(() => { setSettings(JSON.parse(savedSettings) as Settings); }, [savedSettings]);
   const header=<header className="ww-header"><a className="brand" href="/">OPEN<span>TAVERNS</span></a><span>WEREWOLF / {room.code}</span><button onClick={()=>setRules('overview')}>Rules</button></header>;
   const setup=composition(room.seats.length,settings);
   async function save(){setBusy(true);setSetupError('');try{await configure(settings);}catch(e){setSetupError((e as Error).message);}finally{setBusy(false);}}
-  if(!view)return <main className="ww ww-lobby">{header}<section className="ww-lobby-intro"><div><span className="ww-kicker">A VILLAGE FOR 8–18 PEOPLE</span><h1>The windows glow.<br/>The village gathers.</h1><p>Familiar characters, hidden intentions. An automatic moderator keeps every night, vote and final reaction in order.</p><div className="ww-lobby-art" aria-hidden="true"><House alive/><House alive/><House alive/><span>☾</span></div></div><aside className="ww-invitation"><QRCodeSVG value={room.inviteUrl} size={140} marginSize={3} title="Scan to join Werewolf"/><code>{room.inviteUrl}</code><CopyInviteButton url={room.inviteUrl} label="Copy invitation"/></aside></section><div className="ww-lobby-body"><section><h2>At the village square <small>{room.seats.length}/18</small></h2><div className="ww-roster">{room.seats.map((p,i)=><div key={p.id}><span>{String(i+1).padStart(2,'0')}</span><b>{p.name}</b><small>{p.bot?'Bot':p.connected?'Here':'Away'}{p.id===room.host?' · Host':''}</small>{host&&!p.connected&&!p.bot&&p.id!==room.host&&<button onClick={()=>manageBot(p.id)}>Use bot</button>}</div>)}</div>{host&&<div className="ww-lobby-actions"><button disabled={room.seats.length>=18} onClick={()=>manageBot()}>Add bot ＋</button><button className="ww-primary" disabled={busy||setup.errors.length>0||room.seats.some(p=>!p.bot&&!p.connected)||JSON.stringify(settings)!==JSON.stringify(room.werewolfSettings||defaultSettings)} onClick={start}>Begin Werewolf →</button></div>}{host&&JSON.stringify(settings)!==JSON.stringify(room.werewolfSettings||defaultSettings)&&<p className="ww-setup-hint">Save your setup before starting.</p>}</section><section className="ww-setup"><span className="ww-kicker">THE CHARACTER POOL / PUBLIC SETUP</span><h2>Choose the gathering.</h2><label>Ruleset<select disabled={!host} value={settings.ruleset} onChange={e=>setSettings(s=>({...s,ruleset:e.target.value as Settings['ruleset'],roles:setup.cards,revealDeaths:true}))}><option value="CLASSIC">Classic · publisher 2023 rules</option><option value="CLASSIC_PLUS">Classic Plus · Defender & Village Idiot</option><option value="CUSTOM">Custom · supported characters</option></select></label>{settings.ruleset!=='CUSTOM'?<label>Recommended composition<select disabled={!host} value={settings.preset} onChange={e=>setSettings(s=>({...s,preset:e.target.value as Settings['preset']}))}><option value="BASIC">Basic · wolves, Seer & villagers</option><option value="POWERS">Powers · all Classic characters</option></select></label>:<div className="ww-role-builder">{roles.map(role=><label key={role}><span>{role}<small>{roleDefinitions[role].summary}</small></span><input disabled={!host} type="number" min={0} max={role==='Werewolf'?4:role==='Simple Villager'?13:1} value={settings.roles?.filter(r=>r===role).length||0} onChange={e=>{const n=Math.max(0,Math.min(role==='Werewolf'?4:role==='Simple Villager'?13:1,Number(e.target.value)||0));setSettings(s=>({...s,roles:[...(s.roles||[]).filter(r=>r!==role),...Array<Role>(n).fill(role)]}));}}/></label>)}</div>}
-    <div className="ww-composition">{roles.filter(r=>setup.cards.includes(r)).map(r=><span key={r}>{setup.cards.filter(c=>c===r).length} × {r}</span>)}</div><div className="ww-guidance"><span>Village power <b>{setup.villagePower}</b></span><span>Pack power <b>{setup.werewolfPower}</b></span><span>Neutral complexity <b>{setup.neutralComplexity}</b></span><span>Game complexity <b>{setup.complexity}</b></span></div>{setup.warnings.map(t=><p className="ww-setup-warning" key={t}>{t}</p>)}{setup.errors.map(t=><p className="ww-setup-error" key={t}>{t}</p>)}<label>Pacing<select disabled={!host} value={settings.pacing} onChange={e=>setSettings(s=>({...s,pacing:e.target.value as Settings['pacing'],nightSeconds:e.target.value==='FAST'?15:e.target.value==='STANDARD'?30:60}))}><option value="RELAXED">Relaxed</option><option value="STANDARD">Standard</option><option value="FAST">Fast</option></select></label><div className="ww-timing"><label>Seconds per private night window<input type="number" disabled={!host} min={10} max={600} value={settings.nightSeconds} onChange={e=>setSettings(s=>({...s,nightSeconds:Number(e.target.value)}))}/></label><label>Discussion seconds · 0 means unlimited<input type="number" disabled={!host} min={0} max={3600} value={settings.discussionSeconds} onChange={e=>setSettings(s=>({...s,discussionSeconds:Number(e.target.value)}))}/></label></div><label className="ww-check"><input type="checkbox" disabled={!host} checked={settings.sheriff} onChange={e=>setSettings(s=>({...s,sheriff:e.target.checked}))}/>Elect a Sheriff</label><label className="ww-check"><input type="checkbox" disabled={!host||settings.ruleset==='CLASSIC'} checked={settings.revealDeaths} onChange={e=>setSettings(s=>({...s,revealDeaths:e.target.checked}))}/>Reveal characters on death · required by Classic</label>{host&&<button className="ww-primary" disabled={busy} onClick={()=>void save()}>{busy?'Saving…':'Save table setup'}</button>}{setupError&&<p role="alert">{setupError}</p>}</section></div>{error&&<p className="ww-error" role="alert">{error}</p>}{rulesSection&&<RulesSheet gameId="werewolf" section={rulesSection} onClose={()=>setRules(null)}/>}</main>;
+  if (!view) {
+    const mayConfigure = host && !busy && (clubLobby?.connected ?? true);
+    const text = werewolfSetupText[clubLobby?.preferences.locale ?? 'en'];
+    const setupForm = <>
+      <label>{text.ruleset}<select disabled={!mayConfigure} value={settings.ruleset} onChange={event => {
+        const ruleset = event.target.value as Settings['ruleset'];
+        setSettings(current => ({...current, ruleset, roles: setup.cards, revealDeaths: true}));
+      }}>
+        <option value="CLASSIC">{text.classic}</option>
+        <option value="CLASSIC_PLUS">{text.plus}</option>
+        <option value="CUSTOM">{text.custom}</option>
+      </select></label>
+      {settings.ruleset !== 'CUSTOM' ? <label>{text.composition}<select disabled={!mayConfigure} value={settings.preset}
+        onChange={event => setSettings(current => ({...current, preset: event.target.value as Settings['preset']}))}>
+        <option value="BASIC">{text.basic}</option>
+        <option value="POWERS">{text.powers}</option>
+      </select></label> : <div className={clubLobby ? 'club-setup-roles' : 'ww-role-builder'} lang="en">
+        {roles.map(role => {
+          const max = role === 'Werewolf' ? 4 : role === 'Simple Villager' ? 13 : 1;
+          const count = settings.roles?.filter(card => card === role).length ?? 0;
+          return <label key={role}><span>{role}<small>{roleDefinitions[role].summary}</small></span>
+            <input disabled={!mayConfigure} type="number" min={0} max={max} value={count} onChange={event => {
+              const nextCount = Math.max(0, Math.min(max, Math.trunc(Number(event.target.value)) || 0));
+              setSettings(current => ({...current, roles: [...(current.roles ?? []).filter(card => card !== role), ...Array<Role>(nextCount).fill(role)]}));
+            }}/>
+          </label>;
+        })}
+      </div>}
+      <div className={clubLobby ? 'club-composition' : 'ww-composition'} lang="en">
+        {roles.filter(role => setup.cards.includes(role)).map(role => <span key={role}>{setup.cards.filter(card => card === role).length} × {role}</span>)}
+      </div>
+      <div className={clubLobby ? 'club-composition' : 'ww-guidance'}>
+        <span>{text.villagePower} <b>{setup.villagePower}</b></span>
+        <span>{text.packPower} <b>{setup.werewolfPower}</b></span>
+        <span>{text.neutralComplexity} <b>{setup.neutralComplexity}</b></span>
+        <span>{text.complexity} <b>{setup.complexity}</b></span>
+      </div>
+      {setup.warnings.map(message => <p lang="en" className={clubLobby ? 'club-setup-issue' : 'ww-setup-warning'} key={message}>{message}</p>)}
+      {setup.errors.map(message => <p lang="en" className={clubLobby ? 'club-setup-issue' : 'ww-setup-error'} key={message}>{message}</p>)}
+      <label>{text.pacing}<select disabled={!mayConfigure} value={settings.pacing} onChange={event => {
+        const pacing = event.target.value as Settings['pacing'];
+        setSettings(current => ({...current, pacing, nightSeconds: pacing === 'FAST' ? 15 : pacing === 'STANDARD' ? 30 : 60}));
+      }}>
+        <option value="RELAXED">{text.relaxed}</option>
+        <option value="STANDARD">{text.standard}</option>
+        <option value="FAST">{text.fast}</option>
+      </select></label>
+      <div className={clubLobby ? 'club-field-pair' : 'ww-timing'}>
+        <label>{text.night}<input type="number" disabled={!mayConfigure} min={10} max={600} value={settings.nightSeconds}
+          onChange={event => setSettings(current => ({...current, nightSeconds: Number(event.target.value)}))}/></label>
+        <label>{text.discussion}<input type="number" disabled={!mayConfigure} min={0} max={3600} value={settings.discussionSeconds}
+          onChange={event => setSettings(current => ({...current, discussionSeconds: Number(event.target.value)}))}/></label>
+      </div>
+      <label className="ww-check"><input type="checkbox" disabled={!mayConfigure} checked={settings.sheriff}
+        onChange={event => setSettings(current => ({...current, sheriff: event.target.checked}))}/>{text.sheriff}</label>
+      <label className="ww-check"><input type="checkbox" disabled={!mayConfigure || settings.ruleset === 'CLASSIC'} checked={settings.revealDeaths}
+        onChange={event => setSettings(current => ({...current, revealDeaths: event.target.checked}))}/>{text.reveal}</label>
+      {host && <button className={clubLobby ? 'club-button' : 'ww-primary'} disabled={!mayConfigure} onClick={() => void save()}>{busy ? text.saving : text.save}</button>}
+      {setupError && <p role="alert" lang="en">{setupError}</p>}
+    </>;
+    if (clubLobby) {
+      return <ClubLobby {...clubLobby} room={{...room, gameId: 'werewolf'}} error={error} start={start} manageBot={manageBot}
+        settings={<div className="club-setup-fields">{setupForm}</div>} setupReady={!busy && setup.errors.length === 0 && JSON.stringify(settings) === savedSettings}/>;
+    }
+    return <main className="ww ww-lobby">{header}<section className="ww-lobby-intro"><div><span className="ww-kicker">A VILLAGE FOR 8–18 PEOPLE</span><h1>The windows glow.<br/>The village gathers.</h1><p>Familiar characters, hidden intentions. An automatic moderator keeps every night, vote and final reaction in order.</p><div className="ww-lobby-art" aria-hidden="true"><House alive/><House alive/><House alive/><span>☾</span></div></div><aside className="ww-invitation"><QRCodeSVG value={room.inviteUrl} size={140} marginSize={3} title="Scan to join Werewolf"/><code>{room.inviteUrl}</code><CopyInviteButton url={room.inviteUrl} label="Copy invitation"/></aside></section><div className="ww-lobby-body"><section><h2>At the village square <small>{room.seats.length}/18</small></h2><div className="ww-roster">{room.seats.map((p,i)=><div key={p.id}><span>{String(i+1).padStart(2,'0')}</span><b>{p.name}</b><small>{p.bot?'Bot':p.connected?'Here':'Away'}{p.id===room.host?' · Host':''}</small>{host&&!p.connected&&!p.bot&&p.id!==room.host&&<button onClick={()=>manageBot(p.id)}>Use bot</button>}</div>)}</div>{host&&<div className="ww-lobby-actions"><button disabled={room.seats.length>=18} onClick={()=>manageBot()}>Add bot ＋</button><button className="ww-primary" disabled={busy||setup.errors.length>0||room.seats.some(p=>!p.bot&&!p.connected)||JSON.stringify(settings)!==savedSettings} onClick={start}>Begin Werewolf →</button></div>}{host&&JSON.stringify(settings)!==savedSettings&&<p className="ww-setup-hint">Save your setup before starting.</p>}</section><section className="ww-setup"><span className="ww-kicker">THE CHARACTER POOL / PUBLIC SETUP</span><h2>Choose the gathering.</h2>{setupForm}</section></div>{error&&<p className="ww-error" role="alert">{error}</p>}{rulesSection&&<RulesSheet gameId="werewolf" section={rulesSection} onClose={()=>setRules(null)}/>}</main>;
+  }
   const self=view.self;const prompt=self?.prompt;const night=view.phase==='NIGHT';const name=(id:string)=>view.players.find(p=>p.id===id)?.name||id;const canPrivate=!!self;
   const title=view.phase==='GAME_OVER'?view.outcome!.team==='NO_WINNER'?'No window remains lit.':view.outcome!.team==='LOVERS'?'Two lives, one ending.':view.outcome!.team==='VILLAGE'?'The village can rest.':'The pack holds the village.':night?'The village sleeps.':view.phase==='ROLE_REVEAL'?'A secret for each window.':view.phase==='DEATH_RESOLUTION'?'A final duty remains.':view.phase==='SHERIFF_ELECTION'?'Choose a public voice.':view.phase==='SHERIFF_TIE'?'The Sheriff must decide.':view.phase==='VILLAGE_VOTE'?'The village points together.':view.phase==='VOTE_RESULT'?'The votes are counted.':view.phase==='DAWN'?'The windows tell a story.':'Gather at the square.';
   return <main className={`ww ww-game ${night?'ww-night':'ww-day'}`}>{header}<section className="ww-scene-heading"><div><span className="ww-kicker">{night?'NIGHT':'DAY'} {String(view.day).padStart(2,'0')} / {view.players.filter(p=>p.alive).length} ALIVE</span><h1>{title}</h1><p>{view.history.at(-1)?.text}</p></div><div className="ww-scene-tools">{room.deadlineAt&&<span className="ww-clock">Window closes in {Math.max(0,Math.ceil((room.deadlineAt-now)/1000))}s</span>}{canPrivate&&<button onClick={()=>setRole(true)}>My sealed character</button>}<button onClick={()=>setHistory(h=>!h)}>{history?'Hide notices':'Village notices'}</button></div></section><div className={`ww-game-layout ${night&&privateOpen&&prompt?'ww-private-focused':''}`}><Village view={view} targets={[]} selection={[]} onPick={()=>{}}/><aside className="ww-action-area">

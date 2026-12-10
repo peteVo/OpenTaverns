@@ -377,9 +377,9 @@ components:
 
 **Creative North Star: “A shared table, with ten distinct game worlds.”**
 
-OpenTaverns is a contemporary place for friends to open a shared table. The platform gives the collection a calm, editorial frame; each game remains the main visual object and keeps its own palette and board language. The home page puts the practical task first: choose a game, create a table, or join with an invitation, followed by an asymmetric shelf that previews all ten games.
+OpenTaverns is a retro board game club for friends to open a shared table. Its illustrated shelf and printed invitation tickets frame ten games with distinct palettes and board language. The home page puts hosting and joining beside the shelf on wide screens and above it on phones.
 
-Fraunces brings a bookish display voice, while DM Sans keeps instructions and controls direct. The shared interface uses warm paper, forest ink, flat controls, and clear focus states. Game-specific themes remain local to each game. The shared platform stays in English; Wildways, Clockwork Couriers, Starloom and Night Transit provide their own English, German and Vietnamese rules and table controls. Long names and proper-name diacritics should remain legible. Clockwork's miniature mechanical city, Starloom's armillary observatory and Night Transit's original noir transit atlas extend the existing table while preserving incumbent game identities.
+Fraunces gives headings and the wordmark their print character. DM Sans carries instructions and controls. The collection, table entry and shared lobby use Daylight or After Hours and support English, German and Vietnamese. Wildways, Clockwork Couriers, Starloom and Night Transit also provide localized Rules content and in-game controls. Keep long names and Vietnamese diacritics legible.
 
 **Key Characteristics:**
 - Task-first table entry, then an asymmetric ten-volume collection shelf.
@@ -388,11 +388,11 @@ Fraunces brings a bookish display voice, while DM Sans keeps instructions and co
 
 ## Colors
 
-The shared platform palette pairs warm paper and forest ink with a restrained copper accent; individual games add their own colors in their local styles.
+The collection and lobby pair cream paper with rust in Daylight and ivory with amber in After Hours. Square-cornered controls, thin printed rules and boxed cover illustrations give the shared surfaces their print character. The implemented palette and contrast roles are recorded in [the design system notes](docs/design-system.md#shared-club-surfaces).
 
 ### Primary
-- **Forest** (`{colors.forest}`): Shared dark surface for table entry and selected platform elements.
-- **Copper** (`{colors.copper}`): Selection and small emphasis, including the selected game outline.
+- **Forest** (`{colors.forest}`): Dark surface in the original shared table and Hearthlands.
+- **Copper** (`{colors.copper}`): Selection and small emphasis in the original shared surfaces.
 
 - **Clockwork Teal** (`{colors.cc-ink}`): The local light-theme lock action and city ink. It belongs to Clockwork, not the shared platform palette.
 
@@ -483,7 +483,7 @@ Night Transit owns rounded atlas/action surfaces (`nt-panel`), controls and dock
 
 ### Host-only creation
 
-The Host form offers an unchecked **Host only** checkbox and explains that table controls appear in the spectator view. The Join form offers spectator access. A status banner identifies a nonplaying host above the lobby and table. Management controls use the server's `isHost` capability.
+The Host form offers an unchecked **Host only** checkbox and explains how guests join. The Join form offers spectator access. A label beside the title identifies a nonplaying host in the lobby and a banner identifies them during play. Management controls use the server's `isHost` capability.
 
 ### Game shelf and table entry
 
@@ -491,8 +491,14 @@ Cream paper, rust ink and print-style game boxes set the look of the collection.
 
 Group-size filtering uses the server's game limits. Selecting a game sets the Host form and focuses the name field. An independent Rules action sits below each title. The entry and shelf support English, German and Vietnamese. Original cover artwork lives in `apps/web/src/CatalogueArt.tsx` and uses authored vector geometry.
 
+### Shared table lobby
+
+The title combines the game's cover illustration with its genre and seating limits. The roster labels every occupied seat with its name and connection or bot status. Only the host sees the start and bot controls. Werewolf and Night Transit include their game setup below the roster.
+
+The invitation ticket shows the room code, Copy link, Rules and an optional QR disclosure. It sits beside the roster on wide screens and directly after the title on phones. A compact connection status keeps the current table visible while transport retries, and offers a retry action during backoff.
+
 ### Rules document
-Rules open in a native `<dialog>` as a full reading surface with section navigation, quick rules, and game-specific accent colors. On narrow screens the section navigation becomes a horizontal strip and the rules text remains in a vertically scrolling document.
+Rules open in a native `<dialog>` with section navigation, quick rules and focus return. The shelf, entry and lobby carry the selected club palette into the sheet. On narrow screens their section chooser uses a native select to give long labels room. In-game Rules use game accents and retain their horizontal section strip on phones.
 
 Clockwork uses this same Rules component with local English, German and Vietnamese content and shared localized document labels. Its generic button, hover and focus selectors exclude `.ot-rules` descendants, preserving the document header's close contrast and Rules focus styling inside both local themes. Keep that containment when editing local controls.
 

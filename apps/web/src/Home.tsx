@@ -2,13 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { gameCatalog, gameIds, type GameId } from '@opentaverns/game-catalog';
 import { CatalogueArt } from './CatalogueArt';
 import { catalogueGenres, catalogueText } from './catalogue-text';
-import { RulesButton, type RulesLocale } from './Rules';
+import { RulesButton } from './Rules';
+import { ClubPreferenceControls, ClubWordmark, type ClubPreferences } from './ClubPreferences';
 import './catalogue.css';
 
 const groupSizes = Array.from({ length: 17 }, (_, index) => index + 2);
 const targetMinutes: Partial<Record<GameId, string>> = { mosaic: '15–25', 'clockwork-couriers': '20–30', 'night-transit': '25–45', starloom: '20–35' };
 
 type Props = {
+  preferences: ClubPreferences;
   gameId: GameId; setGameId: (id: GameId) => void;
   pacing: 'RELAXED' | 'STANDARD' | 'FAST'; setPacing: (pace: Props['pacing']) => void;
   name: string; setName: (name: string) => void;
@@ -22,11 +24,7 @@ export default function Home(props: Props) {
   const { gameId, setGameId, name, setName, code, codeInput, setCodeInput, pacing, setPacing, loading, error, spectator, setSpectator, hostOnly, setHostOnly, create, join } = props;
   const [entry, setEntry] = useState<'host' | 'join'>('host');
   const [groupSize, setGroupSize] = useState(0);
-  const [afterHours, setAfterHours] = useState(() => localStorage.getItem('opentaverns.club.theme') === 'after-hours');
-  const [locale, setLocale] = useState<RulesLocale>(() => {
-    const stored = localStorage.getItem('opentaverns.club.language');
-    return stored === 'de' || stored === 'vi' ? stored : 'en';
-  });
+  const { afterHours, locale } = props.preferences;
   const text = catalogueText[locale];
   const submitting = useRef(false);
   const entryRef = useRef<HTMLElement>(null);
@@ -42,15 +40,8 @@ export default function Home(props: Props) {
   useEffect(() => {
     const previous = document.documentElement.lang;
     document.documentElement.lang = locale;
-    localStorage.setItem('opentaverns.club.language', locale);
     return () => { document.documentElement.lang = previous; };
   }, [locale]);
-
-  function toggleTheme() {
-    const next = !afterHours;
-    setAfterHours(next);
-    localStorage.setItem('opentaverns.club.theme', next ? 'after-hours' : 'daylight');
-  }
 
   function choose(id: GameId) {
     setGameId(id);
@@ -72,18 +63,10 @@ export default function Home(props: Props) {
     <a className="skip-link" href="#table-entry">{text.skip}</a>
     <header className="club-masthead">
       <div className="club-header-inner">
-        <a className="club-wordmark" href="/">
-          <svg viewBox="0 0 42 38" aria-hidden="true"><path fill="currentColor" d="M16 1h16v16H16zM1 22h16v16H1zM25 22h16v16H25z"/><circle cx="24" cy="9" r="3"/><circle cx="9" cy="30" r="3"/><circle cx="33" cy="30" r="3"/></svg>
-          OpenTaverns
-        </a>
+        <ClubWordmark/>
         <nav aria-label={text.navigation}>
           <a href={code ? '/' : '#collection'}>{text.shelf}</a>
-          <select className="club-language" aria-label={text.language} value={locale} onChange={event => setLocale(event.target.value as RulesLocale)}>
-            <option value="en" lang="en">EN</option><option value="de" lang="de">DE</option><option value="vi" lang="vi">VI</option>
-          </select>
-          <button type="button" className="club-theme" aria-label={text.theme} aria-pressed={afterHours} onClick={toggleTheme}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 2a8.8 8.8 0 1 0 8.4 12A9.9 9.9 0 0 1 13.5 2Z"/></svg><span>{text.theme}</span>
-          </button>
+          <ClubPreferenceControls preferences={props.preferences}/>
         </nav>
       </div>
     </header>

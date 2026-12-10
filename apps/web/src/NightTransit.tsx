@@ -1,20 +1,57 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {QRCodeSVG} from 'qrcode.react';
 import {assignAgents,assignRoles,city,config,connections,deduceLocations,defaultSettings,legalDetectiveMoves,legalShadowMoves,pingKinds,type Action,type Agent,type Move,type Settings,type View} from '@opentaverns/night-transit/client';
+import {ClubLobby, type LobbyOptions} from './ClubLobby';
 import {RulesButton} from './Rules';
 import {CopyInviteButton} from './InvitationCopy';
 import NightMap,{MapToolIcon,ShadowMark,TransitIcon} from './NightMap';
 import {texts,translateError,type Locale,type TextKey} from './night-text';
 import './night-transit.css';
-type Room={matchId:string;code:string;inviteUrl:string;host:string;isHost:boolean;self:string|null;spectator:boolean;seats:{id:string;name:string;bot:boolean;connected:boolean}[];game:View|null;deadlineAt:number|null;nightTransitSettings?:Settings};
-type Props={room:Room;send:(action:Action)=>void;start:()=>void;rematch:()=>void;manageBot:(id?:string)=>void;configure:(settings:Settings)=>Promise<void>;error:string};
+type Room={matchId:string;code:string;inviteUrl:string;host:string;hostName:string;hostOnly:boolean;isHost:boolean;self:string|null;spectator:boolean;seats:{id:string;name:string;bot:boolean;connected:boolean}[];game:View|null;deadlineAt:number|null;nightTransitSettings?:Settings};
+type Props={room:Room;send:(action:Action)=>void;start:()=>Promise<void>;rematch:()=>void;manageBot:(id?:string)=>Promise<void>;configure:(settings:Settings)=>Promise<void>;clubLobby?:LobbyOptions;error:string};
 type T=(key:TextKey)=>string;
 const read=(key:string)=>{try{return localStorage.getItem(key);}catch{return null;}};
 const store=(key:string,value:string)=>{try{localStorage.setItem(key,value);}catch{/* Optional preference. */}};
 function Clock({deadline}:{deadline:number|null}){const [now,setNow]=useState(Date.now);useEffect(()=>{const id=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(id);},[]);const seconds=Math.max(0,Math.ceil(((deadline??now)-now)/1000));return deadline?<time>{Math.floor(seconds/60)}:{String(seconds%60).padStart(2,'0')}</time>:null;}
 function Tickets({agent,t}:{agent:Agent;t:T}){return <div className="nt-tickets">{(['Street','Tram','Metro'] as const).map(k=><span key={k} className={`nt-${k}`} role="img" aria-label={`${agent.tickets[k]} ${t(k)} ${t('tickets')}`}><TransitIcon kind={k}/><b>{agent.tickets[k]}</b></span>)}</div>;}
-function Lobby({room,start,manageBot,configure,t}:{room:Room;start:Props['start'];manageBot:Props['manageBot'];configure:Props['configure'];t:T}){const host=room.isHost,[configuring,setConfiguring]=useState(false),[settings,setSettings]=useState(room.nightTransitSettings??defaultSettings);useEffect(()=>{if(!configuring)setSettings(room.nightTransitSettings??defaultSettings);},[room.nightTransitSettings,configuring]);const change=async(next:Settings)=>{setSettings(next);setConfiguring(true);try{await configure(next);}finally{setConfiguring(false);}};const players=assignRoles(room.seats,settings),agents=room.seats.length>=2?assignAgents(players):[],ready=room.seats.length>=2&&settings.shadowSeat<room.seats.length&&room.seats.every(s=>s.bot||s.connected);
- return <main className="nt-lobby"><div className="nt-lobby-art"><svg viewBox="0 0 500 440" fill="none" aria-hidden="true"><path d="M45 335 122 235 122 73 266 73 350 176 465 176M45 335h221l84-159 68 213M266 73v262M122 235l144 100 199-159" stroke="var(--nt-line)" strokeWidth="3"/><path d="M45 335 266 73 418 389" stroke="var(--nt-metro)" strokeWidth="8" strokeDasharray="12 8"/>{[[45,335],[122,235],[122,73],[266,73],[266,335],[350,176],[465,176],[418,389]].map(([x,y],i)=><g key={i}><circle cx={x} cy={y} r="14" fill="var(--nt-bg)" stroke="var(--nt-amber)" strokeWidth="2"/><text x={x} y={y!+5} fill="var(--nt-ink)" textAnchor="middle" fontSize="13">{[12,34,7,46,73,57,89,96][i]}</text></g>)}<g transform="translate(270 208) scale(3)" color="var(--nt-amber)"><ShadowMark/></g></svg><span>NIGHT TRANSIT</span></div><section><h2>{t('lobbyTitle')}</h2><p>{t('lobbyCopy')}</p><div className="nt-lobby-meta"><span>{t('players')}</span><span>{t('duration')}</span><span>20 {t('totalSteps').toLowerCase()}</span></div><div className="nt-settings"><label>{t('chooseShadow')}<select aria-label={t('chooseShadow')} disabled={!host||configuring} value={settings.shadowSeat} onChange={e=>void change({...settings,shadowSeat:Number(e.target.value)})}>{room.seats.map((s,i)=><option key={s.id} value={i}>{s.name}</option>)}</select></label><label className="nt-check"><input type="checkbox" disabled={!host||configuring} checked={settings.assistance} onChange={e=>void change({...settings,assistance:e.target.checked})}/>{t('assistance')}</label></div><h3>{t('assignment')}</h3><ol className="nt-lobby-seats">{players.map((p,i)=><li key={p.id}><span className="nt-role-token">{p.role==='SHADOW'?<svg viewBox="-20 -22 40 44" aria-hidden="true"><ShadowMark/></svg>:agents.filter(a=>a.owner===p.id).map(a=>a.id).join(' · ')}</span><div><b>{p.name}</b><span>{p.role==='SHADOW'?t('Shadow'):t('Detectives')} · {room.seats[i]!.bot?t('bot'):p.connected&&room.seats[i]!.connected?t('connected'):t('away')}</span></div>{host&&!room.seats[i]!.connected&&!room.seats[i]!.bot&&<button onClick={()=>manageBot(p.id)}>{t('replace')}</button>}</li>)}</ol>{host&&<div className="nt-lobby-actions"><button disabled={room.seats.length>=6} onClick={()=>manageBot()}>{t('addBot')}</button><button className="nt-primary" disabled={!ready||configuring} onClick={start}>{t('start')}</button></div>}{!ready&&<p>{t('ready')}</p>}<p className="nt-policy">{t('policy')}</p><div className="nt-invite"><QRCodeSVG value={room.inviteUrl} size={76} bgColor="#f3e9d5" fgColor="#172d3b"/><div><b>{t('invite')}</b><code>{room.code}</code><CopyInviteButton url={room.inviteUrl} label={t('copy')}/></div></div></section></main>;
+function Lobby({ room, start, manageBot, configure, clubLobby, error, t }: Omit<Props, 'send' | 'rematch'> & { t: T }) {
+ const host = room.isHost;
+ const [configuring, setConfiguring] = useState(false);
+ const [settings, setSettings] = useState(room.nightTransitSettings ?? defaultSettings);
+ useEffect(() => {
+   if (!configuring) setSettings(room.nightTransitSettings ?? defaultSettings);
+ }, [room.nightTransitSettings, configuring]);
+
+ async function change(next: Settings) {
+   setSettings(next);
+   setConfiguring(true);
+   try { await configure(next); }
+   finally { setConfiguring(false); }
+ }
+
+ const players = assignRoles(room.seats, settings);
+ const agents = room.seats.length >= 2 ? assignAgents(players) : [];
+ const validShadow = settings.shadowSeat < room.seats.length;
+ const ready = room.seats.length >= 2 && validShadow && room.seats.every(seat => seat.bot || seat.connected);
+ const mayConfigure = host && !configuring && (clubLobby?.connected ?? true);
+ const settingsForm = <div className={clubLobby ? 'club-setup-fields' : 'nt-settings'}>
+   <label>{t('chooseShadow')}<select aria-label={t('chooseShadow')} disabled={!mayConfigure || !room.seats.length}
+     value={room.seats.length ? settings.shadowSeat : ''} onChange={event => void change({...settings, shadowSeat: Number(event.target.value)})}>
+     {room.seats.map((seat, index) => <option key={seat.id} value={index}>{seat.name}</option>)}
+   </select></label>
+   <label className="nt-check"><input type="checkbox" disabled={!mayConfigure} checked={settings.assistance}
+     onChange={event => void change({...settings, assistance: event.target.checked})}/>{t('assistance')}</label>
+   {clubLobby && <p className="club-setup-note">{t('policy')}</p>}
+ </div>;
+ if (clubLobby) {
+   const assignments = new Map(players.map(player => [player.id, player.role === 'SHADOW' ? t('Shadow')
+     : [t('Detectives'), ...agents.filter(agent => agent.owner === player.id).map(agent => agent.id)].join(' · ')]));
+   return <ClubLobby {...clubLobby} room={{...room, gameId: 'night-transit'}}
+     error={translateError(error, clubLobby.preferences.locale)} start={start} manageBot={manageBot}
+     settings={settingsForm} setupReady={!configuring && validShadow}
+     assignments={assignments}/>;
+ }
+ return <main className="nt-lobby"><div className="nt-lobby-art"><svg viewBox="0 0 500 440" fill="none" aria-hidden="true"><path d="M45 335 122 235 122 73 266 73 350 176 465 176M45 335h221l84-159 68 213M266 73v262M122 235l144 100 199-159" stroke="var(--nt-line)" strokeWidth="3"/><path d="M45 335 266 73 418 389" stroke="var(--nt-metro)" strokeWidth="8" strokeDasharray="12 8"/>{[[45,335],[122,235],[122,73],[266,73],[266,335],[350,176],[465,176],[418,389]].map(([x,y],i)=><g key={i}><circle cx={x} cy={y} r="14" fill="var(--nt-bg)" stroke="var(--nt-amber)" strokeWidth="2"/><text x={x} y={y!+5} fill="var(--nt-ink)" textAnchor="middle" fontSize="13">{[12,34,7,46,73,57,89,96][i]}</text></g>)}<g transform="translate(270 208) scale(3)" color="var(--nt-amber)"><ShadowMark/></g></svg><span>NIGHT TRANSIT</span></div><section><h2>{t('lobbyTitle')}</h2><p>{t('lobbyCopy')}</p><div className="nt-lobby-meta"><span>{t('players')}</span><span>{t('duration')}</span><span>20 {t('totalSteps').toLowerCase()}</span></div>{settingsForm}<h3>{t('assignment')}</h3><ol className="nt-lobby-seats">{players.map((p,i)=><li key={p.id}><span className="nt-role-token">{p.role==='SHADOW'?<svg viewBox="-20 -22 40 44" aria-hidden="true"><ShadowMark/></svg>:agents.filter(a=>a.owner===p.id).map(a=>a.id).join(' · ')}</span><div><b>{p.name}</b><span>{p.role==='SHADOW'?t('Shadow'):t('Detectives')} · {room.seats[i]!.bot?t('bot'):p.connected&&room.seats[i]!.connected?t('connected'):t('away')}</span></div>{host&&!room.seats[i]!.connected&&!room.seats[i]!.bot&&<button onClick={()=>manageBot(p.id)}>{t('replace')}</button>}</li>)}</ol>{host&&<div className="nt-lobby-actions"><button disabled={room.seats.length>=6} onClick={()=>manageBot()}>{t('addBot')}</button><button className="nt-primary" disabled={!ready||configuring} onClick={start}>{t('start')}</button></div>}{!ready&&<p>{t('ready')}</p>}<p className="nt-policy">{t('policy')}</p><div className="nt-invite"><QRCodeSVG value={room.inviteUrl} size={76} bgColor="#f3e9d5" fgColor="#172d3b"/><div><b>{t('invite')}</b><code>{room.code}</code><CopyInviteButton url={room.inviteUrl} label={t('copy')}/></div></div></section></main>;
 }
 function Match({room,send,rematch,manageBot,error,t}:Props&{t:T}){
  const strip=useRef<HTMLElement>(null),actionPane=useRef<HTMLDetailsElement>(null),notebook=useRef<HTMLDetailsElement>(null),cityArea=useRef<HTMLDivElement>(null);
@@ -66,4 +103,9 @@ function Match({room,send,rematch,manageBot,error,t}:Props&{t:T}){
  </section><p className="nt-footer">{t('noScore')}</p>
  </main>;
 }
-export default function NightTransit(props:Props){const [locale,setLocale]=useState<Locale>(()=>{const value=read('opentaverns_night_locale');return value==='de'||value==='vi'?value:'en';}),[light,setLight]=useState(()=>read('opentaverns_night_theme')==='light');const t:T=k=>texts[locale][k];return <div className={`nt ${light?'nt-light':''}`} lang={locale}><header className="nt-header"><a href="/" aria-label="OpenTaverns">OT<span>OpenTaverns</span></a><h1>Night Transit</h1><span className="nt-code">{props.room.code}</span><nav aria-label={t('table')}><label><span className="nt-sr">Language / Sprache / Ngôn ngữ</span><select value={locale} onChange={e=>{const value=e.target.value as Locale;setLocale(value);store('opentaverns_night_locale',value);}}><option value="en">EN</option><option value="de">DE</option><option value="vi">VI</option></select></label><button onClick={()=>{setLight(!light);store('opentaverns_night_theme',light?'dark':'light');}}>{t(light?'dark':'light')}</button><RulesButton gameId="night-transit" locale={locale} label={t('rules')}/></nav></header>{props.room.game?<Match key={props.room.matchId} {...props} error={translateError(props.error,locale)} t={t}/>:<><Lobby {...props} t={t}/>{props.error&&<p className="nt-error" role="alert">{translateError(props.error,locale)}</p>}</>}</div>;}
+export default function NightTransit(props:Props){const [locale,setLocale]=useState<Locale>(()=>{const value=read('opentaverns_night_locale');return value==='de'||value==='vi'?value:'en';}),[light,setLight]=useState(()=>read('opentaverns_night_theme')==='light');const t:T=k=>texts[locale][k];
+ if (!props.room.game && props.clubLobby) {
+   const lobbyLocale = props.clubLobby.preferences.locale;
+   return <Lobby {...props} t={key => texts[lobbyLocale][key]}/>;
+ }
+ return <div className={`nt ${light?'nt-light':''}`} lang={locale}><header className="nt-header"><a href="/" aria-label="OpenTaverns">OT<span>OpenTaverns</span></a><h1>Night Transit</h1><span className="nt-code">{props.room.code}</span><nav aria-label={t('table')}><label><span className="nt-sr">Language / Sprache / Ngôn ngữ</span><select value={locale} onChange={e=>{const value=e.target.value as Locale;setLocale(value);store('opentaverns_night_locale',value);}}><option value="en">EN</option><option value="de">DE</option><option value="vi">VI</option></select></label><button onClick={()=>{setLight(!light);store('opentaverns_night_theme',light?'dark':'light');}}>{t(light?'dark':'light')}</button><RulesButton gameId="night-transit" locale={locale} label={t('rules')}/></nav></header>{props.room.game?<Match key={props.room.matchId} {...props} error={translateError(props.error,locale)} t={t}/>:<><Lobby {...props} t={t}/>{props.error&&<p className="nt-error" role="alert">{translateError(props.error,locale)}</p>}</>}</div>;}

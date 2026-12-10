@@ -23,7 +23,7 @@ test('representative design review captures for all six games', async ({ page })
     await page.screenshot({ path: `${directory}/home-${width}.png`, fullPage: true, animations: 'disabled' });
     const response = await page.request.post('/api/tables', { data: { name: 'Nguyễn Huệ', gameId: 'hearthlands', seed: 42 } });
     const room = await response.json();
-    await page.goto(`/t/${room.code}`); await expect(page.locator('.lobby')).toBeVisible();
+    await page.goto(`/t/${room.code}`); await expect(page.locator('main.club-lobby')).toBeVisible();
     await page.screenshot({ path: `${directory}/lobby-${width}.png`, fullPage: true, animations: 'disabled' });
     await page.request.post(`/api/tables/${room.code}/bots`, { data: {} });
     await page.request.post(`/api/tables/${room.code}/bots`, { data: {} });
@@ -73,12 +73,12 @@ test('entry supports keyboard submission, Rules without creation, and browser hi
   await page.getByRole('button', { name: 'Close rules' }).click();
   await expect(page.getByRole('heading', { name: 'Game shelf', exact: true })).toBeVisible();
   await page.getByPlaceholder('What should friends call you?').press('Enter');
-  await expect(page.getByRole('heading', { name: 'Pull up a chair.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hearthlands', exact: true })).toBeVisible();
   const tableUrl = page.url();
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Game shelf', exact: true })).toBeVisible();
   await page.goForward();
-  await expect(page.getByRole('heading', { name: 'Pull up a chair.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hearthlands', exact: true })).toBeVisible();
   expect(page.url()).toBe(tableUrl);
 });
 
@@ -107,7 +107,7 @@ test('invitation copy has a keyboard-accessible fallback when clipboard fails', 
   await page.goto('/');
   await page.getByPlaceholder('What should friends call you?').fill('Host');
   await page.getByRole('button', { name: /Create a table/ }).click();
-  await expect(page.getByRole('heading', { name: 'Pull up a chair.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hearthlands', exact: true })).toBeVisible();
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(Error('Clipboard denied')) } }));
   await page.getByRole('button', { name: 'Copy link', exact: true }).click();
   const fallback = page.getByRole('textbox', { name: 'Invitation link, selected for copying' });
@@ -127,6 +127,6 @@ test('repeated form submission creates only one table', async ({ page }) => {
   await expect.poll(() => requests).toBe(1);
   await expect(page.locator('.entry-form button[name=create]')).toBeDisabled();
   release();
-  await expect(page.getByRole('heading', { name: 'Pull up a chair.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hearthlands', exact: true })).toBeVisible();
   expect(requests).toBe(1);
 });

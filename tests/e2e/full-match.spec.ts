@@ -56,14 +56,14 @@ test('six seated players complete a real server match and see results', async ({
   await host.goto('/');
   await host.getByPlaceholder('What should friends call you?').fill('Player 1');
   await host.getByRole('button', { name: /Create a table/ }).click();
-  await expect(host.getByRole('heading', { name: 'Pull up a chair.' })).toBeVisible();
+  await expect(host.getByRole('heading', { name: 'Hearthlands', exact: true })).toBeVisible();
   const code = new URL(host.url()).pathname.split('/').pop()!;
   for (let i = 1; i < 6; i++) {
     const page = pages[i]!;
     await page.goto(`/t/${code}`);
     await page.getByPlaceholder('What should friends call you?').fill(`Player ${i + 1}`);
     await page.getByRole('button', { name: /Join table/ }).click();
-    await expect(page.getByRole('heading', { name: 'Pull up a chair.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Hearthlands', exact: true })).toBeVisible();
   }
   const latest: (State | null)[] = Array(6).fill(null);
   const connectSeat = async (i: number) => {
@@ -209,8 +209,8 @@ test('six seated players complete a real server match and see results', async ({
     const action = nextBotAction(current.game!, actionsThisTurn);
     const useUI = ['ROLL', 'BUILD_TRAIL', 'BUILD_LODGE', 'UPGRADE_HALL', 'SUPPLY_EXCHANGE', 'PLAY_CHRONICLE'].includes(action.type) && !uiUsed.has(action.type);
     const actionPage = useUI ? seat === 0 ? host : await contexts[seat]!.newPage() : null;
-    if (actionPage && seat === 0) { await host.reload(); await expect(host.locator('.connection-banner')).toBeHidden(); }
-    if (actionPage && seat !== 0) { await actionPage.goto(`/t/${code}`); await expect(actionPage.locator('.game-shell')).toBeVisible(); await expect(actionPage.locator('.connection-banner')).toBeHidden(); }
+    if (actionPage && seat === 0) { await host.reload(); await expect(host.locator('.club-connection')).toBeHidden(); }
+    if (actionPage && seat !== 0) { await actionPage.goto(`/t/${code}`); await expect(actionPage.locator('.game-shell')).toBeVisible(); await expect(actionPage.locator('.club-connection')).toBeHidden(); }
     if (!actionPage) await renewSeat(seat);
     const ws = sockets[seat]!;
     const beforeAction = stateKey(current.game!);

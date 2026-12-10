@@ -74,6 +74,7 @@
 }
 .ot-rules nav button:hover { background: #e9e8dd; }
 .ot-rules nav button.active { border-color: var(--rule-accent); background: #e3e5d8; color: var(--rule-ink); font-weight: 800; }
+.ot-rules-picker { display: none; }
 .ot-rules article {
   min-width: 0;
   overflow: auto;

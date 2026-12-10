@@ -229,9 +229,9 @@ Tables survive process restarts using their saved data directory. Deployment rep
 
 ## OpenTaverns 2.0 — The Retro Board Game Club
 
-Planned release direction: a warm retro board game catalogue with original game artwork, refined mobile gameplay, interactive tutorials and practice, persistent Game Night parties, optional club accounts and friends, match history and replays, achievements, installable PWA, supported asynchronous play and moderated public matchmaking. Planned new games: Cipher (team word association) and Guildforge (competitive deck building).
+The implementation branch ships the illustrated catalogue, guest entry and shared lobbies for the ten existing games. Daylight, After Hours and English, German or Vietnamese preferences carry between those screens. To restore the original lobby renderers, rebuild with `VITE_LEGACY_LOBBIES=1`. Existing invitation links and table snapshots work with either lobby.
 
-These are planned features, not claims about current availability. Check actual implementation and milestone evidence before listing a feature as released.
+The remaining roadmap covers mobile gameplay, interactive tutorials and practice, Game Night parties, optional club accounts, match history and replays, achievements, PWA installation, asynchronous play and public matchmaking. It also adds Cipher and Guildforge.
 
 Development references:
 - [Product goal](GOAL.md)

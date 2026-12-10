@@ -17,6 +17,11 @@ import { RulesButton } from './Rules';
 import './style.css';
 import './platform.css';
 import Home from './Home';
+import { ClubLobby, ConnectionNotice } from './ClubLobby';
+import { ClubWordmark, useClubPreferences } from './ClubPreferences';
+import { lobbyText } from './lobby-text';
+
+const sharedLobbies = import.meta.env.VITE_LEGACY_LOBBIES !== '1';
 
 const SaigonGrid = lazy(() => import('./SaigonGrid'));
 const Blackout = lazy(() => import('./Blackout'));
@@ -187,6 +192,10 @@ function GameRoom({ room, send, start, manageBot, error }: { room: HearthRoomVie
 }
 
 function App() {
+  const preferences = useClubPreferences();
+  const [checkingInvitation, setCheckingInvitation] = useState(() => !!roomFromPath());
+  const [waitingRetry, setWaitingRetry] = useState(false);
+  const retryConnection = useRef<() => void>(() => {});
   const [room, setRoom] = useState<RoomView | null>(null);
   function receiveRoom(incoming: RoomView) {
     setRoom(current => {
@@ -216,6 +225,7 @@ function App() {
   useEffect(() => {
     if (!code) return;
     setConnected(false);
+    setWaitingRetry(false);
     let stopped = false;
     let retry: ReturnType<typeof setTimeout> | undefined;
     let nextAttempt: (() => void) | undefined;
@@ -226,11 +236,14 @@ function App() {
       clearTimeout(retry);
       const attempt = nextAttempt;
       nextAttempt = undefined;
-      if (!stopped) attempt?.();
+      if (stopped || !attempt) return;
+      setWaitingRetry(false);
+      attempt();
     }
 
     function retryLater(attempt: () => void) {
       nextAttempt = attempt;
+      setWaitingRetry(true);
       retry = setTimeout(retryNow, Math.min(1000 * 2 ** attempts++, 30000));
     }
 
@@ -277,16 +290,20 @@ function App() {
       try {
         const data = await api<RoomView>(`/api/tables/${code}`);
         if (stopped) return;
+        setCheckingInvitation(false);
         receiveRoom(data);
         // A newly restored viewer gets a fresh effect before opening the socket.
         if (room?.self === data.self && room?.spectator === data.spectator) connect();
       } catch (error) {
         // An HTTP client error includes the normal case of an invitation with no seat yet.
-        if (!stopped && (!(error instanceof ApiResponseError) || error.status >= 500)) retryLater(restoreRoom);
+        if (stopped) return;
+        if (!(error instanceof ApiResponseError) || error.status >= 500) retryLater(restoreRoom);
+        else setCheckingInvitation(false);
       }
     }
 
     const wake = () => { if (document.visibilityState === 'visible') retryNow(); };
+    retryConnection.current = retryNow;
     void restoreRoom();
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('online', wake);
@@ -305,11 +322,53 @@ function App() {
   async function start() { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/start`, {})); } catch (e) { setError((e as Error).message); } }
   async function rematch() { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/rematch`, {})); } catch (e) { setError((e as Error).message); } }
   async function manageBot(replaceSeatId?: string) { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/bots`, replaceSeatId ? { replaceSeatId } : {})); } catch (e) { setError((e as Error).message); } }
-  async function configureNight(settings:NightSettings) {try{receiveRoom(await post<RoomView>(`/api/tables/${code}/setup`,settings));}catch(e){setError((e as Error).message);}}
-  async function configureWerewolf(settings:WerewolfSettings) {receiveRoom(await post<RoomView>(`/api/tables/${code}/setup`,settings));}
-  if (room) return <>{room.isHost && room.hostOnly && <div className="host-only-banner" role="status">Hosting only · {room.hostName}. Players join on their own screens.</div>}{room.gameId==='night-transit'?<Suspense fallback={<div className="ot-loading" role="status">Opening Night Transit…</div>}><NightTransit room={room} send={send} start={start} rematch={rematch} manageBot={manageBot} configure={configureNight} error={error}/></Suspense>:room.gameId==='starloom'?<Suspense fallback={<div className="ot-loading" role="status">Opening Starloom…</div>}><Starloom room={room} send={send} start={start} rematch={rematch} manageBot={manageBot} error={error}/></Suspense>:room.gameId==='clockwork-couriers'?<Suspense fallback={<div className="ot-loading" role="status">Opening Clockwork Couriers…</div>}><ClockworkCouriers room={room} send={send} start={start} rematch={rematch} manageBot={manageBot} error={error}/></Suspense>:room.gameId==='wildways'?<Suspense fallback={<div className="ot-loading" role="status">Opening Wildways…</div>}><Wildways room={room} send={send} start={start} rematch={rematch} manageBot={manageBot} error={error}/></Suspense>:room.gameId==='mosaic'?<Suspense fallback={<div className="ot-loading" role="status">Opening Mosaic…</div>}><Mosaic room={room} send={send} start={start} rematch={rematch} manageBot={manageBot} error={error}/></Suspense>:room.gameId==='werewolf'?<Suspense fallback={<div className="ot-loading" role="status">Opening Werewolf…</div>}><Werewolf room={room} send={send} start={start} rematch={rematch} manageBot={manageBot} configure={configureWerewolf} error={error}/></Suspense>:room.gameId === 'tidecall' ? <Suspense fallback={<div className="ot-loading" role="status">Opening Tidecall…</div>}><Tidecall room={room} send={send} start={start} rematch={rematch} manageBot={manageBot} error={error}/></Suspense> : room.gameId === 'blackout' ? <Suspense fallback={<div className="ot-loading" role="status">Opening Blackout…</div>}><Blackout room={room} send={send} start={start} manageBot={manageBot} error={error}/></Suspense> : room.gameId === 'saigon-grid' ? <Suspense fallback={<div className="grid-loading ot-loading" role="status">Opening Saigon Grid…</div>}><SaigonGrid room={room} send={send} start={start} manageBot={manageBot} error={error}/></Suspense> : <GameRoom room={room} send={send} start={start} manageBot={manageBot} error={error}/ >}{!connected && <div className="connection-banner" role="status" aria-live="polite">Reconnecting to the table…</div>}</>;
-  if (deleted) return <main className="lobby"><a className="brand" href="/">OPENTAVERNS</a><h1>This table has closed.</h1><p>The server host deleted this table and its saved game.</p><button className="primary-button" onClick={()=>{setDeleted(false);setError('' );}}>Back to games →</button></main>;
-  return <Home gameId={gameId} setGameId={setGameId} pacing={pacing} setPacing={setPacing} name={name} setName={setName} code={code || ''} codeInput={codeInput} setCodeInput={setCodeInput} spectator={spectator} setSpectator={setSpectator} hostOnly={hostOnly} setHostOnly={setHostOnly} loading={loading} error={error} create={create} join={join}/>;
+  async function configureNight(settings: NightSettings) {
+    try { receiveRoom(await post<RoomView>(`/api/tables/${code}/setup`, settings)); }
+    catch (e) { setError((e as Error).message); }
+  }
+  async function configureWerewolf(settings: WerewolfSettings) {
+    receiveRoom(await post<RoomView>(`/api/tables/${code}/setup`, settings));
+  }
+
+  const retry = waitingRetry ? () => retryConnection.current() : undefined;
+  const lobby = sharedLobbies && room && !room.game ? { preferences, connected, retry } : undefined;
+  const recover = !connected && <ConnectionNotice preferences={preferences} retry={retry}/>;
+  if (room) {
+    const actions = { send, start, rematch, manageBot, error };
+    if (lobby && room.gameId !== 'werewolf' && room.gameId !== 'night-transit') {
+      return <ClubLobby {...lobby} room={room} error={error} start={start} manageBot={manageBot}/>;
+    }
+
+    return <>
+      {!lobby && recover}
+      {!lobby && room.isHost && room.hostOnly && <div className="host-only-banner" role="status">Hosting only · {room.hostName}. Players join on their own screens.</div>}
+      <Suspense fallback={<div className="ot-loading" role="status">{lobbyText[preferences.locale].openingTable}</div>}>
+        {room.gameId === 'night-transit' ? <NightTransit room={room} {...actions} configure={configureNight} clubLobby={lobby}/>
+          : room.gameId === 'starloom' ? <Starloom room={room} {...actions}/>
+          : room.gameId === 'clockwork-couriers' ? <ClockworkCouriers room={room} {...actions}/>
+          : room.gameId === 'wildways' ? <Wildways room={room} {...actions}/>
+          : room.gameId === 'mosaic' ? <Mosaic room={room} {...actions}/>
+          : room.gameId === 'werewolf' ? <Werewolf room={room} {...actions} configure={configureWerewolf} clubLobby={lobby}/>
+          : room.gameId === 'tidecall' ? <Tidecall room={room} {...actions}/>
+          : room.gameId === 'blackout' ? <Blackout room={room} {...actions}/>
+          : room.gameId === 'saigon-grid' ? <SaigonGrid room={room} {...actions}/>
+          : <GameRoom room={room} {...actions}/>}
+      </Suspense>
+    </>;
+  }
+  if (deleted || (code && checkingInvitation)) {
+    const text = lobbyText[preferences.locale];
+    return <main className="club-surface club-table-status" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.locale}>
+      {!deleted && waitingRetry && recover}
+      <header className="club-masthead"><div className="club-header-inner"><ClubWordmark/></div></header>
+      {deleted ? <section className="club-opening">
+        <h1>{text.closed}</h1>
+        <p>{text.removed}</p>
+        <button type="button" className="club-button" onClick={() => { setDeleted(false); setError(''); }}>{text.back}</button>
+      </section> : !waitingRetry && <p className="club-opening" role="status">{text.openingTable}</p>}
+    </main>;
+  }
+  return <Home preferences={preferences} gameId={gameId} setGameId={setGameId} pacing={pacing} setPacing={setPacing} name={name} setName={setName} code={code || ''} codeInput={codeInput} setCodeInput={setCodeInput} spectator={spectator} setSpectator={setSpectator} hostOnly={hostOnly} setHostOnly={setHostOnly} loading={loading} error={error} create={create} join={join}/>;
 }
 
 createRoot(document.getElementById('root')!).render(location.pathname === '/manage' ? <Suspense fallback={<p className="ot-loading" role="status">Opening the host register…</p>}><ManageTables/></Suspense> : <App/>);

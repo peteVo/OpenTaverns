@@ -26,7 +26,7 @@ test('Blackout phase surfaces remain private and legible on desktop and phone', 
   await page.getByRole('button', { name: /Choose Blackout/ }).click();
   await page.getByPlaceholder('What should friends call you?').fill('Minh');
   await page.getByRole('button', { name: /Create a table/ }).click();
-  await expect(page.getByRole('heading', { name: /Every shift/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Blackout', exact: true })).toBeVisible();
   await page.screenshot({ path: 'test-results/blackout-lobby-desktop-pass1.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

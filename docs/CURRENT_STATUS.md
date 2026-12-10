@@ -4,7 +4,7 @@ The 2.0 implementation branch starts from the synchronized ten-game platform. Th
 
 The verified reliability milestone adds recovery from an interrupted initial room request, corrects Werewolf deadline selection, and shares the ten-game catalogue between the collection and server. The cumulative run passed 502 engine and integration tests, 77 development-mode browser tests, and five production-only browser tests.
 
-The first retro homepage slice brings illustrated covers, group-size filtering, distinct Host and Join actions, After Hours, and English, German and Vietnamese catalogue copy. Shared lobby and table design work continues in M02.
+The retro shell brings illustrated covers, group-size filtering, distinct Host and Join actions, and a shared lobby for all ten games. The lobby displays occupancy, spectator and host status, game setup, invitation controls and reconnect feedback. The catalogue, lobby and Rules sheet share Daylight and After Hours. English, German and Vietnamese controls carry between entry and lobby. See the [design system](design-system.md#shared-club-surfaces) for the documented palette and the [development ledger](development-progress.md) for verification.
 
 # Ten-game synchronization update — 2026-11-22
 

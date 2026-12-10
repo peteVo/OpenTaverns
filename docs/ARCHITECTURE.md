@@ -18,6 +18,8 @@ flowchart LR
 
 During development, Vite runs on port 5173 and proxies `/api` and `/ws` to the server on port 3000. In production, the server serves the built `apps/web/dist` client and handles HTTP and WebSocket traffic from one origin. `npm run build` typechecks, builds the client, then bundles the server. The checked-in Render Blueprint runs one Node web service; it needs persistent disk storage for tables. `PORT`, `OPENTAVERNS_DATA_DIR`, and `OPENTAVERNS_ADMIN_KEY` are the server environment settings. See the root README and [table storage](table-storage.md) for setup and operations.
 
+The browser opens the shared lobby while a table is waiting to start. It uses the existing room projection for seats and permissions and passes each setup form through the same authoritative endpoints. Existing active matches open their game renderer. For a build that uses the original lobbies, set `VITE_LEGACY_LOBBIES=1` during the Vite build. Both builds accept the same table URLs and snapshots.
+
 Each room's accepted actions are handled serially by the single server process. The selected engine validates the action and returns a new valid state; the server saves the updated room before acknowledging/broadcasting its viewer-specific projection. This ordering avoids acknowledging unsaved actions. The transport uses HTTP for table/session operations and WebSocket messages for live state and actions; detailed message names are in [network protocol](network-protocol.md).
 
 ## Boundaries
