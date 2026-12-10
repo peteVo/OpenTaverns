@@ -1,18 +1,24 @@
 import { useRef } from 'react';
+import { gameCatalog, gameIds, type GameId } from '@opentaverns/game-catalog';
 import { RulesButton, type RulesGame } from './Rules';
 
-const games: { id: RulesGame; name: string; players: string; genre: string; description: string; cover: string }[] = [
-  { id: 'hearthlands', name: 'Hearthlands', players: '3–6', genre: 'Frontier strategy', description: 'Build trails and settlements across a shared landscape.', cover: 'hearth' },
-  { id: 'saigon-grid', name: 'Saigon Grid', players: '2–6', genre: 'City & negotiation', description: 'Buy streets, compete at auction, and shape a changing city.', cover: 'grid' },
-  { id: 'blackout', name: 'Blackout', players: '5–10', genre: 'Hidden-role crisis', description: 'Keep the city running. Decide who you can trust.', cover: 'blackout' },
-  { id: 'tidecall', name: 'Tidecall', players: '3–6', genre: 'Forecast & trick-taking', description: 'Read the changing Tide and call your hand precisely.', cover: 'tidecall' },
-  { id: 'werewolf', name: 'Werewolf', players: '8–18', genre: 'Social deduction', description: 'A quiet village, secret characters, and a moderator built in.', cover: 'werewolf' },
-  { id: 'mosaic', name: 'Mosaic', players: '2–4', genre: 'Tile drafting & patterns', description: 'Choose a pair of ceramics. Make a composition of your own.', cover: 'mosaic' },
-  { id: 'clockwork-couriers', name:'Clockwork Couriers', players:'2–5', genre:'Secret programs & delivery races', description:'Three commands. One bustling city. Whose route will survive the traffic?', cover:'clockwork' },
-  { id:'night-transit',name:'Night Transit',players:'2–6',genre:'One Shadow. One Detective team.',description:'Follow the transport clues. Coordinate five agents. Catch the Shadow together.',cover:'night-transit' },
-  { id: 'starloom', name:'Starloom', players:'2–5', genre:'Dice drafting & observatory engines', description:'Draft a little starlight. Build an observatory that turns it into discoveries.', cover:'starloom' },
-  { id: 'wildways', name: 'Wildways', players: '2–5', genre: 'Tile placement & networks', description: 'Lay a living landscape. Connect habitats, trails and streams.', cover: 'wildways' },
-];
+const editions: Record<GameId, { genre: string; description: string; cover: string }> = {
+  hearthlands: { genre: 'Frontier strategy', description: 'Build trails and settlements across a shared landscape.', cover: 'hearth' },
+  'saigon-grid': { genre: 'City & negotiation', description: 'Buy streets, compete at auction, and shape a changing city.', cover: 'grid' },
+  blackout: { genre: 'Hidden-role crisis', description: 'Keep the city running. Decide who you can trust.', cover: 'blackout' },
+  tidecall: { genre: 'Forecast & trick-taking', description: 'Read the changing Tide and call your hand precisely.', cover: 'tidecall' },
+  werewolf: { genre: 'Social deduction', description: 'A quiet village, secret characters, and a moderator built in.', cover: 'werewolf' },
+  mosaic: { genre: 'Tile drafting & patterns', description: 'Choose a pair of ceramics. Make a composition of your own.', cover: 'mosaic' },
+  'clockwork-couriers': { genre: 'Secret programs & delivery races', description: 'Three commands. One bustling city. Whose route will survive the traffic?', cover: 'clockwork' },
+  'night-transit': { genre: 'One Shadow. One Detective team.', description: 'Follow the transport clues. Coordinate five agents. Catch the Shadow together.', cover: 'night-transit' },
+  starloom: { genre: 'Dice drafting & observatory engines', description: 'Draft a little starlight. Build an observatory that turns it into discoveries.', cover: 'starloom' },
+  wildways: { genre: 'Tile placement & networks', description: 'Lay a living landscape. Connect habitats, trails and streams.', cover: 'wildways' },
+};
+
+const games = gameIds.map(id => {
+  const { name, minPlayers, maxPlayers } = gameCatalog[id];
+  return { id, name, players: `${minPlayers}–${maxPlayers}`, ...editions[id] };
+});
 
 type Props = {
   gameId: RulesGame; setGameId: (id: RulesGame) => void;
@@ -55,7 +61,7 @@ export default function Home(props: Props) {
       <section className="home-entry" id="table-entry" aria-labelledby="entry-heading"><div className="entry-intro"><h2 id="entry-heading">{code ? 'Your seat is waiting.' : 'Make an evening of it.'}</h2><p>{code ? 'Enter your name to join this invitation.' : 'Start a new table or join your friends.'}</p></div>
         <form className="entry-form" aria-busy={loading} onSubmit={event => { event.preventDefault(); const submitter = (event.nativeEvent as SubmitEvent).submitter; void enter(!!code || submitter?.getAttribute('name') === 'join'); }}>
           <label>Your name<input ref={nameRef} value={name} maxLength={24} onChange={event => setName(event.target.value)} placeholder="What should friends call you?" autoComplete="nickname" aria-describedby={error ? 'entry-error' : undefined}/></label>
-          {!code && <><label>Choose a game<select value={gameId} onChange={event => setGameId(event.target.value as RulesGame)}>{games.map(game => <option key={game.id} value={game.id}>{game.name} · {game.players} players</option>)}</select></label>{['blackout','tidecall','werewolf','mosaic','wildways','clockwork-couriers','starloom','night-transit'].includes(gameId) && <label>Table pace<select value={pacing} onChange={event => setPacing(event.target.value as Props['pacing'])}><option value="RELAXED">Relaxed · generous discussion</option><option value="STANDARD">Standard · steady pace</option><option value="FAST">Fast · short windows</option></select></label>}<label className="host-only-option"><input type="checkbox" checked={hostOnly} onChange={event => setHostOnly(event.target.checked)}/>Host only — don’t play<small>Players join on their own screens. You won’t take a seat or see private cards.</small></label><div className="entry-game-note"><span>{selected.players} players</span><RulesButton gameId={gameId} label="How to play"/></div><button className="primary-button" type="submit" name="create" disabled={loading}>{loading ? 'Opening your table…' : 'Create a table'}<span aria-hidden="true">↗</span></button></>}
+          {!code && <><label>Choose a game<select value={gameId} onChange={event => setGameId(event.target.value as RulesGame)}>{games.map(game => <option key={game.id} value={game.id}>{game.name} · {game.players} players</option>)}</select></label>{gameCatalog[gameId].pacing && <label>Table pace<select value={pacing} onChange={event => setPacing(event.target.value as Props['pacing'])}><option value="RELAXED">Relaxed · generous discussion</option><option value="STANDARD">Standard · steady pace</option><option value="FAST">Fast · short windows</option></select></label>}<label className="host-only-option"><input type="checkbox" checked={hostOnly} onChange={event => setHostOnly(event.target.checked)}/>Host only — don’t play<small>Players join on their own screens. You won’t take a seat or see private cards.</small></label><div className="entry-game-note"><span>{selected.players} players</span><RulesButton gameId={gameId} label="How to play"/></div><button className="primary-button" type="submit" name="create" disabled={loading}>{loading ? 'Opening your table…' : 'Create a table'}<span aria-hidden="true">↗</span></button></>}
           <div className="join-divider">{code ? 'Your invitation' : 'Have an invitation?'}</div>
           <div className="join-row"><input ref={codeRef} aria-label="Table code" value={code || codeInput} readOnly={!!code} maxLength={6} onChange={event => setCodeInput(event.target.value.toUpperCase())} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); if (!loading) void enter(true); } }} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="TABLE CODE"/><button type="submit" name="join" disabled={loading}>{loading ? 'Joining…' : 'Join table →'}</button></div>
           {(code || codeInput) && <label className="watch-option"><input type="checkbox" checked={spectator} onChange={event => setSpectator(event.target.checked)}/>Watch as spectator</label>}

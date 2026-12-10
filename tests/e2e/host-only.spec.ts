@@ -41,6 +41,9 @@ test('host-only creator controls all ten games without occupying a seat', async 
     await page.goto('/');
     await page.getByPlaceholder('What should friends call you?').fill(`Keeper ${game.name}`);
     await page.getByLabel('Choose a game').selectOption(game.id);
+    await expect(page.getByLabel('Choose a game').locator('option:checked')).toHaveText(`${game.name} · ${game.min}–${game.max} players`);
+    if (game.id === 'hearthlands' || game.id === 'saigon-grid') await expect(page.getByLabel('Table pace')).toBeHidden();
+    else await expect(page.getByLabel('Table pace')).toBeVisible();
     await page.getByLabel(/Host only/i).check();
     if (index === 0) {
       await page.screenshot({ path: '.test-data/host-only/home-1440.png', fullPage: true });

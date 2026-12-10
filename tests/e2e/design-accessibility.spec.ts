@@ -1,14 +1,14 @@
 import { test, expect } from '@playwright/test';
+import { gameCatalog, gameIds } from '@opentaverns/game-catalog';
 
 test('home Rules keep readable controls from the entry panel and game shelf', async ({ page }) => {
-  const games = ['hearthlands', 'saigon-grid', 'blackout', 'tidecall', 'werewolf', 'mosaic', 'wildways'];
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
     await page.getByPlaceholder('What should friends call you?').fill('Rules reader');
-    for (const game of games) {
+    for (const game of gameIds) {
       await page.getByLabel('Choose a game').selectOption(game);
-      for (const trigger of [page.locator('.entry-game-note > button'), page.locator(`.${game === 'hearthlands' ? 'hearth' : game === 'saigon-grid' ? 'grid' : game}-edition > .edition-rules`)]) {
+      for (const trigger of [page.locator('.entry-game-note > button'), page.getByRole('button', { name: `How to play ${gameCatalog[game].name}`, exact: true })]) {
         await trigger.click();
         const dialog = page.getByRole('dialog');
         await expect(dialog).toBeVisible();

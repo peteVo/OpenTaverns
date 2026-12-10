@@ -1,0 +1,12 @@
+{
+  "hearthlands": { "name": "Hearthlands", "minPlayers": 3, "maxPlayers": 6, "pacing": false, "rematch": false, "botTakeover": false },
+  "saigon-grid": { "name": "Saigon Grid", "minPlayers": 2, "maxPlayers": 6, "pacing": false, "rematch": false, "botTakeover": true },
+  "blackout": { "name": "Blackout", "minPlayers": 5, "maxPlayers": 10, "pacing": true, "rematch": false, "botTakeover": true },
+  "tidecall": { "name": "Tidecall", "minPlayers": 3, "maxPlayers": 6, "pacing": true, "rematch": true, "botTakeover": true },
+  "werewolf": { "name": "Werewolf", "minPlayers": 8, "maxPlayers": 18, "pacing": true, "rematch": true, "botTakeover": true },
+  "mosaic": { "name": "Mosaic", "minPlayers": 2, "maxPlayers": 4, "pacing": true, "rematch": true, "botTakeover": true },
+  "clockwork-couriers": { "name": "Clockwork Couriers", "minPlayers": 2, "maxPlayers": 5, "pacing": true, "rematch": true, "botTakeover": true },
+  "night-transit": { "name": "Night Transit", "minPlayers": 2, "maxPlayers": 6, "pacing": true, "rematch": true, "botTakeover": true },
+  "starloom": { "name": "Starloom", "minPlayers": 2, "maxPlayers": 5, "pacing": true, "rematch": true, "botTakeover": true },
+  "wildways": { "name": "Wildways", "minPlayers": 2, "maxPlayers": 5, "pacing": true, "rematch": true, "botTakeover": true }
+}

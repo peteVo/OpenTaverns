@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { GameId } from '@opentaverns/game-catalog';
 import { rules as hearthlandsRules } from '@opentaverns/hearthlands/rules';
 import { rules as saigonGridRules } from '@opentaverns/saigon-grid/rules';
 import { rules as blackoutRules } from '@opentaverns/blackout/rules';
@@ -11,7 +12,7 @@ import { rulesByLanguage as starloomRulesByLanguage } from '@opentaverns/starloo
 import { rulesByLanguage as clockworkRulesByLanguage } from '@opentaverns/clockwork-couriers/rules';
 import './rules.css';
 
-export type RulesGame = 'hearthlands' | 'saigon-grid' | 'blackout' | 'tidecall' | 'werewolf' | 'mosaic' | 'wildways' | 'clockwork-couriers' | 'starloom' | 'night-transit';
+export type RulesGame = GameId;
 export type RulesLocale = 'en' | 'de' | 'vi';
 type Section = { id: string; title: string; paragraphs: readonly string[]; example?: string };
 type Rules = { title: string; summary: string; quick: readonly string[]; sections: readonly Section[] };

@@ -4,6 +4,8 @@
 
 This is an npm-workspaces monorepo. `apps/web` is the React/TypeScript browser application; `apps/server` is the Node.js HTTP and WebSocket host; each `packages/<game>` package owns a deterministic, browser-independent game engine. The web app imports game renderers lazily. Shared table, session and transport code stays in the server and shared web shell.
 
+[`packages/game-catalog`](../packages/game-catalog/src/games.json) defines the registered IDs, display names, player ranges and table capabilities. The server, collection, Rules game type and simulation tool use the same catalogue. Each game engine still validates its own setup and actions. Artwork, localized Rules, rendering and authoritative game dispatch live with their current consumers.
+
 ```mermaid
 flowchart LR
   Browser[React client] -->|HTTP actions / WebSocket| Server[Authoritative Node server]
@@ -58,7 +60,7 @@ Host-only ownership persists through refresh, disconnect and restart, without au
 
 ## Adding a game
 
-Add a game package with serializable state, an authoritative action function, a viewer-specific projection, a client renderer, and a structured `rules` export. Extend the server's game ID dispatch. The shell renders every game's rules in one responsive, accessible sheet without leaving the table. The platform's room/session messages remain about participants and actions, without assuming hexes, property, cards, or one active turn.
+Add a game package with serializable state, an authoritative action function, a viewer-specific projection, a client renderer, and a structured `rules` export. Register its metadata in the shared catalogue and extend the server dispatch, collection art, and Rules loader. The shell renders every game's rules in one responsive, accessible sheet without leaving the table. The platform's room and session messages carry participants and actions. Each game defines its own board, components, and turn structure.
 
 ## Werewolf: private role schedule and death reactions
 

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
 import { parse, serialize } from 'cookie';
 import { z } from 'zod';
+import { gameCatalog, gameIds, type GameId } from '@opentaverns/game-catalog';
 import { applyAction, createGame, project, validateGame, type Action, type Game, type RandomState, type View } from '@opentaverns/hearthlands';
 import { TableStore } from './storage';
 import { nextBotAction } from '@opentaverns/hearthlands/simulate';
@@ -39,8 +40,7 @@ import { nextBotAction as nextTidecallBotAction } from '@opentaverns/tidecall/si
 import { createScenario as createTidecallScenario, scenarioNames as tidecallScenarioNames } from '@opentaverns/tidecall/scenarios';
 
 type Seat = { id: string; name: string; token?: string; connected: boolean; bot: boolean };
-type Room = { matchId: string; code: string; inviteUrl: string; gameId: 'hearthlands' | 'saigon-grid' | 'blackout' | 'tidecall' | 'werewolf' | 'mosaic' | 'wildways' | 'clockwork-couriers' | 'starloom' | 'night-transit'; host: string; hostOnly?: { id: string; name: string; token: string }; seats: Seat[]; spectators: Map<string, string>; game: Game | grid.Game | blackout.Game | tidecall.Game | werewolf.Game | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game | null; sockets: Map<string, Set<WebSocket>>; controllers: Map<string, WebSocket>; seenActions: Set<string>; created: number; seed: number; debugSeed: boolean; botTurn: string; botActionsThisTurn: number; botsRunning: boolean; deadlineAt: number | null; graceUsed: boolean; pacing: blackout.Pacing; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings; paused: boolean; resumeMs: number | null };
-const gameLimits:Record<Room['gameId'],readonly [number,number]>={hearthlands:[3,6],'saigon-grid':[2,6],blackout:[5,10],tidecall:[3,6],werewolf:[8,18],mosaic:[2,4],wildways:[2,5],'clockwork-couriers':[2,5],starloom:[2,5],'night-transit':[2,6]};
+type Room = { matchId: string; code: string; inviteUrl: string; gameId: GameId; host: string; hostOnly?: { id: string; name: string; token: string }; seats: Seat[]; spectators: Map<string, string>; game: Game | grid.Game | blackout.Game | tidecall.Game | werewolf.Game | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game | null; sockets: Map<string, Set<WebSocket>>; controllers: Map<string, WebSocket>; seenActions: Set<string>; created: number; seed: number; debugSeed: boolean; botTurn: string; botActionsThisTurn: number; botsRunning: boolean; deadlineAt: number | null; graceUsed: boolean; pacing: blackout.Pacing; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings; paused: boolean; resumeMs: number | null };
 type SavedRoom = Omit<Room, 'sockets' | 'controllers' | 'botsRunning' | 'spectators' | 'seenActions' | 'paused' | 'resumeMs'> & { spectators: [string, string][]; seenActions: string[]; savedAt: number };
 const rooms = new Map<string, Room>();
 const development = process.argv.includes('--development');
@@ -48,7 +48,7 @@ const port = Number(process.argv.find(arg => arg.startsWith('--port='))?.slice(7
 const store = new TableStore<SavedRoom>(resolve(process.env.OPENTAVERNS_DATA_DIR || fileURLToPath(new URL('../../../data', import.meta.url))), process.env.OPENTAVERNS_ADMIN_KEY);
 process.once('exit', () => store.close());
 for (const saved of store.load()) {
-  if (!['hearthlands','saigon-grid','blackout','tidecall','werewolf','mosaic','wildways','clockwork-couriers','starloom','night-transit'].includes(saved.gameId) || !(saved.hostOnly ? saved.hostOnly.id === saved.host && typeof saved.hostOnly.name === 'string' && typeof saved.hostOnly.token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(saved.hostOnly.token) && !saved.seats.some(s => s.id === saved.host || s.token === saved.hostOnly!.token) : saved.seats.some(s => s.id === saved.host)) || !Number.isFinite(saved.savedAt)) throw Error(`Invalid saved table ${saved.code}.`);
+  if (!Object.hasOwn(gameCatalog, saved.gameId) || !(saved.hostOnly ? saved.hostOnly.id === saved.host && typeof saved.hostOnly.name === 'string' && typeof saved.hostOnly.token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(saved.hostOnly.token) && !saved.seats.some(s => s.id === saved.host || s.token === saved.hostOnly!.token) : saved.seats.some(s => s.id === saved.host)) || !Number.isFinite(saved.savedAt)) throw Error(`Invalid saved table ${saved.code}.`);
   if (saved.game) {
     if (saved.gameId === 'night-transit') night.validateGame(saved.game as night.Game);
     else if (saved.gameId === 'starloom') starloom.validateGame(saved.game as starloom.Game);
@@ -325,7 +325,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     }
     const sessionToken = session(req, res);
     if (req.method === 'POST' && url.pathname === '/api/tables') {
-      const input = z.object({ name: z.string(), gameId: z.enum(['hearthlands', 'saigon-grid', 'blackout', 'tidecall', 'werewolf', 'mosaic', 'wildways', 'clockwork-couriers', 'starloom', 'night-transit']), seed: z.number().int().min(0).max(0xffffffff).optional(), scenario: z.string().optional(), pacing: z.enum(['RELAXED','STANDARD','FAST']).optional(), hostOnly: z.boolean().optional(), werewolfSettings: werewolfSettingsSchema.optional(),nightTransitSettings:nightSettingsSchema.optional() }).parse(await body(req));
+      const input = z.object({ name: z.string(), gameId: z.enum(gameIds), seed: z.number().int().min(0).max(0xffffffff).optional(), scenario: z.string().optional(), pacing: z.enum(['RELAXED','STANDARD','FAST']).optional(), hostOnly: z.boolean().optional(), werewolfSettings: werewolfSettingsSchema.optional(),nightTransitSettings:nightSettingsSchema.optional() }).parse(await body(req));
       const name = safeName(input.name); if (!name) throw Error('Enter a display name.');
       if (input.seed !== undefined && !development) throw Error('A custom seed is available only in development.');
       if (input.scenario && (!development || input.gameId === 'hearthlands' || input.gameId === 'night-transit' && !nightScenarioNames.includes(input.scenario as typeof nightScenarioNames[number]) || input.gameId === 'starloom' && !starloomScenarioNames.includes(input.scenario as typeof starloomScenarioNames[number]) || input.gameId === 'clockwork-couriers' && !clockworkScenarioNames.includes(input.scenario as typeof clockworkScenarioNames[number]) || input.gameId === 'mosaic' && !mosaicScenarioNames.includes(input.scenario as typeof mosaicScenarioNames[number]) || input.gameId === 'wildways' && !wildwaysScenarioNames.includes(input.scenario as typeof wildwaysScenarioNames[number]) || input.gameId === 'werewolf' && !werewolfScenarioNames.includes(input.scenario as typeof werewolfScenarioNames[number]) || input.gameId === 'saigon-grid' && !scenarioNames.includes(input.scenario as typeof scenarioNames[number]) || input.gameId === 'blackout' && !blackoutScenarioNames.includes(input.scenario as typeof blackoutScenarioNames[number]) || input.gameId === 'tidecall' && !tidecallScenarioNames.includes(input.scenario as typeof tidecallScenarioNames[number]))) throw Error('That scenario is available only for its game in development.');
@@ -351,7 +351,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       const input = z.object({ name: z.string(), spectator: z.boolean().optional() }).parse(await body(req));
       const name = safeName(input.name); if (!name) throw Error('Enter a display name.');
       let seat = viewer(room, sessionToken);
-      if (!seat && room.hostOnly?.token !== sessionToken && !room.game && !input.spectator && room.seats.length < gameLimits[room.gameId][1]) { seat = { id: id(), name, token: sessionToken, connected: false, bot: false }; room.seats.push(seat); }
+      if (!seat && room.hostOnly?.token !== sessionToken && !room.game && !input.spectator && room.seats.length < gameCatalog[room.gameId].maxPlayers) { seat = { id: id(), name, token: sessionToken, connected: false, bot: false }; room.seats.push(seat); }
       else if (!seat) room.spectators.set(sessionToken, name);
       if (seat && room.sockets.get(sessionToken)?.size) reconnect(room, sessionToken, true);
       broadcast(room); send(res, 200, roomView(room, sessionToken)); return;
@@ -359,7 +359,8 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     if (req.method === 'POST' && match[2] === 'bots') {
       if (!isHost(room, sessionToken)) throw Error('Only the host can manage bot players.');
       const input = z.object({ replaceSeatId: z.string().optional() }).strict().parse(await body(req));
-      if (room.game && (!input.replaceSeatId || room.gameId === 'hearthlands')) throw Error('Only an Away Saigon Grid, Blackout, Tidecall, Werewolf, Mosaic, Wildways or Clockwork Couriers player may become a bot during a match.');
+      if (room.game && !gameCatalog[room.gameId].botTakeover) throw Error(`${gameCatalog[room.gameId].name} supports bot replacement in the lobby.`);
+      if (room.game && !input.replaceSeatId) throw Error('Choose an Away player to replace during a match.');
       if (input.replaceSeatId) {
         const index = room.seats.findIndex(s => s.id === input.replaceSeatId);
         const away = room.seats[index];
@@ -368,7 +369,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
         room.seats[index] = { id: room.game ? away.id : id(), name: room.game ? away.name : room.gameId==='night-transit'?`Investigator ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='starloom'?`Astronomer ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='clockwork-couriers'?`Courier ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='wildways'?`Wayfinder ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='mosaic'?`Ceramist ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='werewolf'?`Villager ${room.seats.filter(s=>s.bot).length+1}`:room.gameId === 'blackout' ? `Relief ${room.seats.filter(s => s.bot).length + 1}` : room.gameId === 'saigon-grid' ? `Courier ${room.seats.filter(s => s.bot).length + 1}` : `Wayfarer ${room.seats.filter(s => s.bot).length + 1}`, connected: true, bot: true };
         if (room.game) { const player = room.game.players.find(p => p.id === away.id); if (player) player.connected = true; }
       } else {
-        if (room.seats.length >= gameLimits[room.gameId][1]) throw Error('The table is full.');
+        if (room.seats.length >= gameCatalog[room.gameId].maxPlayers) throw Error('The table is full.');
         room.seats.push({ id: id(), name: room.gameId==='night-transit'?`Investigator ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='starloom'?`Astronomer ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='clockwork-couriers'?`Courier ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='wildways'?`Wayfinder ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='mosaic'?`Ceramist ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='werewolf'?`Villager ${room.seats.filter(s=>s.bot).length+1}`:room.gameId === 'blackout' ? `Relief ${room.seats.filter(s => s.bot).length + 1}` : room.gameId === 'saigon-grid' ? `Courier ${room.seats.filter(s => s.bot).length + 1}` : `Wayfarer ${room.seats.filter(s => s.bot).length + 1}`, connected: true, bot: true });
       }
       broadcast(room); send(res, 200, roomView(room, sessionToken)); if (room.game) void runBotTurns(room); return;
@@ -376,7 +377,8 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     if (req.method === 'POST' && match[2] === 'start') {
       if (!isHost(room, sessionToken)) throw Error('Only the host can start.');
       if (room.game) throw Error('This match has already started.');
-      if (room.seats.length < gameLimits[room.gameId][0] || room.seats.length > gameLimits[room.gameId][1]) throw Error(`${room.gameId==='night-transit'?'Night Transit needs 2–6':room.gameId==='starloom'?'Starloom needs 2–5':room.gameId==='clockwork-couriers'?'Clockwork Couriers needs 2–5':room.gameId==='wildways'?'Wildways needs 2–5':room.gameId==='mosaic'?'Mosaic needs 2–4':room.gameId==='werewolf'?'Werewolf needs 8–18':room.gameId === 'blackout' ? 'Blackout needs 5–10' : room.gameId === 'saigon-grid' ? 'Saigon Grid needs 2–6' : room.gameId === 'tidecall' ? 'Tidecall needs 3–6' : 'Hearthlands needs 3–6'} players.`);
+      const { name, minPlayers, maxPlayers } = gameCatalog[room.gameId];
+      if (room.seats.length < minPlayers || room.seats.length > maxPlayers) throw Error(`${name} needs ${minPlayers}–${maxPlayers} players.`);
       if (room.seats.some(s => !s.bot && !s.connected)) throw Error('Wait for every player to connect or replace an Away player with a bot.');
       room.game = room.gameId==='night-transit'?night.createGame(room.seats.map(({id,name})=>({id,name})),room.seed,room.nightTransitSettings):room.gameId==='starloom'?starloom.createGame(room.seats.map(({id,name})=>({id,name})),room.seed):room.gameId==='clockwork-couriers' ? clockwork.createGame(room.seats.map(({id,name})=>({id,name})),room.seed,room.pacing) : room.gameId==='wildways' ? wildways.createGame(room.seats.map(({id,name})=>({id,name})),room.seed) : room.gameId==='mosaic' ? mosaic.createGame(room.seats.map(({id,name})=>({id,name})),room.seed) : room.gameId==='werewolf' ? werewolf.createGame(room.seats.map(({id,name})=>({id,name})),room.seed,room.werewolfSettings) : room.gameId === 'tidecall' ? tidecall.createGame(room.seats.map(({id,name}) => ({id,name})),room.seed,room.pacing) : room.gameId === 'blackout' ? blackout.createGame(room.seats.map(({ id, name }) => ({ id, name })), room.seed, room.pacing) : room.gameId === 'saigon-grid' ? grid.createGame(room.seats.map(({ id, name }) => ({ id, name })), room.seed) : createGame(room.seats.map(({ id, name }) => ({ id, name })), room.seed, room.debugSeed ? undefined : privateRandom());
       for (const p of room.game.players) p.connected = room.seats.find(s => s.id === p.id)!.connected;
@@ -385,7 +387,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     }
     if (req.method === 'POST' && match[2] === 'rematch') {
       if (!isHost(room, sessionToken)) throw Error('Only the host can begin a rematch.');
-      if (!(room.gameId==='clockwork-couriers'&&room.game?.phase==='MATCH_OVER'||room.gameId==='tidecall'&&room.game?.phase==='MATCH_OVER'||(room.gameId==='werewolf'||room.gameId==='mosaic'||room.gameId==='wildways'||room.gameId==='starloom'||room.gameId==='night-transit')&&room.game?.phase==='GAME_OVER')) throw Error('Finish this match first.');
+      if (!gameCatalog[room.gameId].rematch || (room.game?.phase !== 'GAME_OVER' && room.game?.phase !== 'MATCH_OVER')) throw Error('Finish this match first.');
       if (room.seats.some(s => !s.bot && !s.connected)) throw Error('Reconnect every Away player or explicitly replace their seat with a bot.');
       room.seed = room.gameId === 'clockwork-couriers' || room.gameId === 'starloom' || room.gameId === 'night-transit' ? ((room.gameId==='night-transit'?(room.game as night.Game).seed:room.seed) + (room.debugSeed ? 1 : randomInt(1,0x100000000)))>>>0 : room.debugSeed ? room.seed : randomInt(0,0x100000000);
       room.matchId = id();

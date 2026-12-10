@@ -7,6 +7,7 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@opentaverns/game-catalog": "*",
     "@opentaverns/hearthlands": "*",
     "@opentaverns/saigon-grid": "*",
     "@opentaverns/blackout": "*",

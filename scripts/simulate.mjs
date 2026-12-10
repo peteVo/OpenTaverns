@@ -1,7 +1,8 @@
 import { build } from 'esbuild';
+import gameCatalog from '@opentaverns/game-catalog/games.json' with { type: 'json' };
 const args = process.argv.slice(2);
 const game = args.includes('--game') ? args[args.indexOf('--game') + 1] : 'hearthlands';
-if (!['hearthlands', 'saigon-grid', 'blackout', 'tidecall', 'werewolf', 'mosaic', 'wildways', 'clockwork-couriers', 'starloom', 'night-transit'].includes(game)) throw Error('Choose hearthlands, saigon-grid, blackout, tidecall, werewolf, mosaic, wildways, clockwork-couriers, starloom, or night-transit.');
+if (!Object.hasOwn(gameCatalog, game)) throw Error(`Choose a game: ${Object.keys(gameCatalog).join(', ')}.`);
 const script = `packages/${game}/src/simulate.ts`;
 const forwarded = args.filter((arg, i) => arg !== '--game' && args[i - 1] !== '--game');
 const built = await build({ entryPoints: [script], bundle: true, platform: 'node', format: 'esm', write: false });

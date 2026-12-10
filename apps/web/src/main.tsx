@@ -2,6 +2,7 @@ import { CopyInviteButton } from './InvitationCopy';
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QRCodeSVG } from 'qrcode.react';
+import { gameCatalog, type GameId } from '@opentaverns/game-catalog';
 import { costs, emptyInventory, exchangeRatio, materials, type Action, type Inventory, type Material, type View } from '@opentaverns/hearthlands/client';
 import type { Action as GridAction, View as GridView } from '@opentaverns/saigon-grid/client';
 import type { Action as BlackoutAction, View as BlackoutView } from '@opentaverns/blackout/client';
@@ -198,7 +199,7 @@ function App() {
       return incoming;
     });
   }
-  const [gameId, setGameId] = useState<'hearthlands' | 'saigon-grid' | 'blackout' | 'tidecall' | 'werewolf' | 'mosaic' | 'wildways' | 'clockwork-couriers' | 'starloom' | 'night-transit'>('hearthlands');
+  const [gameId, setGameId] = useState<GameId>('hearthlands');
   const [pacing, setPacing] = useState<'RELAXED' | 'STANDARD' | 'FAST'>('RELAXED');
   const [codeInput, setCodeInput] = useState('');
   const [name, setName] = useState(localStorage.getItem('opentaverns_name') || '');
@@ -298,7 +299,7 @@ function App() {
       connection?.close();
     };
   }, [code, room?.self, room?.spectator]);
-  async function create() { if (!name.trim()) { setError('Enter a display name.'); return; } setLoading(true); setError(''); try { localStorage.setItem('opentaverns_name', name); const data = await post<RoomView>('/api/tables', { name, gameId, hostOnly, ...((gameId === 'blackout' || gameId === 'tidecall' || gameId === 'werewolf' || gameId === 'mosaic' || gameId === 'wildways' || gameId === 'clockwork-couriers' || gameId === 'starloom' || gameId === 'night-transit') ? { pacing } : {}) }); history.pushState({}, '', `/t/${data.code}`); window.scrollTo(0, 0); receiveRoom(data); } catch (e) { setError((e as Error).message); } finally { setLoading(false); } }
+  async function create() { if (!name.trim()) { setError('Enter a display name.'); return; } setLoading(true); setError(''); try { localStorage.setItem('opentaverns_name', name); const data = await post<RoomView>('/api/tables', { name, gameId, hostOnly, ...(gameCatalog[gameId].pacing ? { pacing } : {}) }); history.pushState({}, '', `/t/${data.code}`); window.scrollTo(0, 0); receiveRoom(data); } catch (e) { setError((e as Error).message); } finally { setLoading(false); } }
   async function join() { const target = (code || codeInput).trim().toUpperCase(); if (!/^[A-Z0-9]{6}$/.test(target) || !name.trim()) { setError('Enter your name and a six character table code.'); return; } setLoading(true); setError(''); try { localStorage.setItem('opentaverns_name', name); const data = await post<RoomView>(`/api/tables/${target}/join`, { name, spectator }); history.pushState({}, '', `/t/${target}`); window.scrollTo(0, 0); receiveRoom(data); } catch (e) { setError((e as Error).message); } finally { setLoading(false); } }
   function send(action: Action | GridAction | BlackoutAction | TidecallAction | WerewolfAction | MosaicAction | WildwaysAction | ClockworkAction | StarloomAction | NightAction) { setError(''); const message: GameMessage = { type: 'GAME_ACTION', matchId: room?.matchId, id: actionId(), action, expectedRevision: room?.gameId === 'saigon-grid' || room?.gameId === 'blackout' || room?.gameId === 'tidecall' || room?.gameId === 'mosaic' || room?.gameId === 'wildways' || room?.gameId === 'clockwork-couriers' || room?.gameId === 'starloom' || room?.gameId === 'night-transit' ? room.game?.revision : undefined }; if (!transmit(socket.current, message)) pendingActions.current.push(message); }
   async function start() { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/start`, {})); } catch (e) { setError((e as Error).message); } }
