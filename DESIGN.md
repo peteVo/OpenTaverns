@@ -483,10 +483,13 @@ Night Transit owns rounded atlas/action surfaces (`nt-panel`), controls and dock
 
 ### Host-only creation
 
-The creation panel offers an unchecked **Host only — don’t play** checkbox, with helper text explaining that players join on their own screens and that this screen has no player seat or private cards. The spectator option belongs to joining an existing table. A short, readable status banner identifies an authenticated nonplaying host above every game lobby and table. Management controls use the server's `isHost` capability, independently of player identity. Preserve the restored dark green home welcome area and current collection layout.
+The Host form offers an unchecked **Host only** checkbox and explains that table controls appear in the spectator view. The Join form offers spectator access. A status banner identifies a nonplaying host above the lobby and table. Management controls use the server's `isHost` capability.
 
-### Home collection volumes
-Each volume previews its own game grammar and palette before a table is opened. Keep selection explicit and provide a separate “How to play” entry for every game. The collection is asymmetric rather than ten matching feature cards.
+### Game shelf and table entry
+
+Cream paper, rust ink and print-style game boxes set the look of the collection. After Hours uses charcoal, ivory and amber. Each box has its own palette, illustration and title treatment. The shared display face is Fraunces and forms use DM Sans. On desktop the shelf sits beside the table form. On phones Host and Join appear first and the shelf uses two columns. Room invitations open the Join form directly.
+
+Group-size filtering uses the server's game limits. Selecting a game sets the Host form and focuses the name field. An independent Rules action sits below each title. The entry and shelf support English, German and Vietnamese. Original cover artwork lives in `apps/web/src/CatalogueArt.tsx` and uses authored vector geometry.
 
 ### Rules document
 Rules open in a native `<dialog>` as a full reading surface with section navigation, quick rules, and game-specific accent colors. On narrow screens the section navigation becomes a horizontal strip and the rules text remains in a vertically scrolling document.

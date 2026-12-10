@@ -1,0 +1,76 @@
+import type { GameId } from '@opentaverns/game-catalog';
+
+export function CatalogueArt({ game }: { game: GameId }) {
+  return <svg className="club-cover-art" viewBox="0 0 320 198" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    {game === 'hearthlands' && <g>
+      <circle cx="224" cy="70" r="53" fill="#edb453"/>
+      <path d="M0 158 94 79l47 39 38-23 141 75v28H0z" fill="#ca7444"/>
+      <path d="M0 173 98 133l65 27 66-29 91 32v35H0z" fill="#664233"/>
+      <path d="M0 179q60 0 95-18t70 4q27 19 67 11l88-17v19l-84 18q-48 8-80-11t-62-4q-48 16-94 16z" fill="#f2d89a"/>
+      <path d="M159 144v-25l22-21 25 21v25zm66-12v-19l15-14 17 14v19z" fill="#f5e1b4"/>
+      <path d="M179 145v-14h8v14m52-13v-10h5v10" fill="#664233"/>
+    </g>}
+    {game === 'saigon-grid' && <g>
+      <circle cx="238" cy="60" r="49" fill="#e4a834"/>
+      <path d="M0 156h320v42H0z" fill="#dfba70"/>
+      <path d="m0 188 130-32h77L98 198H0zm159 10 92-42h30l-48 42z" fill="#fbdf9b"/>
+      <path d="M23 156V97h34V75h66v81zm104 0V58h69v98zm73 0v-36h71V91h27v65z" fill="#184e4b"/>
+      <path d="M136 68h50v10h-50zm0 28h50v10h-50zm0 28h50v10h-50zM42 110h12v31H42zm24-21h39v12H66zm0 25h39v12H66zm154 16h37v13h-37z" fill="#f1cc7b"/>
+      <path d="M122 59h80v6h-80zm-5 41h93v5h-93zm-9 42h112v5H108z" fill="#bd5540"/>
+    </g>}
+    {game === 'blackout' && <g>
+      <path d="M0 155h24v-34h35v34h25v-55h42v55h51v-46h34v46h21v-69h52v69h36v43H0z" fill="#151f25"/>
+      <circle cx="166" cy="87" r="68" fill="#c25840"/>
+      <circle cx="166" cy="87" r="59" fill="none" stroke="#e9bb6a" strokeWidth="1"/>
+      <path d="m175 30-45 62h31l-13 51 51-69h-33z" fill="#fae4a2"/>
+      <path d="M0 114h46l20-27h31m133 0h32l26 24h32M34 170h28m191 0h31" fill="none" stroke="#e6b15c" strokeWidth="3"/>
+    </g>}
+    {game === 'tidecall' && <g>
+      <circle cx="211" cy="75" r="44" fill="#d68b58"/>
+      <path d="M0 102q52-29 107 0t107 0 106 0v97H0z" fill="#4c8f93"/>
+      <path d="M0 122q52-29 107 0t107 0 106 0m-320 27q52-29 107 0t107 0 106 0m-320 27q52-29 107 0t107 0 106 0" fill="none" stroke="#c2dad0" strokeWidth="5"/>
+      <path d="m128 54-45 65h45zm8 16v49h47zM70 128h124l-18 17H89z" fill="#f9ebc6"/>
+    </g>}
+    {game === 'werewolf' && <g>
+      <circle cx="157" cy="84" r="57" fill="#dbad72"/>
+      <path d="M0 173 59 135l42 19 40-30 47 23 43-22 89 38v35H0z" fill="#6d3e51"/>
+      <path d="m117 107 13-38 21 22h23l20-22 9 40-16 30-26 20-30-19z" fill="#2a283a"/>
+      <path d="m140 112 15 3-10 5zm42 0-15 3 10 5z" fill="#e5b878"/>
+      <path d="M14 198v-19H1l23-37 25 37H36v19zm265 0v-21h-14l26-44 27 44h-14v21z" fill="#2a283a"/>
+    </g>}
+    {game === 'mosaic' && <g transform="translate(161 113) rotate(-22)">
+      <path d="M-101-101H-8v93h-93z" fill="#c35439"/><path d="M8-101h93v93H8z" fill="#29677d"/>
+      <path d="M-101 8H-8v93h-93z" fill="#567546"/><path d="M8 8h93v93H8z" fill="#d79c32"/>
+      <circle cx="-54" cy="-54" r="33" fill="#e8b44e"/>
+      <path d="M15-92h77v77zm-107 107q0 78 78 78V15zm105 7 28 35-28 35h81l-28-35 28-35z" fill="#f0d7a4"/>
+    </g>}
+    {game === 'clockwork-couriers' && <g>
+      <path d="M0 70h320M0 168h320M73 22v176m166-176v176" fill="none" stroke="#9ab3a0" strokeWidth="27"/>
+      <path d="M0 70h320M0 168h320M73 22v176m166-176v176" fill="none" stroke="#ead5a0" strokeWidth="2" strokeDasharray="7 7"/>
+      <g transform="translate(62 68) rotate(-11)"><rect width="87" height="69" rx="8" fill="#824433"/><rect x="5" y="4" width="77" height="53" rx="6" fill="#d07842"/><path d="M20 17h46v25H20z" fill="#f2d58e"/><path d="M33 25h5v7h-5zm17 0h5v7h-5z" fill="#53332d"/><circle cx="18" cy="65" r="8" fill="#272d29"/><circle cx="70" cy="65" r="8" fill="#272d29"/></g>
+      <path d="m207 102 30-21 34 21v38h-64z" fill="#e1ab4a"/><path d="m207 102 34 19 30-19m-30 19v19" fill="none" stroke="#513e30" strokeWidth="2"/>
+    </g>}
+    {game === 'night-transit' && <g fill="none">
+      <path d="M-10 170h340M-10 124h340M-10 78h340M51 0v198m62-198v198m62-198v198m62-198v198m62-198v198" stroke="#344e52" strokeWidth="2"/>
+      <path d="M0 153h84l41-46h83l38-43h74" stroke="#d76b51" strokeWidth="8"/>
+      <path d="M38 198v-74l58-65h83l60 60h81" stroke="#e0aa55" strokeWidth="6" strokeDasharray="13 6"/>
+      <path d="M0 77h112l49 56v65" stroke="#8bbbc0" strokeWidth="5"/>
+      {[[84,153],[125,107],[208,107],[246,64],[38,125],[96,59],[179,59],[239,119],[112,77],[161,133]].map(([x,y]) => <circle key={x} cx={x} cy={y} r="6" fill="#f0d5a0" stroke="#1c343a" strokeWidth="2"/>)}
+    </g>}
+    {game === 'starloom' && <g>
+      <circle cx="171" cy="102" r="60" fill="#354d7a"/>
+      <circle cx="171" cy="102" r="39" fill="#d09d64"/>
+      <circle cx="157" cy="90" r="34" fill="#e0b778"/>
+      <g fill="none" stroke="#eed091" strokeWidth="1.3"><ellipse cx="171" cy="102" rx="109" ry="29" transform="rotate(-22 171 102)"/><ellipse cx="171" cy="102" rx="109" ry="29" transform="rotate(40 171 102)"/></g>
+      <path d="M46 57v24m-12-12h24m199 77v28m-14-14h28m6-119v18m-9-9h18M96 16v17m-9-8h18" stroke="#eed091" strokeWidth="2"/>
+      <circle cx="65" cy="120" r="5" fill="#e99c72"/><circle cx="257" cy="69" r="7" fill="#9eb4d2"/>
+    </g>}
+    {game === 'wildways' && <g>
+      <path d="M0 134 72 64l59 52 64-77 125 105v54H0z" fill="#849562"/>
+      <path d="M0 155 79 133l45 34 80-63 116 38v56H0z" fill="#486f52"/>
+      <path d="M123 198q-10-19 35-30t55-16q11-10-8-29 31 16 24 31t-53 28q-16 9-10 16z" fill="#c5dabc"/>
+      <path d="M29 166h19l-16-26h13l-21-35-21 35h12L0 166h16v16h13zm264 5h21l-17-24h13l-24-36-24 36h13l-17 24h21v15h14z" fill="#24493f"/>
+      <circle cx="191" cy="81" r="7" fill="#d49e4f"/>
+    </g>}
+  </svg>;
+}

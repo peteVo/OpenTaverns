@@ -28,7 +28,9 @@ Browser review evidence is in `.impeccable/review/night-transit/`: desktop, mobi
 
 # OpenTaverns 2.0 — proposed Retro Board Game Club direction
 
-The preceding notes and canonical DESIGN.md describe the shipped system. The following is the approved direction for the upcoming M02–M03 redesign, not a claim that the new theme is implemented. Preserve existing working layouts and accessibility until the replacement is tested; update DESIGN.md, PRODUCT.md, the Impeccable sidecar and code tokens coherently as the redesign lands.
+The roadmap specifies the direction below for M02 and M03. Update DESIGN.md, PRODUCT.md, the Impeccable sidecar and code tokens coherently as each design slice lands.
+
+The homepage implementation is in [Home](../apps/web/src/Home.tsx) and [the catalogue stylesheet](../apps/web/src/catalogue.css). The original geometric covers were drawn for OpenTaverns in [CatalogueArt](../apps/web/src/CatalogueArt.tsx). The light homepage uses cream `#F3E8D0`, ink `#292923` and rust `#993B25`. After Hours uses charcoal `#292923`, ivory `#F3E8D0` and amber `#D9AD42`. Shared table and game surface work follows the M02 and M03 status in the [development ledger](development-progress.md).
 
 ## Creative direction
 A 1960s–1980s independent board game shop: screen-printed covers, big expressive lettering, playful geometric layouts, warm ink and paper, tactile pieces. The website is a curated game catalogue and social gathering place, not a software dashboard or a medieval fantasy tavern. Borrow from vintage packaging and print composition without copying identifiable logos, posters or commercial game artwork.

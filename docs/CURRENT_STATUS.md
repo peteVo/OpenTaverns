@@ -2,7 +2,9 @@
 
 The 2.0 implementation branch starts from the synchronized ten-game platform. The [development ledger](development-progress.md) records current implementation scope, browser captures, test results and milestone status. The roadmap adds Cipher and Guildforge and retains all ten existing games.
 
-The verified reliability milestone adds recovery from an interrupted initial room request, corrects Werewolf deadline selection, and shares the ten-game catalogue between the collection and server. The cumulative run passed 502 engine and integration tests, 77 development-mode browser tests, and five production-only browser tests. The retro homepage is under development in an isolated preview.
+The verified reliability milestone adds recovery from an interrupted initial room request, corrects Werewolf deadline selection, and shares the ten-game catalogue between the collection and server. The cumulative run passed 502 engine and integration tests, 77 development-mode browser tests, and five production-only browser tests.
+
+The first retro homepage slice brings illustrated covers, group-size filtering, distinct Host and Join actions, After Hours, and English, German and Vietnamese catalogue copy. Shared lobby and table design work continues in M02.
 
 # Ten-game synchronization update — 2026-11-22
 

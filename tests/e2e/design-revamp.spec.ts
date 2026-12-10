@@ -71,15 +71,36 @@ test('entry supports keyboard submission, Rules without creation, and browser hi
   await expect(page.getByRole('dialog', { name: 'Hearthlands field notes rules' })).toBeVisible();
   expect(new URL(page.url()).pathname).toBe('/');
   await page.getByRole('button', { name: 'Close rules' }).click();
-  await expect(page.getByRole('heading', { name: /Good games/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Game shelf', exact: true })).toBeVisible();
   await page.getByPlaceholder('What should friends call you?').press('Enter');
   await expect(page.getByRole('heading', { name: 'Pull up a chair.' })).toBeVisible();
   const tableUrl = page.url();
   await page.goBack();
-  await expect(page.getByRole('heading', { name: /Good games/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Game shelf', exact: true })).toBeVisible();
   await page.goForward();
   await expect(page.getByRole('heading', { name: 'Pull up a chair.' })).toBeVisible();
   expect(page.url()).toBe(tableUrl);
+});
+
+test('catalogue filters groups and remembers language and theme', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto('/');
+  const shelf = page.getByRole('region', { name: 'Game shelf', exact: true });
+  await expect(shelf.getByRole('article')).toHaveCount(10);
+  await page.getByLabel('Players', { exact: true }).selectOption('8');
+  await expect(shelf.getByRole('article')).toHaveCount(2);
+  await expect(shelf.getByRole('button', { name: 'Choose Blackout' })).toBeVisible();
+  await shelf.getByRole('button', { name: 'Choose Werewolf' }).click();
+  await expect(page.getByLabel('Choose a game')).toHaveValue('werewolf');
+  await expect(page.getByLabel('Your name')).toBeFocused();
+
+  await page.getByRole('button', { name: 'After Hours' }).click();
+  await page.getByLabel('Language', { exact: true }).selectOption('vi');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
+  await expect(page.getByRole('heading', { name: 'Kệ trò chơi', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'After Hours' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
 test('invitation copy has a keyboard-accessible fallback when clipboard fails', async ({ page }) => {
