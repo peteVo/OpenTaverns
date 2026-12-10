@@ -66,3 +66,30 @@
   .grid-seat-list small{font-size:.67rem}
   .grid-trade-sides{grid-template-columns:1fr}
 }
+
+.grid-mobile-roll-action{display:none}
+.grid-map-center{display:none}
+.grid-game .grid-top .club-wordmark{margin-right:auto;flex:none;font-size:clamp(1.05rem,2vw,1.7rem)}
+.grid-game .grid-top .club-wordmark svg{width:28px;color:#edb18d;fill:#152f33}
+.grid-game .grid-top .grid-top-title{font:650 clamp(1.1rem,2vw,1.55rem)/1.1 Fraunces,Georgia,serif;letter-spacing:0}
+.grid-game .grid-top .grid-top-title em{font:700 .7rem 'DM Sans',sans-serif;letter-spacing:.1em}
+.grid-game .grid-top>button{min-height:44px;min-width:44px}
+.grid-game .grid-primary{background:#a54c30;border-color:#a54c30}
+.grid-game .grid-primary:hover:not(:disabled){background:#8e422d;border-color:#8e422d}
+.grid-game .grid-map-scroll:focus-visible{outline:3px solid #92613a;outline-offset:-3px}
+.grid-game .grid-top :is(a,button):not(.ot-rules *):focus-visible{outline:3px solid #edb18d;outline-offset:2px}
+@media(max-width:680px){
+  .grid-game .grid-top{height:auto;min-height:60px;padding:6px 10px;gap:6px;flex-wrap:wrap}
+  .grid-game .grid-top .club-wordmark{margin-right:0;min-width:44px;justify-content:center}
+  .grid-game .grid-top .club-wordmark span{display:none}
+  .grid-game .grid-top .grid-top-title{display:inline;flex:1 1 auto;font-size:clamp(.86rem,3.8vw,1.15rem)}
+  .grid-map-top{align-items:center;gap:8px}
+  .grid-map-top .grid-current-stop{font-size:.7rem;max-width:50%;min-width:0;text-align:right;letter-spacing:0;overflow-wrap:anywhere}
+  .grid-map-center{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:44px;min-height:44px;padding:6px 8px;border:1px solid #617d74;background:#f7f5ec;color:#1e4449;font:800 .7rem 'DM Sans',sans-serif;letter-spacing:0;white-space:nowrap;cursor:pointer}
+  .grid-map-center:hover{background:#e6ece3}
+  .grid-mobile-roll-action{display:block;padding:12px 16px 14px;border-bottom:1px solid #9db8ad;background:#edf0e8}
+  .grid-mobile-roll-action .grid-decision{gap:8px}
+  .grid-mobile-roll-action .grid-decision h2{margin:0;font:500 clamp(1.45rem,6vw,1.8rem)/1.08 Fraunces,Georgia,serif}
+  .grid-mobile-roll-action .grid-decision p{margin:0;font-size:.81rem;line-height:1.45}
+  .grid-mobile-roll-action .grid-primary:only-child{margin-top:0}
+}

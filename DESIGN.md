@@ -506,6 +506,10 @@ The atlas keeps distinct terrain glyphs, warm paper, mineral pigments and number
 
 The board has 44px zoom and centering controls and supports keyboard panning. A native list names each legal Site, Link or Region while keeping the map available for reference. Listed Sites include adjacent terrain and production values. A choice sends the same action as the board only after confirmation.
 
+### Saigon Grid city circuit
+
+The city circuit uses a blueprint grid, canal strokes, district colors and Vietnamese stop names. The compact masthead keeps the title beside Rules and Invite. The acting player's roll and Municipal Review decisions sit ahead of the map on phones and beside the circuit on desktop. The map toolbar names the active stop and provides a centering action. The circuit also supports keyboard panning.
+
 Clockwork uses this same Rules component with local English, German and Vietnamese content and shared localized document labels. Its generic button, hover and focus selectors exclude `.ot-rules` descendants, preserving the document header's close contrast and Rules focus styling inside both local themes. Keep that containment when editing local controls.
 
 ### Clockwork programmer and contracts
