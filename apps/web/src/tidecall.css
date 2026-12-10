@@ -44,3 +44,39 @@ html:has(.tc),body:has(.tc){overflow-x:clip}
   .tc .tc-hand{display:flex;flex-wrap:wrap;justify-content:center;align-content:start;gap:12px 8px;overflow:visible;min-height:0;padding:18px 0 20px}
   .tc .tc-hand-card{width:100%;min-width:0;max-width:82px;flex:0 0 calc(25% - 7px);margin:0!important}
 }
+
+/* After Hours: a harbour chart by lamplight. Suit inks stay on ivory cards. */
+.tc .tc-theme{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:44px}
+.tc-theme svg{width:18px;height:18px;flex:none}
+.tc-after-hours{
+  --color-tc-paper:#182b32;
+  --color-tc-ink:#f7ecd5;
+  --color-tc-muted:#bdcac4;
+  --color-tc-line:#718d8a;
+  --color-tc-sea:#102128;
+  --color-tc-accent:#e9ba73;
+  --color-tc-focus:#f3cd87;
+  --color-tc-shadow:rgb(5 15 20 / .65);
+  --tc-night-surface:#253d43;
+  --tc-night-ink:#14272d;
+  --tc-night-signal:#a7cec4;
+  color-scheme:dark;
+}
+.tc-after-hours .tc-wordmark{color:inherit}
+.tc-after-hours .tc-table{color:var(--color-tc-ink);box-shadow:inset 0 0 0 1px var(--color-tc-line)}
+.tc-after-hours .tc-contours{stroke:var(--tc-night-signal);opacity:.28}
+.tc-after-hours .tc-tide-symbol,.tc-after-hours .tc-token{color:var(--tc-night-signal)}
+.tc-after-hours .tc-player.acting::after{background:var(--tc-night-signal)}
+.tc-after-hours .tc-player button,.tc-after-hours button:hover:not(:disabled){background:var(--tc-night-surface)}
+.tc-after-hours button[aria-pressed=true]:not(.tc-hand-card),.tc-after-hours .tc-primary,.tc-after-hours .tc-taken{
+  background:var(--color-tc-accent);color:var(--tc-night-ink);border-color:var(--color-tc-accent)
+}
+.tc-after-hours button[aria-pressed=true]:not(.tc-hand-card):hover,.tc-after-hours .tc-primary:hover:not(:disabled){background:#f5d399;color:var(--tc-night-ink)}
+.tc-after-hours .tc-hand-card:hover:not(:disabled){background:transparent}
+.tc-after-hours .tc-card,.tc-after-hours .tc-error{color-scheme:light}
+@media(max-width:600px){
+  .tc-header>div{gap:4px}
+  .tc-header .tc-wordmark{display:flex;flex-direction:column;justify-content:center;min-height:44px}
+  .tc .tc-header button{min-width:44px}
+  .tc-theme span{display:none}
+}

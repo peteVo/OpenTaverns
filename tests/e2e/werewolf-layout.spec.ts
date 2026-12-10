@@ -94,3 +94,63 @@ for (const [scenario, title] of [['VILLAGE_VOTE', 'Who does the village suspect?
     await expect.poll(async () => { const game = await read(); return game.self?.prompt?.locked === true || game.self?.prompt?.window !== initial.self.prompt.window; }).toBe(true);
   });
 }
+
+test('Werewolf After Hours preserves public day and night cues and does not open private decisions', async ({browser,page}, info) => {
+  test.skip(process.env.OPENTAVERNS_E2E_SCENARIOS !== '1', 'Development scenario required');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  for (const [scenario, phase, glyph] of [['VILLAGE_VOTE','DAY','☼'],['SEER_DISCOVERY','NIGHT','☾']] as const) {
+    const code = await open(page, scenario);
+    const theme = page.getByRole('button',{name:'After Hours',exact:true});
+    const shell = page.locator('.ww-game');
+    const privateToggle = page.getByRole('button',{name:'Open private area'});
+    const label = page.locator('.ww-scene-heading .ww-kicker');
+    await expect(theme).toHaveAttribute('aria-pressed','false');
+    const oldInk = await shell.evaluate(node=>getComputedStyle(node).backgroundColor);
+    await theme.press('Enter');
+    await expect(theme).toBeFocused();
+    await expect(shell).toHaveAttribute('data-werewolf-theme','after-hours');
+    expect(await shell.evaluate(node=>getComputedStyle(node).backgroundColor)).not.toBe(oldInk);
+    await page.reload();
+    await expect(theme).toHaveAttribute('aria-pressed','true');
+    for (const width of [320,1440]) {
+      await page.setViewportSize({width,height:width===320 ? 760 : 900});
+      await expect(theme).toBeInViewport();
+      expect(await page.locator('.ww-game-title').evaluate(element=>element.scrollWidth<=element.clientWidth)).toBe(true);
+      await expect(label).toHaveText(new RegExp(`^${phase} `));
+      await expect(page.locator('.ww-square > span')).toHaveText(glyph);
+      if (phase==='NIGHT') {
+        await expect(privateToggle).toHaveAttribute('aria-expanded','false');
+        await expect(page.locator('.ww-prompt, .ww-knowledge')).toHaveCount(0);
+      }
+      for (const [selector, surface] of [['.ww-game-title','.ww-game-header'],['.ww-scene-heading .ww-kicker','.ww-game'],['.ww-seat-list summary','.ww-game']] as const) {
+        const ratio = await page.locator(selector).evaluate((element, scope) => {
+          const light = (color:string) => color.match(/\d+/g)!.slice(0,3).map(value=>{
+            const c=Number(value)/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;
+          }).reduce((sum,c,i)=>sum+c*[.2126,.7152,.0722][i]!,0);
+          const a=light(getComputedStyle(element).color),b=light(getComputedStyle(element.closest(scope)!).backgroundColor);
+          return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+        },surface);
+        expect(ratio).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      expect(await shell.evaluate(node=>getComputedStyle(node).transitionDuration)).toBe('0s');
+      await page.screenshot({path:info.outputPath(`after-hours-${phase}-${width}.png`),fullPage:true,animations:'disabled'});
+    }
+    if (phase==='NIGHT') {
+      const publicContext = await browser.newContext({baseURL:new URL(page.url()).origin,viewport:{width:320,height:760},hasTouch:true});
+      try {
+        const spectator = await publicContext.newPage();
+        expect((await spectator.request.post(`/api/tables/${code}/join`,{data:{name:'Observer',spectator:true}})).ok()).toBe(true);
+        await spectator.goto(`/t/${code}`);
+        await spectator.getByRole('button',{name:'After Hours',exact:true}).tap();
+        await expect(spectator.locator('.ww-game')).toHaveAttribute('data-werewolf-theme','after-hours');
+        await expect(spectator.locator('.ww-private-toggle, .ww-prompt, .ww-knowledge')).toHaveCount(0);
+        await expect(spectator.getByRole('heading',{name:'Keep the night quiet.'})).toBeVisible();
+        await spectator.screenshot({path:info.outputPath('after-hours-spectator-320.png'),fullPage:true,animations:'disabled'});
+      } finally { await publicContext.close(); }
+    }
+    await theme.press('Enter');
+    await expect(shell).toHaveAttribute('data-werewolf-theme','daylight');
+    await expect(label).toHaveText(new RegExp(`^${phase} `));
+  }
+});

@@ -50,3 +50,48 @@
   .ww-crowded .ww-house>small:not(.ww-seat-number){display:block;font-size:.55rem}
   .ww-crowded .ww-house .ww-seat-number{font-size:.52rem}
 }
+
+/* After Hours is a separate ink choice, not a fictional phase change. */
+.ww-game-header .ww-theme { display: inline-flex; gap: 7px; align-items: center; justify-content: center; min-width: 44px; }
+.ww-game-header .ww-theme svg { flex: none; }
+.ww.ww-game .ww-theme[aria-pressed='true'] { background: #e7c786; color: #252724; border-color: #e7c786; }
+.ww-day[data-werewolf-theme='after-hours'] {
+  --ww-paper: #342d24;
+  --ww-ink: #f5ebd6;
+  --ww-muted: #ddd0b6;
+  --ww-line: #9c896a;
+  --ww-olive: #e4c990;
+  --ww-window: #deb475;
+  --ww-danger: #ffc0a3;
+  --ww-focus: #ffd48e;
+  color-scheme: dark;
+}
+.ww-day[data-werewolf-theme='after-hours'] .ww-header { background: #282219; }
+.ww-day[data-werewolf-theme='after-hours'] .ww-game-layout .ww-village::before { border-style: double; border-width: 3px; }
+.ww-day[data-werewolf-theme='after-hours'] .ww-square { color: #f4cb85; }
+.ww-night[data-werewolf-theme='after-hours'] {
+  --ww-night: #171f33;
+  --ww-night-paper: #202b42;
+  --ww-night-ink: #f2ecdc;
+  --ww-night-muted: #ced7e5;
+  --ww-line: #8997ae;
+  --ww-olive: #deccaa;
+  --ww-window: #e6bd77;
+  --ww-danger: #ffc0a3;
+  --ww-focus: #ffda95;
+  color-scheme: dark;
+}
+.ww-night[data-werewolf-theme='after-hours'] .ww-village::before { border-style: dashed; }
+@media (max-width: 760px) {
+  .ww-game-header .ww-theme span { display: none; }
+  .ww-game-header .ww-theme { padding-inline: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ww-game, .ww-game .ww-house svg { transition: none; }
+}
+.ww-day[data-werewolf-theme='after-hours'] :is(.ww-header, .ww-header button) { color: var(--ww-ink); }
+.ww-day[data-werewolf-theme='after-hours'] button[aria-pressed='true'] { background: var(--ww-candle); color: var(--ww-paper); border-color: var(--ww-candle); }
+@media (max-width: 380px) {
+  .ww-game-header { padding-inline: 12px; gap: 8px; }
+  .ww-game-header .ww-game-title { font-size: .73rem; letter-spacing: .04em; }
+}

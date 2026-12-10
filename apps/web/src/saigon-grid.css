@@ -93,3 +93,56 @@
   .grid-mobile-roll-action .grid-decision p{margin:0;font-size:.81rem;line-height:1.45}
   .grid-mobile-roll-action .grid-primary:only-child{margin-top:0}
 }
+
+/* The night circuit preserves the screen-printed grid, canal and registration rings. */
+.grid-game .grid-top .grid-theme{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none}
+.grid-theme svg{width:19px;height:19px;flex:none}
+.grid-space-symbol svg{display:block;width:14px;height:14px}
+.grid-game .grid-top .grid-theme[aria-pressed=true]{background:#e8bc83;color:#182b32;border-color:#e8bc83}
+@media(max-width:680px){
+  .grid-theme span{display:none}
+}
+.grid-game[data-theme=after-hours]{
+  --grid-ink:#f3ead6;--grid-paper:#17282e;--grid-muted:#b4ccc4;--grid-rule:#42646a;--grid-accent:#edbd82;
+  --grid-night-circuit:#142f38;--grid-night-panel:#1d3339;--grid-night-raised:#254148;--grid-night-grid:#456b70;
+  color-scheme:dark;
+}
+.grid-game[data-theme=after-hours] .grid-top{background:#10232b}
+.grid-game[data-theme=after-hours] .grid-top-title em{color:var(--grid-muted)}
+.grid-game[data-theme=after-hours] .grid-map-column{background:#203c45}
+.grid-game[data-theme=after-hours] :is(.grid-board,.grid-board-center){background:var(--grid-night-circuit)}
+.grid-game[data-theme=after-hours] .grid-board{border-color:#6b9998;box-shadow:none}
+.grid-game[data-theme=after-hours] .grid-center-map{
+  background:repeating-linear-gradient(0deg,transparent 0 33px,var(--grid-night-grid) 34px 36px,transparent 37px 70px),
+    repeating-linear-gradient(90deg,transparent 0 45px,var(--grid-night-grid) 46px 48px,transparent 49px 93px);
+}
+.grid-game[data-theme=after-hours] .grid-center-map::before{border-left-color:#6aa29e}
+.grid-game[data-theme=after-hours] .grid-center-map i{border-color:var(--grid-accent);background:var(--grid-night-circuit)}
+.grid-game[data-theme=after-hours] .grid-map-scroll{border-color:var(--grid-rule);scrollbar-color:#80a8a2 var(--grid-night-circuit)}
+.grid-game[data-theme=after-hours] .grid-space{background:#28434b;border-color:#587d81;color:var(--grid-ink)}
+.grid-game[data-theme=after-hours] .grid-space.kind-street{border-top-color:var(--district)}
+.grid-game[data-theme=after-hours] .grid-space.kind-hub{background:#294b4e}
+.grid-game[data-theme=after-hours] .grid-space.kind-company{background:#293e53}
+.grid-game[data-theme=after-hours] .grid-space:is(.kind-city,.kind-civic){background:#44423a}
+.grid-game[data-theme=after-hours] .grid-space:is(.kind-fee,.kind-called){background:#4b3737}
+.grid-game[data-theme=after-hours] .grid-space:is(.kind-start,.kind-review,.kind-neutral){background:#1b3943}
+.grid-game[data-theme=after-hours] .grid-space.current-space{background:#504437;box-shadow:inset 0 0 0 3px var(--grid-accent)}
+.grid-game[data-theme=after-hours] .grid-space-symbol{color:var(--grid-accent)}
+.grid-game[data-theme=after-hours] :is(.grid-panel,.grid-panel nav,.grid-modal,.grid-mobile-roll-action){background:var(--grid-night-panel);color:var(--grid-ink);border-color:var(--grid-rule)}
+.grid-game[data-theme=after-hours] :is(.grid-help,.grid-trade-offer,.grid-selected,.grid-player-rail){background:var(--grid-night-raised)}
+.grid-game[data-theme=after-hours] .grid-selected{padding-inline:10px}
+.grid-game[data-theme=after-hours] :is(.grid-panel nav button.on,.grid-player-rail>div.active){background:#2e4e53;color:var(--grid-ink);box-shadow:inset 0 -3px var(--grid-accent)}
+.grid-game[data-theme=after-hours] :is(.grid-decision p,.grid-panel-body>p,.grid-wallet span,.grid-map-top,.grid-board-center>span,.grid-board-center p,.grid-center-footer span,.grid-center-districts>div,.grid-space-no,.grid-space small,.grid-selected small,.grid-player-rail small,.grid-portfolio-person h3 span,.grid-portfolio-person>p,.grid-holding small,.grid-asset-option small,.grid-ledger small,.grid-dice span,.grid-panel nav button:not(.on)){color:var(--grid-muted)}
+.grid-game[data-theme=after-hours] :is(.grid-center-districts>div,.grid-center-footer,.grid-wallet,.grid-help,.grid-trade-offer,.grid-selected,.grid-player-rail,.grid-player-rail>div,.grid-holding,.grid-portfolio-person,.grid-asset-option,.grid-ledger li){border-color:var(--grid-rule)}
+.grid-game[data-theme=after-hours] :is(.grid-ledger li>span,.grid-player-rail span,.grid-modal small){color:var(--grid-accent)}
+.grid-game[data-theme=after-hours] :is(.grid-secondary,.grid-map-center,.grid-dice b,.grid-auction input,.grid-field select,.grid-trade-sides input){background:#203941;color:var(--grid-ink);border-color:#739799}
+.grid-game[data-theme=after-hours] :is(.grid-primary,.grid-result-close){background:var(--grid-accent);border-color:var(--grid-accent);color:#182b32}
+.grid-game[data-theme=after-hours] .grid-primary:hover:not(:disabled){background:#f9d5a5;border-color:#f9d5a5}
+.grid-game[data-theme=after-hours] .grid-withdraw,.grid-game[data-theme=after-hours] .grid-error{color:#ffb59d}
+.grid-game[data-theme=after-hours] .grid-modal svg{background:#fff;padding:6px;max-width:100%}
+.grid-game[data-theme=after-hours] :is(.grid-map-scroll,.grid-map-center,.grid-space,.grid-panel button,.grid-panel input,.grid-panel select):not(.ot-rules *):focus-visible{outline:3px solid var(--grid-accent);outline-offset:-3px}
+
+/* Fade the desktop blueprint behind the title; keep it intact on the phone map. */
+@media(min-width:1001px){
+  .grid-game[data-theme=after-hours] .grid-center-map{mask-image:linear-gradient(90deg,transparent 4%,#000 38%)}
+}
