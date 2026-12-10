@@ -6,6 +6,32 @@ type Wire=Window&{wwWire?:WebSocket};
 const state=(page:Page,code:string):Promise<Room>=>page.evaluate(async code=>(await(await fetch(`/api/tables/${code}`)).json()),code);
 async function wire(page:Page,code:string){await page.evaluate(code=>new Promise<void>((resolve,reject)=>{const windowWire=window as Wire;windowWire.wwWire?.close();const ws=new WebSocket(`${location.origin.replace(/^http/,'ws')}/ws?table=${code}`);windowWire.wwWire=ws;ws.onopen=()=>resolve();ws.onerror=()=>reject(Error('Socket failed'));}),code);}
 async function send(page:Page,room:Room,action:Action|object,id:string=crypto.randomUUID(),matchId=room.matchId,rejectionOnly=false){return page.evaluate(({action,id,matchId,rejectionOnly})=>new Promise<{type:string;error?:string}>(resolve=>{const ws=(window as Wire).wwWire!;const listener=(event:MessageEvent)=>{const message=JSON.parse(event.data);if(['STATE','ACTION_ACK','ACTION_REJECTED'].includes(message.type)&&(!rejectionOnly||message.type==='ACTION_REJECTED')){ws.removeEventListener('message',listener);resolve(message);}};ws.addEventListener('message',listener);ws.send(JSON.stringify({type:'GAME_ACTION',id,matchId,action}));}),{action,id,matchId,rejectionOnly});}
+
+test('Werewolf uses the pace from its match settings', async ({ request }) => {
+  const created = await request.post('/api/tables', { data: {
+    name: 'Table Host', gameId: 'werewolf', hostOnly: true,
+    werewolfSettings: {
+      ruleset: 'CLASSIC', preset: 'BASIC', sheriff: false, pacing: 'FAST',
+      nightSeconds: 10, discussionSeconds: 0, revealDeaths: true,
+    },
+  } });
+  expect(created.ok()).toBe(true);
+  const { code } = await created.json();
+  for (let bot = 0; bot < 8; bot++) {
+    expect((await request.post(`/api/tables/${code}/bots`, { data: {} })).ok()).toBe(true);
+  }
+
+  const before = Date.now();
+  const started = await request.post(`/api/tables/${code}/start`, { data: {} });
+  const after = Date.now();
+  expect(started.ok()).toBe(true);
+  const room = await started.json();
+  expect(room.game.phase).toBe('ROLE_REVEAL');
+  expect(room.werewolfSettings.pacing).toBe('FAST');
+  expect(room.deadlineAt).toBeGreaterThanOrEqual(before + 30_000);
+  expect(room.deadlineAt).toBeLessThanOrEqual(after + 30_000);
+});
+
 test('eighteen independent seats complete private nights, deaths, voting and rematch',async({browser})=>{
   test.skip(!process.env.OPENTAVERNS_E2E_SCENARIOS);test.setTimeout(240000);
   const contexts=await Promise.all(Array.from({length:19},(_,i)=>browser.newContext({viewport:i%2?{width:390,height:844}:{width:1280,height:900}})));

@@ -48,6 +48,8 @@ Client actions carry `matchId` and the private/public prompt `window`. Strict se
 
 Snapshots serialize RNG, spares, powers, pending reactions, intentions and votes. Atomic platform saves happen before broadcasts. Restarts retain seat cookies and private state, mark humans Away and pause clocks until seated reconnect. Disconnect grace extends a deadline once. Bot takeover keeps the seat, character, faction, relationships, office and knowledge. Rematch keeps the Table and seats but creates a fresh production seed and match identifier, clears previous secrets and deals again.
 
+The server reads the active match's pacing setting when it assigns a role reveal, vote, or other ordinary decision deadline. Fast allows 30 seconds, Standard 90 seconds, and Relaxed 180 seconds. Night and discussion use their configured durations. Dawn and vote results each have an eight-second presentation window.
+
 ## Bots, replay and QA
 
 Bots receive only their own projection. They coordinate as an entitled pack, investigate unknown seats, preserve a Lover, use limited potions and vote from available evidence. They are deterministic QA heuristics, not substitutes for human discussion. Full post-game truth contains original/current characters, transformations, deaths, decisions and revealed ballots with day/phase metadata. `replayGame` reconstructs validated actions from the initial seed and settings. Live spectators never receive this log.
