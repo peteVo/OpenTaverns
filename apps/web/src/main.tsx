@@ -43,11 +43,16 @@ type GameMessage = { type: 'GAME_ACTION'; id: string; matchId?: string; expected
 type Mode = 'Trail' | 'Lodge' | 'Hall' | 'Rover' | 'Scout' | 'Survey' | null;
 const terrainInk: Record<string, string> = { Woodlands: '#5e7868', Highlands: '#8c8e82', Farmland: '#d8ad60', Meadows: '#9aaf78', Ironlands: '#8a7870', Badlands: '#c7b9a5' };
 const materialInk: Record<Material, string> = { Timber: '#4d745c', Stone: '#787d83', Provisions: '#bb893b', Textiles: '#937b9d', Metal: '#9a6c59' };
+class ApiResponseError extends Error {
+  constructor(message: string, readonly status: number) { super(message); }
+}
 const api = async <T,>(path: string, options?: RequestInit): Promise<T> => {
   const response = await fetch(path, { ...options, headers: { 'content-type': 'application/json', ...options?.headers } });
-  const data = await response.json();
-  if (!response.ok) throw Error(data.error || 'Request failed.');
-  return data as T;
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new ApiResponseError(data?.error || 'Request failed.', response.status);
+  }
+  return await response.json() as T;
 };
 const post = <T,>(path: string, data: unknown) => api<T>(path, { method: 'POST', body: JSON.stringify(data) });
 function transmit(ws: WebSocket | null, message: GameMessage) { if (!ws || ws.readyState !== WebSocket.OPEN) return false; try { ws.send(JSON.stringify(message)); return true; } catch { return false; } }
@@ -207,13 +212,91 @@ function App() {
   const [deleted, setDeleted] = useState(false);
   const code = room?.code || roomFromPath();
   useEffect(() => { const followHistory = () => location.reload(); window.addEventListener('popstate', followHistory); return () => window.removeEventListener('popstate', followHistory); }, []);
-  useEffect(() => { if (!code) return; let stopped = false; let retry: ReturnType<typeof setTimeout>; let attempts = 0;
-    const connect = () => { if (stopped) return; const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'; const ws = new WebSocket(`${protocol}//${location.host}/ws?table=${code}`); socket.current = ws; ws.onopen = () => { attempts = 0; const queued = pendingActions.current.splice(0); for (let i = 0; i < queued.length; i++) if (!transmit(ws, queued[i]!)) { pendingActions.current.unshift(...queued.slice(i)); break; } setConnected(true); setError(''); }; ws.onmessage = event => { const data = JSON.parse(event.data); if (data.type === 'TABLE_DELETED') { stopped = true; clearTimeout(retry); pendingActions.current = []; history.replaceState({}, '', '/'); setRoom(null); setDeleted(true); ws.close(); } else if (data.type === 'STATE') receiveRoom(data.state); else if (data.type === 'ACTION_REJECTED') setError(data.error); }; ws.onclose = () => { setConnected(false); if (!stopped) retry = setTimeout(connect, Math.min(1000 * 2 ** attempts++, 30000)); }; ws.onerror = () => ws.close(); };
-    api<RoomView>(`/api/tables/${code}`).then(data => { if (!stopped) { receiveRoom(data); // Wait for the effect to settle if bootstrap changed the viewer identity, avoiding a short-lived socket.
-        if (room?.self === data.self && room?.spectator === data.spectator) connect(); } }).catch(() => { /* An invitation needs a display name first. */ });
-    const wake = () => { if (document.visibilityState === 'visible' && socket.current?.readyState !== WebSocket.OPEN) { socket.current?.close(); } };
+  useEffect(() => {
+    if (!code) return;
+    setConnected(false);
+    let stopped = false;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let nextAttempt: (() => void) | undefined;
+    let attempts = 0;
+    let connection: WebSocket | null = null;
+
+    function retryNow() {
+      clearTimeout(retry);
+      const attempt = nextAttempt;
+      nextAttempt = undefined;
+      if (!stopped) attempt?.();
+    }
+
+    function retryLater(attempt: () => void) {
+      nextAttempt = attempt;
+      retry = setTimeout(retryNow, Math.min(1000 * 2 ** attempts++, 30000));
+    }
+
+    function connect() {
+      const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${protocol}//${location.host}/ws?table=${code}`);
+      connection = socket.current = ws;
+      ws.onopen = () => {
+        if (stopped) return;
+        attempts = 0;
+        const queued = pendingActions.current.splice(0);
+        for (let i = 0; i < queued.length; i++) {
+          if (transmit(ws, queued[i]!)) continue;
+          pendingActions.current.unshift(...queued.slice(i));
+          break;
+        }
+        setConnected(true);
+        setError('');
+      };
+      ws.onmessage = event => {
+        if (stopped) return;
+        const data = JSON.parse(event.data);
+        if (data.type === 'TABLE_DELETED') {
+          stopped = true;
+          clearTimeout(retry);
+          pendingActions.current = [];
+          history.replaceState({}, '', '/');
+          setRoom(null);
+          setDeleted(true);
+          ws.close();
+        } else if (data.type === 'STATE') receiveRoom(data.state);
+        else if (data.type === 'ACTION_REJECTED') setError(data.error);
+      };
+      ws.onclose = () => {
+        if (stopped) return;
+        socket.current = null;
+        setConnected(false);
+        retryLater(connect);
+      };
+      ws.onerror = () => ws.close();
+    }
+
+    async function restoreRoom() {
+      try {
+        const data = await api<RoomView>(`/api/tables/${code}`);
+        if (stopped) return;
+        receiveRoom(data);
+        // A newly restored viewer gets a fresh effect before opening the socket.
+        if (room?.self === data.self && room?.spectator === data.spectator) connect();
+      } catch (error) {
+        // An HTTP client error includes the normal case of an invitation with no seat yet.
+        if (!stopped && (!(error instanceof ApiResponseError) || error.status >= 500)) retryLater(restoreRoom);
+      }
+    }
+
+    const wake = () => { if (document.visibilityState === 'visible') retryNow(); };
+    void restoreRoom();
     document.addEventListener('visibilitychange', wake);
-    return () => { stopped = true; clearTimeout(retry); document.removeEventListener('visibilitychange', wake); socket.current?.close(); };
+    window.addEventListener('online', wake);
+    return () => {
+      stopped = true;
+      clearTimeout(retry);
+      document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('online', wake);
+      if (socket.current === connection) socket.current = null;
+      connection?.close();
+    };
   }, [code, room?.self, room?.spectator]);
   async function create() { if (!name.trim()) { setError('Enter a display name.'); return; } setLoading(true); setError(''); try { localStorage.setItem('opentaverns_name', name); const data = await post<RoomView>('/api/tables', { name, gameId, hostOnly, ...((gameId === 'blackout' || gameId === 'tidecall' || gameId === 'werewolf' || gameId === 'mosaic' || gameId === 'wildways' || gameId === 'clockwork-couriers' || gameId === 'starloom' || gameId === 'night-transit') ? { pacing } : {}) }); history.pushState({}, '', `/t/${data.code}`); window.scrollTo(0, 0); receiveRoom(data); } catch (e) { setError((e as Error).message); } finally { setLoading(false); } }
   async function join() { const target = (code || codeInput).trim().toUpperCase(); if (!/^[A-Z0-9]{6}$/.test(target) || !name.trim()) { setError('Enter your name and a six character table code.'); return; } setLoading(true); setError(''); try { localStorage.setItem('opentaverns_name', name); const data = await post<RoomView>(`/api/tables/${target}/join`, { name, spectator }); history.pushState({}, '', `/t/${target}`); window.scrollTo(0, 0); receiveRoom(data); } catch (e) { setError((e as Error).message); } finally { setLoading(false); } }

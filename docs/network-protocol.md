@@ -44,7 +44,7 @@ Server to client:
 - `ACTION_REJECTED`: understandable error text for an invalid or stale action.
 - `ACTION_ACK`: a duplicate action ID was already applied.
 
-On reconnect, the browser fetches its current projection and opens a new WebSocket. Its cookie reclaims the seat and pending action. A disconnected seat remains in the room; the host privilege transfers to another connected seat. State updates include `eventNumber` for debugging and stale-message investigation.
+On a table page load, the browser fetches its current projection and opens a WebSocket. A failed network request or server error during that initial fetch retries with exponential backoff. An invitation for a guest who has yet to join opens the display-name form. Returning online or bringing the tab to the foreground can resume a scheduled attempt immediately. The cookie reclaims the seat, and the browser sends any unsent actions queued in the current tab when the socket reopens. A disconnected seat remains in the room. A seated host's privilege can transfer to another connected seat. State updates include `eventNumber` for debugging and stale-message investigation.
 
 ## Werewolf additions
 
