@@ -510,6 +510,10 @@ The board has 44px zoom and centering controls and supports keyboard panning. A 
 
 The city circuit uses a blueprint grid, canal strokes, district colors and Vietnamese stop names. The compact masthead keeps the title beside Rules and Invite. The acting player's roll and Municipal Review decisions sit ahead of the map on phones and beside the circuit on desktop. The map toolbar names the active stop and provides a centering action. The circuit also supports keyboard panning.
 
+### Tidecall navigation table
+
+The navigation table uses deep teal contours, a brass compass mark and original suit illustrations. On phones the dealing status and dealer caption have separate space. The private hand keeps up to four fully visible cards per row and centers a partial row. Crew names wrap before they lose letters, including Vietnamese display names at 320px.
+
 Clockwork uses this same Rules component with local English, German and Vietnamese content and shared localized document labels. Its generic button, hover and focus selectors exclude `.ot-rules` descendants, preserving the document header's close contrast and Rules focus styling inside both local themes. Keep that containment when editing local controls.
 
 ### Clockwork programmer and contracts
