@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('Blackout shows public city status before phone responses without revealing private choices', async ({ browser, page }, testInfo) => {
   test.skip(process.env.OPENTAVERNS_E2E_SCENARIOS !== '1', 'Development-only scenario QA.');
   const created = await page.request.post('/api/tables', {
-    data: { name: 'Nguyễn Huệ', gameId: 'blackout', scenario: 'SECRET_ACTION_OPERATOR', pacing: 'RELAXED' },
+    data: { name: 'Nguyễn Huệ', gameId: 'blackout', scenario: 'SECRET_ACTION_OPERATOR', seed: 42, pacing: 'RELAXED' },
   });
   expect(created.ok()).toBe(true);
   const { code } = await created.json();
@@ -11,6 +11,8 @@ test('Blackout shows public city status before phone responses without revealing
   const publicStatus = page.getByRole('region', { name: 'Public city status', exact: true });
   const response = page.getByRole('button', { name: /^Diagnose/ });
   const lock = page.getByRole('button', { name: /Lock response/ });
+  const privateBrief = page.getByRole('button', { name: 'Private brief', exact: true });
+  const cityRules = page.getByRole('button', { name: /How the city changes/ });
 
   for (const width of [320, 360, 390, 1440]) {
     const height = width === 320 ? 760 : width === 1440 ? 1000 : 844;
@@ -19,6 +21,11 @@ test('Blackout shows public city status before phone responses without revealing
     await expect(publicStatus).toContainText('Crisis');
     await expect(page.locator('.bo-game-title')).toBeInViewport();
     await expect(response).toBeVisible();
+    for (const control of [privateBrief, cityRules]) {
+      const target = await control.boundingBox();
+      expect(target?.height).toBeGreaterThanOrEqual(44);
+      expect(target?.width).toBeGreaterThanOrEqual(44);
+    }
     await expect(lock).toBeInViewport();
     const lockBox = await lock.boundingBox();
     expect(lockBox!.y + lockBox!.height).toBeLessThanOrEqual(height);
@@ -30,6 +37,20 @@ test('Blackout shows public city status before phone responses without revealing
   }
 
   await page.setViewportSize({ width: 320, height: 844 });
+  await privateBrief.press('Enter');
+  const roleDialog = page.getByRole('dialog', { name: 'Your private Blackout role' });
+  await expect(roleDialog.getByRole('heading', { name: 'You are an Operator.' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(roleDialog).toBeHidden();
+  await expect(privateBrief).toBeFocused();
+  await cityRules.press('Enter');
+  const rules = page.getByRole('dialog', { name: 'Blackout operations manual rules' });
+  await expect(rules).toBeVisible();
+  await expect(rules.locator('[data-rules-section="systems"]')).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(rules).toBeHidden();
+  await expect(cityRules).toBeFocused();
+
   await response.press('Enter');
   await expect(response).toHaveAttribute('aria-pressed', 'true');
   expect((await page.request.get(`/api/tables/${code}`).then(result => result.json())).game.self.lockedResponse).toBeNull();

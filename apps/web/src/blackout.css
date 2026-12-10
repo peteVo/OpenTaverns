@@ -70,6 +70,20 @@
 .bo-city-summary{grid-area:status;background:#dce5df;padding:14px clamp(14px,3vw,45px) 0}
 .bo-game .bo-city{grid-area:diagram}
 .bo-game .bo-action{grid-area:decision;order:0}
+.bo-game :is(.bo-action-top,.bo-city-title) > button {
+  min-height:44px;
+  min-width:44px;
+  padding-inline:8px;
+  color:#315852;
+  text-decoration:underline;
+  text-underline-offset:.2em;
+}
+.bo-game :is(.bo-action-top,.bo-city-title) > button:hover { background:#cbded5; }
+.bo-game :is(.bo-action-top,.bo-city-title) > button:focus-visible {
+  outline:3px solid #315852;
+  outline-offset:-3px;
+}
+
 .bo-city-summary .bo-system-list{grid-template-columns:repeat(5,minmax(0,1fr));margin:0 auto}
 .bo-city-summary .bo-system-list small{color:#315852;text-transform:uppercase}
 .bo-city-summary .bo-system-list :is(.critical,.offline) small,.bo-crisis-readout>span{color:#a34531}

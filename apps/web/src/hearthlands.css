@@ -59,3 +59,54 @@
     font-weight: 700;
   }
 }
+
+/* The after-hours table is a lamplit forest atlas; map marks keep their printed ink. */
+.hearthlands-table .hearthlands-theme { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.hearthlands-table .hearthlands-theme svg { flex: none; }
+.hearthlands-table .hearthlands-theme[aria-pressed='true'] { background: #e6bc7e; color: #242f28; border-color: #e6bc7e; }
+.hearthlands-atlas-rule { stroke: #77745d; }
+.hearthlands-table[data-hearthlands-theme='after-hours'] {
+  --hl-binding: #1d2923;
+  --hl-rail: #26352c;
+  --hl-panel: #2e3b30;
+  --hl-raised: #39483a;
+  --hl-ink: #f3ead4;
+  --hl-muted: #c9cdb6;
+  --hl-lamp: #f1cb8d;
+  --hl-border: #8d987c;
+  background: var(--hl-binding);
+  color: var(--hl-ink);
+  color-scheme: dark;
+}
+.hearthlands-table[data-hearthlands-theme='after-hours'] .hearthlands-map-paper { fill: #d3c3a2; stroke: #e8bf7b; }
+.hearthlands-table[data-hearthlands-theme='after-hours'] .hearthlands-atlas-rule { stroke: #765d3b; }
+.hearthlands-table[data-hearthlands-theme='after-hours'] :is(.game-header, .board-wrap, .table-bottom) { background: var(--hl-binding); border-color: var(--hl-border); }
+.hearthlands-table[data-hearthlands-theme='after-hours'] :is(.turn-banner, .game-sidebar, .result, .invite-dialog) { background: var(--hl-panel); color: var(--hl-ink); border-color: var(--hl-border); }
+.hearthlands-table[data-hearthlands-theme='after-hours'] :is(.sidebar-tabs, .board-picker, .chronicle-card, .offer-note, .required-action) { background: var(--hl-rail); color: var(--hl-ink); border-color: var(--hl-border); }
+.hearthlands-table[data-hearthlands-theme='after-hours'] :is(.board-zoom button, .board-picker select, .board-picker button:not(:disabled), .hearthlands-play-jump, .field select, .materials-picker button) { background: var(--hl-raised); color: var(--hl-ink); border-color: var(--hl-border); }
+.hearthlands-table[data-hearthlands-theme='after-hours'] :is(.sidebar-tabs button.active, .board-picker button:not(:disabled), .primary-button) { background: var(--hl-lamp); color: var(--hl-binding); border-color: var(--hl-lamp); }
+.hearthlands-table[data-hearthlands-theme='after-hours'] :is(.board-topline, .board-caption, .turn-side span, .action-button small, .sidebar-tabs button:not(.active), .sidebar-content .muted, .sidebar-content .hint, .player-token small, .board-picker button:disabled) { color: var(--hl-muted); }
+.hearthlands-table[data-hearthlands-theme='after-hours'] :is(.eyebrow, .turn-side b, .player-token em, .text-button, .chronicle-card > span) { color: var(--hl-lamp); }
+.hearthlands-table[data-hearthlands-theme='after-hours'] :is(.action-button, .inventory-line, .player-token, .result li, .result ol) { border-color: var(--hl-border); }
+.hearthlands-table[data-hearthlands-theme='after-hours'] :is(.action-button:not(:disabled), .invite-dialog code, .result small) { color: var(--hl-ink); }
+.hearthlands-table[data-hearthlands-theme='after-hours'] :is(.action-button.selected, .action-button:hover:not(:disabled)) { background: var(--hl-raised); border-color: var(--hl-lamp); }
+.hearthlands-table[data-hearthlands-theme='after-hours'] .action-button:disabled { color: var(--hl-muted); opacity: .8; }
+.hearthlands-table[data-hearthlands-theme='after-hours'] .player-token.current { border-color: var(--hl-lamp); }
+.hearthlands-table[data-hearthlands-theme='after-hours'] :is(.board-scroll, .board-picker :is(summary, select, button), .turn-banner button, .sidebar-tabs button, .game-sidebar button):focus-visible { outline: 3px solid var(--hl-lamp); }
+@media (max-width: 760px) {
+  .hearthlands-table .hearthlands-theme span { display: none; }
+}
+.hearthlands-table .hearthlands-theme span { margin: 0; color: inherit; }
+.hearthlands-table[data-hearthlands-theme='after-hours'] :is(.material span, .picker-label) { color: var(--hl-muted); }
+.hearthlands-table[data-hearthlands-theme='after-hours'] .material svg { stroke: var(--hl-lamp); }
+.hearthlands-table[data-hearthlands-theme='after-hours'] .materials-picker input { background: var(--hl-raised); color: var(--hl-ink); border-color: var(--hl-border); }
+@media (max-width: 760px) {
+  .hearthlands-table .game-header:not(:has(.hearthlands-results)) { display: grid; grid-template-columns: auto minmax(0, 1fr) repeat(3, auto); }
+  .hearthlands-table .game-header .table-code { white-space: nowrap; }
+}
+@media (max-width: 380px) {
+  .hearthlands-table .game-header { padding-inline: 8px; gap: 4px; }
+  .hearthlands-table .game-header .table-code { padding-inline: 6px; }
+  .hearthlands-table .game-header .table-code > span[aria-hidden='true'] { margin-left: 3px; }
+  .hearthlands-table .game-title strong { font-size: .82rem; }
+}

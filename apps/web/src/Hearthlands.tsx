@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { costs, emptyInventory, exchangeRatio, materials, type Action, type Inventory, type Material, type View } from '@opentaverns/hearthlands/client';
-import { ClubWordmark } from './ClubPreferences';
+import { ClubWordmark, useClubPreferences } from './ClubPreferences';
 import { CopyInviteButton } from './InvitationCopy';
 import { RulesButton } from './Rules';
 import './hearthlands.css';
@@ -136,7 +136,8 @@ function Board({ view, self, mode, setMode, send }: { view: View; self: string |
       </form>
     </details>}
     <div className="board-scroll" ref={scrollRef} tabIndex={0} role="group" aria-label="Scrollable map"><svg className="board" style={{ width: `${Math.round(760 * zoom)}px` }} viewBox="0 0 100 100" role="group" aria-label="Nineteen illustrated regions with sites, trails, and exchanges">
-      <circle cx="50" cy="50" r="48" fill="#ded9c8" stroke="#b7ae97" strokeWidth=".2"/>
+      <circle className="hearthlands-map-paper" cx="50" cy="50" r="48" fill="#ded9c8" stroke="#b7ae97" strokeWidth=".2"/>
+      <circle className="hearthlands-atlas-rule" cx="50" cy="50" r="46.8" fill="none" strokeWidth=".15" strokeDasharray=".6 .8" pointerEvents="none" aria-hidden="true"/>
       {view.regions.map(r => { const legal = regionLegal(r.id); return <g key={r.id} className={legal ? 'region-selectable' : ''} onClick={e => { chooseRegion(r.id); e.currentTarget.blur(); }} onKeyDown={e => { if (legal && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); chooseRegion(r.id); e.currentTarget.blur(); } }} role={legal ? 'button' : undefined} tabIndex={legal ? 0 : -1} aria-label={legal ? `Move Rover to ${r.terrain} Region ${r.id + 1}` : undefined}>
         <polygon points={hexPoints(r)} fill={terrainInk[r.terrain]} stroke="#eee8d7" strokeWidth=".34"/>
         <g transform={`translate(${px(r.x)} ${py(r.y) - 1.4}) scale(5)`}><TerrainMark terrain={r.terrain}/></g>
@@ -155,6 +156,7 @@ function MaterialsPicker({ value, onChange, max }: { value: Inventory; onChange:
 function InvitationQR({ url }: { url: string }) { return <div className="invitation-qr"><QRCodeSVG value={url} size={132} level="M" marginSize={4} bgColor="#f6f4eb" fgColor="#263b2e" title="Scan to open this table"/><span>SCAN TO JOIN</span></div>; }
 
 export default function Hearthlands({ room, send, start, manageBot, error }: { room: Room; send: (a: Action) => void; start: () => void; manageBot: (replaceSeatId?: string) => Promise<void>; error: string }) {
+  const { afterHours, toggleTheme } = useClubPreferences();
   const view = room.game;
   const [mode, setMode] = useState<Mode>(null);
   const [panel, setPanel] = useState<'actions' | 'exchange' | 'chronicle'>('actions');
@@ -191,12 +193,16 @@ export default function Hearthlands({ room, send, start, manageBot, error }: { r
     playTab.current?.focus({ preventScroll: true });
     playTab.current?.scrollIntoView({ block: 'start' });
   }
-  return <main className="game-shell">
+  return <main className="game-shell hearthlands-table" data-hearthlands-theme={afterHours ? 'after-hours' : 'daylight'}>
     <header className="game-header">
       <ClubWordmark/>
       <div className="game-title"><strong>Hearthlands</strong></div>
       <RulesButton gameId="hearthlands" className="table-code"/>
-      {view.phase === 'GAME_OVER' && <button className="table-code" onClick={() => setShowResult(true)}>Results</button>}
+      <button type="button" className="table-code hearthlands-theme" aria-pressed={afterHours} aria-label="After Hours" onClick={toggleTheme}>
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M13.5 2a8.8 8.8 0 1 0 8.4 12A9.9 9.9 0 0 1 13.5 2Z"/></svg>
+        <span>After Hours</span>
+      </button>
+      {view.phase === 'GAME_OVER' && <button className="table-code hearthlands-results" onClick={() => setShowResult(true)}>Results</button>}
       <button className="table-code" onClick={() => inviteRef.current?.showModal()} aria-label={`TABLE ${room.code}`} title="Show invitation QR code">
         <span className="table-code-label">Table</span> {room.code} <span aria-hidden="true">↗</span>
       </button>
