@@ -31,6 +31,7 @@ const Wildways = lazy(() => import('./Wildways'));
 const Werewolf = lazy(() => import('./Werewolf'));
 const Tidecall = lazy(() => import('./Tidecall'));
 const ManageTables = lazy(() => import('./ManageTables'));
+const MosaicTutorial = import.meta.env.VITE_MOSAIC_TUTORIAL === '1' ? lazy(() => import('./tutorials/MosaicTutorial')) : null;
 type RoomBase = { matchId: string; code: string; inviteUrl: string; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean }[] };
 type HearthRoomView = RoomBase & { gameId: 'hearthlands'; game: View | null };
 type GridRoomView = RoomBase & { gameId: 'saigon-grid'; game: GridView | null };
@@ -243,4 +244,12 @@ function App() {
   return <Home preferences={preferences} gameId={gameId} setGameId={setGameId} pacing={pacing} setPacing={setPacing} name={name} setName={setName} code={code || ''} codeInput={codeInput} setCodeInput={setCodeInput} spectator={spectator} setSpectator={setSpectator} hostOnly={hostOnly} setHostOnly={setHostOnly} loading={loading} error={error} create={create} join={join}/>;
 }
 
-createRoot(document.getElementById('root')!).render(location.pathname === '/manage' ? <Suspense fallback={<p className="ot-loading" role="status">Opening the host register…</p>}><ManageTables/></Suspense> : <App/>);
+const lessonLanguage = new URLSearchParams(location.search).get('lang');
+const lessonLocale = lessonLanguage === 'de' || lessonLanguage === 'vi' ? lessonLanguage : 'en';
+const lessonOpening = { en: 'Opening the lesson…', de: 'Die Lektion wird geöffnet…', vi: 'Đang mở bài học…' };
+
+createRoot(document.getElementById('root')!).render(
+  location.pathname === '/manage' ? <Suspense fallback={<p className="ot-loading" role="status">Opening the host register…</p>}><ManageTables/></Suspense>
+    : MosaicTutorial && location.pathname === '/learn/mosaic' ? <Suspense fallback={<p className="ot-loading" role="status" lang={lessonLocale}>{lessonOpening[lessonLocale]}</p>}><MosaicTutorial initialLocale={lessonLocale}/></Suspense>
+    : <App/>
+);

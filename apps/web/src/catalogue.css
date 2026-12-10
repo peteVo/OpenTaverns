@@ -173,3 +173,6 @@
   .club-cover-title { font-size: clamp(1rem, 5vw, 1.8rem); padding: 7px 8px 3px; }
 }
 @media (prefers-reduced-motion: reduce) { .club-cover-art { transition: none; } }
+
+.club-cover-details > .edition-lesson { display: flex; align-items: center; min-height: 44px; width: fit-content; color: var(--club-ink); text-underline-offset: .22em; }
+.club-cover-details > .edition-lesson:focus-visible { outline: 2px solid var(--club-ink); outline-offset: 3px; }

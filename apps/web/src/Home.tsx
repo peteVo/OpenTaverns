@@ -6,6 +6,9 @@ import { RulesButton } from './Rules';
 import { ClubPreferenceControls, ClubWordmark, type ClubPreferences } from './ClubPreferences';
 import './catalogue.css';
 
+const mosaicLessonEnabled = import.meta.env.VITE_MOSAIC_TUTORIAL === '1';
+const mosaicLessonLabel = { en: 'Learn Mosaic', de: 'Mosaic lernen', vi: 'Học chơi Mosaic' };
+
 const groupSizes = Array.from({ length: 17 }, (_, index) => index + 2);
 const targetMinutes: Partial<Record<GameId, string>> = { mosaic: '15–25', 'clockwork-couriers': '20–30', 'night-transit': '25–45', starloom: '20–35' };
 
@@ -123,6 +126,7 @@ export default function Home(props: Props) {
               <p>{minPlayers}–{maxPlayers} {text.playerRange} <span aria-hidden="true">·</span> {catalogueGenres[id][locale]}</p>
               {targetMinutes[id] && <p>{targetMinutes[id]} {text.minutes}</p>}
               <RulesButton gameId={id} label={text.rules + ' ' + name} className="edition-rules" locale={locale}/>
+              {mosaicLessonEnabled && id === 'mosaic' && <a className="edition-lesson" href={`/learn/mosaic?lang=${locale}`}>{mosaicLessonLabel[locale]}</a>}
             </div>
           </article>;
         })}</div>
