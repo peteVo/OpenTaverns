@@ -1,0 +1,52 @@
+.clockwork-lesson {
+  --ctl-paper:#e9efe5;--ctl-ink:#173b3e;--ctl-line:#62827c;--ctl-card:#f7f7e9;--ctl-warm:#f1d991;
+  min-height:100svh;background:var(--ctl-paper);color:var(--ctl-ink);font:1rem/1.45 'DM Sans',system-ui,sans-serif;
+}
+.clockwork-lesson *, .clockwork-lesson *::before {box-sizing:border-box}
+.clockwork-lesson :is(button,a,select,summary):focus-visible,.ctl-plan h2:focus-visible {outline:3px solid #92522b;outline-offset:3px}
+.clockwork-lesson :is(button,a,summary,select){touch-action:manipulation}
+.clockwork-lesson :is(button,select){font:inherit;color:inherit;background:var(--ctl-card);border:1px solid var(--ctl-line)}
+.clockwork-lesson button {cursor:pointer;min-height:44px;padding:6px 12px;border-radius:3px}
+.clockwork-lesson button:disabled {background:#dce7dc;color:#49615d;cursor:default}
+.ctl-bar,.ctl-body {max-width:65rem;margin:auto;padding-inline:clamp(12px,4vw,36px)}
+.ctl-bar {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:64px;border-bottom:1px solid var(--ctl-line);font-weight:650;font-size:.875rem}
+.ctl-bar a {display:inline-flex;align-items:center;color:inherit;min-height:44px;text-underline-offset:.2em}
+.ctl-bar label {display:flex;align-items:center;gap:7px}
+.ctl-bar select{min-height:44px;padding:3px}
+.ctl-body {padding-block:clamp(17px,4vw,42px) 48px}
+.ctl-body :is(h1,h2,h3){font-family:Fraunces,Georgia,serif;color:inherit;font-weight:600;line-height:1.13;text-wrap:balance}
+.ctl-body h1 {font-size:clamp(2rem,4.8vw,3.8rem);letter-spacing:-.03em;margin:0}
+.ctl-body > p {max-width:60ch;margin:12px 0 20px}
+.ctl-work {display:grid;grid-template-columns:minmax(0, .9fr) minmax(0, 1.1fr);gap:clamp(13px,4vw,38px);align-items:start}
+.ctl-city {margin:0;border:1px solid var(--ctl-line);background:#d9e8dc;padding:11px}
+.ctl-city svg{display:block;width:min(100%,25rem);max-height:300px;margin:auto}
+.ctl-road,.ctl-roadworks {stroke:#5a8b83;stroke-width:1.1}
+.ctl-roadworks {stroke:#943d29;stroke-width:2;stroke-dasharray:3 2}
+.ctl-trace {stroke:#21536b;stroke-width:3;stroke-linecap:round}
+.ctl-nodes,.ctl-depot {fill:#3a6964}.ctl-target {stroke:#283e39;stroke-width:1.7;fill:#fbd789}
+.ctl-block {stroke:#923d2c;stroke-width:1.6}.ctl-courier{fill:#20494f;stroke:#f6dfa3;stroke-width:1.2}
+.ctl-city ul {display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;padding:0;margin:6px 0 0;font-size:.82rem}
+.ctl-city li {display:flex;gap:6px;align-items:center}
+.ctl-key {width:9px;height:9px;border:1px solid #283e39}
+.ctl-key-courier {background:#20494f;transform:rotate(45deg)}.ctl-key-depot{background:#fbd789}
+.ctl-key-block{border-color:#923d2c;border-style:dashed}
+.ctl-plan {border-top:3px solid var(--ctl-ink);padding-top:12px}
+.ctl-plan h2 {margin:0;font-size:clamp(1.35rem,3vw,2rem)}
+.ctl-plan p {margin:8px 0}
+.ctl-plan [role=status]{font-weight:650}
+.ctl-slots,.ctl-commands{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:9px 0}
+.ctl-slots button {display:grid;justify-items:start;padding:5px 8px;line-height:1.2;overflow-wrap:anywhere}
+.ctl-slots button span {font-size:.875rem}
+.ctl-slots button[aria-pressed=true]{background:var(--ctl-warm);border-color:#735531;box-shadow:inset 0 0 0 1px #735531}
+.ctl-commands button {padding-inline:6px}
+.ctl-actions {display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.clockwork-lesson .ctl-primary:not(:disabled){background:var(--ctl-ink);color:var(--ctl-card);font-weight:650;border-color:var(--ctl-ink)}
+.ctl-plan summary,.clockwork-lesson .ctl-link {display:revert;min-height:44px;padding:9px 0;border:0;background:transparent;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ctl-plan details{border-top:1px solid var(--ctl-line)}
+.ctl-results{list-style:none;padding:0;margin:7px 0 15px}
+.ctl-results li{border-top:1px solid var(--ctl-line);padding:5px 0}
+@media(max-width:620px){
+  .ctl-work {grid-template-columns:minmax(0,1fr)}
+  .ctl-city svg{max-height:190px}
+  .ctl-bar label{display:grid;gap:0;line-height:1.2;font-size:.75rem;padding-block:4px}
+}
