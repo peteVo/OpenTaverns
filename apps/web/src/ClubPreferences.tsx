@@ -33,9 +33,9 @@ export function useClubPreferences() {
 export type ClubPreferences = ReturnType<typeof useClubPreferences>;
 
 export function ClubWordmark() {
-  return <a className="club-wordmark" href="/">
+  return <a className="club-wordmark" href="/" aria-label="OpenTaverns">
     <svg viewBox="0 0 42 38" aria-hidden="true"><path fill="currentColor" d="M16 1h16v16H16zM1 22h16v16H1zM25 22h16v16H25z"/><circle cx="24" cy="9" r="3"/><circle cx="9" cy="30" r="3"/><circle cx="33" cy="30" r="3"/></svg>
-    OpenTaverns
+    <span>OpenTaverns</span>
   </a>;
 }
 

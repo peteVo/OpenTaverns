@@ -500,6 +500,12 @@ The invitation ticket shows the room code, Copy link, Rules and an optional QR d
 ### Rules document
 Rules open in a native `<dialog>` with section navigation, quick rules and focus return. The shelf, entry and lobby carry the selected club palette into the sheet. On narrow screens their section chooser uses a native select to give long labels room. In-game Rules use game accents and retain their horizontal section strip on phones.
 
+### Hearthlands frontier atlas
+
+The atlas keeps distinct terrain glyphs, warm paper, mineral pigments and numbered Regions. The compact masthead keeps Hearthlands visible beside the club emblem, Rules and invitation code. Production starts near the turn heading. On phones the Play controls jump focuses the existing action panel.
+
+The board has 44px zoom and centering controls and supports keyboard panning. A native list names each legal Site, Link or Region while keeping the map available for reference. Listed Sites include adjacent terrain and production values. A choice sends the same action as the board only after confirmation.
+
 Clockwork uses this same Rules component with local English, German and Vietnamese content and shared localized document labels. Its generic button, hover and focus selectors exclude `.ot-rules` descendants, preserving the document header's close contrast and Rules focus styling inside both local themes. Keep that containment when editing local controls.
 
 ### Clockwork programmer and contracts

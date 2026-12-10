@@ -1,0 +1,61 @@
+.game-shell .game-header { min-height: 74px; height: auto; gap: clamp(12px, 3vw, 36px); }
+.game-shell .game-header .club-wordmark { flex: none; font-size: clamp(1.05rem, 2vw, 1.7rem); }
+.game-shell .game-header .club-wordmark svg { width: 28px; color: #d3a87a; fill: #252e29; }
+.game-shell .game-title { display: block; }
+.game-shell .game-header .table-code { min-height: 44px; min-width: 44px; }
+.game-shell .game-header .table-code ~ .table-code { margin-left: 0; }
+.game-shell .game-header :is(a, button):not(.ot-rules *):focus-visible { outline: 3px solid #e8ba86; outline-offset: 2px; }
+.game-shell .turn-side:empty { display: none; }
+.game-shell .hearthlands-draw { width: auto; min-height: 44px; margin: 0; flex: none; }
+.game-shell .hearthlands-play-jump { display: none; }
+
+.game-shell .board-topline {
+  min-height: 54px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 5px 12px;
+  color: #3c5042;
+  text-transform: uppercase;
+}
+.game-shell .board-zoom { gap: 6px; font-variant-numeric: tabular-nums; }
+.game-shell .board-zoom button { width: 44px; height: 44px; border-color: #687365; }
+.game-shell .board-zoom .board-center { width: auto; padding-inline: 8px; font-size: .79rem; font-weight: 720; }
+.game-shell .board-picker {
+  width: 100%;
+  padding: 0 12px;
+  background: #e9e5d7;
+  border-block: 1px solid #b1b8a7;
+  color: #263b31;
+}
+.game-shell .board-picker summary { width: fit-content; min-height: 44px; padding-block: 11px; cursor: pointer; font-weight: 650; }
+.game-shell .board-picker form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding: 6px 0 12px; }
+.game-shell .board-picker label { display: grid; flex: 1 1 12rem; min-width: 0; gap: 4px; font-size: .85rem; font-weight: 650; }
+.game-shell .board-picker :is(select, button) { min-height: 44px; border: 1px solid #687365; background: #faf6ea; color: #263b31; padding: 8px; }
+.game-shell .board-picker select { width: 100%; }
+.game-shell .board-picker button:not(:disabled) { background: #314839; color: #fff3dc; font-weight: 700; }
+.game-shell :is(.board-scroll, .board-picker :is(summary, select, button)):focus-visible { outline: 3px solid #97502f; outline-offset: 2px; }
+.game-shell .board-scroll:focus-visible { outline-offset: -3px; }
+
+@media (max-width: 760px) {
+  .game-shell .game-header { min-height: 60px; padding: 6px 10px; flex-wrap: wrap; gap: 6px; }
+  .game-shell .game-header .club-wordmark { min-width: 44px; justify-content: center; }
+  .game-shell .game-header .club-wordmark span, .game-shell .table-code-label { display: none; }
+  .game-shell .game-title { flex: 1 1 auto; padding: 0; border: 0; }
+  .game-shell .game-title strong { font-size: clamp(.86rem, 3.8vw, 1.15rem); }
+  .game-shell .game-header .table-code { margin: 0; padding: 6px 9px; font-size: .66rem; letter-spacing: 0; }
+  .game-shell .turn-banner { flex-wrap: wrap; align-items: start; gap: 10px; }
+  .game-shell .hearthlands-draw { width: 100%; }
+  .game-shell .board-wrap:has(.board-picker[open]) { height: auto; }
+  .game-shell .board-wrap:has(.board-picker[open]) .board-scroll { flex: none; height: clamp(210px, 42svh, 310px); }
+  .game-shell .hearthlands-play-jump {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 12px;
+    border: 1px solid #687365;
+    background: #faf6ea;
+    color: #263b31;
+    font-weight: 700;
+  }
+}
