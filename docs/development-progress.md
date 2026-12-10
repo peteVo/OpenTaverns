@@ -12,8 +12,8 @@
 | --- | --- | --- | --- |
 | M00 | Verified | — | Ten-game baseline at `55959ac` inventoried. Unit/integration, build, lint, visual baseline, and development and production browser checks recorded below. Published at `12ec22e76cfacb4b9eb4f9d495278123f48d15ac`. |
 | M01 | Verified | M00 | Reconnect recovery, Werewolf pace, and shared catalogue verified on `1c36d84`. Verification record published at `a124a64caedd199130901440c9317405b0a41f4a`. |
-| M02 | Active | M00–01 | Catalogue, shared lobby, game setup, Rules and reconnect implemented. Finish the cumulative browser run and final review. |
-| M03 | Pending | M02 | Rework all ten game surfaces and review real desktop and narrow gameplay states. |
+| M02 | Verified | M00–01 | Catalogue, shared lobby, game setup, Rules and reconnect published at `97726aff08472907d6a386b3371cc197978e30b4`. Visual review and corrected browser cases recorded below. |
+| M03 | Active | M02 | Rework all ten game surfaces and review real desktop and narrow gameplay states. Hearthlands and Saigon Grid are the first slices. |
 | M04 | Pending | M01–03 | Add playable engine-backed tutorials and supported guest practice. |
 | M05 | Pending | M01–02 | Persist Game Night parties, votes, invitations, room transitions, and results. |
 | M06 | Pending | M01–04 | Implement Cipher. Coordinate its replay evidence with M09. |
@@ -110,7 +110,9 @@ Verified `origin/opentaverns-2.0/implementation` at `12ec22e76cfacb4b9eb4f9d4952
 - `npm test` passed 502 tests across 12 files. The isolated fallback build with `VITE_LEGACY_LOBBIES=1` restored the original Hearthlands, Werewolf and Night Transit lobbies and retained their viewer seat after reload. The same room URLs and server projections are used in each lobby build.
 - The seven-run 390 × 844 touch lab with 4× CPU throttling measured 442 ms median to the Create control (364–534 ms) and 41 ms median from selection to the second rendered frame (31–42 ms). Both were within the M01 budgets. The local measurement is recorded in `.test-data/m02-shell-lab.json`.
 - The isolated final build passed `npm run typecheck`, the Vite production build and the server bundle. Entry JS was 136.20 kB gzip and CSS was 11.38 kB gzip. Playwright on the isolated build passed 11 accessibility, entry and Blackout cases with one opt-in capture skipped. The final production recheck passed 10 cases, including all five production-only cases, host-only table starts for all ten games, direct-link recovery, live deletion and multiplayer invitations. Logs are `.test-data/m02-rules-refinement.log` and `.test-data/m02-final-recheck.log`.
-- The cumulative development browser run began before the final refinements. It found two outdated visual selectors in Blackout and the host register. The corresponding cases passed against the final shell after updating them to the Blackout lobby heading and the catalogue heading after returning from a closed table. The full run and any remaining failures are tracked in `.test-data/m02-full-development.log`.
+- `npm run test:e2e -- --development --reporter=line` completed in 16.9 minutes with 77 passes, six skips and two failures from outdated selectors in Blackout and the host register. Both cases passed in focused reruns after updating their expectations to the Blackout lobby heading and the catalogue heading after a table closes. All 79 enabled development cases passed across these runs. The five production-only skips passed separately, and the remaining skip requires an opt-in historical capture. The full invocation log is `.test-data/m02-full-development.log`.
+- The Luna reviewer confirmed that the final 320px Rules capture resolves the clipped tab labels with the section picker. The focused browser run selected the last section at 320px and verified Escape returned focus to Rules. The reviewer also verified desktop and narrow lobby layouts, both themes, and German and Vietnamese text fit within the captured scope.
+- `npm run lint -- --ignore-pattern '.test-data/**'` and `git diff --check` passed. The local and GitHub branch tips matched `97726aff08472907d6a386b3371cc197978e30b4` after the push. GitHub returned zero check runs and zero commit statuses. These are local and branch verification results. No deployment was performed.
 
 ## M03 pre-implementation inventory
 
