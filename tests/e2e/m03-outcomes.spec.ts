@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test.skip(process.env.OPENTAVERNS_E2E_SCENARIOS !== '1', 'Uses the development-only insolvency scenario.');
+test.skip(process.env.OPENTAVERNS_E2E_SCENARIOS !== '1', 'Uses isolated development-only terminal scenarios.');
 test.use({ viewport: { width: 320, height: 760 }, hasTouch: true, reducedMotion: 'reduce' });
 
 test('Saigon Grid preserves the After Hours terminal result across a room reload', async ({ page }, info) => {
@@ -97,4 +97,69 @@ test('Tidecall keeps the terminal scores usable in Daylight and After Hours afte
       await page.screenshot({ path: info.outputPath(`tidecall-${afterHours ? 'after-hours' : 'daylight'}-${width}.png`), fullPage: true });
     }
   }
+});
+
+test('Night Transit result and replay remain readable in both palettes after refresh', async ({ page, browser, baseURL }, info) => {
+  const spectator = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  try {
+    for (const [scenario, outcome, width] of [
+      ['CAPTURE', 'The Detectives win together.', 320],
+      ['SHADOW_VICTORY', 'The Shadow escapes alone.', 1440]
+    ] as const) {
+      await page.setViewportSize({ width, height: width===320?760:900 });
+      const created = await page.request.post('/api/tables', {
+        data:{name:'Nguyễn Huệ',gameId:'night-transit',scenario,seed:42},
+      });
+      expect(created.ok(),await created.text()).toBe(true);
+      const { code } = await created.json();
+      const path='/api/tables/'+code;
+      await page.goto('/t/'+code);
+      await expect(page.getByRole('heading',{name:outcome,exact:true})).toBeVisible();
+      const terminal=(await (await page.request.get(path)).json()).game;
+      expect(terminal.phase).toBe('GAME_OVER');
+      expect(terminal.truth.moves.length).toBeGreaterThan(0);
+      const playerReplay=page.getByRole('slider',{name:'Pursuit replay',exact:true});
+      const mode=page.getByRole('checkbox',{name:'Post-game truth',exact:true});
+      for (const light of [false,true]) {
+        const board=page.locator('.nt');
+        const setPalette=page.getByRole('button',{name:light?'Light':'Dark',exact:true});
+        if ((await board.evaluate(e=>e.classList.contains('nt-light')))!==light) {
+          if(width===320)await setPalette.tap();
+          else{await setPalette.focus();await page.keyboard.press('Enter');}
+        }
+        await page.reload();
+        if(light)await expect(board).toHaveClass(/nt-light/);else await expect(board).not.toHaveClass(/nt-light/);
+        await expect(page.getByRole('heading',{name:outcome,exact:true})).toBeVisible();
+        const restored=(await (await page.request.get(path)).json()).game;
+        expect({phase:restored.phase,truth:restored.truth,winner:restored.winner}).toEqual({phase:terminal.phase,truth:terminal.truth,winner:terminal.winner});
+        await expect(playerReplay).toHaveValue(String(terminal.events.length));
+        await expect(page.locator('.nt-truth-route')).toHaveCount(1);
+        await playerReplay.press('Home');
+        await expect(playerReplay).toHaveValue('0');
+        await expect(page.locator('.nt-truth-route')).toHaveCount(0);
+        await playerReplay.press('End');
+        await expect(playerReplay).toHaveValue(String(terminal.events.length));
+        await mode.press('Space');
+        await expect(mode).not.toBeChecked();
+        await expect(mode).toBeFocused();
+        await expect(page.locator('.nt-truth-route')).toHaveCount(0);
+        await expect(page.getByText('Public knowledge at this point', {exact:true})).toBeVisible();
+        await mode.press('Space');
+        await expect(mode).toBeChecked();
+        await expect(page.locator('.nt-truth-route')).toHaveCount(1);
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        await page.screenshot({path:info.outputPath(`night-transit-${scenario.toLowerCase()}-${light?'light':'dark'}-${width}.png`),fullPage:true,animations:'disabled'});
+      }
+      const viewer=await spectator.newPage();
+      try{
+        expect((await viewer.request.post(path+'/join',{data:{name:'Observer',spectator:true}})).ok()).toBe(true);
+        await viewer.goto('/t/'+code);
+        await expect(viewer.getByRole('heading',{name:outcome,exact:true})).toBeVisible();
+        const view=(await (await viewer.request.get(path)).json()).game;
+        expect(view.truth).toEqual(terminal.truth);
+        expect(view.self).toBeNull();
+        expect(view.team).toBeNull();
+      }finally{await viewer.close();}
+    }
+  }finally{await spectator.close();}
 });
