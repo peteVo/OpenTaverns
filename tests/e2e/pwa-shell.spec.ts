@@ -1,4 +1,7 @@
 import {expect,test} from '@playwright/test';
+import {readFileSync} from 'node:fs';
+import {createServer} from 'node:http';
+import {once} from 'node:events';
 const active=process.env.VITE_PWA_SHELL==='1';
 test('the ordinary build does not register the offline shell',async({page})=>{
   test.skip(active);
@@ -73,4 +76,71 @@ test('installable shelf has an offline fallback but never records private routes
   await context.setOffline(false);
   await page.getByRole('link',{name:'Try the shelf again'}).click();
   await expect(page.getByRole('button',{name:'Choose Mosaic'})).toBeVisible();
+});
+
+test('a new offline worker waits for the shelf update button and replaces only its neutral cache',async({browser,baseURL})=>{
+  test.skip(!active);
+  const upstream=new URL(baseURL!);
+  expect(upstream.hostname).toBe('127.0.0.1');
+  const first=readFileSync('apps/web/public/ot-offline-sw.js','utf8');
+  const second=first.replace("const current = prefix + '1';","const current = prefix + '2';")
+    .replace('/pwa/offline-document-v1','/pwa/offline-document-v2').replace('OpenTaverns · Offline','OpenTaverns · Updated offline shelf');
+  let next=false;
+  // A test origin serves byte-distinct versions of the real shell worker and
+  // forwards only ordinary GETs to the isolated, built E2E server.
+  const fixture=createServer(async(req,res)=>{
+    const target=new URL(req.url??'/',upstream);
+    if(req.method!=='GET'||target.origin!==upstream.origin){res.writeHead(404).end();return;}
+    if(target.pathname==='/ot-offline-sw.js'&&!target.search){
+      res.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store'});
+      res.end(next?second:first);
+      return;
+    }
+    try{
+      const response=await fetch(target,{redirect:'error'});
+      const type=response.headers.get('content-type');
+      res.writeHead(response.status,{...(type?{'content-type':type}:{}),'cache-control':'no-store'});
+      res.end(Buffer.from(await response.arrayBuffer()));
+    }catch{res.writeHead(502).end();}
+  });
+  fixture.listen(0,'127.0.0.1');
+  await once(fixture,'listening');
+  const port=(fixture.address() as {port:number}).port;
+  const context=await browser.newContext({baseURL:'http://127.0.0.1:'+port,viewport:{width:320,height:760}});
+  try{
+    const page=await context.newPage();
+    await page.goto('/');
+    await expect(page.getByRole('button',{name:'Choose Mosaic'})).toBeVisible();
+    await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
+    await page.evaluate(()=>caches.open('another-feature'));
+    const update=page.getByRole('button',{name:'Apply shelf update'});
+    await expect(update).toHaveCount(0);
+    next=true;
+    await page.evaluate(async()=>{await (await navigator.serviceWorker.ready).update();});
+    await expect(update).toBeVisible();
+    expect(await page.evaluate(async()=>{
+      const reg=await navigator.serviceWorker.ready;
+      return [reg.waiting?.state,(await caches.keys()).sort()];
+    })).toEqual(['installed',['another-feature','opentaverns:neutral-shell:1','opentaverns:neutral-shell:2']]);
+    const previous=await page.evaluateHandle(()=>navigator.serviceWorker.controller);
+    await update.press('Enter');
+    await page.waitForFunction(old=>!!navigator.serviceWorker.controller&&navigator.serviceWorker.controller!==old,previous);
+    await previous.dispose();
+    await expect.poll(()=>page.evaluate(async()=>(await caches.keys()).sort())).toEqual(['another-feature','opentaverns:neutral-shell:2']);
+    await expect(update).toHaveCount(0);
+    expect(await page.evaluate(async()=>{
+      const cache=await caches.open('opentaverns:neutral-shell:2');
+      return (await cache.keys()).map(key=>new URL(key.url).pathname);
+    })).toEqual(['/pwa/offline-document-v2']);
+    await context.setOffline(true);
+    expect((await page.reload())?.status()).toBe(503);
+    await expect(page).toHaveTitle('OpenTaverns · Updated offline shelf');
+    await expect(page.getByRole('heading',{name:'You’re offline.'})).toBeVisible();
+    await context.setOffline(false);
+    await page.getByRole('link',{name:'Try the shelf again'}).click();
+    await expect(page.getByRole('button',{name:'Choose Mosaic'})).toBeVisible();
+  }finally{
+    await context.close();
+    await new Promise<void>(r=>{fixture.close(()=>r());fixture.closeAllConnections();});
+  }
 });

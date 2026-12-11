@@ -1,7 +1,7 @@
 import { closeSync, constants, fstatSync, fsyncSync, lstatSync, mkdirSync, openSync, readSync, realpathSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { generateMatchedRoom, matchedRoomSchema, openingFor, pairAllowed, roomLifetime, validMatchId, validRoomClock, type MatchedRoom } from './matchmaking-room';
+import { decideMatchedMove, generateMatchedRoom, matchedRoomSchema, openingFor, pairAllowed, playableRoomSchema, readMatchedMove, roomLifetime, validMatchId, validRoomClock, type MatchedMoveReceipt, type MatchedRoom } from './matchmaking-room';
 import { advanceMatchmaking, acknowledgeIntent, matchmakingView, newMatchmaking, queueCommand, reserveMatch, type Command, type Matchmaking } from './matchmaking-model';
 
 const id = z.string().length(32).regex(/^[a-f0-9]+$/);
@@ -20,18 +20,27 @@ const schema = legacy.extend({
   intents: z.array(z.strictObject({ id, accounts: z.tuple([id,id]), pool, committedAt: time.optional() })).max(32),
   rooms: z.array(matchedRoomSchema).max(64),
 });
-const versions = z.discriminatedUnion('version', [legacy, schema]);
-const maxBytes = 96 * 1024;
+const playable = schema.extend({version:z.literal(3),rooms:z.array(playableRoomSchema).max(64)});
+const versions = z.discriminatedUnion('version', [legacy, schema, playable]);
+const previousMaxBytes = 96 * 1024;
+const maxBytes = 640 * 1024; // up to 64 × 20 tightly validated short draft records
 const active = new Set<string>();
 type Permits = Parameters<typeof reserveMatch>[3];
 function need(ok: unknown): asserts ok { if (!ok) throw Error('Invalid private matchmaking store or writer lock'); }
 function unique(ids: string[]) { return new Set(ids).size === ids.length; }
 function canonical(data: unknown) {
   const r = versions.parse(data);
-  if (r.version === 2) {
+  if (r.version !== 1) {
     need(unique([...r.rooms.map(x => x.intent), ...r.offers.map(x => x.id), ...r.intents.map(x => x.id)]) &&
       r.rooms.every(x => x.accounts[0] !== x.accounts[1] && x.createdAt <= r.clock && r.clock - x.createdAt < roomLifetime) &&
       r.intents.every(i => i.committedAt === undefined || (i.committedAt <= r.clock && r.clock - i.committedAt < 30)));
+  }
+  if (r.version === 3) {
+    need(r.rooms.some(r=>r.moves.length));
+    for (const room of r.rooms) {
+      need(unique(room.moves.map(m=>JSON.stringify([m.seat,m.actionId]))) &&
+        room.moves.every(({action},i)=>action.revision===i&&action.turn===i+1&&action.round===Math.floor(i/2)+1));
+    }
   }
   const entries = [...r.queue, ...r.offers.flatMap(o => o.pair)];
   need(r.offers.length + r.intents.length <= 32 &&
@@ -91,15 +100,22 @@ export class MatchmakingStore {
     need(raw.equals(Buffer.from(canonical(data))));
     const r = versions.parse(data);
     const { clock, queue, offers, intents, receipts } = r;
-    return { state: { clock, queue, offers, intents, receipts }, rooms: r.version === 2 ? r.rooms : [] };
+    need(r.version === 3 || raw.length <= previousMaxBytes);
+    return { state: { clock, queue, offers, intents, receipts },
+      rooms: r.version === 3 ? r.rooms : r.version === 2 ? r.rooms.map(room=>({...room,moves:[]})) : [] };
   }
   private update(fn: (s: Matchmaking, rooms: MatchedRoom[]) => Matchmaking) {
     this.check(); need(!active.has(this.root)); active.add(this.root);
     try {
       const { state: prior, rooms } = this.load();
-      const before = canonical({ version: 2, ...prior, rooms });
+      // Preserve v2 for opening-only stores; old readers fail closed rather than
+      // showing revision zero for a progressed room written in v3.
+      const encode = (state:Matchmaking,rooms:MatchedRoom[]) => rooms.some(r=>r.moves.length)
+        ? canonical({version:3,...state,rooms})
+        : canonical({version:2,...state,rooms:rooms.map(({intent,accounts,createdAt,seed,engine})=>({intent,accounts,createdAt,seed,engine}))});
+      const before = encode(prior,rooms);
       const next = fn(prior,rooms);
-      const body = canonical({ version: 2, ...next, rooms: rooms.filter(r => next.clock - r.createdAt < roomLifetime) });
+      const body = encode(next,rooms.filter(r=>next.clock-r.createdAt<roomLifetime));
       if (body === before) return;
       need(Buffer.byteLength(body) <= maxBytes);
       this.check();
@@ -145,13 +161,35 @@ export class MatchmakingStore {
     const r = this.currentOpenings(verifiedAccount,now).find(x => x.intent === intent);
     return r ? openingFor(r,verifiedAccount,permits) : null;
   }
+  moveOpening(verifiedAccount:string,input:unknown,now:number,permits:Permits):MatchedMoveReceipt|null {
+    const q = readMatchedMove(input);
+    if (!q || !validMatchId(verifiedAccount) || !validRoomClock(now)) return null;
+    let receipt:MatchedMoveReceipt|null = null;
+    this.update((prior,rooms)=>{
+      if (now < prior.clock) return prior;
+      const i = rooms.findIndex(r=>r.intent===q.match&&r.accounts.includes(verifiedAccount)&&now-r.createdAt<roomLifetime);
+      if (i===-1) return prior;
+      const result = decideMatchedMove(rooms[i]!,verifiedAccount,q,permits);
+      if (!result) return prior;
+      receipt = result.receipt;
+      if (!result.room) return prior;
+      rooms[i] = result.room;
+      return advanceMatchmaking(prior,now);
+    });
+    return receipt;
+  }
   readyOpenings(verifiedAccount: string, now: number, permits: Permits) {
     const rooms = this.currentOpenings(verifiedAccount,now);
     const matches: string[] = [];
     // Persisted order is oldest first (single writer and server clock).
     for (let i = rooms.length - 1; i >= 0 && matches.length < 8; i--) {
       const room = rooms[i]!;
-      if (pairAllowed(room.accounts,permits)) matches.push(room.intent);
+      try {
+        if (openingFor(room,verifiedAccount,permits)) matches.push(room.intent);
+      } catch {
+        // A corrupt saved replay must not become an unusable resume option
+        // or hide a different, valid match in the same private list.
+      }
     }
     return matches;
   }

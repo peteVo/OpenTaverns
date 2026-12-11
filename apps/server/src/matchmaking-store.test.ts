@@ -50,7 +50,7 @@ test('damage is not silently discarded or normalized', () => {
   offer();
   const file = join(open().directory, 'state.json'), raw = readFileSync(file, 'utf8');
   const obj = JSON.parse(raw); obj.offers[0].pair[1].account = a;
-  for (const bad of [raw+' ', JSON.stringify(obj)+'\n', raw.replace('"version":2', '"version":3'), 'x'.repeat(100000)]) {
+  for (const bad of [raw+' ', JSON.stringify(obj)+'\n', raw.replace('"version":2', '"version":4'), 'x'.repeat(100000)]) {
     writeFileSync(file, bad);
     expect(() => open().pending()).toThrow();
     expect(() => open().acknowledge(4, res)).toThrow();

@@ -1,10 +1,14 @@
+import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { applyAction, createGame, maxReplaySteps, project, validateGame, type Action, type Game } from '@opentaverns/guildforge';
 
-type Seat = { seatId: string; name: string; memberId: string | null };
+export type GuildforgeReplaySeat = { seatId: string; name: string; memberId: string | null };
+type Seat = GuildforgeReplaySeat;
 type Binding = Readonly<{ matchId: string }>;
 export type GuildforgeArchive = Readonly<{ matchId: string; completedAt: number; frames: number }>;
 type Opening = { seed: number; seats: Seat[] };
+/** Server-only deterministic recipe containing private information. Never send or log it. */
+export type GuildforgeReplayRecipe = Opening & { matchId: string; completedAt: number; rules: 1; steps: Action[]; terminalDigest: string };
 const starts = new WeakMap<Binding, Opening>();
 const archives = new WeakMap<GuildforgeArchive, Opening & { steps: Action[] }>();
 const id = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v);
@@ -40,7 +44,27 @@ function replay(opening: Opening, steps: Action[], frame: number) {
   return game;
 }
 
-export function captureGuildforgeArchive(binding: Binding, completedAt: number, terminal: Game): GuildforgeArchive {
+function normalize(game:Game) {
+  const clean=structuredClone(game);delete clean.replay;
+  for(const p of clean.players)p.connected=true;
+  return clean;
+}
+function canonical(value:unknown):string {
+  if(value===null||typeof value!=='object')return JSON.stringify(value);
+  if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';
+  const o=value as Record<string,unknown>;
+  return '{'+Object.keys(o).sort().map(key=>JSON.stringify(key)+':'+canonical(o[key])).join(',')+'}';
+}
+function digest(game:Game) {
+  return createHash('sha256').update('OpenTaverns/GuildforgeTerminal/v1\0').update(canonical(normalize(game))).digest('hex');
+}
+function handleFor(r:GuildforgeReplayRecipe) {
+  const handle=Object.freeze({matchId:r.matchId,completedAt:r.completedAt,frames:r.steps.length});
+  archives.set(handle,{seed:r.seed,seats:structuredClone(r.seats),steps:structuredClone(r.steps)});
+  return handle;
+}
+
+export function prepareGuildforgeRecipe(binding: Binding, completedAt: number, terminal: Game): GuildforgeReplayRecipe {
   try {
     const opening=starts.get(binding),trace=terminal.replay;
     need(opening && Number.isSafeInteger(completedAt) && completedAt>=0 && terminal.phase==='GAME_OVER' &&
@@ -50,14 +74,28 @@ export function captureGuildforgeArchive(binding: Binding, completedAt: number, 
     const steps=structuredClone(trace.steps);
     const final=replay(opening,steps,steps.length);
     // Historical presence cannot be reconstructed; every game-specific field,
-    // including the *private* shuffled zones and generator state, must match.
-    const compare=structuredClone(terminal);delete compare.replay;
-    for(const p of compare.players)p.connected=true;
-    need(isDeepStrictEqual(final,compare));
-    const handle=Object.freeze({matchId:binding.matchId,completedAt,frames:steps.length});
-    archives.set(handle,{...opening,steps});
-    return handle;
+    // including the private shuffled zones and generator state, must match.
+    need(isDeepStrictEqual(final,normalize(terminal)));
+    return {matchId:binding.matchId,completedAt,rules:terminal.gameVersion,
+      seed:opening.seed,seats:structuredClone(opening.seats),steps,terminalDigest:digest(final)};
   } catch {throw Error('Guildforge replay unavailable.');}
+}
+
+export function captureGuildforgeArchive(binding: Binding, completedAt: number, terminal: Game): GuildforgeArchive {
+  return handleFor(prepareGuildforgeRecipe(binding,completedAt,terminal));
+}
+
+/** Restore only from a separately authenticated private record or freshly prepared recipe.
+ * The terminal digest proves engine equivalence, not the authenticity of member bindings. */
+export function restoreGuildforgeArchive(recipe:GuildforgeReplayRecipe):GuildforgeArchive {
+  const {matchId,seats,seed,rules,steps,completedAt,terminalDigest}=recipe;
+  need(rules===1&&Number.isSafeInteger(completedAt)&&completedAt>=0&&Array.isArray(steps)&&
+    steps.length>0&&steps.length<=maxReplaySteps&&/^[a-f0-9]{64}$/.test(terminalDigest));
+  const {binding}=beginGuildforgeReplay(matchId,seats,seed);
+  const opening=starts.get(binding)!;
+  const final=replay(opening,steps,steps.length);
+  need(final.phase==='GAME_OVER'&&digest(final)===terminalDigest);
+  return handleFor(recipe);
 }
 
 export function readGuildforgeArchive(h: GuildforgeArchive, memberId: string, frame: number, mode: 'public'|'viewer'='public') {
