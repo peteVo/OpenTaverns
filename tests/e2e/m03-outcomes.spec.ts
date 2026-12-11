@@ -163,3 +163,37 @@ test('Night Transit result and replay remain readable in both palettes after ref
     }
   }finally{await spectator.close();}
 });
+
+test('Blackout opens the terminal review at a named keyboard focus target', async ({page,browser,baseURL}, info) => {
+  const spectator=await browser.newContext({baseURL,viewport:{width:320,height:760},hasTouch:true,reducedMotion:'reduce'});
+  try {
+    const created=await page.request.post('/api/tables',{data:{gameId:'blackout',name:'Minh',scenario:'OPERATOR_WIN',seed:42}});
+    expect(created.ok(),await created.text()).toBe(true);
+    const {code}=await created.json();
+    const path='/api/tables/'+code;
+    const viewer=await spectator.newPage();
+    expect((await viewer.request.post(path+'/join',{data:{name:'Observer',spectator:true}})).ok()).toBe(true);
+    const publicGame=(await (await viewer.request.get(path)).json()).game;
+    expect(publicGame).toMatchObject({phase:'GAME_OVER',winner:'OPERATOR',self:null});
+    expect(publicGame.truth.timeline).toHaveLength(8);
+    await viewer.goto('/t/'+code);
+    await expect(viewer.getByRole('heading',{name:'The city held.',exact:true})).toBeVisible();
+    const theme=viewer.getByRole('button',{name:'After Hours',exact:true});
+    const open=viewer.getByRole('button',{name:/Open the truth/});
+    const review=viewer.getByRole('heading',{name:'What actually happened',exact:true});
+    for (const [width,afterHours] of [[320,true],[1440,false]] as const) {
+      await viewer.setViewportSize({width,height:width===320?760:900});
+      if((await theme.getAttribute('aria-pressed'))!==String(afterHours))await theme.tap();
+      await viewer.reload();
+      await expect(theme).toHaveAttribute('aria-pressed',String(afterHours));
+      await expect(review).toHaveCount(0);
+      if(width===320)await open.tap();else await open.press('Enter');
+      await expect(review).toBeFocused();
+      await expect(viewer.getByRole('button',{name:'The truth',exact:true})).toHaveAttribute('aria-pressed','true');
+      await expect(viewer.locator('.bo-truth article')).toHaveCount(8);
+      await expect(viewer.getByRole('button',{name:'My notebook',exact:true})).toHaveCount(0);
+      expect(await viewer.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await viewer.screenshot({path:info.outputPath(`blackout-truth-${width}.png`),animations:'disabled'});
+    }
+  }finally{await spectator.close();}
+});

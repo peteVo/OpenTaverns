@@ -6,7 +6,7 @@ import { catalogueGenres, catalogueText } from './catalogue-text';
 import { RulesButton } from './Rules';
 import { ClubPreferenceControls, ClubWordmark, type ClubPreferences } from './ClubPreferences';
 import './catalogue.css';
-import { starloomPracticeEnabled, tidecallPracticeEnabled, cipherTutorialEnabled, guildforgeTutorialEnabled, hearthlandsTutorialEnabled, mosaicPracticeEnabled, saigonGridTutorialEnabled, werewolfTutorialEnabled, blackoutTutorialEnabled, clockworkPracticeEnabled, clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysPracticeEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
+import { starloomPracticeEnabled, tidecallPracticeEnabled, cipherTutorialEnabled, guildforgePracticeEnabled, guildforgeTutorialEnabled, hearthlandsTutorialEnabled, mosaicPracticeEnabled, saigonGridTutorialEnabled, werewolfTutorialEnabled, blackoutTutorialEnabled, clockworkPracticeEnabled, clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysPracticeEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
 
 const starloomPracticeLabel = { en: 'Practice Starloom solo', de: 'Starloom allein üben', vi: 'Tập chơi Starloom một mình' };
 const tidecallPracticeLabel = { en: 'Practice Tidecall solo', de: 'Tidecall allein üben', vi: 'Tập chơi Tidecall một mình' };
@@ -15,6 +15,7 @@ const wildwaysPracticeLabel = { en: 'Practice Wildways solo', de: 'Wildways alle
 const clockworkPracticeLabel = { en: 'Practice Clockwork Couriers solo', de: 'Clockwork Couriers allein üben', vi: 'Tập chơi Clockwork Couriers một mình' };
 const cipherLessonLabel = { en: 'Learn Cipher', de: 'Cipher lernen', vi: 'Học chơi Cipher' };
 const guildforgeLessonLabel = { en: 'Learn Guildforge', de: 'Guildforge lernen', vi: 'Học chơi Guildforge' };
+const guildforgePracticeLabel = { en: 'Practice Guildforge solo', de: 'Guildforge allein üben', vi: 'Tập chơi Guildforge một mình' };
 const hearthlandsLessonLabel = { en: 'Learn Hearthlands', de: 'Hearthlands lernen', vi: 'Học chơi Hearthlands' };
 const mosaicLessonLabel = { en: 'Learn Mosaic', de: 'Mosaic lernen', vi: 'Học chơi Mosaic' };
 const clockworkLessonLabel = { en: 'Learn Clockwork Couriers', de: 'Clockwork Couriers lernen', vi: 'Học chơi Clockwork Couriers' };
@@ -162,6 +163,7 @@ export default function Home(props: Props) {
               {nightTransitTutorialEnabled && id === 'night-transit' && <a className="edition-lesson" href={`/learn/night-transit?lang=${locale}`}>{nightTransitLessonLabel[locale]}</a>}
               {cipherTutorialEnabled && id === 'cipher' && <a className="edition-lesson" href={`/learn/cipher?lang=${locale}`}>{cipherLessonLabel[locale]}</a>}
               {guildforgeTutorialEnabled && id === 'guildforge' && <a className="edition-lesson" href={`/learn/guildforge?lang=${locale}`}>{guildforgeLessonLabel[locale]}</a>}
+              {guildforgePracticeEnabled && id === 'guildforge' && <a className="edition-lesson" href={`/practice/guildforge?lang=${locale}`}>{guildforgePracticeLabel[locale]}</a>}
               {tidecallTutorialEnabled && id === 'tidecall' && <a className="edition-lesson" href={`/learn/tidecall?lang=${locale}`}>{tidecallLessonLabel[locale]}</a>}
               {saigonGridTutorialEnabled && id === 'saigon-grid' && <a className="edition-lesson" href={`/learn/saigon-grid?lang=${locale}`}>{saigonGridLessonLabel[locale]}</a>}
               {werewolfTutorialEnabled && id === 'werewolf' && <a className="edition-lesson" href={`/learn/werewolf?lang=${locale}`}>{werewolfLessonLabel[locale]}</a>}

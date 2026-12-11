@@ -235,7 +235,7 @@ The remaining roadmap covers mobile gameplay, interactive tutorials and practice
 
 First lessons run in memory and default off. Set the title’s [tutorial flag](apps/web/src/tutorials/preview-flags.ts) to `1` when running `npm run build`, then use its **Learn** link on the shelf.
 
-For a full solo practice match, set `VITE_MOSAIC_PRACTICE=1`, `VITE_WILDWAYS_PRACTICE=1` or `VITE_CLOCKWORK_PRACTICE=1` at build time and use the title’s **Practice** link. These modes use the game’s rules and keep results in the current page. Wildways and Clockwork Couriers use their existing public-information bots.
+For a full solo match, build with the corresponding flag: `VITE_MOSAIC_PRACTICE=1`, `VITE_WILDWAYS_PRACTICE=1`, `VITE_CLOCKWORK_PRACTICE=1`, `VITE_STARLOOM_PRACTICE=1`, `VITE_TIDECALL_PRACTICE=1` or `VITE_GUILDFORGE_PRACTICE=1`. The **Practice** link appears when that title is shown on the shelf. Guildforge also opens directly at `/practice/guildforge` in a practice-enabled build. These modes use the actual rules and keep results in the current page; they do not create a room or save standings.
 
 To try the two new titles on the same computer, build with `VITE_NEW_GAMES_PREVIEW=1 npm run build` and start the built server with `OPENTAVERNS_NEW_GAMES_PREVIEW=1 npm start -w @opentaverns/server -- --development` and a separate `OPENTAVERNS_DATA_DIR`. Open the shelf at `http://127.0.0.1:3000` and use separate browser profiles for guests. Cipher uses the host's selected shelf language for its word board. These previews do not appear in ordinary builds or Game Night ballots. The server binds to loopback while enabled; do not expose this listener through a proxy. Turning the preview off seals its rooms without touching existing ordinary tables.
 

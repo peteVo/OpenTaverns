@@ -1,0 +1,9 @@
+.gfp{max-width:50rem;margin:auto;padding:1rem;background:#fff2d6;color:#302113;line-height:1.55;border-top:.4rem solid #763d28;overflow-wrap:anywhere}
+.gfp header,.gfp-controls{display:flex;flex-wrap:wrap;gap:.5rem}.gfp header{justify-content:space-between;align-items:center}
+.gfp button,.gfp select,.gfp header a,.gfp summary{min-height:44px;min-width:44px;padding:.4rem .65rem;font:inherit}
+.gfp header a,.gfp summary{color:#672b20}.gfp header a{display:inline-flex;align-items:center}
+.gfp button{max-width:100%;white-space:normal;color:#fff;background:#672b20;border:1px solid #672b20;border-radius:.25rem}
+.gfp :focus-visible{outline:3px solid #214e5f;outline-offset:3px}
+.gfp-cards{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.5rem}
+.gfp-cards li{padding:.5rem;border:1px solid #926950;background:#fff8e9;min-width:0}.gfp-cards p{margin:.25rem 0}
+.gfp details{margin-block:.75rem;border-top:1px solid #926950}
