@@ -3,6 +3,7 @@ import type {TLSSocket} from 'node:tls';
 import type {ClubIdentityStore} from './club-identity-store.js';
 import type {ClubProvider} from './club-oidc-provider.js';
 import {CLUB_SESSION_TTL_MS,type ClubSessionStore} from './club-session-store.js';
+import {createClubAccountData} from './club-account-data.js';
 
 const cookie='__Host-opentaverns-club';
 const prefix='/api/club/account';
@@ -21,6 +22,7 @@ export function createClubAccountHttp(config?:Options){
   if(location)res.setHeader('Location',location);
   res.end(JSON.stringify(body));
  }
+ const data=createClubAccountData(config.identities,config.sessions);
  const sessionCookie=(value:string)=>`${cookie}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${value?CLUB_SESSION_TTL_MS/1000:0}`;
  return async(req:IncomingMessage,res:ServerResponse)=>{
   if(!req.url?.startsWith(prefix+'/'))return false;
@@ -44,6 +46,23 @@ export function createClubAccountHttp(config?:Options){
    if(req.url===prefix+'/self'&&req.method==='GET'){
     const account=token[0]?config.sessions.resolve(token[0].slice(cookie.length+1)):null;
     send(res,account?200:401,account?{account}:{});return true;
+   }
+   // This read-only control is an explicit same-origin action, not a document
+   // link or sign-in callback. Do not accept target IDs, uploads or redirects.
+   if(req.url===prefix+'/export'&&req.method==='POST'){
+    res.setHeader('Cross-Origin-Resource-Policy','same-origin');
+    res.setHeader('X-Content-Type-Options','nosniff');
+    if(headers.origin!==origin.origin||
+       (headers['sec-fetch-site']!==undefined&&headers['sec-fetch-site']!=='same-origin')||
+       names.filter(k=>k==='sec-fetch-site').length>1){
+     send(res,403,{});return true;
+    }
+    if(headers['transfer-encoding']!==undefined||
+       (headers['content-length']!==undefined&&headers['content-length']!=='0')){
+     send(res,400,{});return true;
+    }
+    const result=token[0]?data.exportSelf(token[0].slice(cookie.length+1)):null;
+    send(res,result?200:401,result??{});return true;
    }
    if(req.url===prefix+'/logout'&&req.method==='POST'){
     if(headers.origin!==origin.origin){send(res,403,{});return true;}

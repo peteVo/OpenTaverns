@@ -98,8 +98,8 @@ type WildwaysRoomView = RoomBase & {gameId:'wildways';game:WildwaysView|null;dea
 type NightRoomView = RoomBase & {gameId:'night-transit';game:NightView|null;deadlineAt:number|null;nightTransitSettings?:NightSettings};
 type StarloomRoomView = RoomBase & {gameId:'starloom';game:StarloomView|null;deadlineAt:number|null};
 type ClockworkRoomView = RoomBase & {gameId:'clockwork-couriers';game:ClockworkView|null;deadlineAt:number|null};
-type CipherRoom = RoomBase & {gameId:'cipher';game:CipherView|null;deadlineAt:number|null};
-type GuildforgeRoom = RoomBase & {gameId:'guildforge';game:GuildforgeView|null;deadlineAt:number|null};
+type CipherRoom = RoomBase & {gameId:'cipher';game:CipherView|null;deadlineAt:number|null;cipherReplayAvailable?:true};
+type GuildforgeRoom = RoomBase & {gameId:'guildforge';game:GuildforgeView|null;deadlineAt:number|null;guildforgeReplayAvailable?:true};
 type RoomView = CipherRoom | GuildforgeRoom | NightRoomView | StarloomRoomView | ClockworkRoomView | WildwaysRoomView | MosaicRoomView | WerewolfRoomView | HearthRoomView | GridRoomView | BlackoutRoomView | TidecallRoomView;
 type GameMessage = { type: 'GAME_ACTION'; id: string; matchId?: string; expectedRevision?: number; action: Action | GridAction | BlackoutAction | TidecallAction | WerewolfAction | MosaicAction | WildwaysAction | ClockworkAction | StarloomAction | CipherAction | GuildforgeAction | NightAction };
 class ApiResponseError extends Error {

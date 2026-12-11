@@ -33,6 +33,7 @@ import * as wildways from '@opentaverns/wildways';
 import * as cipher from '@opentaverns/cipher';
 import { cipherReplaySeal, createCipherReplayPreview } from './cipher-replay-preview';
 import * as guild from '@opentaverns/guildforge';
+import { createGuildforgeReplayPreview, guildforgeReplaySeal, handleGuildforgeReplayPreview } from './guildforge-replay-preview';
 import {parseCipherAction,parseGuildAction} from './new-game-actions';
 import * as night from '@opentaverns/night-transit';
 import { nextBotAction as nextNightBotAction } from '@opentaverns/night-transit/simulate';
@@ -53,7 +54,7 @@ import { nextBotAction as nextTidecallBotAction } from '@opentaverns/tidecall/si
 import { createScenario as createTidecallScenario, scenarioNames as tidecallScenarioNames } from '@opentaverns/tidecall/scenarios';
 
 type Seat = { id: string; name: string; token?: string; connected: boolean; bot: boolean };
-type Room = { matchId: string; code: string; inviteUrl: string; gameId: GameId; cipherLocale?: cipher.Locale; cipherReplay?: z.infer<typeof cipherReplaySeal>; partyLink?: PartyLink; host: string; hostOnly?: { id: string; name: string; token: string }; seats: Seat[]; spectators: Map<string, string>; game: Game | grid.Game | blackout.Game | tidecall.Game | werewolf.Game | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game | cipher.Game | guild.Game | null; sockets: Map<string, Set<WebSocket>>; controllers: Map<string, WebSocket>; seenActions: Set<string>; created: number; seed: number; debugSeed: boolean; botTurn: string; botActionsThisTurn: number; botsRunning: boolean; deadlineAt: number | null; graceUsed: boolean; pacing: blackout.Pacing; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings; paused: boolean; resumeMs: number | null };
+type Room = { matchId: string; code: string; inviteUrl: string; gameId: GameId; cipherLocale?: cipher.Locale; cipherReplay?: z.infer<typeof cipherReplaySeal>; guildforgeReplay?: z.infer<typeof guildforgeReplaySeal>; partyLink?: PartyLink; host: string; hostOnly?: { id: string; name: string; token: string }; seats: Seat[]; spectators: Map<string, string>; game: Game | grid.Game | blackout.Game | tidecall.Game | werewolf.Game | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game | cipher.Game | guild.Game | null; sockets: Map<string, Set<WebSocket>>; controllers: Map<string, WebSocket>; seenActions: Set<string>; created: number; seed: number; debugSeed: boolean; botTurn: string; botActionsThisTurn: number; botsRunning: boolean; deadlineAt: number | null; graceUsed: boolean; pacing: blackout.Pacing; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings; paused: boolean; resumeMs: number | null };
 type SavedRoom = Omit<Room, 'sockets' | 'controllers' | 'botsRunning' | 'spectators' | 'seenActions' | 'paused' | 'resumeMs'> & { spectators: [string, string][]; seenActions: string[]; savedAt: number };
 const rooms = new Map<string, Room>();
 const admittedPartyRooms = new WeakSet<Room>();
@@ -86,6 +87,24 @@ function archiveCipher(room:Room){
   if(!candidate)return;
   try{cipherReplayPreview?.archive(candidate);}catch{/* A private archive failure must not undo the committed game. */}
 }
+const guildforgeReplayPreview=createGuildforgeReplayPreview(store.directory,{development:newGamesEnabled,
+  enabled:process.env.OPENTAVERNS_GUILDFORGE_REPLAY_PREVIEW,keyInput:process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY,
+  otherKeys:[store.adminKey,process.env.OPENTAVERNS_PARTY_IDENTITY_KEY??'',process.env.OPENTAVERNS_CIPHER_REPLAY_KEY??'']});
+const guildforgeReplayRoom=(room:Room)=>room.gameId==='guildforge'&&room.game ? room as Room & {game:guild.Game} : undefined;
+function prepareGuildforgeReplay(room:Room){
+  const candidate=guildforgeReplayRoom(room);
+  if(!candidate)return;
+  delete candidate.guildforgeReplay; // A rematch never inherits the previous binding.
+  const recorded=guildforgeReplayPreview?.prepare(candidate);
+  if(recorded){
+    candidate.game=recorded.game;
+    candidate.guildforgeReplay=recorded.seal;
+  }
+}
+function archiveGuildforge(room:Room){
+  const candidate=guildforgeReplayRoom(room);
+  if(candidate)guildforgeReplayPreview?.archiveCommitted(candidate);
+}
 const replayPath=/^\/api\/parties\/([a-f0-9]{48})\/mosaic-history(?:\/([a-f0-9]{24})\/(0|[1-9]|[1-3][0-9]|40))?$/;
 
 for (const saved of store.load()) {
@@ -96,6 +115,8 @@ for (const saved of store.load()) {
   if (saved.partyLink) partyLinkSchema.parse(saved.partyLink);
   if(saved.cipherReplay&&(saved.gameId!=='cipher'||!cipherReplaySeal.safeParse(saved.cipherReplay).success||
      (saved.cipherReplay.completedAt!==undefined&&saved.game?.phase!=='GAME_OVER'))) throw Error('Invalid saved Cipher replay seal.');
+  if(saved.guildforgeReplay&&(saved.gameId!=='guildforge'||!guildforgeReplaySeal.safeParse(saved.guildforgeReplay).success||
+     (saved.guildforgeReplay.completedAt!==undefined&&saved.game?.phase!=='GAME_OVER'))) throw Error('Invalid saved Guildforge replay seal.');
   if (!Object.hasOwn(gameCatalog, saved.gameId) || !(saved.hostOnly ? saved.hostOnly.id === saved.host && typeof saved.hostOnly.name === 'string' && typeof saved.hostOnly.token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(saved.hostOnly.token) && !saved.seats.some(s => s.id === saved.host || s.token === saved.hostOnly!.token) : saved.seats.some(s => s.id === saved.host)) || !Number.isFinite(saved.savedAt)) throw Error(`Invalid saved table ${saved.code}.`);
   if (saved.game) {
     if (saved.gameId === 'cipher') cipher.validateGame(saved.game as cipher.Game);
@@ -121,6 +142,7 @@ for (const saved of store.load()) {
   if (saved.game) for (const player of saved.game.players) player.connected = seats.find(s => s.id === player.id)?.bot ?? false;
   rooms.set(saved.code, { ...saved, seats, spectators: new Map(saved.spectators), seenActions: new Set(saved.seenActions), sockets: new Map(), controllers: new Map(), botsRunning: false, paused: !!saved.game, resumeMs: saved.deadlineAt ? Math.max(30000, saved.deadlineAt - saved.savedAt) : null, deadlineAt: null });
   archiveCipher(rooms.get(saved.code)!);
+  archiveGuildforge(rooms.get(saved.code)!);
 }
 function persist(room: Room) {
   const cipherRoom=cipherReplayRoom(room);
@@ -128,12 +150,22 @@ function persist(room: Room) {
     if(cipherReplayPreview)cipherReplayPreview.beforeSave(cipherRoom);
     else if(cipherRoom.cipherReplay?.completedAt===undefined)delete cipherRoom.cipherReplay;
   }
-  try { store.save({ matchId: room.matchId, code: room.code, inviteUrl: room.inviteUrl, gameId: room.gameId, partyLink: room.partyLink, cipherLocale: room.cipherLocale, cipherReplay: room.cipherReplay, host: room.host, hostOnly: room.hostOnly, seats: room.seats, game: room.game,
+  const guildRoom=guildforgeReplayRoom(room);
+  if(guildRoom){
+    const stamped=guildforgeReplayPreview?.stampTerminal(guildRoom);
+    if(stamped)guildRoom.guildforgeReplay=stamped;
+    if(!guildforgeReplayPreview&&guildRoom.guildforgeReplay?.completedAt===undefined){
+      delete guildRoom.guildforgeReplay;
+      delete guildRoom.game.replay;
+    }
+  }
+  try { store.save({ matchId: room.matchId, code: room.code, inviteUrl: room.inviteUrl, gameId: room.gameId, partyLink: room.partyLink, cipherLocale: room.cipherLocale, cipherReplay: room.cipherReplay, guildforgeReplay: room.guildforgeReplay, host: room.host, hostOnly: room.hostOnly, seats: room.seats, game: room.game,
     spectators: [...room.spectators], seenActions: [...room.seenActions], created: room.created, seed: room.seed, debugSeed: room.debugSeed,
     botTurn: room.botTurn, botActionsThisTurn: room.botActionsThisTurn, deadlineAt: room.paused && room.resumeMs ? Date.now() + room.resumeMs : room.deadlineAt,
     graceUsed: room.graceUsed, pacing: room.pacing, werewolfSettings: room.werewolfSettings, nightTransitSettings:room.nightTransitSettings, savedAt: Date.now() }); }
   catch (error) { console.error('Table storage failed; stopping before acknowledging unsaved state.', error); process.exit(1); }
   archiveCipher(room);
+  archiveGuildforge(room);
 }
 function validAdminKey(value: string) { const candidate = Buffer.from(value); const expected = Buffer.from(store.adminKey); return candidate.length === expected.length && timingSafeEqual(candidate, expected); }
 function isAdmin(req: IncomingMessage) { return validAdminKey(parse(req.headers.cookie || '').ot_admin || ''); }
@@ -343,13 +375,15 @@ function inviteUrl(req: IncomingMessage, codeValue: string) {
   url.hash = '';
   return url.toString();
 }
-function roomView(room: Room, sessionToken: string): { matchId: string; partyId?: string; code: string; inviteUrl: string; gameId: string; cipherReplayAvailable?: true; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean }[]; game: View | grid.View | blackout.View | tidecall.View | werewolf.View | mosaic.View | wildways.View | clockwork.View | starloom.View | night.View | cipher.View | guild.View | null; deadlineAt: number | null; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings } {
+function roomView(room: Room, sessionToken: string): { matchId: string; partyId?: string; code: string; inviteUrl: string; gameId: string; cipherReplayAvailable?: true; guildforgeReplayAvailable?: true; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean }[]; game: View | grid.View | blackout.View | tidecall.View | werewolf.View | mosaic.View | wildways.View | clockwork.View | starloom.View | night.View | cipher.View | guild.View | null; deadlineAt: number | null; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings } {
   if (rooms.get(room.code) !== room) throw Error('The host deleted this table.');
   const seat = viewer(room, sessionToken);
   const eliminated = room.gameId === 'saigon-grid' && (room.game as grid.Game | null)?.players.find(p => p.id === seat?.id)?.eliminated;
   const cipherRoom=cipherReplayRoom(room);
   const cipherReplayAvailable=!!(seat&&cipherRoom&&cipherReplayPreview?.available(cipherRoom,sessionToken));
-  return { ...(cipherReplayAvailable?{cipherReplayAvailable:true as const}:{}), nightTransitSettings:room.nightTransitSettings, werewolfSettings:room.werewolfSettings, matchId: room.matchId, partyId: room.partyLink?.partyId, code: room.code, inviteUrl: room.inviteUrl, gameId: room.gameId, host: room.host, hostName: room.hostOnly?.name ?? room.seats.find(s => s.id === room.host)?.name ?? '', hostOnly: !!room.hostOnly, isHost: isHost(room, sessionToken), self: eliminated ? null : seat?.id ?? null, spectator: !seat || !!eliminated, seats: room.seats.map(({ id, name, connected, bot }) => ({ id, name, connected, bot })), game: room.game ? room.gameId === 'cipher' ? cipher.project(room.game as cipher.Game,seat?.id??null) : room.gameId === 'guildforge' ? guild.project(room.game as guild.Game,seat?.id??null) : room.gameId === 'night-transit' ? night.project(room.game as night.Game,seat?.id??null) : room.gameId === 'starloom' ? starloom.project(room.game as starloom.Game) : room.gameId === 'clockwork-couriers' ? clockwork.project(room.game as clockwork.Game,seat?.id ?? null) : room.gameId === 'wildways' ? wildways.project(room.game as wildways.Game) : room.gameId === 'mosaic' ? mosaic.project(room.game as mosaic.Game) : room.gameId === 'werewolf' ? werewolf.project(room.game as werewolf.Game, seat?.id ?? null) : room.gameId === 'tidecall' ? tidecall.project(room.game as tidecall.Game, seat?.id ?? null) : room.gameId === 'saigon-grid' ? grid.project(room.game as grid.Game) : room.gameId === 'blackout' ? blackout.project(room.game as blackout.Game, seat?.id ?? null) : project(room.game as Game, seat?.id) : null, deadlineAt: room.deadlineAt };
+  const guildRoom=guildforgeReplayRoom(room);
+  const guildforgeReplayAvailable=!!(seat&&guildRoom&&guildforgeReplayPreview?.available(guildRoom,sessionToken));
+  return { ...(cipherReplayAvailable?{cipherReplayAvailable:true as const}:{}), ...(guildforgeReplayAvailable?{guildforgeReplayAvailable:true as const}:{}), nightTransitSettings:room.nightTransitSettings, werewolfSettings:room.werewolfSettings, matchId: room.matchId, partyId: room.partyLink?.partyId, code: room.code, inviteUrl: room.inviteUrl, gameId: room.gameId, host: room.host, hostName: room.hostOnly?.name ?? room.seats.find(s => s.id === room.host)?.name ?? '', hostOnly: !!room.hostOnly, isHost: isHost(room, sessionToken), self: eliminated ? null : seat?.id ?? null, spectator: !seat || !!eliminated, seats: room.seats.map(({ id, name, connected, bot }) => ({ id, name, connected, bot })), game: room.game ? room.gameId === 'cipher' ? cipher.project(room.game as cipher.Game,seat?.id??null) : room.gameId === 'guildforge' ? guild.project(room.game as guild.Game,seat?.id??null) : room.gameId === 'night-transit' ? night.project(room.game as night.Game,seat?.id??null) : room.gameId === 'starloom' ? starloom.project(room.game as starloom.Game) : room.gameId === 'clockwork-couriers' ? clockwork.project(room.game as clockwork.Game,seat?.id ?? null) : room.gameId === 'wildways' ? wildways.project(room.game as wildways.Game) : room.gameId === 'mosaic' ? mosaic.project(room.game as mosaic.Game) : room.gameId === 'werewolf' ? werewolf.project(room.game as werewolf.Game, seat?.id ?? null) : room.gameId === 'tidecall' ? tidecall.project(room.game as tidecall.Game, seat?.id ?? null) : room.gameId === 'saigon-grid' ? grid.project(room.game as grid.Game) : room.gameId === 'blackout' ? blackout.project(room.game as blackout.Game, seat?.id ?? null) : project(room.game as Game, seat?.id) : null, deadlineAt: room.deadlineAt };
 }
 const phaseSeconds: Record<blackout.Pacing, number[]> = { RELAXED: [240,240,480,240,180,180,120,180], STANDARD: [120,120,240,120,90,90,60,90], FAST: [60,60,90,60,45,45,35,45] };
 const timedPhases: blackout.Phase[] = ['ROLE_REVEAL','INCIDENT_REVEAL','BRIEFING','ASSIGNMENT','SECRET_ACTION','RESOLUTION','AUDIT_VOTE','ROUND_END'];
@@ -565,6 +599,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       for (const p of room.game.players) p.connected = room.seats.find(s => s.id === p.id)!.connected;
       const cipherRoom=cipherReplayRoom(room);
       if(cipherRoom)cipherRoom.cipherReplay=cipherReplayPreview?.arm(cipherRoom);
+      prepareGuildforgeReplay(room);
       setDeadline(room);
       broadcast(room); send(res, 200, roomView(room, sessionToken)); void runBotTurns(room); return;
     }
@@ -578,6 +613,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       room.game = room.gameId==='cipher'?cipher.createGame(room.seats,room.seed,room.cipherLocale):room.gameId==='guildforge'?guild.createGame(room.seats,room.seed):room.gameId==='night-transit'?night.createGame(room.seats.map(({id,name})=>({id,name})),room.seed,room.nightTransitSettings):room.gameId==='starloom'?starloom.createGame(room.seats.map(({id,name})=>({id,name})),room.seed):room.gameId==='clockwork-couriers'?clockwork.createGame(room.seats.map(({id,name})=>({id,name})),room.seed,room.pacing):room.gameId==='wildways'?wildways.createGame(room.seats.map(({id,name})=>({id,name})),room.seed):room.gameId==='mosaic'?mosaic.createGame(room.seats.map(({id,name})=>({id,name})),room.seed):room.gameId==='werewolf'?werewolf.createGame(room.seats.map(({id,name})=>({id,name})),room.seed,room.werewolfSettings):tidecall.createGame(room.seats.map(({id,name}) => ({id,name})),room.seed,room.pacing);
       const cipherRoom=cipherReplayRoom(room);
       if(cipherRoom)cipherRoom.cipherReplay=cipherReplayPreview?.arm(cipherRoom);
+      prepareGuildforgeReplay(room);
       // Retain action IDs across matches so a retry from the previous match stays a duplicate.
       setDeadline(room); broadcast(room); send(res,200,roomView(room,sessionToken)); void runBotTurns(room); return;
     }
@@ -634,6 +670,7 @@ const asyncConsentInput=z.discriminatedUnion('enabled',[
 
 const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = createServer(async (req, res) => {
+  if(handleGuildforgeReplayPreview(guildforgeReplayPreview,req,res,code=>{const room=rooms.get(code);return room&&guildforgeReplayRoom(room);}))return;
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   if (url.pathname === '/api/previews/new-games') { send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:newGamesEnabled}:{error:'Method not allowed.'}); return; }
   if(url.pathname==='/api/previews/cipher-replay'||url.pathname.startsWith('/api/previews/cipher-replay/')){

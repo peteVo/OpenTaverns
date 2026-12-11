@@ -241,6 +241,8 @@ To try the two new titles on the same computer, build with `VITE_NEW_GAMES_PREVI
 
 To review a finished, all-human Cipher preview, also enable `VITE_CIPHER_REPLAY_PREVIEW=1` at build time and `OPENTAVERNS_CIPHER_REPLAY_PREVIEW=1` on the same local server. Configure `OPENTAVERNS_CIPHER_REPLAY_KEY` privately with a dedicated, stable 32-byte base64url key, different from any party/admin key, and use the exact IPv4 loopback address above, not a proxy or alternate host. Replay is available only in the current finished match, to its original playing browsers; starting a rematch closes that view. It is not a permanent personal history. Each clue writer sees only their authorized key; readers and spectators cannot obtain a hidden key from replay. This preview retains private replay material for up to 30 days: protect its data directory and backups. No hosted replay is enabled.
 
+Guildforge has the same local-only review boundary with its own flags: `VITE_GUILDFORGE_REPLAY_PREVIEW=1`, `OPENTAVERNS_GUILDFORGE_REPLAY_PREVIEW=1`, and a separate stable 32-byte base64url `OPENTAVERNS_GUILDFORGE_REPLAY_KEY`. It must be on when the all-human match starts. The review shows the public market, played cards, zone counts, and that original browser's own hand. It never shows another hand, an ordered deck or future draws. A rematch ends review of the previous game; no hosted history is enabled.
+
 The local Game Night preview supports invitation codes, a shared roster, game voting, and passing the host role. It defaults off. Build with `VITE_GAME_NIGHT_PREVIEW=1 npm run build`, then start the built server with a separate development data directory and a dedicated, stable 32-byte base64url `OPENTAVERNS_PARTY_IDENTITY_KEY` supplied in the environment.
 
 ```sh

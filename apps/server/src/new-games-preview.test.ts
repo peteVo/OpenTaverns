@@ -14,12 +14,12 @@ const root=resolve('.test-data');mkdirSync(root,{recursive:true});
 const directory=mkdtempSync(resolve(root,'new-games-'));
 let child:ChildProcess|undefined,base:string;
 const sockets=new Set<WebSocket>();
-async function start(development:boolean,enabled:boolean,replay=false,dataDir=directory,replayKey=Buffer.alloc(32,43).toString('base64url')){
+async function start(development:boolean,enabled:boolean,replay=false,dataDir=directory,replayKey=Buffer.alloc(32,43).toString('base64url'),guildReplay=false){
   const lease=createServer();lease.listen(0,'127.0.0.1');await once(lease,'listening');
   const port=(lease.address() as {port:number}).port;await new Promise<void>(r=>lease.close(()=>r()));
   base='http://127.0.0.1:'+port;
   child=spawn(process.execPath,[resolve(directory,'server.mjs'),'--port='+port,...(development?['--development']:[])],{
-    env:{...process.env,OPENTAVERNS_DATA_DIR:dataDir,OPENTAVERNS_ADMIN_KEY:'synthetic-preview-test-only-000000000000',OPENTAVERNS_PARTY_LOCAL_PREVIEW:'',OPENTAVERNS_NEW_GAMES_PREVIEW:enabled?'1':'0',OPENTAVERNS_CIPHER_REPLAY_PREVIEW:replay?'1':'0',OPENTAVERNS_CIPHER_REPLAY_KEY:replayKey},stdio:'ignore'});
+    env:{...process.env,OPENTAVERNS_DATA_DIR:dataDir,OPENTAVERNS_ADMIN_KEY:'synthetic-preview-test-only-000000000000',OPENTAVERNS_PARTY_LOCAL_PREVIEW:'',OPENTAVERNS_NEW_GAMES_PREVIEW:enabled?'1':'0',OPENTAVERNS_CIPHER_REPLAY_PREVIEW:replay?'1':'0',OPENTAVERNS_CIPHER_REPLAY_KEY:replayKey,OPENTAVERNS_GUILDFORGE_REPLAY_PREVIEW:guildReplay?'1':'0',OPENTAVERNS_GUILDFORGE_REPLAY_KEY:Buffer.alloc(32,45).toString('base64url')},stdio:'ignore'});
   await expect.poll(async()=>{if(child?.exitCode!==null)throw Error('Server exited.');try{return(await fetch(base+'/health')).ok;}catch{return false;}},{timeout:10000}).toBe(true);
 }
 async function stop(){if(child?.exitCode===null){const exited=once(child,'exit');child.kill();await exited;}for(const ws of sockets)ws.terminate();sockets.clear();}
@@ -173,4 +173,53 @@ test('Cipher replay admits only frozen human roles after terminal save, backup r
     expect(readFileSync(resolve(directory,regular))).toEqual(originalTable);
     expect(readFileSync(resolve(directory,archive,'history.json'))).toEqual(originalHistory);
   }finally{await stop();rmSync(restore,{recursive:true,force:true});}
+},35000);
+
+test('Guildforge replay restores each original seat’s own hand and stays sealed across rollback',async()=>{
+  const ready=(enabled:boolean)=>start(true,true,false,directory,undefined,enabled);
+  async function frame(path:string,cookie:string,origin=base){
+    const res=await fetch(base+path,{headers:{cookie,origin}});
+    return {status:res.status,data:await res.json(),cache:res.headers.get('cache-control')};
+  }
+  try{
+    await ready(true);
+    const host=await api('/api/tables','',{gameId:'guildforge',name:'Host'});
+    const code=host.data.code, path='/api/tables/'+code;
+    const guest=(await api(path+'/join','',{name:'Reader'})).cookie;
+    const watcher=(await api(path+'/join','',{name:'Watcher',spectator:true})).cookie;
+    const seats=[host.cookie,guest], wires=[];
+    for(const c of seats)wires.push(await wire(code,c));
+    const begun=await api(path+'/start',host.cookie,{});
+    expect(begun.response.status).toBe(200);
+    const match=begun.data.matchId, replay='/api/previews/guildforge-replay/'+code+'/'+match+'/';
+    const initial=await Promise.all(seats.map(async c=>(await api(path,c)).data as {self:string;game:guild.View}));
+    expect((await frame(replay+'0',seats[0]!)).status).toBe(404);
+    for(let n=0;n<48;n++){
+      const table=(await api(path,host.cookie)).data as {game:guild.View};
+      const index=initial.findIndex(({self})=>self===table.game.active);
+      expect(index).toBeGreaterThanOrEqual(0);
+      expect((await act(wires[index]!,match,n,{type:n%2?'END':'MARKET',revision:n})).type).toBe('STATE');
+    }
+    const first=await frame(replay+'0',seats[0]!);
+    const second=await frame(replay+'0',seats[1]!);
+    expect(first).toMatchObject({status:200,cache:'no-store',data:{frame:0,frames:48,self:{seat:0,hand:initial[0]!.game.self!.hand}}});
+    expect(second).toMatchObject({status:200,data:{frame:0,frames:48,self:{seat:1,hand:initial[1]!.game.self!.hand}}});
+    expect(first.data.players).toEqual(second.data.players);
+    expect(JSON.stringify(first.data)).not.toMatch(/"deck"|"discard"|"seed"|"rng"|"replay"|"memberId"|"actionId"/);
+    expect((await api(path,seats[0])).data.guildforgeReplayAvailable).toBe(true);
+    expect((await api(path,watcher)).data.guildforgeReplayAvailable).toBeUndefined();
+    const final=await frame(replay+'48',seats[0]!);
+    expect(final.data).toMatchObject({phase:'GAME_OVER',round:12,winners:[0,1]});
+    for(const c of ['',watcher,guest+'; '+guest])expect((await frame(replay+'0',c)).status).toBe(404);
+    expect((await frame(replay+'0',host.cookie,'https://example.invalid')).status).toBe(404);
+    await stop();await ready(false);
+    expect((await api(path,host.cookie)).data.game.phase).toBe('GAME_OVER');
+    expect((await frame(replay+'0',host.cookie)).status).toBe(404);
+    await stop();await ready(true);
+    expect(await frame(replay+'0',seats[0]!)).toEqual(first);
+    expect(await frame(replay+'0',seats[1]!)).toEqual(second);
+    for(const c of seats)await wire(code,c);
+    expect((await api(path+'/rematch',host.cookie,{})).response.ok).toBe(true);
+    expect((await frame(replay+'0',host.cookie)).status).toBe(404);
+  }finally{await stop();}
 },35000);

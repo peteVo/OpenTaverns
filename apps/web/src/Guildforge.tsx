@@ -1,11 +1,13 @@
 import { ClubPreferenceControls, useClubPreferences } from './ClubPreferences';
-import {useEffect,useRef,useState} from 'react';
+import {lazy,Suspense,useEffect,useRef,useState} from 'react';
 import {cardIds,spec,type Action,type Card,type View} from '@opentaverns/guildforge/client';
 import {cardName,text,type Locale} from './guildforge-text';
 import './guildforge.css';
 
+const Replay=import.meta.env.VITE_GUILDFORGE_REPLAY_PREVIEW==='1'?lazy(()=>import('./GuildforgeReplay')):null;
+
 type Props={
- room:{game:View|null;self:string|null;matchId:string;partyId?:string;isHost:boolean};
+ room:{game:View|null;self:string|null;code:string;matchId:string;spectator:boolean;partyId?:string;isHost:boolean;guildforgeReplayAvailable?:boolean};
  send:(action:Action)=>void;
  rematch:()=>void;
  error:string;
@@ -89,6 +91,8 @@ function Workshop({game,room,send,rematch,error,locale}:{game:View;locale:Locale
   {over?<section className="gf-panel" aria-label={t.results}><h3>{winners.length>1?t.shared:t.winner}: {winners.join(', ')}</h3>
    <ol className="gf-seats">{standing.map(p=><li key={p.id}><strong>{p.name}</strong> <span>{t.renown}: <b>{p.score}</b></span></li>)}</ol>
    {room.isHost&&!room.partyId&&<button type="button" onClick={rematch}>{t.again}</button>}
+   {Replay&&own&&!room.spectator&&!room.partyId&&room.guildforgeReplayAvailable===true&&<Suspense fallback={null}><Replay
+    key={room.code+':'+room.matchId+':'+own.id} code={room.code} match={room.matchId} locale={locale} terminal={game}/></Suspense>}
   </section>:<>
    {mine&&(game.phase==='MARKET'||game.pending==='grant')&&<section className="gf-panel" aria-label={t.market}><h3>{t.market}</h3><ul className="gf-cards">{marketCards}</ul></section>}
    {hand&&<section className="gf-panel" aria-label={t.hand}><h3>{t.hand}</h3>
