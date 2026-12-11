@@ -7,6 +7,8 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@opentaverns/cipher": "*",
+    "@opentaverns/guildforge": "*",
     "@opentaverns/game-catalog": "*",
     "@opentaverns/hearthlands": "*",
     "@opentaverns/saigon-grid": "*",

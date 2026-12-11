@@ -1,6 +1,9 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { gameCatalog, type GameId } from '@opentaverns/game-catalog';
+import { newGamesBuild, useNewGamesAccess } from './new-games-preview';
+import type { Action as CipherAction, View as CipherView } from '@opentaverns/cipher/client';
+import type { Action as GuildforgeAction, View as GuildforgeView } from '@opentaverns/guildforge/client';
+import { gameCatalog, isPreviewGame, type GameId } from '@opentaverns/game-catalog';
 import type { Action, View } from '@opentaverns/hearthlands/client';
 import type { Action as GridAction, View as GridView } from '@opentaverns/saigon-grid/client';
 import type { Action as BlackoutAction, View as BlackoutView } from '@opentaverns/blackout/client';
@@ -26,6 +29,8 @@ const Hearthlands = lazy(() => import('./Hearthlands'));
 const SaigonGrid = lazy(() => import('./SaigonGrid'));
 const Blackout = lazy(() => import('./Blackout'));
 const Mosaic = lazy(() => import('./Mosaic'));
+const Cipher = newGamesBuild ? lazy(() => import('./Cipher')) : null;
+const Guildforge = newGamesBuild ? lazy(() => import('./Guildforge')) : null;
 const NightTransit = lazy(() => import('./NightTransit'));
 const Starloom = lazy(() => import('./Starloom'));
 const ClockworkCouriers = lazy(() => import('./ClockworkCouriers'));
@@ -58,8 +63,10 @@ type WildwaysRoomView = RoomBase & {gameId:'wildways';game:WildwaysView|null;dea
 type NightRoomView = RoomBase & {gameId:'night-transit';game:NightView|null;deadlineAt:number|null;nightTransitSettings?:NightSettings};
 type StarloomRoomView = RoomBase & {gameId:'starloom';game:StarloomView|null;deadlineAt:number|null};
 type ClockworkRoomView = RoomBase & {gameId:'clockwork-couriers';game:ClockworkView|null;deadlineAt:number|null};
-type RoomView = NightRoomView | StarloomRoomView | ClockworkRoomView | WildwaysRoomView | MosaicRoomView | WerewolfRoomView | HearthRoomView | GridRoomView | BlackoutRoomView | TidecallRoomView;
-type GameMessage = { type: 'GAME_ACTION'; id: string; matchId?: string; expectedRevision?: number; action: Action | GridAction | BlackoutAction | TidecallAction | WerewolfAction | MosaicAction | WildwaysAction | ClockworkAction | StarloomAction | NightAction };
+type CipherRoom = RoomBase & {gameId:'cipher';game:CipherView|null;deadlineAt:number|null};
+type GuildforgeRoom = RoomBase & {gameId:'guildforge';game:GuildforgeView|null;deadlineAt:number|null};
+type RoomView = CipherRoom | GuildforgeRoom | NightRoomView | StarloomRoomView | ClockworkRoomView | WildwaysRoomView | MosaicRoomView | WerewolfRoomView | HearthRoomView | GridRoomView | BlackoutRoomView | TidecallRoomView;
+type GameMessage = { type: 'GAME_ACTION'; id: string; matchId?: string; expectedRevision?: number; action: Action | GridAction | BlackoutAction | TidecallAction | WerewolfAction | MosaicAction | WildwaysAction | ClockworkAction | StarloomAction | CipherAction | GuildforgeAction | NightAction };
 class ApiResponseError extends Error {
   constructor(message: string, readonly status: number) { super(message); }
 }
@@ -81,6 +88,7 @@ function actionId() {
 const roomFromPath = () => location.pathname.match(/^\/t\/([A-Z0-9]{6})$/i)?.[1]?.toUpperCase() ?? '';
 function App() {
   const preferences = useClubPreferences();
+  const previewAccess = useNewGamesAccess();
   const [checkingInvitation, setCheckingInvitation] = useState(() => !!roomFromPath());
   const [waitingRetry, setWaitingRetry] = useState(false);
   const retryConnection = useRef<() => void>(() => {});
@@ -88,6 +96,11 @@ function App() {
   function receiveRoom(incoming: RoomView) {
     setRoom(current => {
       if (current?.code === incoming.code && current.matchId === incoming.matchId) {
+        // Never reuse another viewer's private projection, even for an older revision.
+        if (current.self === incoming.self && current.spectator === incoming.spectator) {
+          if (current.gameId === 'cipher' && incoming.gameId === 'cipher' && current.game && (!incoming.game || current.game.revision > incoming.game.revision)) return {...incoming, game:current.game, deadlineAt:current.deadlineAt};
+          if (current.gameId === 'guildforge' && incoming.gameId === 'guildforge' && current.game && (!incoming.game || current.game.revision > incoming.game.revision)) return {...incoming, game:current.game, deadlineAt:current.deadlineAt};
+        }
         if (current.gameId === 'wildways' && incoming.gameId === 'wildways' && current.game && incoming.game && current.game.revision > incoming.game.revision) return {...incoming, game:current.game, deadlineAt:current.deadlineAt};
         if (current.gameId === 'night-transit' && incoming.gameId === 'night-transit' && current.game && incoming.game && (current.game.revision > incoming.game.revision || current.game.revision===incoming.game.revision && (current.game.team?.revision??0)>(incoming.game.team?.revision??0))) return {...incoming, game:current.game, deadlineAt:current.deadlineAt};
         if (current.gameId === 'starloom' && incoming.gameId === 'starloom' && current.game && incoming.game && current.game.revision > incoming.game.revision) return {...incoming, game:current.game, deadlineAt:current.deadlineAt};
@@ -208,9 +221,9 @@ function App() {
       connection?.close();
     };
   }, [code, room?.self, room?.spectator]);
-  async function create() { if (!name.trim()) { setError('Enter a display name.'); return; } setLoading(true); setError(''); try { localStorage.setItem('opentaverns_name', name); const data = await post<RoomView>('/api/tables', { name, gameId, hostOnly, ...(gameCatalog[gameId].pacing ? { pacing } : {}) }); history.pushState({}, '', `/t/${data.code}`); window.scrollTo(0, 0); receiveRoom(data); } catch (e) { setError((e as Error).message); } finally { setLoading(false); } }
+  async function create() { if (isPreviewGame(gameId) && !previewAccess) return; if (!name.trim()) { setError('Enter a display name.'); return; } setLoading(true); setError(''); try { localStorage.setItem('opentaverns_name', name); const data = await post<RoomView>('/api/tables', { name, gameId, hostOnly, ...(gameId === 'cipher' ? {cipherLocale: preferences.locale} : {}), ...(gameCatalog[gameId].pacing ? { pacing } : {}) }); history.pushState({}, '', `/t/${data.code}`); window.scrollTo(0, 0); receiveRoom(data); } catch (e) { setError((e as Error).message); } finally { setLoading(false); } }
   async function join() { const target = (code || codeInput).trim().toUpperCase(); if (!/^[A-Z0-9]{6}$/.test(target) || !name.trim()) { setError('Enter your name and a six character table code.'); return; } setLoading(true); setError(''); try { localStorage.setItem('opentaverns_name', name); const data = await post<RoomView>(`/api/tables/${target}/join`, { name, spectator }); history.pushState({}, '', `/t/${target}`); window.scrollTo(0, 0); receiveRoom(data); } catch (e) { setError((e as Error).message); } finally { setLoading(false); } }
-  function send(action: Action | GridAction | BlackoutAction | TidecallAction | WerewolfAction | MosaicAction | WildwaysAction | ClockworkAction | StarloomAction | NightAction) { setError(''); const message: GameMessage = { type: 'GAME_ACTION', matchId: room?.matchId, id: actionId(), action, expectedRevision: room?.gameId === 'saigon-grid' || room?.gameId === 'blackout' || room?.gameId === 'tidecall' || room?.gameId === 'mosaic' || room?.gameId === 'wildways' || room?.gameId === 'clockwork-couriers' || room?.gameId === 'starloom' || room?.gameId === 'night-transit' ? room.game?.revision : undefined }; if (!transmit(socket.current, message)) pendingActions.current.push(message); }
+  function send(action: Action | GridAction | BlackoutAction | TidecallAction | WerewolfAction | MosaicAction | WildwaysAction | ClockworkAction | StarloomAction | CipherAction | GuildforgeAction | NightAction) { setError(''); const message: GameMessage = { type: 'GAME_ACTION', matchId: room?.matchId, id: actionId(), action, expectedRevision: room?.gameId === 'saigon-grid' || room?.gameId === 'blackout' || room?.gameId === 'tidecall' || room?.gameId === 'mosaic' || room?.gameId === 'wildways' || room?.gameId === 'clockwork-couriers' || room?.gameId === 'starloom' || room?.gameId === 'night-transit' || room?.gameId === 'cipher' || room?.gameId === 'guildforge' ? room.game?.revision : undefined }; if (!transmit(socket.current, message)) pendingActions.current.push(message); }
   async function start() { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/start`, {})); } catch (e) { setError((e as Error).message); } }
   async function rematch() { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/rematch`, {})); } catch (e) { setError((e as Error).message); } }
   async function manageBot(replaceSeatId?: string) { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/bots`, replaceSeatId ? { replaceSeatId } : {})); } catch (e) { setError((e as Error).message); } }
@@ -223,9 +236,10 @@ function App() {
   }
 
   const retry = waitingRetry ? () => retryConnection.current() : undefined;
-  const lobby = room && !room.game && (sharedLobbies || room.partyId) ? { preferences, connected, retry } : undefined;
+  const lobby = room && !room.game && (sharedLobbies || room.partyId || isPreviewGame(room.gameId)) ? { preferences, connected, retry } : undefined;
   const recover = !connected && <ConnectionNotice preferences={preferences} retry={retry}/>;
   if (room) {
+    if (isPreviewGame(room.gameId) && !previewAccess) return <main className="club-surface" lang={preferences.locale}><p role="status">{previewAccess === null ? lobbyText[preferences.locale].openingTable : {en:'This preview is unavailable.',de:'Diese Vorschau ist nicht verfügbar.',vi:'Bản xem trước này không khả dụng.'}[preferences.locale]}</p><a href="/">{lobbyText[preferences.locale].back}</a></main>;
     const actions = { send, start, rematch, manageBot, error };
     if (lobby && room.gameId !== 'werewolf' && room.gameId !== 'night-transit') {
       return <ClubLobby {...lobby} room={room} error={error} start={start} manageBot={manageBot}/>;
@@ -239,7 +253,9 @@ function App() {
       </nav>}
       {!lobby && room.isHost && room.hostOnly && <div className="host-only-banner" role="status">Hosting only · {room.hostName}. Players join on their own screens.</div>}
       <Suspense fallback={<div className="ot-loading" role="status">{lobbyText[preferences.locale].openingTable}</div>}>
-        {room.gameId === 'night-transit' ? <NightTransit room={room} {...actions} configure={configureNight} clubLobby={lobby}/>
+        {room.gameId === 'cipher' ? Cipher && <Cipher room={room} {...actions}/>
+          : room.gameId === 'guildforge' ? Guildforge && <Guildforge room={room} {...actions}/>
+          : room.gameId === 'night-transit' ? <NightTransit room={room} {...actions} configure={configureNight} clubLobby={lobby}/>
           : room.gameId === 'starloom' ? <Starloom room={room} {...actions}/>
           : room.gameId === 'clockwork-couriers' ? <ClockworkCouriers room={room} {...actions}/>
           : room.gameId === 'wildways' ? <Wildways room={room} {...actions}/>
@@ -264,7 +280,7 @@ function App() {
       </section> : !waitingRetry && <p className="club-opening" role="status">{text.openingTable}</p>}
     </main>;
   }
-  return <Home preferences={preferences} gameId={gameId} setGameId={setGameId} pacing={pacing} setPacing={setPacing} name={name} setName={setName} code={code || ''} codeInput={codeInput} setCodeInput={setCodeInput} spectator={spectator} setSpectator={setSpectator} hostOnly={hostOnly} setHostOnly={setHostOnly} loading={loading} error={error} create={create} join={join}/>;
+  return <Home previewAccess={previewAccess === true} preferences={preferences} gameId={gameId} setGameId={setGameId} pacing={pacing} setPacing={setPacing} name={name} setName={setName} code={code || ''} codeInput={codeInput} setCodeInput={setCodeInput} spectator={spectator} setSpectator={setSpectator} hostOnly={hostOnly} setHostOnly={setHostOnly} loading={loading} error={error} create={create} join={join}/>;
 }
 
 const Lesson = location.pathname === '/learn/mosaic' ? MosaicTutorial

@@ -16,12 +16,12 @@
 | M03 | Active | M02 | All ten titles have desktop and narrow gameplay samples. Exact corrected browser run passed 111 cases; a Saigon Grid themed finish/reload is verified; broader themed outcomes and device/assistive checks remain open. |
 | M04 | Active | M01–03 | All ten titles have engine-backed first-lesson previews. Mosaic, Wildways and Clockwork Couriers have complete default-off solo bot practice modes. Broader practice and production acceptance are open. |
 | M05 | Verified, local preview | M01–02 | Private parties completed Night Transit and Mosaic consecutively through restart, host transfer and retained results. Browser launch, return and cancellation passed. Release rollout remains off. |
-| M06 | Active | M01–04 | Headless Cipher engine, original word packs and 1,000 seeded bot games verified. Live transport, UI, tutorial and replay integration remain open. |
-| M07 | Active | M01–04 | Headless Guildforge engine and 1,000 mixed-style seeded games verified. Live transport, UI, tutorial and replay integration remain open. |
+| M06 | Active | M01–04 | Cipher’s original word packs, engine and local multiplayer preview are verified. Playable tutorial, release-level QA and authorized replay integration remain open. |
+| M07 | Active | M01–04 | Guildforge’s engine and local multiplayer preview are verified. Playable tutorial, release-level QA and authorized replay integration remain open. |
 | M08 | Active | M01–02 | Profile, consent and scoped friendship rules tested in isolation; durable accounts and provider, guest linking, UI and cross-device acceptance remain open. |
-| M09 | Active | M01, M08 | Versioned participant-only completed Mosaic replay tested in isolation. History persistence, endpoints, UI, statistics and other games remain open. |
+| M09 | Active | M01, M08 | Versioned participant-only Mosaic replay and bounded archival storage tested. Authenticated endpoints, UI, statistics and other titles remain open. |
 | M10 | Active | M02, M08 for account-specific features | Default-off static shelf installability and offline fallback passed Chromium. Native testing, notification delivery/preferences and inbox remain open. |
-| M11 | Active | M01, M08–10 | Mosaic async deadlines and idempotent play tested across serialized turns. Durable host integration, return queue and notifications remain open. |
+| M11 | Active | M01, M08–10 | Mosaic async deadlines, idempotency and single-writer snapshots verified across a full match. Hosted scheduling, authorized routes, return queue and notifications remain open. |
 | M12 | Active | M05, M08, M11 for asynchronous queues | Two-seat Mosaic queue and durable-intent semantics tested in isolation. Real admission and operational moderation remain open; public queues disabled. |
 | M13 | Pending | M00–12 | Verify the full release, simulations, regressions, accessibility, and rollout evidence. |
 
@@ -317,3 +317,18 @@ The read-only Luna review identified existing browser fixtures and untested inte
 
 - M12: the isolated rules model tests opt-in, exact-compatible FIFO matching, private expiring reservations, bilateral blocks, cancellation/disconnect, and a single idempotent committed room intent. There is no public queue or room creation.
 - Integrated lint, typecheck and default build passed. The full bounded suite passed 611 tests across 36 files before the new matchmaking model; all five matchmaking tests and scoped lint passed separately. The PWA browser specs passed in enabled and ordinary builds.
+
+
+## M06/M07 Local multiplayer previews
+
+- Both titles now use the shared shelf, lobby, table sessions, authoritative WebSocket actions and restart recovery. In development only, `OPENTAVERNS_NEW_GAMES_PREVIEW=1` binds to loopback; a `VITE_NEW_GAMES_PREVIEW=1` browser build separately requires a credentialless capability check. Neither game appears in the ordinary entry or Game Night ballots. Preview saves use a separate suffix that older ordinary readers ignore. Feature rollback seals active previews and preserves their reserved codes and ordinary tables. No manual deployment.
+- Cipher uses the host's EN/DE/VI shelf locale for the board, live secret setup independent of the public seed, and viewer-specific key disclosure only to clue writers. Guildforge snapshots expose only the current viewer's hand and public zone counts. The action adapter fences old match IDs and revisions. The shared debug routes do not show preview state.
+- The full Chromium run on the prior exact `82dd08f30dfee08bbe918526c8d92a7b9f8353e2` passed **124, 24 skipped, no failures** in 17.4 minutes with previews off. Browser acceptance for the new slice verified the default-off shelf, an actual localized Cipher clue and trap resolution with role privacy through reload, and a real 24-turn Guildforge match with a legal purchase and spectator hand privacy. The first parallel browser setup could transfer hosting before the original host joined; the acceptance fixture now waits for genuine host presence before adding browsers. Real local API/WS tests play both games to completion with bots, rematch, verify authorized projections and recover sealed snapshots after flag rollback.
+- Tutorials, approved production enablement, physical device/assistive testing and release versioned replays are still open. A passing local preview is not a completed release milestone.
+
+## M09/M11 Private Mosaic stores (not wired)
+
+- The bounded archive stores a minimal deterministic replay recipe, not raw guest cookies. It uses a caller-owned single-writer lock, exact immutable match IDs, participant-only frames/listing, 30-day expiry, and test-injected write failure. No player endpoint or archival backfill is enabled.
+- The separate async store validates canonical private snapshots and exact move/expiry revision fencing. A real match survived reopening between turns with stale jobs, duplicate submissions and an injected pre-rename failure. No server job, account route, notification or queue is enabled.
+
+- Final integrated builds and lint passed, with 627 Vitest cases; Chromium passed six ordinary cases and five enabled cases including existing Game Night.

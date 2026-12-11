@@ -38,6 +38,8 @@ export const catalogueText: Record<RulesLocale, Text> = {
 };
 
 export const catalogueGenres: Record<GameId, Record<RulesLocale, string>> = {
+  cipher: {en:'Team word deduction',de:'Worträtsel im Team',vi:'Suy luận từ ngữ theo đội'},
+  guildforge: {en:'Workshop deck building',de:'Deckbau in der Werkstatt',vi:'Xây bộ bài xưởng nghề'},
   hearthlands: { en: 'Frontier strategy', de: 'Siedlungsstrategie', vi: 'Chiến thuật khai phá' },
   'saigon-grid': { en: 'City & negotiation', de: 'Stadt und Verhandlung', vi: 'Đô thị và thương lượng' },
   blackout: { en: 'Hidden-role crisis', de: 'Krise mit geheimen Rollen', vi: 'Khủng hoảng ẩn vai' },

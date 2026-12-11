@@ -21,6 +21,8 @@
     "@opentaverns/wildways": "*",
     "@opentaverns/clockwork-couriers": "*",
     "@opentaverns/starloom": "*",
-    "@opentaverns/night-transit": "*"
+    "@opentaverns/night-transit": "*",
+    "@opentaverns/cipher": "*",
+    "@opentaverns/guildforge": "*"
   }
 }

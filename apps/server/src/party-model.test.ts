@@ -53,6 +53,15 @@ describe('Game Night party domain',()=>{
     expect(()=>applyPartyCommand(full,'s0',{type:'role',epoch:full.epoch,role:'player'})).toThrow('role is full');
   });
 
+  it('keeps new game previews out of compatible parties and ballots',()=>{
+    const party=join(join(join(create(),'a'),'b'),'c');
+    expect(compatiblePartyGames(party)).toContain('mosaic');
+    for(const gameId of ['cipher','guildforge'] as const){
+      expect(compatiblePartyGames(party)).not.toContain(gameId);
+      expect(()=>applyPartyCommand(party,'h',{type:'vote',epoch:party.epoch,version:0,gameId})).toThrow('does not fit');
+    }
+  });
+
   it('counts one vote for each member in the same epoch and resolves ties in catalogue order',()=>{
     const original=join(join(create(),'g'),'observer','spectator');
     expect(projectParty(original,'h').winner).toBeNull();

@@ -1,7 +1,7 @@
 import {randomBytes,timingSafeEqual} from 'node:crypto';
 import type {IncomingMessage,ServerResponse} from 'node:http';
 import {serialize} from 'cookie';
-import {gameIds} from '@opentaverns/game-catalog';
+import {releasedGameIds} from '@opentaverns/game-catalog';
 import {z} from 'zod';
 import {partyActorId} from './party-membership';
 import {issuePartyInvite,verifyPartyInvite} from './party-invite';
@@ -16,7 +16,7 @@ const joinInput=createInput.extend({invite:z.string().length(64)}).strict();
 const epoch=z.number().int().nonnegative();
 const commandInput=z.discriminatedUnion('type',[
   z.object({type:z.literal('ready'),epoch,version:epoch,ready:z.boolean()}).strict(),
-  z.object({type:z.literal('vote'),epoch,version:epoch,gameId:z.enum(gameIds).nullable()}).strict(),
+  z.object({type:z.literal('vote'),epoch,version:epoch,gameId:z.enum(releasedGameIds).nullable()}).strict(),
   z.object({type:z.literal('role'),epoch,role:createInput.shape.role}).strict(),
   z.object({type:z.literal('transfer-host'),epoch,memberId:z.string().length(43).regex(/^[A-Za-z0-9_-]+$/)}).strict(),
   z.object({type:z.literal('leave'),epoch}).strict(),

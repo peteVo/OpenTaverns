@@ -1,0 +1,46 @@
+.gf{--gf-bg:#142726;--gf-panel:#213936;--gf-paper:#fbf0d7;--gf-ink:#26241c;--gf-brass:#e9be68;--gf-line:#64786a;box-sizing:border-box;min-height:100vh;padding:clamp(.65rem,2vw,2rem);background:repeating-linear-gradient(135deg,#20332f55 0 1px,transparent 1px 18px),var(--gf-bg);color:var(--gf-paper);font:500 1rem/1.45 system-ui,sans-serif}
+.gf *, .gf *::before,.gf *::after{box-sizing:border-box}
+.gf>*{max-width:83rem;margin-inline:auto}
+.gf h1,.gf h2,.gf h3,.gf h4{font-family:Georgia,serif;line-height:1.15;overflow-wrap:anywhere}
+.gf h1,.gf h2,.gf h3,.gf h4,.gf p,.gf dl,.gf dd{margin-block:0}
+.gf :is(button,select,summary,a){font:inherit}
+.gf :is(button,select,summary){min-height:44px}
+.gf :is(button,select){border:1px solid #5a411d;border-radius:.35rem;background:#efd198;color:#272017;padding:.35rem .7rem}
+.gf button{font-weight:780;cursor:pointer}
+.gf button:disabled{opacity:.68;cursor:wait}
+.gf a{color:inherit;text-underline-offset:.2em}
+.gf :focus-visible{outline:3px solid #fcbf47;outline-offset:3px}
+.gf-card :focus-visible{outline-color:#264c43}
+.gf-header{display:flex;flex-wrap:wrap;gap:.45rem 1rem;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--gf-line)}
+.gf-header h1{flex:1;font-size:clamp(1.7rem,5vw,3rem);color:var(--gf-brass)}
+.gf-header a{display:inline-flex;align-items:center;min-height:44px}
+.gf-rules{margin-block:.65rem;max-width:83rem}
+.gf-rules summary{cursor:pointer;width:max-content;max-width:100%;padding:.55rem .6rem;border:1px solid var(--gf-line);border-radius:.35rem}
+.gf-rules p{padding:.35rem;max-width:72ch}
+.gf-status,.gf-panel,.gf-command,.gf-error,.gf-message{border:1px solid var(--gf-line);border-radius:.55rem;padding:clamp(.65rem,2vw,1.3rem);background:var(--gf-panel);margin-block:.65rem}
+.gf-status p{color:#f2d794}.gf-status h2{margin-block:.3rem .6rem}
+.gf-counters,.gf-seat-counts{display:flex;flex-wrap:wrap;gap:.3rem .6rem}
+.gf-counters div,.gf-seat-counts div{display:flex;gap:.35rem;align-items:center}
+.gf-counters div{border:1px solid var(--gf-line);border-radius:.35rem;padding:.2rem .55rem}
+.gf dd{font-weight:750}.gf-command{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem 1rem}
+.gf-command p{flex:1 1 17rem}.gf-error{background:#5e2a24}
+.gf-panel h3{margin-block-end:.65rem;color:#f4d18c}
+.gf-cards,.gf-seats{display:grid;list-style:none;padding:0;margin:0;gap:.55rem}
+.gf-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,10rem),1fr))}
+.gf-card{min-width:0;display:grid;grid-template-rows:auto 1fr;border:1px solid #cab78b;border-radius:.45rem;background:var(--gf-paper);color:var(--gf-ink)}
+.gf-card-content{display:flex;flex-direction:column;align-items:flex-start;gap:.25rem;padding:.55rem;overflow-wrap:anywhere}
+.gf-card-art{display:flex;justify-content:center;align-items:center;gap:.6rem;min-height:2rem;color:#fbe2a5;background:repeating-linear-gradient(125deg,#ffffff22 0 1px,transparent 1px 8px),#244d46;border-radius:.35rem .35rem 0 0;font-size:1.2rem}
+.gf-card-art i{display:block;width:1.4rem;height:.3rem;border-block:1px solid currentColor}
+.gf-card-currency .gf-card-art{background-color:#664512}.gf-card-commission .gf-card-art{background-color:#633344}
+.gf-kind,.gf-stock,.gf-effects,.gf-seat-counts,.gf-played{font-size:.875rem}
+.gf-kind{font-weight:750}.gf-effects{list-style:none;padding:0;margin:0 0 auto}
+.gf-stock span{padding-inline:.15rem}.gf-card h4{font-size:1.12rem}
+.gf-card button{align-self:stretch}.gf-count{white-space:nowrap}
+.gf-seats{grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
+.gf-seats li{min-width:0;border:1px solid var(--gf-line);border-radius:.35rem;padding:.5rem;overflow-wrap:anywhere}
+.gf-seats li[aria-current]{border-color:var(--gf-brass);box-shadow:inset .2rem 0 var(--gf-brass)}
+.gf-panel>.gf-seats + button{margin-top:.7rem}
+@media (max-width:360px){.gf-header{gap:.2rem .6rem}.gf-header h1{flex-basis:60%}.gf-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.gf[data-theme=after-hours]{--gf-bg:#141e31;--gf-panel:#232f48;--gf-paper:#f6e8d2;--gf-brass:#e8c1ed;--gf-line:#78809a;background:repeating-linear-gradient(45deg,#d2bde211 0 1px,transparent 1px 18px),var(--gf-bg)}
+.gf-header .club-theme svg{height:1em;width:1em}

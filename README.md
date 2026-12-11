@@ -237,6 +237,8 @@ First lessons run in memory and default off. Set the title’s [tutorial flag](a
 
 For a full solo practice match, set `VITE_MOSAIC_PRACTICE=1`, `VITE_WILDWAYS_PRACTICE=1` or `VITE_CLOCKWORK_PRACTICE=1` at build time and use the title’s **Practice** link. These modes use the game’s rules and keep results in the current page. Wildways and Clockwork Couriers use their existing public-information bots.
 
+To try the two new titles on the same computer, build with `VITE_NEW_GAMES_PREVIEW=1 npm run build` and start the built server with `OPENTAVERNS_NEW_GAMES_PREVIEW=1 npm start -w @opentaverns/server -- --development` and a separate `OPENTAVERNS_DATA_DIR`. Open the shelf at `http://127.0.0.1:3000` and use separate browser profiles for guests. Cipher uses the host's selected shelf language for its word board. These previews do not appear in ordinary builds or Game Night ballots. The server binds to loopback while enabled; do not expose this listener through a proxy. Turning the preview off seals its rooms without touching existing ordinary tables.
+
 The local Game Night preview supports invitation codes, a shared roster, game voting, and passing the host role. It defaults off. Build with `VITE_GAME_NIGHT_PREVIEW=1 npm run build`, then start the built server with a separate development data directory and a dedicated, stable 32-byte base64url `OPENTAVERNS_PARTY_IDENTITY_KEY` supplied in the environment.
 
 ```sh

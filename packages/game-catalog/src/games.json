@@ -8,5 +8,7 @@
   "clockwork-couriers": { "name": "Clockwork Couriers", "minPlayers": 2, "maxPlayers": 5, "pacing": true, "rematch": true, "botTakeover": true },
   "night-transit": { "name": "Night Transit", "minPlayers": 2, "maxPlayers": 6, "pacing": true, "rematch": true, "botTakeover": true },
   "starloom": { "name": "Starloom", "minPlayers": 2, "maxPlayers": 5, "pacing": true, "rematch": true, "botTakeover": true },
-  "wildways": { "name": "Wildways", "minPlayers": 2, "maxPlayers": 5, "pacing": true, "rematch": true, "botTakeover": true }
+  "wildways": { "name": "Wildways", "minPlayers": 2, "maxPlayers": 5, "pacing": true, "rematch": true, "botTakeover": true },
+  "cipher": { "name": "Cipher", "minPlayers": 4, "maxPlayers": 10, "pacing": false, "rematch": true, "botTakeover": false },
+  "guildforge": { "name": "Guildforge", "minPlayers": 2, "maxPlayers": 4, "pacing": false, "rematch": true, "botTakeover": false }
 }

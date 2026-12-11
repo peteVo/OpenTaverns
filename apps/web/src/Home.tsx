@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { gameNightEnabled, gameNightLabel, useGameNightAccess } from './game-night-preview';
-import { gameCatalog, gameIds, type GameId } from '@opentaverns/game-catalog';
+import { gameCatalog, gameIds, releasedGameIds, type GameId } from '@opentaverns/game-catalog';
 import { CatalogueArt } from './CatalogueArt';
 import { catalogueGenres, catalogueText } from './catalogue-text';
 import { RulesButton } from './Rules';
@@ -30,6 +30,7 @@ const targetMinutes: Partial<Record<GameId, string>> = { mosaic: '15–25', 'clo
 
 type Props = {
   preferences: ClubPreferences;
+  previewAccess: boolean;
   gameId: GameId; setGameId: (id: GameId) => void;
   pacing: 'RELAXED' | 'STANDARD' | 'FAST'; setPacing: (pace: Props['pacing']) => void;
   name: string; setName: (name: string) => void;
@@ -51,7 +52,8 @@ export default function Home(props: Props) {
   const codeRef = useRef<HTMLInputElement>(null);
   const isHost = !code && entry === 'host';
   const selected = gameCatalog[gameId];
-  const compatible = gameIds.filter(id => {
+  const visibleGames: readonly GameId[] = props.previewAccess ? gameIds : releasedGameIds;
+  const compatible = visibleGames.filter(id => {
     const { minPlayers, maxPlayers } = gameCatalog[id];
     return !groupSize || groupSize >= minPlayers && groupSize <= maxPlayers;
   });
@@ -103,7 +105,7 @@ export default function Home(props: Props) {
         <form className="entry-form club-form" aria-busy={loading} onSubmit={event => { event.preventDefault(); void submit(); }}>
           <label>{text.name}<input ref={nameRef} value={name} maxLength={24} onChange={event => setName(event.target.value)} placeholder={text.nameHint} autoComplete="nickname" aria-describedby={error ? 'entry-error' : undefined}/></label>
           {isHost ? <>
-            <label>{text.choose}<select value={gameId} onChange={event => setGameId(event.target.value as GameId)}>{gameIds.map(id => {
+            <label>{text.choose}<select value={gameId} onChange={event => setGameId(event.target.value as GameId)}>{visibleGames.map(id => {
               const { name, minPlayers, maxPlayers } = gameCatalog[id];
               return <option key={id} value={id}>{name} · {minPlayers}–{maxPlayers} {text.playerRange}</option>;
             })}</select></label>

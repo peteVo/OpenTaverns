@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { gameCatalog, type GameId } from '@opentaverns/game-catalog';
+import { gameCatalog, isPreviewGame, type GameId } from '@opentaverns/game-catalog';
 import { QRCodeSVG } from 'qrcode.react';
 import { CatalogueArt } from './CatalogueArt';
 import { ClubPreferenceControls, ClubWordmark, type ClubPreferences } from './ClubPreferences';
@@ -107,14 +107,14 @@ export function ClubLobby({ room, preferences, connected, retry, error, start, m
             {room.seats.map(seat => <li key={seat.id}>
               <span className="club-seat-name">{seat.name}{seat.id === room.self && <small> · {text.you}</small>}{assignments?.get(seat.id) && <small className="club-assignment">{assignments.get(seat.id)}</small>}</span>
               <span className="club-seat-state" data-away={!seat.bot && !seat.connected}>{seat.bot ? text.bot : seat.connected ? text.connected : text.away}{seat.id === room.host ? ` · ${text.host}` : ''}</span>
-              {room.isHost && !room.partyId && !seat.connected && !seat.bot && seat.id !== room.host &&
+              {room.isHost && !isPreviewGame(room.gameId) && !room.partyId && !seat.connected && !seat.bot && seat.id !== room.host &&
                 <button className="club-button club-seat-replace" type="button" disabled={!connected || !!busy} onClick={() => void act('seats', seat.id)}>{text.replaceSeat(seat.name)}</button>}
             </li>)}
           </ol>
           {room.isHost ? <>
             <div className="club-table-actions">
               <button className="club-primary" type="button" disabled={!ready || !!busy} onClick={() => void act('start')}>{busy === 'start' ? text.opening : startLabel}</button>
-              {!room.partyId && <button className="club-button" type="button" disabled={!connected || !!busy || room.seats.length >= maxPlayers} onClick={() => void act('seats')}>{text.add}</button>}
+              {!room.partyId && !isPreviewGame(room.gameId) && <button className="club-button" type="button" disabled={!connected || !!busy || room.seats.length >= maxPlayers} onClick={() => void act('seats')}>{text.add}</button>}
             </div>
             {connected && <p className="club-table-note">{readiness}{!setupReady && <> <a href="#club-game-setup">{text.settings}</a></>}</p>}
           </> : <p className="club-table-note">{text.waiting}</p>}

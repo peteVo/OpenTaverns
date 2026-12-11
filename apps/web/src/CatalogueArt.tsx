@@ -2,6 +2,8 @@ import type { GameId } from '@opentaverns/game-catalog';
 
 export function CatalogueArt({ game }: { game: GameId }) {
   return <svg className="club-cover-art" viewBox="0 0 320 198" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    {game === 'cipher' && <g><path fill="#182739" d="M0 0h320v198H0z"/><g transform="rotate(-9 160 110)">{Array.from({length:15},(_,i)=><g key={i} transform={`translate(${19+(i%5)*57} ${40+Math.floor(i/5)*42})`}><rect width="49" height="34" rx="3" fill={i===6?'#e4ad55':i===9?'#aabde8':'#e5d7b9'}/><path d="M8 22h28m-28-6h18" stroke="#394152" strokeWidth="2"/></g>)}</g></g>}
+    {game === 'guildforge' && <g><path fill="#213b36" d="M0 0h320v198H0z"/><g fill="#e9c988" stroke="#71442d" strokeWidth="4"><rect x="76" y="34" width="93" height="130" rx="6" transform="rotate(-14 122 99)"/><rect x="148" y="34" width="93" height="130" rx="6" transform="rotate(13 194 99)"/></g><path fill="#693e2d" d="M127 86h64l-12 17-11 3-2 14h13v6h-46v-6h13l-2-14-14-4-18-14z"/><path fill="#edb65a" d="m163 42 5 15 13 5-13 5-5 15-6-15-13-5 13-5z"/></g>}
     {game === 'hearthlands' && <g>
       <circle cx="224" cy="70" r="53" fill="#edb453"/>
       <path d="M0 158 94 79l47 39 38-23 141 75v28H0z" fill="#ca7444"/>

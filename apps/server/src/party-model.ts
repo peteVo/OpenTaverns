@@ -1,9 +1,10 @@
-import {gameCatalog,gameIds,type GameId} from '@opentaverns/game-catalog';
+import {gameCatalog,isPreviewGame,releasedGameIds,type GameId,type PreviewGameId} from '@opentaverns/game-catalog';
 
 export const partyLimits = {players:18,spectators:8} as const;
 export type PartyRole = 'player' | 'spectator';
-type Member = {id:string;name:string;role:PartyRole;ready:boolean;readyVersion:number;vote:GameId|null;voteVersion:number};
-export type PartyLaunch = {epoch:number;requestId:string;gameId:GameId;hostId:string;lineup:Pick<Member,'id'|'name'|'role'>[]};
+type ReleasedGame = Exclude<GameId,PreviewGameId>;
+type Member = {id:string;name:string;role:PartyRole;ready:boolean;readyVersion:number;vote:ReleasedGame|null;voteVersion:number};
+export type PartyLaunch = {epoch:number;requestId:string;gameId:ReleasedGame;hostId:string;lineup:Pick<Member,'id'|'name'|'role'>[]};
 export type Party = {id:string;hostId:string;revision:number;epoch:number;phase:'open'|'launched'|'dissolved';members:Member[];launch:PartyLaunch|null};
 export type PartyCommand =
   | {type:'join';epoch:number;name:string;role:PartyRole}
@@ -24,15 +25,15 @@ function cleanName(value:unknown) {
   return name;
 }
 const players = (p:Pick<Party,'members'>) => p.members.filter(member=>member.role==='player');
-export function compatiblePartyGames(party:Pick<Party,'members'>):GameId[] {
+export function compatiblePartyGames(party:Pick<Party,'members'>):ReleasedGame[] {
   const count=players(party).length;
-  return gameIds.filter(game=>count>=gameCatalog[game].minPlayers&&count<=gameCatalog[game].maxPlayers);
+  return releasedGameIds.filter(game=>count>=gameCatalog[game].minPlayers&&count<=gameCatalog[game].maxPlayers);
 }
 const tally = (party:Party) => compatiblePartyGames(party).map(gameId=>({gameId,votes:party.members.filter(member=>member.vote===gameId).length}));
-function winner(party:Party):GameId|null {
+function winner(party:Party):ReleasedGame|null {
   // Earlier catalogue entry wins a positive-count tie. Zero ballots elect nobody.
   const eligible=tally(party);
-  return eligible.reduce<{gameId:GameId;votes:number}|null>((best,candidate)=>candidate.votes>(best?.votes??0)?candidate:best,null)?.gameId??null;
+  return eligible.reduce<{gameId:ReleasedGame;votes:number}|null>((best,candidate)=>candidate.votes>(best?.votes??0)?candidate:best,null)?.gameId??null;
 }
 
 export function validateParty(party:Party) {
@@ -108,7 +109,7 @@ export function applyPartyCommand(party:Party,actor:string,command:PartyCommand)
       need(command.version===self.readyVersion,'That readiness update is stale.');
       return accept(party,{members:changeSelf({ready:command.ready,readyVersion:self.readyVersion+1})});
     case 'vote':
-      need(command.gameId===null||compatiblePartyGames(party).includes(command.gameId),'That game does not fit this lineup.');
+      need(command.gameId===null||(!isPreviewGame(command.gameId)&&compatiblePartyGames(party).includes(command.gameId)),'That game does not fit this lineup.');
       if(self.vote===command.gameId) return party;
       need(command.version===self.voteVersion,'That vote is stale.');
       return accept(party,{members:changeSelf({vote:command.gameId,voteVersion:self.voteVersion+1})});

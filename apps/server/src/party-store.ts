@@ -2,7 +2,7 @@ import {randomBytes} from 'node:crypto';
 import {closeSync,constants,fstatSync,fsyncSync,lstatSync,mkdirSync,openSync,opendirSync,readSync,renameSync,unlinkSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
-import {gameIds} from '@opentaverns/game-catalog';
+import {releasedGameIds} from '@opentaverns/game-catalog';
 import {z} from 'zod';
 import {maxPartyInviteSeconds} from './party-invite';
 import {partyLimits,reopenParty,validateParty,type Party} from './party-model';
@@ -18,7 +18,7 @@ const stagingPattern=/^\.staged-[a-f0-9]{32}\.tmp$/;
 const id=z.string().regex(idPattern);
 const roomCode=z.string().regex(/^[A-Z0-9]{6}$/);
 const versioned=z.number().int().nonnegative();
-const gameId=z.enum(gameIds);
+const gameId=z.enum(releasedGameIds);
 const seat=z.object({id,name:z.string().min(1).max(24),role:z.enum(['player','spectator'])}).strict();
 const membersLimit=partyLimits.players+partyLimits.spectators;
 const partyShape=z.object({

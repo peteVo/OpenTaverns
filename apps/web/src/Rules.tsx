@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { cipherText } from './cipher-text';
+import { text as guildText } from './guildforge-text';
 import type { GameId } from '@opentaverns/game-catalog';
 import { rules as hearthlandsRules } from '@opentaverns/hearthlands/rules';
 import { rules as saigonGridRules } from '@opentaverns/saigon-grid/rules';
@@ -16,7 +18,7 @@ export type RulesGame = GameId;
 export type RulesLocale = 'en' | 'de' | 'vi';
 type Section = { id: string; title: string; paragraphs: readonly string[]; example?: string };
 type Rules = { title: string; summary: string; quick: readonly string[]; sections: readonly Section[] };
-const content: Record<Exclude<RulesGame, 'wildways' | 'clockwork-couriers' | 'starloom' | 'night-transit'>, Rules> = { hearthlands: hearthlandsRules, 'saigon-grid': saigonGridRules, blackout: blackoutRules, tidecall: tidecallRules, werewolf: werewolfRules, mosaic: mosaicRules };
+const content: Record<Exclude<RulesGame, 'cipher' | 'guildforge' | 'wildways' | 'clockwork-couriers' | 'starloom' | 'night-transit'>, Rules> = { hearthlands: hearthlandsRules, 'saigon-grid': saigonGridRules, blackout: blackoutRules, tidecall: tidecallRules, werewolf: werewolfRules, mosaic: mosaicRules };
 const labels: Record<RulesLocale, { eyebrow: string; close: string; nav: string; quick: string; back: string; rules: string; details: string }> = {
   en: { eyebrow: 'OPEN TAVERNS / HOW TO PLAY', close: 'Close', nav: 'Rules sections', quick: 'Quick rules', back: '↑ Back to quick rules', rules: 'rules', details: 'rule details' },
   de: { eyebrow: 'OPEN TAVERNS / SPIELANLEITUNG', close: 'Schließen', nav: 'Regelabschnitte', quick: 'Kurzregeln', back: '↑ Zurück zu den Kurzregeln', rules: 'Regeln', details: 'Regeldetails' },
@@ -26,7 +28,8 @@ const labels: Record<RulesLocale, { eyebrow: string; close: string; nav: string;
 export function RulesSheet({ gameId, section, onClose, locale = 'en' }: { gameId: RulesGame; section?: string; onClose: () => void; locale?: RulesLocale }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [current, setCurrent] = useState(section || 'top');
-  const rules: Rules = gameId === 'night-transit' ? nightRulesByLanguage[locale] : gameId === 'starloom' ? starloomRulesByLanguage[locale] : gameId === 'clockwork-couriers' ? clockworkRulesByLanguage[locale] : gameId === 'wildways' ? wildwaysRulesByLanguage[locale] : content[gameId];
+  const c=cipherText[locale], g=guildText[locale];
+  const rules: Rules = gameId === 'cipher' ? {title:c.title, summary:c.sub, quick:[c.hint,c.pick], sections:[{id:'key',title:c.key,paragraphs:[{en:'Only clue writers see the key. Find all your team’s words; uncovering the trap loses the game.',de:'Nur Hinweisgeber sehen den Schlüssel. Findet alle Wörter eures Teams; wer die Falle aufdeckt, verliert.',vi:'Chỉ người ra gợi ý thấy bảng mã. Tìm hết từ của đội; lật trúng bẫy sẽ thua.'}[locale]]}]} : gameId === 'guildforge' ? {title:'Guildforge',summary:g.rulesDeck,quick:[g.workshopHelp,g.marketHelp],sections:[{id:'end',title:g.renown,paragraphs:[g.rulesWin]}]} : gameId === 'night-transit' ? nightRulesByLanguage[locale] : gameId === 'starloom' ? starloomRulesByLanguage[locale] : gameId === 'clockwork-couriers' ? clockworkRulesByLanguage[locale] : gameId === 'wildways' ? wildwaysRulesByLanguage[locale] : content[gameId];
   const rulesLanguage = Object.hasOwn(content, gameId) ? 'en' : locale;
   const text = labels[locale];
 

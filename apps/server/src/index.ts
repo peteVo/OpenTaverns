@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
 import { parse, serialize } from 'cookie';
 import { z } from 'zod';
-import { gameCatalog, gameIds, type GameId } from '@opentaverns/game-catalog';
+import { gameCatalog, gameIds, isPreviewGame, type GameId } from '@opentaverns/game-catalog';
 import { applyAction, createGame, project, validateGame, type Action, type Game, type RandomState, type View } from '@opentaverns/hearthlands';
 import { TableStore } from './storage';
 import { linkedRoomActor, localPartyHandler, readPartyPreviewKey, type PartyRoomBridge } from './party-http';
@@ -24,6 +24,9 @@ import * as tidecall from '@opentaverns/tidecall';
 import * as werewolf from '@opentaverns/werewolf';
 import * as mosaic from '@opentaverns/mosaic';
 import * as wildways from '@opentaverns/wildways';
+import * as cipher from '@opentaverns/cipher';
+import * as guild from '@opentaverns/guildforge';
+import {parseCipherAction,parseGuildAction} from './new-game-actions';
 import * as night from '@opentaverns/night-transit';
 import { nextBotAction as nextNightBotAction } from '@opentaverns/night-transit/simulate';
 import { createScenario as createNightScenario, scenarioNames as nightScenarioNames } from '@opentaverns/night-transit/scenarios';
@@ -43,21 +46,29 @@ import { nextBotAction as nextTidecallBotAction } from '@opentaverns/tidecall/si
 import { createScenario as createTidecallScenario, scenarioNames as tidecallScenarioNames } from '@opentaverns/tidecall/scenarios';
 
 type Seat = { id: string; name: string; token?: string; connected: boolean; bot: boolean };
-type Room = { matchId: string; code: string; inviteUrl: string; gameId: GameId; partyLink?: PartyLink; host: string; hostOnly?: { id: string; name: string; token: string }; seats: Seat[]; spectators: Map<string, string>; game: Game | grid.Game | blackout.Game | tidecall.Game | werewolf.Game | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game | null; sockets: Map<string, Set<WebSocket>>; controllers: Map<string, WebSocket>; seenActions: Set<string>; created: number; seed: number; debugSeed: boolean; botTurn: string; botActionsThisTurn: number; botsRunning: boolean; deadlineAt: number | null; graceUsed: boolean; pacing: blackout.Pacing; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings; paused: boolean; resumeMs: number | null };
+type Room = { matchId: string; code: string; inviteUrl: string; gameId: GameId; cipherLocale?: cipher.Locale; partyLink?: PartyLink; host: string; hostOnly?: { id: string; name: string; token: string }; seats: Seat[]; spectators: Map<string, string>; game: Game | grid.Game | blackout.Game | tidecall.Game | werewolf.Game | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game | cipher.Game | guild.Game | null; sockets: Map<string, Set<WebSocket>>; controllers: Map<string, WebSocket>; seenActions: Set<string>; created: number; seed: number; debugSeed: boolean; botTurn: string; botActionsThisTurn: number; botsRunning: boolean; deadlineAt: number | null; graceUsed: boolean; pacing: blackout.Pacing; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings; paused: boolean; resumeMs: number | null };
 type SavedRoom = Omit<Room, 'sockets' | 'controllers' | 'botsRunning' | 'spectators' | 'seenActions' | 'paused' | 'resumeMs'> & { spectators: [string, string][]; seenActions: string[]; savedAt: number };
 const rooms = new Map<string, Room>();
 const admittedPartyRooms = new WeakSet<Room>();
 const finishedPartyRooms = new WeakSet<Room>();
 const development = process.argv.includes('--development');
+const newGamesEnabled = development && process.env.OPENTAVERNS_NEW_GAMES_PREVIEW === '1';
+const sealedPreviewCodes = new Set<string>();
 const port = Number(process.argv.find(arg => arg.startsWith('--port='))?.slice(7) || process.env.PORT || 3000);
 const partyPreviewKey = readPartyPreviewKey(development, process.env.OPENTAVERNS_PARTY_LOCAL_PREVIEW, process.env.OPENTAVERNS_PARTY_IDENTITY_KEY);
 const store = new TableStore<SavedRoom>(resolve(process.env.OPENTAVERNS_DATA_DIR || fileURLToPath(new URL('../../../data', import.meta.url))), process.env.OPENTAVERNS_ADMIN_KEY);
 process.once('exit', () => store.close());
 for (const saved of store.load()) {
+  if (isPreviewGame(saved.gameId)) {
+    if (!newGamesEnabled || saved.partyLink) { sealedPreviewCodes.add(saved.code); continue; }
+    if (saved.gameId === 'cipher' && (!['en','de','vi'].includes(saved.cipherLocale ?? '') || (saved.game && (saved.game as cipher.Game).locale !== saved.cipherLocale))) throw Error('Invalid saved Cipher language.');
+  }
   if (saved.partyLink) partyLinkSchema.parse(saved.partyLink);
   if (!Object.hasOwn(gameCatalog, saved.gameId) || !(saved.hostOnly ? saved.hostOnly.id === saved.host && typeof saved.hostOnly.name === 'string' && typeof saved.hostOnly.token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(saved.hostOnly.token) && !saved.seats.some(s => s.id === saved.host || s.token === saved.hostOnly!.token) : saved.seats.some(s => s.id === saved.host)) || !Number.isFinite(saved.savedAt)) throw Error(`Invalid saved table ${saved.code}.`);
   if (saved.game) {
-    if (saved.gameId === 'night-transit') night.validateGame(saved.game as night.Game);
+    if (saved.gameId === 'cipher') cipher.validateGame(saved.game as cipher.Game);
+    else if (saved.gameId === 'guildforge') guild.validateGame(saved.game as guild.Game);
+    else if (saved.gameId === 'night-transit') night.validateGame(saved.game as night.Game);
     else if (saved.gameId === 'starloom') starloom.validateGame(saved.game as starloom.Game);
     else if (saved.gameId === 'clockwork-couriers') clockwork.validateGame(saved.game as clockwork.Game);
     else if (saved.gameId === 'mosaic') mosaic.validateGame(saved.game as mosaic.Game);
@@ -67,7 +78,7 @@ for (const saved of store.load()) {
     else if (saved.gameId === 'blackout') blackout.validateGame(saved.game as blackout.Game);
     else if (saved.gameId === 'saigon-grid') grid.validateGame(saved.game as grid.Game);
     else validateGame(saved.game as Game);
-    if (saved.partyLink) {
+    if (saved.partyLink || isPreviewGame(saved.gameId)) {
       const seatIds = new Set(saved.seats.map(seat => seat.id));
       if (saved.game.players.length !== seatIds.size || saved.game.players.some(player => !seatIds.has(player.id))) {
         throw Error(`Invalid linked table lineup ${saved.code}.`);
@@ -79,7 +90,7 @@ for (const saved of store.load()) {
   rooms.set(saved.code, { ...saved, seats, spectators: new Map(saved.spectators), seenActions: new Set(saved.seenActions), sockets: new Map(), controllers: new Map(), botsRunning: false, paused: !!saved.game, resumeMs: saved.deadlineAt ? Math.max(30000, saved.deadlineAt - saved.savedAt) : null, deadlineAt: null });
 }
 function persist(room: Room) {
-  try { store.save({ matchId: room.matchId, code: room.code, inviteUrl: room.inviteUrl, gameId: room.gameId, partyLink: room.partyLink, host: room.host, hostOnly: room.hostOnly, seats: room.seats, game: room.game,
+  try { store.save({ matchId: room.matchId, code: room.code, inviteUrl: room.inviteUrl, gameId: room.gameId, partyLink: room.partyLink, cipherLocale: room.cipherLocale, host: room.host, hostOnly: room.hostOnly, seats: room.seats, game: room.game,
     spectators: [...room.spectators], seenActions: [...room.seenActions], created: room.created, seed: room.seed, debugSeed: room.debugSeed,
     botTurn: room.botTurn, botActionsThisTurn: room.botActionsThisTurn, deadlineAt: room.paused && room.resumeMs ? Date.now() + room.resumeMs : room.deadlineAt,
     graceUsed: room.graceUsed, pacing: room.pacing, werewolfSettings: room.werewolfSettings, nightTransitSettings:room.nightTransitSettings, savedAt: Date.now() }); }
@@ -201,7 +212,7 @@ function partyRoomSession(req: IncomingMessage, room: Room) {
   if (actor && (viewer(room, actor) || room.spectators.has(actor))) return actor;
 }
 function makeRoom(config: Pick<Room, 'code' | 'inviteUrl' | 'gameId' | 'host' | 'seats' | 'spectators' | 'seed' | 'debugSeed' | 'pacing'> &
-  Pick<Partial<Room>, 'partyLink' | 'hostOnly' | 'nightTransitSettings' | 'werewolfSettings'>): Room {
+  Pick<Partial<Room>, 'partyLink' | 'hostOnly' | 'cipherLocale' | 'nightTransitSettings' | 'werewolfSettings'>): Room {
   return { ...config, matchId: id(), game: null, sockets: new Map(), controllers: new Map(), seenActions: new Set(), created: Date.now(),
     botTurn: '', botActionsThisTurn: 0, botsRunning: false, deadlineAt: null, graceUsed: false, paused: false, resumeMs: null };
 }
@@ -209,13 +220,13 @@ const partyRooms: PartyRoomBridge = {
   allowLaunch: process.env.OPENTAVERNS_PARTY_LAUNCH_PREVIEW === '1',
   allocateCode(reserved) {
     let roomCode = code();
-    while (rooms.has(roomCode) || reserved.has(roomCode)) roomCode = code();
+    while (sealedPreviewCodes.has(roomCode) || rooms.has(roomCode) || reserved.has(roomCode)) roomCode = code();
     return roomCode;
   },
   ensurePendingRoom(snapshot) {
     const {party, reservation} = snapshot;
     const launch = party.launch;
-    if (!launch || reservation?.status !== 'pending' || rooms.has(reservation.roomCode)) return;
+    if (!launch || isPreviewGame(launch.gameId) || (reservation && sealedPreviewCodes.has(reservation.roomCode)) || reservation?.status !== 'pending' || rooms.has(reservation.roomCode)) return;
     const partyLink = partyLinkSchema.parse({partyId:party.id,launchId:reservation.launchId,epoch:launch.epoch});
     const seats = launch.lineup.filter(member => member.role === 'player').map(member => ({
       id:partySeatId(partyLink.launchId,member.id),name:member.name,token:member.id,connected:false,bot:false,
@@ -283,15 +294,15 @@ function inviteUrl(req: IncomingMessage, codeValue: string) {
   url.hash = '';
   return url.toString();
 }
-function roomView(room: Room, sessionToken: string): { matchId: string; partyId?: string; code: string; inviteUrl: string; gameId: string; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean }[]; game: View | grid.View | blackout.View | tidecall.View | werewolf.View | mosaic.View | wildways.View | clockwork.View | starloom.View | night.View | null; deadlineAt: number | null; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings } {
+function roomView(room: Room, sessionToken: string): { matchId: string; partyId?: string; code: string; inviteUrl: string; gameId: string; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean }[]; game: View | grid.View | blackout.View | tidecall.View | werewolf.View | mosaic.View | wildways.View | clockwork.View | starloom.View | night.View | cipher.View | guild.View | null; deadlineAt: number | null; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings } {
   if (rooms.get(room.code) !== room) throw Error('The host deleted this table.');
   const seat = viewer(room, sessionToken);
   const eliminated = room.gameId === 'saigon-grid' && (room.game as grid.Game | null)?.players.find(p => p.id === seat?.id)?.eliminated;
-  return { nightTransitSettings:room.nightTransitSettings, werewolfSettings:room.werewolfSettings, matchId: room.matchId, partyId: room.partyLink?.partyId, code: room.code, inviteUrl: room.inviteUrl, gameId: room.gameId, host: room.host, hostName: room.hostOnly?.name ?? room.seats.find(s => s.id === room.host)?.name ?? '', hostOnly: !!room.hostOnly, isHost: isHost(room, sessionToken), self: eliminated ? null : seat?.id ?? null, spectator: !seat || !!eliminated, seats: room.seats.map(({ id, name, connected, bot }) => ({ id, name, connected, bot })), game: room.game ? room.gameId === 'night-transit' ? night.project(room.game as night.Game,seat?.id??null) : room.gameId === 'starloom' ? starloom.project(room.game as starloom.Game) : room.gameId === 'clockwork-couriers' ? clockwork.project(room.game as clockwork.Game,seat?.id ?? null) : room.gameId === 'wildways' ? wildways.project(room.game as wildways.Game) : room.gameId === 'mosaic' ? mosaic.project(room.game as mosaic.Game) : room.gameId === 'werewolf' ? werewolf.project(room.game as werewolf.Game, seat?.id ?? null) : room.gameId === 'tidecall' ? tidecall.project(room.game as tidecall.Game, seat?.id ?? null) : room.gameId === 'saigon-grid' ? grid.project(room.game as grid.Game) : room.gameId === 'blackout' ? blackout.project(room.game as blackout.Game, seat?.id ?? null) : project(room.game as Game, seat?.id) : null, deadlineAt: room.deadlineAt };
+  return { nightTransitSettings:room.nightTransitSettings, werewolfSettings:room.werewolfSettings, matchId: room.matchId, partyId: room.partyLink?.partyId, code: room.code, inviteUrl: room.inviteUrl, gameId: room.gameId, host: room.host, hostName: room.hostOnly?.name ?? room.seats.find(s => s.id === room.host)?.name ?? '', hostOnly: !!room.hostOnly, isHost: isHost(room, sessionToken), self: eliminated ? null : seat?.id ?? null, spectator: !seat || !!eliminated, seats: room.seats.map(({ id, name, connected, bot }) => ({ id, name, connected, bot })), game: room.game ? room.gameId === 'cipher' ? cipher.project(room.game as cipher.Game,seat?.id??null) : room.gameId === 'guildforge' ? guild.project(room.game as guild.Game,seat?.id??null) : room.gameId === 'night-transit' ? night.project(room.game as night.Game,seat?.id??null) : room.gameId === 'starloom' ? starloom.project(room.game as starloom.Game) : room.gameId === 'clockwork-couriers' ? clockwork.project(room.game as clockwork.Game,seat?.id ?? null) : room.gameId === 'wildways' ? wildways.project(room.game as wildways.Game) : room.gameId === 'mosaic' ? mosaic.project(room.game as mosaic.Game) : room.gameId === 'werewolf' ? werewolf.project(room.game as werewolf.Game, seat?.id ?? null) : room.gameId === 'tidecall' ? tidecall.project(room.game as tidecall.Game, seat?.id ?? null) : room.gameId === 'saigon-grid' ? grid.project(room.game as grid.Game) : room.gameId === 'blackout' ? blackout.project(room.game as blackout.Game, seat?.id ?? null) : project(room.game as Game, seat?.id) : null, deadlineAt: room.deadlineAt };
 }
 const phaseSeconds: Record<blackout.Pacing, number[]> = { RELAXED: [240,240,480,240,180,180,120,180], STANDARD: [120,120,240,120,90,90,60,90], FAST: [60,60,90,60,45,45,35,45] };
 const timedPhases: blackout.Phase[] = ['ROLE_REVEAL','INCIDENT_REVEAL','BRIEFING','ASSIGNMENT','SECRET_ACTION','RESOLUTION','AUDIT_VOTE','ROUND_END'];
-function setDeadline(room: Room) { if (!room.game) return; if (room.gameId === 'night-transit') {const seconds=room.game.phase==='GAME_OVER'?null:({RELAXED:180,STANDARD:90,FAST:45}[room.pacing]);room.deadlineAt=seconds===null?null:Date.now()+seconds*1000;room.graceUsed=false;return;} if (room.gameId === 'starloom') { const seconds=room.game.phase==='GAME_OVER'?null:room.game.phase==='ROUND_RESULTS'?3:({RELAXED:180,STANDARD:90,FAST:45}[room.pacing]);room.deadlineAt=seconds===null?null:Date.now()+seconds*1000;room.graceUsed=false;return; } if (room.gameId === 'clockwork-couriers') { const phase=room.game.phase; const seconds=phase==='MATCH_OVER'?null:phase==='PLANNING'?({RELAXED:180,STANDARD:90,FAST:45}[room.pacing]):phase==='ROUND_RESULTS'?4:2; room.deadlineAt=seconds===null?null:Date.now()+seconds*1000;room.graceUsed=false;return; } if (room.gameId === 'wildways' || room.gameId === 'mosaic') { room.deadlineAt=room.game.phase==='GAME_OVER'?null:Date.now()+({RELAXED:300,STANDARD:180,FAST:60}[room.pacing])*1000;room.graceUsed=false;return; } if (room.gameId === 'werewolf') { const g=room.game as werewolf.Game; const seconds=g.phase==='GAME_OVER'?null:g.phase==='NIGHT'?g.settings.nightSeconds:g.phase==='DAY_DISCUSSION'?(g.settings.discussionSeconds||null):['DAWN','VOTE_RESULT'].includes(g.phase)?8:({RELAXED:180,STANDARD:90,FAST:30}[g.settings.pacing]); room.deadlineAt=seconds===null?null:Date.now()+seconds*1000;room.graceUsed=false;return; } if (room.gameId === 'tidecall') { const phase = room.game.phase; const decisions = room.pacing === 'RELAXED' ? [180,120,90] : room.pacing === 'STANDARD' ? [90,60,45] : [45,30,20]; const seconds = phase === 'MATCH_OVER' ? null : phase === 'FORECAST_REQUIRED' ? decisions[0]! : phase === 'COMPASS_REQUIRED' ? decisions[1]! : phase === 'TRICK_PLAY' ? decisions[2]! : phase === 'ROUND_SCORING' ? 25 : 2; room.deadlineAt = seconds === null ? null : Date.now()+seconds*1000; room.graceUsed = false; return; } if (room.gameId !== 'blackout') return; const index = timedPhases.indexOf(room.game.phase as blackout.Phase); room.deadlineAt = index < 0 ? null : Date.now() + phaseSeconds[room.pacing][index]! * 1000; room.graceUsed = false; }
+function setDeadline(room: Room) { if (!room.game) return; if (room.gameId === 'guildforge') {room.deadlineAt=null;return;} if (room.gameId === 'cipher' || room.gameId === 'night-transit') {const seconds=room.game.phase==='GAME_OVER'?null:({RELAXED:180,STANDARD:90,FAST:45}[room.pacing]);room.deadlineAt=seconds===null?null:Date.now()+seconds*1000;room.graceUsed=false;return;} if (room.gameId === 'starloom') { const seconds=room.game.phase==='GAME_OVER'?null:room.game.phase==='ROUND_RESULTS'?3:({RELAXED:180,STANDARD:90,FAST:45}[room.pacing]);room.deadlineAt=seconds===null?null:Date.now()+seconds*1000;room.graceUsed=false;return; } if (room.gameId === 'clockwork-couriers') { const phase=room.game.phase; const seconds=phase==='MATCH_OVER'?null:phase==='PLANNING'?({RELAXED:180,STANDARD:90,FAST:45}[room.pacing]):phase==='ROUND_RESULTS'?4:2; room.deadlineAt=seconds===null?null:Date.now()+seconds*1000;room.graceUsed=false;return; } if (room.gameId === 'wildways' || room.gameId === 'mosaic') { room.deadlineAt=room.game.phase==='GAME_OVER'?null:Date.now()+({RELAXED:300,STANDARD:180,FAST:60}[room.pacing])*1000;room.graceUsed=false;return; } if (room.gameId === 'werewolf') { const g=room.game as werewolf.Game; const seconds=g.phase==='GAME_OVER'?null:g.phase==='NIGHT'?g.settings.nightSeconds:g.phase==='DAY_DISCUSSION'?(g.settings.discussionSeconds||null):['DAWN','VOTE_RESULT'].includes(g.phase)?8:({RELAXED:180,STANDARD:90,FAST:30}[g.settings.pacing]); room.deadlineAt=seconds===null?null:Date.now()+seconds*1000;room.graceUsed=false;return; } if (room.gameId === 'tidecall') { const phase = room.game.phase; const decisions = room.pacing === 'RELAXED' ? [180,120,90] : room.pacing === 'STANDARD' ? [90,60,45] : [45,30,20]; const seconds = phase === 'MATCH_OVER' ? null : phase === 'FORECAST_REQUIRED' ? decisions[0]! : phase === 'COMPASS_REQUIRED' ? decisions[1]! : phase === 'TRICK_PLAY' ? decisions[2]! : phase === 'ROUND_SCORING' ? 25 : 2; room.deadlineAt = seconds === null ? null : Date.now()+seconds*1000; room.graceUsed = false; return; } if (room.gameId !== 'blackout') return; const index = timedPhases.indexOf(room.game.phase as blackout.Phase); room.deadlineAt = index < 0 ? null : Date.now() + phaseSeconds[room.pacing][index]! * 1000; room.graceUsed = false; }
 function broadcast(room: Room) {
   if (rooms.get(room.code) !== room) return;
   persist(room);
@@ -312,7 +323,7 @@ function reconnect(room: Room, sessionToken: string, connected: boolean) {
   if (connected && room.paused) { room.paused = false; if (room.resumeMs) room.deadlineAt = Date.now() + room.resumeMs; room.resumeMs = null; }
   if (!seat) { broadcast(room); return; }
   seat.connected = connected;
-  if (!connected && (room.gameId === 'blackout' || room.gameId === 'tidecall' || room.gameId === 'werewolf' || room.gameId === 'mosaic' || room.gameId === 'wildways' || room.gameId === 'clockwork-couriers' || room.gameId === 'starloom' || room.gameId === 'night-transit') && room.deadlineAt && !room.graceUsed) { room.deadlineAt += 30000; room.graceUsed = true; }
+  if (!connected && (room.gameId === 'cipher' || room.gameId === 'blackout' || room.gameId === 'tidecall' || room.gameId === 'werewolf' || room.gameId === 'mosaic' || room.gameId === 'wildways' || room.gameId === 'clockwork-couriers' || room.gameId === 'starloom' || room.gameId === 'night-transit') && room.deadlineAt && !room.graceUsed) { room.deadlineAt += 30000; room.graceUsed = true; }
   if (room.game) { const p = room.game.players.find(p => p.id === seat.id); if (p) p.connected = connected; }
   if (!room.partyLink && !room.hostOnly && connected && !room.seats.find(s => s.id === room.host)?.connected) room.host = seat.id;
   if (!room.partyLink && !room.hostOnly && !connected && room.host === seat.id) { const next = room.seats.find(s => !s.bot && s.connected && s.id !== seat.id); if (next) room.host = next.id; }
@@ -326,6 +337,23 @@ async function runBotTurns(room: Room) {
   try {
     while (rooms.get(room.code) === room && !room.paused && room.game && room.game.phase !== 'GAME_OVER' && actions < 100) {
       actions++;
+      if (isPreviewGame(room.gameId)) {
+        let moved=false;
+        for (const seat of room.seats.filter(s=>s.bot)) {
+          if(room.gameId==='cipher') {
+            const g=room.game as cipher.Game, action=cipher.nextBotAction(cipher.project(g,seat.id));
+            if(!action) continue;
+            room.game=cipher.applyAction(g,seat.id,action);
+          } else {
+            const g=room.game as guild.Game, action=guild.nextBotAction(guild.project(g,seat.id));
+            if(!action) continue;
+            room.game=guild.applyAction(g,seat.id,action);
+          }
+          moved=true;break;
+        }
+        if(!moved)return;
+        setDeadline(room);broadcast(room);await new Promise(resolve=>setTimeout(resolve,80));continue;
+      }
       if (room.gameId === 'night-transit') {const g=room.game as night.Game,seat=room.seats.find(s=>s.id===g.active);if(!seat?.bot)return;const action=nextNightBotAction(night.project(g,seat.id),seat.id);if(!action)return;actor=seat.id;room.game=night.applyAction(g,actor,action);setDeadline(room);broadcast(room);await new Promise(resolve=>setTimeout(resolve,140));continue;}
       if (room.gameId === 'starloom') {
         const g=room.game as starloom.Game;const seat=room.seats.find(s=>s.id===g.active);if(!seat?.bot)return;const action=nextStarloomBotAction(starloom.project(g),seat.id);if(!action)return;actor=seat.id;room.game=starloom.applyAction(g,actor,action);setDeadline(room);broadcast(room);await new Promise(resolve=>setTimeout(resolve,140));continue;
@@ -411,7 +439,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       }
       const deletion = url.pathname.match(/^\/api\/admin\/tables\/([A-Z0-9]{6})$/i);
       if (deletion && req.method === 'DELETE') {
-        const room = roomFor(deletion[1]!); store.delete(room.code, !!room.partyLink); rooms.delete(room.code);
+        const room = roomFor(deletion[1]!); store.delete(room.code, !!room.partyLink, isPreviewGame(room.gameId)); rooms.delete(room.code);
         closeTableSockets(room);
         send(res, 200, { ok: true }); return;
       }
@@ -422,14 +450,17 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     const sessionToken = requestedRoom && requestedRoom.partyLink ? partyRoomSession(req, requestedRoom) : session(req, res);
     if (!sessionToken) { send(res, 404, { error: 'Table not found.' }); return; }
     if (req.method === 'POST' && url.pathname === '/api/tables') {
-      const input = z.object({ name: z.string(), gameId: z.enum(gameIds), seed: z.number().int().min(0).max(0xffffffff).optional(), scenario: z.string().optional(), pacing: z.enum(['RELAXED','STANDARD','FAST']).optional(), hostOnly: z.boolean().optional(), werewolfSettings: werewolfSettingsSchema.optional(),nightTransitSettings:nightSettingsSchema.optional() }).parse(await body(req));
+      const input = z.object({ name: z.string(), gameId: z.enum(gameIds), cipherLocale:z.enum(['en','de','vi']).optional(), seed: z.number().int().min(0).max(0xffffffff).optional(), scenario: z.string().optional(), pacing: z.enum(['RELAXED','STANDARD','FAST']).optional(), hostOnly: z.boolean().optional(), werewolfSettings: werewolfSettingsSchema.optional(),nightTransitSettings:nightSettingsSchema.optional() }).parse(await body(req));
       const name = safeName(input.name); if (!name) throw Error('Enter a display name.');
+      if (isPreviewGame(input.gameId) && !newGamesEnabled) { send(res,404,{error:'Game preview is unavailable.'}); return; }
+      if (isPreviewGame(input.gameId) && (input.scenario!==undefined || input.seed!==undefined)) throw Error('Preview tables require a fresh game.');
+      if (input.cipherLocale!==undefined && input.gameId!=='cipher') throw Error('A clue language is only used for Cipher.');
       if (input.seed !== undefined && !development) throw Error('A custom seed is available only in development.');
       if (input.scenario && (!development || input.gameId === 'hearthlands' || input.gameId === 'night-transit' && !nightScenarioNames.includes(input.scenario as typeof nightScenarioNames[number]) || input.gameId === 'starloom' && !starloomScenarioNames.includes(input.scenario as typeof starloomScenarioNames[number]) || input.gameId === 'clockwork-couriers' && !clockworkScenarioNames.includes(input.scenario as typeof clockworkScenarioNames[number]) || input.gameId === 'mosaic' && !mosaicScenarioNames.includes(input.scenario as typeof mosaicScenarioNames[number]) || input.gameId === 'wildways' && !wildwaysScenarioNames.includes(input.scenario as typeof wildwaysScenarioNames[number]) || input.gameId === 'werewolf' && !werewolfScenarioNames.includes(input.scenario as typeof werewolfScenarioNames[number]) || input.gameId === 'saigon-grid' && !scenarioNames.includes(input.scenario as typeof scenarioNames[number]) || input.gameId === 'blackout' && !blackoutScenarioNames.includes(input.scenario as typeof blackoutScenarioNames[number]) || input.gameId === 'tidecall' && !tidecallScenarioNames.includes(input.scenario as typeof tidecallScenarioNames[number]))) throw Error('That scenario is available only for its game in development.');
       if (input.hostOnly && input.scenario) throw Error('Host-only tables use normal game setup, not development scenarios.');
-      let roomCode = code(); while (rooms.has(roomCode)) roomCode = code();
+      let roomCode = code(); while (sealedPreviewCodes.has(roomCode) || rooms.has(roomCode)) roomCode = code();
       const seat = { id: id(), name, token: sessionToken, connected: false, bot: false };
-      const room = makeRoom({ code: roomCode, inviteUrl: inviteUrl(req, roomCode), gameId: input.gameId, host: seat.id, hostOnly: input.hostOnly ? { id: seat.id, name, token: sessionToken } : undefined, seats: input.hostOnly ? [] : [seat], spectators: new Map(input.hostOnly ? [[sessionToken, name]] : []), seed: input.seed ?? randomInt(0, 0x100000000), debugSeed: input.seed !== undefined, pacing: input.pacing ?? 'RELAXED', nightTransitSettings:input.gameId==='night-transit'?(input.nightTransitSettings??{...night.defaultSettings}):undefined, werewolfSettings: input.gameId==='werewolf' ? {...werewolf.defaultSettings,nightSeconds:input.pacing==='FAST'?15:input.pacing==='STANDARD'?30:60,...input.werewolfSettings,pacing:input.pacing??input.werewolfSettings?.pacing??'RELAXED'} : undefined });
+      const room = makeRoom({ code: roomCode, inviteUrl: isPreviewGame(input.gameId) ? `http://127.0.0.1:${port}/t/${roomCode}` : inviteUrl(req, roomCode), gameId: input.gameId, cipherLocale:input.gameId==='cipher'?(input.cipherLocale??'en'):undefined, host: seat.id, hostOnly: input.hostOnly ? { id: seat.id, name, token: sessionToken } : undefined, seats: input.hostOnly ? [] : [seat], spectators: new Map(input.hostOnly ? [[sessionToken, name]] : []), seed: input.seed ?? randomInt(0, 0x100000000), debugSeed: input.seed !== undefined, pacing: input.pacing ?? 'RELAXED', nightTransitSettings:input.gameId==='night-transit'?(input.nightTransitSettings??{...night.defaultSettings}):undefined, werewolfSettings: input.gameId==='werewolf' ? {...werewolf.defaultSettings,nightSeconds:input.pacing==='FAST'?15:input.pacing==='STANDARD'?30:60,...input.werewolfSettings,pacing:input.pacing??input.werewolfSettings?.pacing??'RELAXED'} : undefined });
       if (input.scenario) {
         const botCount = input.gameId === 'night-transit' ? 3 : input.gameId === 'starloom' ? 3 : input.gameId === 'clockwork-couriers' ? 3 : input.gameId === 'wildways' || input.gameId === 'mosaic' ? 3 : input.gameId === 'werewolf' ? input.scenario==='EIGHTEEN_PLAYERS'?17:7 : input.gameId === 'blackout' ? 4 : input.gameId === 'tidecall' ? input.scenario === 'SIX_PLAYER_TRICK' ? 5 : 3 : 1;
         for (let index = 0; index < botCount; index++) room.seats.push({ id: id(), name: input.gameId==='night-transit'?['Mara','Ivo','Linh'][index]! : input.gameId==='starloom'?['Mira','Kepler','Linh'][index]! : input.gameId==='clockwork-couriers'?['Pip','Mina','Otto'][index]! : input.gameId==='wildways'?['Mira','Rowan','Ash','Sage'][index]! : input.gameId==='mosaic'?['Aya','Linh','Theo'][index]! : input.gameId==='werewolf'?['Aya','Theo','Jun','Rae','Ivo','Len','Nia','Bo','Eli','Noa','Sora','Mina','Kai','Sol','Tao','Em','Zia'][index]! : input.gameId === 'tidecall' ? `Navigator ${index+1}` : input.gameId === 'blackout' ? `Relief ${index + 1}` : 'Courier 1', connected: true, bot: true });
@@ -465,11 +496,11 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
         const away = room.seats[index];
         if (!away || away.bot || away.connected || away.id === room.host) throw Error('Choose an Away player to replace.');
         if (away.token) { room.sockets.delete(away.token); room.controllers.delete(away.token); }
-        room.seats[index] = { id: room.game ? away.id : id(), name: room.game ? away.name : room.gameId==='night-transit'?`Investigator ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='starloom'?`Astronomer ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='clockwork-couriers'?`Courier ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='wildways'?`Wayfinder ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='mosaic'?`Ceramist ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='werewolf'?`Villager ${room.seats.filter(s=>s.bot).length+1}`:room.gameId === 'blackout' ? `Relief ${room.seats.filter(s => s.bot).length + 1}` : room.gameId === 'saigon-grid' ? `Courier ${room.seats.filter(s => s.bot).length + 1}` : `Wayfarer ${room.seats.filter(s => s.bot).length + 1}`, connected: true, bot: true };
+        room.seats[index] = { id: room.game ? away.id : id(), name: room.game ? away.name : isPreviewGame(room.gameId)?`Guest ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='night-transit'?`Investigator ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='starloom'?`Astronomer ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='clockwork-couriers'?`Courier ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='wildways'?`Wayfinder ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='mosaic'?`Ceramist ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='werewolf'?`Villager ${room.seats.filter(s=>s.bot).length+1}`:room.gameId === 'blackout' ? `Relief ${room.seats.filter(s => s.bot).length + 1}` : room.gameId === 'saigon-grid' ? `Courier ${room.seats.filter(s => s.bot).length + 1}` : `Wayfarer ${room.seats.filter(s => s.bot).length + 1}`, connected: true, bot: true };
         if (room.game) { const player = room.game.players.find(p => p.id === away.id); if (player) player.connected = true; }
       } else {
         if (room.seats.length >= gameCatalog[room.gameId].maxPlayers) throw Error('The table is full.');
-        room.seats.push({ id: id(), name: room.gameId==='night-transit'?`Investigator ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='starloom'?`Astronomer ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='clockwork-couriers'?`Courier ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='wildways'?`Wayfinder ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='mosaic'?`Ceramist ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='werewolf'?`Villager ${room.seats.filter(s=>s.bot).length+1}`:room.gameId === 'blackout' ? `Relief ${room.seats.filter(s => s.bot).length + 1}` : room.gameId === 'saigon-grid' ? `Courier ${room.seats.filter(s => s.bot).length + 1}` : `Wayfarer ${room.seats.filter(s => s.bot).length + 1}`, connected: true, bot: true });
+        room.seats.push({ id: id(), name: isPreviewGame(room.gameId)?`Guest ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='night-transit'?`Investigator ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='starloom'?`Astronomer ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='clockwork-couriers'?`Courier ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='wildways'?`Wayfinder ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='mosaic'?`Ceramist ${room.seats.filter(s=>s.bot).length+1}`:room.gameId==='werewolf'?`Villager ${room.seats.filter(s=>s.bot).length+1}`:room.gameId === 'blackout' ? `Relief ${room.seats.filter(s => s.bot).length + 1}` : room.gameId === 'saigon-grid' ? `Courier ${room.seats.filter(s => s.bot).length + 1}` : `Wayfarer ${room.seats.filter(s => s.bot).length + 1}`, connected: true, bot: true });
       }
       broadcast(room); send(res, 200, roomView(room, sessionToken)); if (room.game) void runBotTurns(room); return;
     }
@@ -479,7 +510,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       const { name, minPlayers, maxPlayers } = gameCatalog[room.gameId];
       if (room.seats.length < minPlayers || room.seats.length > maxPlayers) throw Error(`${name} needs ${minPlayers}–${maxPlayers} players.`);
       if (room.seats.some(s => !s.bot && !s.connected)) throw Error('Wait for every player to connect or replace an Away player with a bot.');
-      room.game = room.gameId==='night-transit'?night.createGame(room.seats.map(({id,name})=>({id,name})),room.seed,room.nightTransitSettings):room.gameId==='starloom'?starloom.createGame(room.seats.map(({id,name})=>({id,name})),room.seed):room.gameId==='clockwork-couriers' ? clockwork.createGame(room.seats.map(({id,name})=>({id,name})),room.seed,room.pacing) : room.gameId==='wildways' ? wildways.createGame(room.seats.map(({id,name})=>({id,name})),room.seed) : room.gameId==='mosaic' ? mosaic.createGame(room.seats.map(({id,name})=>({id,name})),room.seed) : room.gameId==='werewolf' ? werewolf.createGame(room.seats.map(({id,name})=>({id,name})),room.seed,room.werewolfSettings) : room.gameId === 'tidecall' ? tidecall.createGame(room.seats.map(({id,name}) => ({id,name})),room.seed,room.pacing) : room.gameId === 'blackout' ? blackout.createGame(room.seats.map(({ id, name }) => ({ id, name })), room.seed, room.pacing) : room.gameId === 'saigon-grid' ? grid.createGame(room.seats.map(({ id, name }) => ({ id, name })), room.seed) : createGame(room.seats.map(({ id, name }) => ({ id, name })), room.seed, room.debugSeed ? undefined : privateRandom());
+      room.game = room.gameId==='cipher'?cipher.createGame(room.seats,room.seed,room.cipherLocale):room.gameId==='guildforge'?guild.createGame(room.seats,room.seed):room.gameId==='night-transit'?night.createGame(room.seats.map(({id,name})=>({id,name})),room.seed,room.nightTransitSettings):room.gameId==='starloom'?starloom.createGame(room.seats.map(({id,name})=>({id,name})),room.seed):room.gameId==='clockwork-couriers' ? clockwork.createGame(room.seats.map(({id,name})=>({id,name})),room.seed,room.pacing) : room.gameId==='wildways' ? wildways.createGame(room.seats.map(({id,name})=>({id,name})),room.seed) : room.gameId==='mosaic' ? mosaic.createGame(room.seats.map(({id,name})=>({id,name})),room.seed) : room.gameId==='werewolf' ? werewolf.createGame(room.seats.map(({id,name})=>({id,name})),room.seed,room.werewolfSettings) : room.gameId === 'tidecall' ? tidecall.createGame(room.seats.map(({id,name}) => ({id,name})),room.seed,room.pacing) : room.gameId === 'blackout' ? blackout.createGame(room.seats.map(({ id, name }) => ({ id, name })), room.seed, room.pacing) : room.gameId === 'saigon-grid' ? grid.createGame(room.seats.map(({ id, name }) => ({ id, name })), room.seed) : createGame(room.seats.map(({ id, name }) => ({ id, name })), room.seed, room.debugSeed ? undefined : privateRandom());
       for (const p of room.game.players) p.connected = room.seats.find(s => s.id === p.id)!.connected;
       setDeadline(room);
       broadcast(room); send(res, 200, roomView(room, sessionToken)); void runBotTurns(room); return;
@@ -491,7 +522,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       if (room.seats.some(s => !s.bot && !s.connected)) throw Error('Reconnect every Away player or explicitly replace their seat with a bot.');
       room.seed = room.gameId === 'clockwork-couriers' || room.gameId === 'starloom' || room.gameId === 'night-transit' ? ((room.gameId==='night-transit'?(room.game as night.Game).seed:room.seed) + (room.debugSeed ? 1 : randomInt(1,0x100000000)))>>>0 : room.debugSeed ? room.seed : randomInt(0,0x100000000);
       room.matchId = id();
-      room.game = room.gameId==='night-transit'?night.createGame(room.seats.map(({id,name})=>({id,name})),room.seed,room.nightTransitSettings):room.gameId==='starloom'?starloom.createGame(room.seats.map(({id,name})=>({id,name})),room.seed):room.gameId==='clockwork-couriers'?clockwork.createGame(room.seats.map(({id,name})=>({id,name})),room.seed,room.pacing):room.gameId==='wildways'?wildways.createGame(room.seats.map(({id,name})=>({id,name})),room.seed):room.gameId==='mosaic'?mosaic.createGame(room.seats.map(({id,name})=>({id,name})),room.seed):room.gameId==='werewolf'?werewolf.createGame(room.seats.map(({id,name})=>({id,name})),room.seed,room.werewolfSettings):tidecall.createGame(room.seats.map(({id,name}) => ({id,name})),room.seed,room.pacing);
+      room.game = room.gameId==='cipher'?cipher.createGame(room.seats,room.seed,room.cipherLocale):room.gameId==='guildforge'?guild.createGame(room.seats,room.seed):room.gameId==='night-transit'?night.createGame(room.seats.map(({id,name})=>({id,name})),room.seed,room.nightTransitSettings):room.gameId==='starloom'?starloom.createGame(room.seats.map(({id,name})=>({id,name})),room.seed):room.gameId==='clockwork-couriers'?clockwork.createGame(room.seats.map(({id,name})=>({id,name})),room.seed,room.pacing):room.gameId==='wildways'?wildways.createGame(room.seats.map(({id,name})=>({id,name})),room.seed):room.gameId==='mosaic'?mosaic.createGame(room.seats.map(({id,name})=>({id,name})),room.seed):room.gameId==='werewolf'?werewolf.createGame(room.seats.map(({id,name})=>({id,name})),room.seed,room.werewolfSettings):tidecall.createGame(room.seats.map(({id,name}) => ({id,name})),room.seed,room.pacing);
       // Retain action IDs across matches so a retry from the previous match stays a duplicate.
       setDeadline(room); broadcast(room); send(res,200,roomView(room,sessionToken)); void runBotTurns(room); return;
     }
@@ -503,13 +534,14 @@ const partyApi = localPartyHandler(store.directory, partyPreviewKey, store.admin
 const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+  if (url.pathname === '/api/previews/new-games') { send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:newGamesEnabled}:{error:'Method not allowed.'}); return; }
   if (url.pathname === '/health') { send(res, 200, { status: 'ok' }); return; }
   if (url.pathname.startsWith('/api/debug/')) {
     const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress || '') && ['localhost', '127.0.0.1'].includes(url.hostname);
     const match = url.pathname.match(/^\/api\/debug\/tables\/([A-Z0-9]{6})(?:\/(advance))?$/i);
     if (!development || !local || !match) { send(res, 404, { error: 'Not found.' }); return; }
     const room = rooms.get(match[1]!.toUpperCase());
-    if (!room || room.partyLink) { send(res, 404, { error: 'Table not found.' }); return; }
+    if (!room || room.partyLink || isPreviewGame(room.gameId)) { send(res, 404, { error: 'Table not found.' }); return; }
     if(match[2]){
       if(req.method!=='POST'||!sameOrigin(req)||!validAdminKey(String(req.headers['x-opentaverns-dev-key']||''))||!['werewolf','wildways','clockwork-couriers','starloom','night-transit'].includes(room.gameId)||!room.game){send(res,403,{error:'Authorized local development access is required.'});return;}
       try{if(room.gameId==='night-transit'){const g=room.game as night.Game;room.game=night.applyAction(g,'@system',night.timeoutAction(g));}else if(room.gameId==='starloom'){const g=room.game as starloom.Game;room.game=starloom.applyAction(g,'@system',{type:'TIMEOUT',round:g.round,revision:g.revision,phase:g.phase});}else if(room.gameId==='clockwork-couriers')room.game=clockwork.applyAction(room.game as clockwork.Game,'@system',clockwork.timeoutAction(room.game as clockwork.Game));else if(room.gameId==='wildways')room.game=wildways.applyAction(room.game as wildways.Game,'@system',{type:'TIMEOUT'});else room.game=werewolf.applyAction(room.game as werewolf.Game,'@system',{type:'TIMEOUT'});setDeadline(room);broadcast(room);void runBotTurns(room);send(res,200,{ok:true});}catch(error){send(res,400,{error:(error as Error).message});}return;
@@ -548,9 +580,15 @@ server.on('upgrade', (req, socket, head) => {
         if (!seat) throw Error('Spectators cannot play.');
         if (!room.game) throw Error('The match has not started.');
         if (room.controllers.get(sessionToken) !== ws) throw Error('A newer tab controls this seat.');
-        const actionKey = `${seat.id}:${message.id}`;
+        if (isPreviewGame(room.gameId) && message.matchId!==room.matchId) throw Error('That action belongs to a previous match.');
+        const actionKey = isPreviewGame(room.gameId) ? `${room.matchId}:${seat.id}:${message.id}` : `${seat.id}:${message.id}`;
         if (room.seenActions.has(actionKey)) { ws.send(JSON.stringify({ type: 'ACTION_ACK', id: message.id })); return; }
-        if(room.gameId==='night-transit'){const g=room.game as night.Game;if(message.matchId!==room.matchId)throw Error('That action belongs to a previous match.');if(message.expectedRevision!==g.revision)throw Error('The pursuit changed. Review the latest state.');room.game=night.applyAction(g,seat.id,nightActionSchema.parse(message.action));if(room.game.revision!==g.revision)setDeadline(room);}
+        if(isPreviewGame(room.gameId)){
+          if(message.expectedRevision!==(room.game as cipher.Game|guild.Game).revision)throw Error('The table changed. Review the latest state.');
+          room.game = room.gameId==='cipher' ? cipher.applyAction(room.game as cipher.Game,seat.id,parseCipherAction(message.action)) : guild.applyAction(room.game as guild.Game,seat.id,parseGuildAction(message.action));
+          setDeadline(room);
+        }
+        else if(room.gameId==='night-transit'){const g=room.game as night.Game;if(message.matchId!==room.matchId)throw Error('That action belongs to a previous match.');if(message.expectedRevision!==g.revision)throw Error('The pursuit changed. Review the latest state.');room.game=night.applyAction(g,seat.id,nightActionSchema.parse(message.action));if(room.game.revision!==g.revision)setDeadline(room);}
         else if(room.gameId==='starloom'){
           const g=room.game as starloom.Game;if(message.matchId!==room.matchId)throw Error('That action belongs to a previous match.');if(message.expectedRevision!==g.revision)throw Error('The table changed. Review the latest state.');room.game=starloom.applyAction(g,seat.id,starloomActionSchema.parse(message.action));setDeadline(room);
         }
@@ -593,7 +631,7 @@ server.on('upgrade', (req, socket, head) => {
     ws.on('close', () => { sockets.delete(ws); if (room.controllers.get(sessionToken) === ws) { const next = [...sockets].at(-1); if (next) room.controllers.set(sessionToken, next); else room.controllers.delete(sessionToken); } if (!sockets.size) { room.sockets.delete(sessionToken); reconnect(room, sessionToken, false); } });
   });
 });
-server.listen(port, partyPreviewKey ? '127.0.0.1' : '0.0.0.0', () => { console.log(`OpenTaverns server listening on http://localhost:${port}`); console.log(`Host management (private): http://localhost:${port}/manage#key=${encodeURIComponent(store.adminKey)}`); console.log(`Table storage: ${store.directory} (${rooms.size} restored)`); });
+server.listen(port, partyPreviewKey || newGamesEnabled ? '127.0.0.1' : '0.0.0.0', () => { console.log(`OpenTaverns server listening on http://localhost:${port}`); console.log(`Host management (private): http://localhost:${port}/manage#key=${encodeURIComponent(store.adminKey)}`); console.log(`Table storage: ${store.directory} (${rooms.size} restored)`); });
 const heartbeat = setInterval(() => {
   for (const ws of wss.clients) {
     if (ws.readyState !== WebSocket.OPEN) continue;
@@ -604,6 +642,9 @@ const heartbeat = setInterval(() => {
 const blackoutClock = setInterval(() => {
   for (const room of rooms.values()) {
     if (room.paused) continue;
+    if(room.gameId==='cipher'&&room.deadlineAt&&Date.now()>=room.deadlineAt&&room.game&&room.game.phase!=='GAME_OVER'){
+      const g=room.game as cipher.Game;room.game=cipher.applyAction(g,'@system',{type:'TIMEOUT',revision:g.revision});setDeadline(room);broadcast(room);void runBotTurns(room);continue;
+    }
     if(room.gameId==='night-transit'&&room.deadlineAt&&Date.now()>=room.deadlineAt&&room.game&&room.game.phase!=='GAME_OVER'){try{const g=room.game as night.Game;room.game=night.applyAction(g,'@system',night.timeoutAction(g));setDeadline(room);broadcast(room);void runBotTurns(room);}catch(error){room.deadlineAt=null;console.error('Night Transit timeout failed',error);}continue;}
     if(room.gameId==='starloom'&&room.deadlineAt&&Date.now()>=room.deadlineAt&&room.game&&room.game.phase!=='GAME_OVER'){try{const g=room.game as starloom.Game;room.game=starloom.applyAction(g,'@system',{type:'TIMEOUT',round:g.round,revision:g.revision,phase:g.phase});setDeadline(room);broadcast(room);void runBotTurns(room);}catch(error){room.deadlineAt=null;console.error('Starloom timeout failed',error);}continue;}
     if(room.gameId==='clockwork-couriers'&&room.deadlineAt&&Date.now()>=room.deadlineAt&&room.game&&room.game.phase!=='MATCH_OVER'){try{room.game=clockwork.applyAction(room.game as clockwork.Game,'@system',clockwork.timeoutAction(room.game as clockwork.Game));setDeadline(room);broadcast(room);void runBotTurns(room);}catch(error){room.deadlineAt=null;console.error('Clockwork Couriers timeout failed',error);}continue;}
