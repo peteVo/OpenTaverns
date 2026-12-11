@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 
 // ponytail: synchronous snapshots suit one friend-game server; use a database if write latency becomes material.
-export class TableStore<T extends { code: string }> {
+export class TableStore<T extends { code: string; partyLink?: object }> {
   readonly adminKey: string;
   private readonly lock: string;
   constructor(readonly directory: string, adminKey?: string) {
@@ -22,7 +22,11 @@ export class TableStore<T extends { code: string }> {
     if (this.adminKey.length < 32 || this.adminKey.length > 200) { this.close(); throw Error('OPENTAVERNS_ADMIN_KEY must have 32–200 characters.'); }
     if (!adminKey && !existsSync(keyPath)) this.atomicWrite(keyPath, this.adminKey);
   }
-  private path(code: string) { if (!/^[A-Z0-9]{6}$/.test(code)) throw Error('Invalid table storage code.'); return join(this.directory, `${code}.json`); }
+  private path(code: string, linked: boolean) {
+    if (!/^[A-Z0-9]{6}$/.test(code)) throw Error('Invalid table storage code.');
+    // Older builds only load six-character JSON names and must not serve linked rooms.
+    return join(this.directory, `${code}${linked ? '.party' : ''}.json`);
+  }
   private atomicWrite(path: string, data: string) {
     const temp = `${path}.tmp`;
     const fd = openSync(temp, 'w', 0o600);
@@ -30,13 +34,18 @@ export class TableStore<T extends { code: string }> {
     renameSync(temp, path);
   }
   load(): T[] {
-    return readdirSync(this.directory).filter(name => /^[A-Z0-9]{6}\.json$/.test(name)).map(name => {
+    const seen = new Set<string>();
+    return readdirSync(this.directory).filter(name => /^[A-Z0-9]{6}(?:\.party)?\.json$/.test(name)).map(name => {
       const file = JSON.parse(readFileSync(join(this.directory, name), 'utf8')) as { version: number; table: T };
-      if (file.version !== 1 || file.table?.code !== name.slice(0, 6)) throw Error(`Unsupported or damaged table snapshot: ${name}`);
+      const code = name.slice(0, 6);
+      if (file.version !== 1 || file.table?.code !== code || !!file.table.partyLink !== name.endsWith('.party.json') || seen.has(code)) {
+        throw Error(`Unsupported or damaged table snapshot: ${name}`);
+      }
+      seen.add(code);
       return file.table;
     });
   }
-  save(table: T) { this.atomicWrite(this.path(table.code), JSON.stringify({ version: 1, table })); }
-  delete(code: string) { unlinkSync(this.path(code)); }
+  save(table: T) { this.atomicWrite(this.path(table.code, !!table.partyLink), JSON.stringify({ version: 1, table })); }
+  delete(code: string, linked = false) { unlinkSync(this.path(code, linked)); }
   close() { if (existsSync(this.lock) && readFileSync(this.lock, 'utf8') === String(process.pid)) unlinkSync(this.lock); }
 }

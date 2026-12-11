@@ -10,7 +10,8 @@ import { z } from 'zod';
 import { gameCatalog, gameIds, type GameId } from '@opentaverns/game-catalog';
 import { applyAction, createGame, project, validateGame, type Action, type Game, type RandomState, type View } from '@opentaverns/hearthlands';
 import { TableStore } from './storage';
-import { localPartyHandler, readPartyPreviewKey } from './party-http';
+import { linkedRoomActor, localPartyHandler, readPartyPreviewKey, type PartyRoomBridge } from './party-http';
+import { matchesPartyRoom, partyLinkSchema, partySeatId, type PartyLink } from './party-room';
 import { nextBotAction } from '@opentaverns/hearthlands/simulate';
 import * as grid from '@opentaverns/saigon-grid';
 import { nextBotAction as nextGridBotAction } from '@opentaverns/saigon-grid/simulate';
@@ -41,16 +42,17 @@ import { nextBotAction as nextTidecallBotAction } from '@opentaverns/tidecall/si
 import { createScenario as createTidecallScenario, scenarioNames as tidecallScenarioNames } from '@opentaverns/tidecall/scenarios';
 
 type Seat = { id: string; name: string; token?: string; connected: boolean; bot: boolean };
-type Room = { matchId: string; code: string; inviteUrl: string; gameId: GameId; host: string; hostOnly?: { id: string; name: string; token: string }; seats: Seat[]; spectators: Map<string, string>; game: Game | grid.Game | blackout.Game | tidecall.Game | werewolf.Game | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game | null; sockets: Map<string, Set<WebSocket>>; controllers: Map<string, WebSocket>; seenActions: Set<string>; created: number; seed: number; debugSeed: boolean; botTurn: string; botActionsThisTurn: number; botsRunning: boolean; deadlineAt: number | null; graceUsed: boolean; pacing: blackout.Pacing; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings; paused: boolean; resumeMs: number | null };
+type Room = { matchId: string; code: string; inviteUrl: string; gameId: GameId; partyLink?: PartyLink; host: string; hostOnly?: { id: string; name: string; token: string }; seats: Seat[]; spectators: Map<string, string>; game: Game | grid.Game | blackout.Game | tidecall.Game | werewolf.Game | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game | null; sockets: Map<string, Set<WebSocket>>; controllers: Map<string, WebSocket>; seenActions: Set<string>; created: number; seed: number; debugSeed: boolean; botTurn: string; botActionsThisTurn: number; botsRunning: boolean; deadlineAt: number | null; graceUsed: boolean; pacing: blackout.Pacing; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings; paused: boolean; resumeMs: number | null };
 type SavedRoom = Omit<Room, 'sockets' | 'controllers' | 'botsRunning' | 'spectators' | 'seenActions' | 'paused' | 'resumeMs'> & { spectators: [string, string][]; seenActions: string[]; savedAt: number };
 const rooms = new Map<string, Room>();
+const admittedPartyRooms = new WeakSet<Room>();
 const development = process.argv.includes('--development');
 const port = Number(process.argv.find(arg => arg.startsWith('--port='))?.slice(7) || process.env.PORT || 3000);
 const partyPreviewKey = readPartyPreviewKey(development, process.env.OPENTAVERNS_PARTY_LOCAL_PREVIEW, process.env.OPENTAVERNS_PARTY_IDENTITY_KEY);
 const store = new TableStore<SavedRoom>(resolve(process.env.OPENTAVERNS_DATA_DIR || fileURLToPath(new URL('../../../data', import.meta.url))), process.env.OPENTAVERNS_ADMIN_KEY);
 process.once('exit', () => store.close());
-const partyApi = localPartyHandler(store.directory, partyPreviewKey, store.adminKey);
 for (const saved of store.load()) {
+  if (saved.partyLink) partyLinkSchema.parse(saved.partyLink);
   if (!Object.hasOwn(gameCatalog, saved.gameId) || !(saved.hostOnly ? saved.hostOnly.id === saved.host && typeof saved.hostOnly.name === 'string' && typeof saved.hostOnly.token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(saved.hostOnly.token) && !saved.seats.some(s => s.id === saved.host || s.token === saved.hostOnly!.token) : saved.seats.some(s => s.id === saved.host)) || !Number.isFinite(saved.savedAt)) throw Error(`Invalid saved table ${saved.code}.`);
   if (saved.game) {
     if (saved.gameId === 'night-transit') night.validateGame(saved.game as night.Game);
@@ -63,13 +65,19 @@ for (const saved of store.load()) {
     else if (saved.gameId === 'blackout') blackout.validateGame(saved.game as blackout.Game);
     else if (saved.gameId === 'saigon-grid') grid.validateGame(saved.game as grid.Game);
     else validateGame(saved.game as Game);
+    if (saved.partyLink) {
+      const seatIds = new Set(saved.seats.map(seat => seat.id));
+      if (saved.game.players.length !== seatIds.size || saved.game.players.some(player => !seatIds.has(player.id))) {
+        throw Error(`Invalid linked table lineup ${saved.code}.`);
+      }
+    }
   }
   const seats = saved.seats.map(s => ({ ...s, connected: s.bot }));
   if (saved.game) for (const player of saved.game.players) player.connected = seats.find(s => s.id === player.id)?.bot ?? false;
   rooms.set(saved.code, { ...saved, seats, spectators: new Map(saved.spectators), seenActions: new Set(saved.seenActions), sockets: new Map(), controllers: new Map(), botsRunning: false, paused: !!saved.game, resumeMs: saved.deadlineAt ? Math.max(30000, saved.deadlineAt - saved.savedAt) : null, deadlineAt: null });
 }
 function persist(room: Room) {
-  try { store.save({ matchId: room.matchId, code: room.code, inviteUrl: room.inviteUrl, gameId: room.gameId, host: room.host, hostOnly: room.hostOnly, seats: room.seats, game: room.game,
+  try { store.save({ matchId: room.matchId, code: room.code, inviteUrl: room.inviteUrl, gameId: room.gameId, partyLink: room.partyLink, host: room.host, hostOnly: room.hostOnly, seats: room.seats, game: room.game,
     spectators: [...room.spectators], seenActions: [...room.seenActions], created: room.created, seed: room.seed, debugSeed: room.debugSeed,
     botTurn: room.botTurn, botActionsThisTurn: room.botActionsThisTurn, deadlineAt: room.paused && room.resumeMs ? Date.now() + room.resumeMs : room.deadlineAt,
     graceUsed: room.graceUsed, pacing: room.pacing, werewolfSettings: room.werewolfSettings, nightTransitSettings:room.nightTransitSettings, savedAt: Date.now() }); }
@@ -185,6 +193,52 @@ async function body(req: IncomingMessage) {
 function roomFor(codeValue: string) { const room = rooms.get(codeValue.toUpperCase()); if (!room) throw Error('No table has that code.'); return room; }
 function viewer(room: Room, sessionToken: string) { return room.seats.find(s => !s.bot && s.token === sessionToken) ?? null; }
 function isHost(room: Room, sessionToken: string) { return room.hostOnly ? room.hostOnly.token === sessionToken : viewer(room, sessionToken)?.id === room.host; }
+function partyRoomSession(req: IncomingMessage, room: Room) {
+  if (!room.partyLink || !admittedPartyRooms.has(room)) return;
+  const actor = linkedRoomActor(req, partyPreviewKey, room.partyLink.partyId);
+  if (actor && (viewer(room, actor) || room.spectators.has(actor))) return actor;
+}
+function makeRoom(config: Pick<Room, 'code' | 'inviteUrl' | 'gameId' | 'host' | 'seats' | 'spectators' | 'seed' | 'debugSeed' | 'pacing'> &
+  Pick<Partial<Room>, 'partyLink' | 'hostOnly' | 'nightTransitSettings' | 'werewolfSettings'>): Room {
+  return { ...config, matchId: id(), game: null, sockets: new Map(), controllers: new Map(), seenActions: new Set(), created: Date.now(),
+    botTurn: '', botActionsThisTurn: 0, botsRunning: false, deadlineAt: null, graceUsed: false, paused: false, resumeMs: null };
+}
+const partyRooms: PartyRoomBridge = {
+  allowLaunch: process.env.OPENTAVERNS_PARTY_LAUNCH_PREVIEW === '1',
+  allocateCode(reserved) {
+    let roomCode = code();
+    while (rooms.has(roomCode) || reserved.has(roomCode)) roomCode = code();
+    return roomCode;
+  },
+  ensurePendingRoom(snapshot) {
+    const {party, reservation} = snapshot;
+    const launch = party.launch;
+    if (!launch || reservation?.status !== 'pending' || rooms.has(reservation.roomCode)) return;
+    const partyLink = partyLinkSchema.parse({partyId:party.id,launchId:reservation.launchId,epoch:launch.epoch});
+    const seats = launch.lineup.filter(member => member.role === 'player').map(member => ({
+      id:partySeatId(partyLink.launchId,member.id),name:member.name,token:member.id,connected:false,bot:false,
+    }));
+    const spectators = new Map(launch.lineup.filter(member => member.role === 'spectator').map(member => [member.id,member.name]));
+    const captain = launch.lineup.find(member => member.id === launch.hostId)!;
+    const host = partySeatId(partyLink.launchId,captain.id);
+    const room = makeRoom({code:reservation.roomCode,inviteUrl:`http://127.0.0.1:${port}/t/${reservation.roomCode}`,gameId:launch.gameId,
+      partyLink,host,seats,spectators,hostOnly:captain.role==='spectator'?{id:host,name:captain.name,token:captain.id}:undefined,
+      seed:randomInt(0,0x100000000),debugSeed:false,pacing:'RELAXED',
+      nightTransitSettings:launch.gameId==='night-transit'?{...night.defaultSettings}:undefined,
+      werewolfSettings:launch.gameId==='werewolf'?{...werewolf.defaultSettings,nightSeconds:60,pacing:'RELAXED'}:undefined});
+    if (!matchesPartyRoom(snapshot,room)) throw Error('Linked table does not match the reserved lineup.');
+    persist(room);
+    rooms.set(room.code,room);
+  },
+  findMatch(snapshot) {
+    const room = snapshot.reservation && rooms.get(snapshot.reservation.roomCode);
+    if (room && matchesPartyRoom(snapshot,room)) return room.matchId;
+  },
+  allowAdmission(roomCode) {
+    const room = rooms.get(roomCode);
+    if (room?.partyLink) admittedPartyRooms.add(room);
+  },
+};
 function inviteUrl(req: IncomingMessage, codeValue: string) {
   const origin = req.headers.origin || `${req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http'}://${req.headers['x-forwarded-host'] || req.headers.host || 'localhost'}`;
   const url = new URL(origin);
@@ -223,8 +277,8 @@ function reconnect(room: Room, sessionToken: string, connected: boolean) {
   seat.connected = connected;
   if (!connected && (room.gameId === 'blackout' || room.gameId === 'tidecall' || room.gameId === 'werewolf' || room.gameId === 'mosaic' || room.gameId === 'wildways' || room.gameId === 'clockwork-couriers' || room.gameId === 'starloom' || room.gameId === 'night-transit') && room.deadlineAt && !room.graceUsed) { room.deadlineAt += 30000; room.graceUsed = true; }
   if (room.game) { const p = room.game.players.find(p => p.id === seat.id); if (p) p.connected = connected; }
-  if (!room.hostOnly && connected && !room.seats.find(s => s.id === room.host)?.connected) room.host = seat.id;
-  if (!room.hostOnly && !connected && room.host === seat.id) { const next = room.seats.find(s => !s.bot && s.connected && s.id !== seat.id); if (next) room.host = next.id; }
+  if (!room.partyLink && !room.hostOnly && connected && !room.seats.find(s => s.id === room.host)?.connected) room.host = seat.id;
+  if (!room.partyLink && !room.hostOnly && !connected && room.host === seat.id) { const next = room.seats.find(s => !s.bot && s.connected && s.id !== seat.id); if (next) room.host = next.id; }
   broadcast(room);
 }
 async function runBotTurns(room: Room) {
@@ -320,13 +374,16 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       }
       const deletion = url.pathname.match(/^\/api\/admin\/tables\/([A-Z0-9]{6})$/i);
       if (deletion && req.method === 'DELETE') {
-        const room = roomFor(deletion[1]!); store.delete(room.code); rooms.delete(room.code);
+        const room = roomFor(deletion[1]!); store.delete(room.code, !!room.partyLink); rooms.delete(room.code);
         for (const sockets of room.sockets.values()) for (const ws of sockets) { ws.send(JSON.stringify({ type: 'TABLE_DELETED', code: room.code })); ws.close(1000, 'Table deleted by the server host'); }
         send(res, 200, { ok: true }); return;
       }
       send(res, 404, { error: 'Management request not found.' }); return;
     }
-    const sessionToken = session(req, res);
+    const roomCodeFromPath = /^\/api\/tables\/([A-Z0-9]{6})(?:\/|$)/i.exec(url.pathname)?.[1];
+    const requestedRoom = roomCodeFromPath && rooms.get(roomCodeFromPath.toUpperCase());
+    const sessionToken = requestedRoom && requestedRoom.partyLink ? partyRoomSession(req, requestedRoom) : session(req, res);
+    if (!sessionToken) { send(res, 404, { error: 'Table not found.' }); return; }
     if (req.method === 'POST' && url.pathname === '/api/tables') {
       const input = z.object({ name: z.string(), gameId: z.enum(gameIds), seed: z.number().int().min(0).max(0xffffffff).optional(), scenario: z.string().optional(), pacing: z.enum(['RELAXED','STANDARD','FAST']).optional(), hostOnly: z.boolean().optional(), werewolfSettings: werewolfSettingsSchema.optional(),nightTransitSettings:nightSettingsSchema.optional() }).parse(await body(req));
       const name = safeName(input.name); if (!name) throw Error('Enter a display name.');
@@ -335,7 +392,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       if (input.hostOnly && input.scenario) throw Error('Host-only tables use normal game setup, not development scenarios.');
       let roomCode = code(); while (rooms.has(roomCode)) roomCode = code();
       const seat = { id: id(), name, token: sessionToken, connected: false, bot: false };
-      const room: Room = { matchId: id(), code: roomCode, inviteUrl: inviteUrl(req, roomCode), gameId: input.gameId, host: seat.id, hostOnly: input.hostOnly ? { id: seat.id, name, token: sessionToken } : undefined, seats: input.hostOnly ? [] : [seat], spectators: new Map(input.hostOnly ? [[sessionToken, name]] : []), game: null, sockets: new Map(), controllers: new Map(), seenActions: new Set(), created: Date.now(), seed: input.seed ?? randomInt(0, 0x100000000), debugSeed: input.seed !== undefined, botTurn: '', botActionsThisTurn: 0, botsRunning: false, deadlineAt: null, graceUsed: false, pacing: input.pacing ?? 'RELAXED', nightTransitSettings:input.gameId==='night-transit'?(input.nightTransitSettings??{...night.defaultSettings}):undefined, werewolfSettings: input.gameId==='werewolf' ? {...werewolf.defaultSettings,nightSeconds:input.pacing==='FAST'?15:input.pacing==='STANDARD'?30:60,...input.werewolfSettings,pacing:input.pacing??input.werewolfSettings?.pacing??'RELAXED'} : undefined, paused: false, resumeMs: null };
+      const room = makeRoom({ code: roomCode, inviteUrl: inviteUrl(req, roomCode), gameId: input.gameId, host: seat.id, hostOnly: input.hostOnly ? { id: seat.id, name, token: sessionToken } : undefined, seats: input.hostOnly ? [] : [seat], spectators: new Map(input.hostOnly ? [[sessionToken, name]] : []), seed: input.seed ?? randomInt(0, 0x100000000), debugSeed: input.seed !== undefined, pacing: input.pacing ?? 'RELAXED', nightTransitSettings:input.gameId==='night-transit'?(input.nightTransitSettings??{...night.defaultSettings}):undefined, werewolfSettings: input.gameId==='werewolf' ? {...werewolf.defaultSettings,nightSeconds:input.pacing==='FAST'?15:input.pacing==='STANDARD'?30:60,...input.werewolfSettings,pacing:input.pacing??input.werewolfSettings?.pacing??'RELAXED'} : undefined });
       if (input.scenario) {
         const botCount = input.gameId === 'night-transit' ? 3 : input.gameId === 'starloom' ? 3 : input.gameId === 'clockwork-couriers' ? 3 : input.gameId === 'wildways' || input.gameId === 'mosaic' ? 3 : input.gameId === 'werewolf' ? input.scenario==='EIGHTEEN_PLAYERS'?17:7 : input.gameId === 'blackout' ? 4 : input.gameId === 'tidecall' ? input.scenario === 'SIX_PLAYER_TRICK' ? 5 : 3 : 1;
         for (let index = 0; index < botCount; index++) room.seats.push({ id: id(), name: input.gameId==='night-transit'?['Mara','Ivo','Linh'][index]! : input.gameId==='starloom'?['Mira','Kepler','Linh'][index]! : input.gameId==='clockwork-couriers'?['Pip','Mina','Otto'][index]! : input.gameId==='wildways'?['Mira','Rowan','Ash','Sage'][index]! : input.gameId==='mosaic'?['Aya','Linh','Theo'][index]! : input.gameId==='werewolf'?['Aya','Theo','Jun','Rae','Ivo','Len','Nia','Bo','Eli','Noa','Sora','Mina','Kai','Sol','Tao','Em','Zia'][index]! : input.gameId === 'tidecall' ? `Navigator ${index+1}` : input.gameId === 'blackout' ? `Relief ${index + 1}` : 'Courier 1', connected: true, bot: true });
@@ -351,6 +408,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     const room = roomFor(match[1]!);
     if (req.method === 'GET' && !match[2]) { if (!viewer(room, sessionToken) && !room.spectators.has(sessionToken)) throw Error('Join this table first.'); send(res, 200, roomView(room, sessionToken)); return; }
     if (req.method === 'POST' && match[2] === 'join') {
+      if (room.partyLink) { send(res, 200, roomView(room, sessionToken)); return; }
       const input = z.object({ name: z.string(), spectator: z.boolean().optional() }).parse(await body(req));
       const name = safeName(input.name); if (!name) throw Error('Enter a display name.');
       let seat = viewer(room, sessionToken);
@@ -360,6 +418,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       broadcast(room); send(res, 200, roomView(room, sessionToken)); return;
     }
     if (req.method === 'POST' && match[2] === 'bots') {
+      if (room.partyLink) throw Error('Game Night tables use the reserved lineup.');
       if (!isHost(room, sessionToken)) throw Error('Only the host can manage bot players.');
       const input = z.object({ replaceSeatId: z.string().optional() }).strict().parse(await body(req));
       if (room.game && !gameCatalog[room.gameId].botTakeover) throw Error(`${gameCatalog[room.gameId].name} supports bot replacement in the lobby.`);
@@ -389,6 +448,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       broadcast(room); send(res, 200, roomView(room, sessionToken)); void runBotTurns(room); return;
     }
     if (req.method === 'POST' && match[2] === 'rematch') {
+      if (room.partyLink) throw Error('Game Night tables have one match.');
       if (!isHost(room, sessionToken)) throw Error('Only the host can begin a rematch.');
       if (!gameCatalog[room.gameId].rematch || (room.game?.phase !== 'GAME_OVER' && room.game?.phase !== 'MATCH_OVER')) throw Error('Finish this match first.');
       if (room.seats.some(s => !s.bot && !s.connected)) throw Error('Reconnect every Away player or explicitly replace their seat with a bot.');
@@ -402,6 +462,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
   } catch (error) { send(res, 400, { error: error instanceof z.ZodError ? 'Check the details you entered.' : error instanceof Error ? error.message : 'Request failed.' }); }
 }
 const dist = resolve(fileURLToPath(new URL('../../web/dist', import.meta.url)));
+const partyApi = localPartyHandler(store.directory, partyPreviewKey, store.adminKey, undefined, partyRooms);
 const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
@@ -411,7 +472,7 @@ const server = createServer(async (req, res) => {
     const match = url.pathname.match(/^\/api\/debug\/tables\/([A-Z0-9]{6})(?:\/(advance))?$/i);
     if (!development || !local || !match) { send(res, 404, { error: 'Not found.' }); return; }
     const room = rooms.get(match[1]!.toUpperCase());
-    if (!room) { send(res, 404, { error: 'Table not found.' }); return; }
+    if (!room || room.partyLink) { send(res, 404, { error: 'Table not found.' }); return; }
     if(match[2]){
       if(req.method!=='POST'||!sameOrigin(req)||!validAdminKey(String(req.headers['x-opentaverns-dev-key']||''))||!['werewolf','wildways','clockwork-couriers','starloom','night-transit'].includes(room.gameId)||!room.game){send(res,403,{error:'Authorized local development access is required.'});return;}
       try{if(room.gameId==='night-transit'){const g=room.game as night.Game;room.game=night.applyAction(g,'@system',night.timeoutAction(g));}else if(room.gameId==='starloom'){const g=room.game as starloom.Game;room.game=starloom.applyAction(g,'@system',{type:'TIMEOUT',round:g.round,revision:g.revision,phase:g.phase});}else if(room.gameId==='clockwork-couriers')room.game=clockwork.applyAction(room.game as clockwork.Game,'@system',clockwork.timeoutAction(room.game as clockwork.Game));else if(room.gameId==='wildways')room.game=wildways.applyAction(room.game as wildways.Game,'@system',{type:'TIMEOUT'});else room.game=werewolf.applyAction(room.game as werewolf.Game,'@system',{type:'TIMEOUT'});setDeadline(room);broadcast(room);void runBotTurns(room);send(res,200,{ok:true});}catch(error){send(res,400,{error:(error as Error).message});}return;
@@ -431,7 +492,7 @@ server.on('upgrade', (req, socket, head) => {
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   if (url.pathname !== '/ws' || !sameOrigin(req)) { socket.destroy(); return; }
   const room = rooms.get((url.searchParams.get('table') || '').toUpperCase());
-  const sessionToken = parse(req.headers.cookie || '').ot_session;
+  const sessionToken = room?.partyLink ? partyRoomSession(req, room) : parse(req.headers.cookie || '').ot_session;
   if (!room || !sessionToken || (!viewer(room, sessionToken) && !room.spectators.has(sessionToken))) { socket.destroy(); return; }
   wss.handleUpgrade(req, socket, head, ws => {
     alive.add(ws); ws.on('pong', () => alive.add(ws));

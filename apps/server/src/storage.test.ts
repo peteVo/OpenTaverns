@@ -29,3 +29,22 @@ test('an interrupted replacement leaves the previously saved state intact',()=>{
   const path=directory();const store=new TableStore<{code:string;revision:number}>(path);store.save({code:'ABC234',revision:1});
   mkdirSync(resolve(path,'ABC234.json.tmp'));expect(()=>store.save({code:'ABC234',revision:2})).toThrow();expect(store.load()).toEqual([{code:'ABC234',revision:1}]);store.close();
 });
+test('party-linked rooms keep a distinct file and cannot shadow an ordinary room',()=>{
+  const path=directory();
+  const store=new TableStore<{code:string;partyLink?:{partyId:string}}>(path);
+  try{
+    const linked={code:'ABC234',partyLink:{partyId:'synthetic-party'}};
+    const ordinary={code:'DEF567'};
+    store.save(linked);
+    store.save(ordinary);
+    const bytes=readFileSync(resolve(path,'ABC234.party.json'),'utf8');
+    expect(store.load()).toEqual([linked,ordinary]);
+    writeFileSync(resolve(path,'ABC234.json'),bytes);
+    expect(()=>store.load()).toThrow('Unsupported or damaged');
+    store.delete('ABC234');
+    store.save({code:linked.code});
+    expect(()=>store.load()).toThrow('Unsupported or damaged');
+    store.delete('ABC234',true);
+    expect(store.load()).toEqual([{code:'ABC234'},ordinary]);
+  }finally{store.close();}
+});

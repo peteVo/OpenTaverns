@@ -6,7 +6,7 @@ import {z} from 'zod';
 import {partyActorId} from './party-membership';
 import {issuePartyInvite,verifyPartyInvite} from './party-invite';
 import {applyPartyCommand,createParty,projectParty} from './party-model';
-import {PartyStore} from './party-store';
+import {PartyStore,type PartySnapshot} from './party-store';
 import {requirePartyKey} from './party-key-guard';
 
 const createInput=z.object({name:z.string().min(1).max(64),role:z.enum(['player','spectator'])}).strict();
@@ -21,7 +21,8 @@ const commandInput=z.discriminatedUnion('type',[
   z.object({type:z.literal('leave'),epoch}).strict(),
   z.object({type:z.literal('dissolve'),epoch}).strict(),
 ]);
-const partyPath=/^\/api\/parties\/([a-f0-9]{48})(?:\/(invite|join|command))?$/;
+const partyPath=/^\/api\/parties\/([a-f0-9]{48})(?:\/(invite|join|command|launch))?$/;
+const launchInput=z.object({epoch,revision:epoch,requestId:z.string().regex(/^[A-Za-z0-9_-]{1,64}$/)}).strict();
 const inviteLifetimeSeconds=3600;
 const prefix='/api/parties';
 const errors={hidden:{error:'Party not found.'},invalid:{error:'Check the party details.'},unavailable:{error:'Party data is unavailable.'}};
@@ -46,16 +47,52 @@ function localOrigin(req:IncomingMessage) {
   const host='127.0.0.1:'+req.socket.localPort;
   if(req.headers.host===host)return 'http://'+host;
 }
+export function linkedRoomActor(req:IncomingMessage,key:Buffer|null,partyId:string) {
+  if(!key)return;
+  const origin=localOrigin(req);
+  if(!origin||((req.method!=='GET'||req.headers.upgrade||req.headers.origin!==undefined)&&req.headers.origin!==origin))return;
+  try{
+    const cookie=guest(req);
+    if(cookie)return partyActorId(key,partyId,cookie);
+  }catch{ /* Ambiguous and malformed cookies grant no access. */ }
+}
 export function readPartyPreviewKey(development:boolean,enabled:string|undefined,value:string|undefined) {
   if(!development||enabled!=='1')return null;
   if(!value||!cookieBytes(value))throw Error('The local party preview requires a dedicated 32-byte identity key.');
   return Buffer.from(value,'base64url');
 }
 
-export function localPartyHandler(directory:string,key:Buffer|null,adminKey:string,clock=()=>Math.floor(Date.now()/1000)) {
+export type PartyRoomBridge={
+  allowLaunch:boolean;
+  allocateCode:(reserved:ReadonlySet<string>)=>string;
+  ensurePendingRoom:(snapshot:PartySnapshot)=>void;
+  findMatch:(snapshot:PartySnapshot)=>string|undefined;
+  allowAdmission:(roomCode:string)=>void;
+};
+
+export function localPartyHandler(directory:string,key:Buffer|null,adminKey:string,clock=()=>Math.floor(Date.now()/1000),rooms?:PartyRoomBridge) {
   if(key&&Buffer.byteLength(adminKey)===43&&cookieBytes(adminKey)&&timingSafeEqual(key,Buffer.from(adminKey,'base64url')))throw Error('The local party preview requires its own identity key.');
   const store=key?new PartyStore(directory):null;
   if(store&&key)requirePartyKey(directory,key,()=>store.load().length>0);
+  function resolveRoom(snapshot:PartySnapshot) {
+    const reservation=snapshot.reservation;
+    if(!store||!rooms||!reservation||reservation.status==='canceled')return;
+    if(reservation.status==='pending')rooms.ensurePendingRoom(snapshot);
+    const matchId=rooms.findMatch(snapshot);
+    if(!matchId)return;
+    if(reservation.status==='pending')store.settleLaunch(snapshot.party.id,{launchId:reservation.launchId,roomCode:reservation.roomCode},{status:'committed',matchId});
+    else if(reservation.matchId!==matchId)return;
+    rooms.allowAdmission(reservation.roomCode);
+  }
+  if(store&&rooms)for(const snapshot of store.load())resolveRoom(snapshot);
+
+  function view(snapshot:PartySnapshot,actor:string) {
+    const projected=projectParty(snapshot.party,actor);
+    const reservation=snapshot.reservation;
+    if(!projected.launch)return projected;
+    return {...projected,roomCode:reservation?.status==='committed'&&rooms?.findMatch(snapshot)===reservation.matchId?reservation.roomCode:null};
+  }
+
   return async (req:IncomingMessage,res:ServerResponse,url:URL,readBody:(req:IncomingMessage)=>Promise<unknown>)=>{
     const creating=url.pathname===prefix&&req.method==='POST';
     const checking=url.pathname===prefix&&req.method==='GET';
@@ -65,7 +102,8 @@ export function localPartyHandler(directory:string,key:Buffer|null,adminKey:stri
     const issuing=req.method==='POST'&&!!id&&action==='invite';
     const joining=req.method==='POST'&&!!id&&action==='join';
     const changing=req.method==='POST'&&!!id&&action==='command';
-    if(!store||!key||(!checking&&!creating&&!reading&&!issuing&&!joining&&!changing)||url.search||req.url!==url.pathname)return reply(res,404,errors.hidden);
+    const launching=req.method==='POST'&&!!id&&action==='launch'&&rooms?.allowLaunch;
+    if(!store||!key||(!checking&&!creating&&!reading&&!issuing&&!joining&&!changing&&!launching)||url.search||req.url!==url.pathname)return reply(res,404,errors.hidden);
     const origin=localOrigin(req), requestOrigin=req.headers.origin;
     if(!origin||((!(reading||checking)||requestOrigin!==undefined)&&requestOrigin!==origin))return reply(res,404,errors.hidden);
     if(checking) {
@@ -127,6 +165,26 @@ export function localPartyHandler(directory:string,key:Buffer|null,adminKey:stri
     }
     if(!session)return reply(res,404,errors.hidden);
     const actor=partyActorId(key,id,session);
+    if(launching&&rooms) {
+      let input:z.infer<typeof launchInput>;
+      try{input=launchInput.parse(await readBody(req));}catch{return reply(res,400,errors.invalid);}
+      try{
+        let current=store.read(id);
+        if(!current||current.party.phase==='dissolved'||current.party.hostId!==actor)return reply(res,404,errors.hidden);
+        let next:ReturnType<typeof createParty>;
+        try{next=applyPartyCommand(current.party,actor,{type:'launch',...input});}catch{return reply(res,409,errors.invalid);}
+        if(next!==current.party){
+          const reserved=new Set(store.load().flatMap(({reservation})=>reservation?[reservation.roomCode]:[]));
+          current=store.reserveLaunch(next,{launchId:randomBytes(12).toString('hex'),roomCode:rooms.allocateCode(reserved)});
+        }
+        resolveRoom(current);
+        const saved=store.read(id);
+        if(!saved)return reply(res,503,errors.unavailable);
+        const projected=view(saved,actor);
+        if(!('roomCode' in projected)||!projected.roomCode)return reply(res,503,errors.unavailable);
+        return reply(res,200,projected);
+      }catch{return reply(res,503,errors.unavailable);}
+    }
     if(changing) {
       let command:z.infer<typeof commandInput>;
       try{command=commandInput.parse(await readBody(req));}catch{return reply(res,400,errors.invalid);}
@@ -146,7 +204,7 @@ export function localPartyHandler(directory:string,key:Buffer|null,adminKey:stri
     try{
       const snapshot=store.read(id);
       if(!snapshot||snapshot.party.phase==='dissolved'||!snapshot.party.members.some(member=>member.id===actor))return reply(res,404,errors.hidden);
-      return reply(res,200,projectParty(snapshot.party,actor));
+      return reply(res,200,view(snapshot,actor));
     }catch{return reply(res,404,errors.hidden);}
   };
 }

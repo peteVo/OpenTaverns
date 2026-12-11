@@ -38,6 +38,8 @@ Blackout also has a serializable `gameVersion: 1` state and deterministic incide
 
 The live room registry is backed by atomic versioned JSON snapshots after accepted actions and room changes, before broadcasts. Saved credentials, game state and retry IDs restore the same table after process restart. Human presence is reset and timed matches pause until a seated player or the dedicated host-only owner reconnects. A data-directory lock enforces one writer. Keep the server single-instance until shared storage and cross-instance coordination exist. See [table storage and host management](table-storage.md).
 
+The loopback-only Game Night launch API preview adds a separate party reservation before creating a match snapshot. Linked rooms use `.party.json` files so older servers skip them. On startup, the newer server commits a pending reservation only after verifying the room’s launch ID, game and frozen seats. HTTP and WebSocket admission derive a party-scoped credential from the canonical guest cookie and require both a verified link and the reserved role. Existing linked rooms can recover when launch creation is disabled. Switching off the entire party preview seals their admission.
+
 ## State delivery
 
 Hearthlands `project(game, viewerId)` gives everyone the same board, turn, public totals, achievements, offers, remaining deck count, and events. It adds exact inventory and unrevealed cards only for that viewer. The deck order, private random key/counter, and action log stay on the server. After game over, remaining hidden Legacy cards and final Renown become public. Saigon Grid `project(game)` gives all viewers the same public portfolios and ledger, while withholding random state and undrawn event decks.
