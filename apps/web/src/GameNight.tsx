@@ -6,6 +6,7 @@ import { ClubPreferenceControls, ClubWordmark, useClubPreferences } from './Club
 import { CopyInviteButton } from './InvitationCopy';
 import { useGameNightAccess } from './game-night-preview';
 import { gameNightText } from './game-night-text';
+import { partyInboxLabel, usePartyInboxAccess } from './party-inbox-preview';
 import { asyncMosaicLabel, useAsyncMosaicAccess } from './async-mosaic-preview';
 import { mosaicReplayLabel, useMosaicReplayAccess } from './mosaic-replay-preview';
 import './game-night.css';
@@ -36,6 +37,7 @@ async function request<T>(path: string, body?: object, signal?: AbortSignal): Pr
 
 export default function GameNight() {
   const allowed = useGameNightAccess();
+  const inboxAllowed=usePartyInboxAccess();
   const asyncAllowed=useAsyncMosaicAccess();
   const replayAllowed=useMosaicReplayAccess();
   const preferences = useClubPreferences();
@@ -236,6 +238,7 @@ export default function GameNight() {
           </form>
         </section>
       </> : <>
+        {inboxAllowed && <a className="club-button" href={`/party-inbox/${party.id}`}>{partyInboxLabel[locale]}</a>}
         {asyncAllowed && me.role==='player' && <a className="club-button" href={`/async-mosaic/${party.id}`}>{asyncMosaicLabel[locale]}</a>}
         {!launched && <p className="night-party-intro">{allowed.canLaunch ? text.matchScope : text.scope}</p>}
         {resultRows?.length ? <section className="night-party-results" aria-labelledby="party-results-title">

@@ -42,7 +42,7 @@ test('Mosaic replay and async play bind to eligible party seats across process r
     server = spawn(process.execPath, [bundle, '--development', '--port=' + port], {
       stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, OPENTAVERNS_DATA_DIR: directory,
         OPENTAVERNS_PARTY_LOCAL_PREVIEW: preview ? '1' : '', OPENTAVERNS_PARTY_LAUNCH_PREVIEW: '1', OPENTAVERNS_MOSAIC_REPLAY_PREVIEW: replay ? '1' : '',
-        OPENTAVERNS_ASYNC_MOSAIC_PREVIEW:asynchronous?'1':'',OPENTAVERNS_PARTY_IDENTITY_KEY: fixtureKey, OPENTAVERNS_ADMIN_KEY: 'synthetic-admin-fixture-abcdefghijklmnopqrstuvwxyz' },
+        OPENTAVERNS_ASYNC_MOSAIC_PREVIEW:asynchronous?'1':'',OPENTAVERNS_PARTY_INBOX_PREVIEW:asynchronous?'1':'',OPENTAVERNS_PARTY_IDENTITY_KEY: fixtureKey, OPENTAVERNS_ADMIN_KEY: 'synthetic-admin-fixture-abcdefghijklmnopqrstuvwxyz' },
     });
     server.stderr!.on('data', chunk => { output += chunk.toString(); });
     for (let attempt = 0; attempt < 100; attempt++) {
@@ -166,22 +166,37 @@ test('Mosaic replay and async play bind to eligible party seats across process r
     expect((await call(asyncPath+'/consent',detective.cookie,{enabled:true,epoch:open,turnHours:24})).status).toBe(200);
     expect((await call(asyncPath+'/consent',shadow.cookie)).data).toEqual({agreedHours:24,ownHours:24,approvals:2,players:2,epoch:open});
     expect((await call(asyncPath,shadow.cookie,{turnHours:1})).status).toBe(409);
+    const inbox=path+'/inbox';
+    expect((await call(inbox,shadow.cookie)).data).toEqual({preferences:{enabledKinds:[],quiet:null},notices:[]});
+    for(const player of [shadow,detective])expect((await call(inbox,player.cookie,{type:'preferences',enabledKinds:['turn'],quiet:null})).status).toBe(200);
+    expect((await call(inbox,outsider.cookie)).status).toBe(404);
     const newMatch=await call(asyncPath,shadow.cookie,{turnHours:24});
     expect(newMatch.status).toBe(201);
     expect(newMatch.data).toMatchObject({matchId:partyId,revision:0,turnHours:24});
     expect((await call(asyncPath,host.cookie)).status).toBe(404);
     expect((await call(asyncPath,outsider.cookie)).status).toBe(404);
     const active=newMatch.data.selfSeat===newMatch.data.activeSeat?shadow:detective;
+    const next=active===shadow?detective:shadow;
+    const firstInbox=await call(inbox,active.cookie);
+    expect(firstInbox.data.notices).toHaveLength(1);
+    expect(firstInbox.data.notices[0]).toMatchObject({kind:'turn',read:false});
+    expect((await call(inbox,next.cookie)).data.notices).toEqual([]);
     const palette=newMatch.data.market.find(Boolean);
     const move={matchId:partyId,expectedRevision:0,actionId:'first-move',action:{type:'DRAFT_AND_PLACE',round:1,turn:1,revision:0,offer:palette.id,
       placements:palette.tiles.map((tile:{id:string},col:number)=>({tile:tile.id,row:0,col}))}};
     const moved=await call(asyncPath+'/move',active.cookie,move);
     expect(moved.status).toBe(200);
     expect(moved.data.revision).toBe(1);
+    const nextInbox=(await call(inbox,next.cookie)).data;
+    expect(nextInbox.notices).toHaveLength(1);
+    expect(nextInbox.notices[0]).toMatchObject({kind:'turn',read:false});
+    expect((await call(inbox,next.cookie,{type:'clear'})).data.notices).toEqual([]);
     await stop();await start(true,true,true);
     const retry=await call(asyncPath+'/move',active.cookie,move);
     expect(retry.status).toBe(200);
     expect(retry.data).toEqual(moved.data);
+    expect((await call(inbox,next.cookie)).data.notices).toEqual([]);
+    expect((await call(inbox,active.cookie)).data).toEqual(firstInbox.data);
   } finally {
     await stop(); rmSync(directory,{recursive:true,force:true});
   }

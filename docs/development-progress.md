@@ -18,11 +18,11 @@
 | M05 | Verified, local preview | M01–02 | Private parties completed Night Transit and Mosaic consecutively through restart, host transfer and retained results. Browser launch, return and cancellation passed. Release rollout remains off. |
 | M06 | Active | M01–04 | Cipher’s original word packs, engine and local multiplayer preview are verified. First lesson also verified; release-level QA and authorized replay integration remain open. |
 | M07 | Active | M01–04 | Guildforge’s engine and local multiplayer preview are verified. First lesson also verified; release-level QA and authorized replay integration remain open. |
-| M08 | Active | M01–02 | Profile, consent and scoped friendship rules tested in isolation; durable accounts and provider, guest linking, UI and cross-device acceptance remain open. |
+| M08 | Active | M01–02 | Profile, consent, scoped friendship, binding and private session primitives tested. Verified provider, durable account configuration, guest linking UI and cross-device acceptance remain open. |
 | M09 | Active | M01, M08 | Completed linked Mosaic replays now have a participant-only local API and keyboard UI. Broader match history, statistics and other titles remain open. |
-| M10 | Active | M02, M08 for account-specific features | Default-off static shelf installability and offline fallback passed Chromium. Native testing, notification delivery/preferences and inbox remain open. |
+| M10 | Active | M02, M08 for account-specific features | Default-off static shelf, offline fallback, and private async Mosaic inbox are locally verified. Native install checks, push delivery and notification sources beyond async turns/finish remain open. |
 | M11 | Active | M01, M08–10 | A private, default-off async Mosaic room supports consent, deadlines, moves and restore. Hosted background scheduling, notifications and broader tests remain open. |
-| M12 | Active | M05, M08, M11 for asynchronous queues | Two-seat Mosaic queue and durable-intent semantics tested in isolation. Real admission and operational moderation remain open; public queues disabled. |
+| M12 | Active | M05, M08, M11 for asynchronous queues | Two-seat Mosaic queue and durable single-writer intent store tested in isolation. Real admission and operational moderation remain open; public queues disabled. |
 | M13 | Pending | M00–12 | Verify the full release, simulations, regressions, accessibility, and rollout evidence. |
 
 ## M00 implementation inventory
@@ -350,3 +350,13 @@ The read-only Luna review identified existing browser fixtures and untested inte
 - M08/M10: private durable provider bindings and a default-off inbox policy model were verified with synthetic data. They are not integrated with a live identity provider, account sessions, push transport, or an end-user settings screen.
 
 - Combined lint, typecheck, and 638 Vitest cases passed before adding the independent identity binding tests; nine final focused Vitest cases passed after integration, including three identity cases. Chromium passed four ordinary accessibility cases, five replay/Game Night cases and four async/replay cases.
+
+
+## M10 Private party inbox and release gate recheck
+
+- Exact `26178c702b109821694ed361cedbb8df671952c5` ordinary Chromium completed **127 passed, 32 skipped, zero failures** in 17.3 minutes after the default catalogue Rules test fix; durable exit 0. No preview flags or physical-device conclusions from this run.
+- Local browsers need both `VITE_PARTY_INBOX_PREVIEW=1` and `OPENTAVERNS_PARTY_INBOX_PREVIEW=1` with the existing Game Night preview. With a canonical same-party session, players can opt into generic async Mosaic turn or match-finished notices, suppress new notices during a chosen UTC quiet period, and mark or clear them. The authoritative async adapter observes only committed revisions and stable event identities. Reopening an inbox can reconcile the current persisted transition; it cannot advance a match or recover every unseen historical notice. Pre-opt-in and quiet-window transitions are not delivered later; retries and restarts do not revive cleared notices. The inbox retains entries for seven days, and the UI has no delivery permissions, local inbox cache or device notifications. No push, external service, or production hosting was used.
+- M08 has a bounded private session primitive for externally verified account IDs, with restart, revocation and expiry tests; no real provider, passwords, accounts UI, guest migration, or sign-ins were activated. M12 has a durable bounded single-writer queue/intention store with restart and cancellation fixtures; no public endpoint or real table creation.
+- GitHub default remains `master`. A read-only audit found no GitHub deployment records and no checked-in Actions workflows. Render's actual deployed branch, auto-deploy policy, and persistent hosting configuration are external and unverified; the blueprint alone does not establish them. Real cross-device identity lifecycle, operational moderation, durable hosting and physical-device/assistive acceptance remain separate gates. Do not mark the roadmap finished or silently enable a preview for production.
+
+- Combined lint, typecheck, and 654 Vitest cases passed. Ordinary build omitted the inbox chunk. Both flagged Chromium cases passed, including genuine two-browser turn notices and saved read status; the focused backend integration also checked opt-in and old-notice deduplication.

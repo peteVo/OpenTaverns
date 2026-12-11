@@ -1,4 +1,5 @@
 import {expect,test} from '@playwright/test';
+const inboxOn=process.env.VITE_PARTY_INBOX_PREVIEW==='1'&&process.env.OPENTAVERNS_PARTY_INBOX_PREVIEW==='1';
 const active=process.env.VITE_ASYNC_MOSAIC_PREVIEW==='1'&&process.env.OPENTAVERNS_ASYNC_MOSAIC_PREVIEW==='1';
 test('two real guests agree to an async turn window, play, and reopen their saved board',async({browser,baseURL})=>{
   test.skip(!active);
@@ -20,6 +21,18 @@ test('two real guests agree to an async turn window, play, and reopen their save
     await post(host,party+'/command',{type:'ready',epoch,version:0,ready:true});
     await post(guest,party+'/command',{type:'ready',epoch,version:0,ready:true});
     await hostPage.goto('/game-night/'+made.id);
+    if(inboxOn){
+      await hostPage.getByRole('link',{name:'Party inbox',exact:true}).click();
+      await guestPage.goto('/party-inbox/'+made.id);
+      for(const playerPage of [hostPage,guestPage]){
+        const pref=playerPage.getByRole('checkbox',{name:'Your Mosaic turn',exact:true});
+        await expect(pref).not.toBeChecked();
+        await pref.check();
+        await playerPage.getByRole('button',{name:'Save preferences',exact:true}).click();
+        await expect(playerPage.getByRole('status')).toHaveText('Preferences saved.');
+      }
+      await hostPage.getByRole('link',{name:'Back to Game Night'}).click();
+    }
     await hostPage.getByRole('link',{name:'Mosaic by turns',exact:true}).click();
     await guestPage.goto('/async-mosaic/'+made.id);
     const start=hostPage.getByRole('button',{name:'Start match',exact:true});
@@ -49,5 +62,18 @@ test('two real guests agree to an async turn window, play, and reopen their save
     expect(after.revision).toBe(1);
     expect(after.players.flatMap((p:{board:unknown[]})=>p.board).filter(Boolean)).toHaveLength(2);
     expect(await guestPage.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    if(inboxOn) {
+      const first=await (await host.request.get(party+'/inbox')).json();
+      const second=await (await guest.request.get(party+'/inbox')).json();
+      expect(first.notices).toHaveLength(1);
+      expect(second.notices).toHaveLength(1);
+      expect(first.notices[0].id).not.toBe(second.notices[0].id);
+      await guestPage.goto('/party-inbox/'+made.id);
+      await expect(guestPage.getByRole('listitem').filter({hasText:'Your Mosaic turn'})).toHaveCount(1);
+      await guestPage.getByRole('button',{name:'Mark as read',exact:true}).tap();
+      await expect(guestPage.getByRole('button',{name:'Mark as read',exact:true})).toHaveCount(0);
+      await guestPage.reload();
+      await expect(guestPage.getByRole('listitem').filter({hasText:'Your Mosaic turn'})).toContainText('Read');
+    }
   }finally{await Promise.all([host.close(),guest.close()]);}
 });

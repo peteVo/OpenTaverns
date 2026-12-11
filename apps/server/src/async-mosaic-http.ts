@@ -14,7 +14,8 @@ function view(s:AsyncMosaic,actor:string){
   selfSeat:seat(actor),activeSeat:seat(v.active),phase:v.phase,round:v.round,turn:v.turn,market:v.market,commissions:v.commissions,
   players:v.players.map(({seat,name,board,score})=>({seat,name,board,score})),winningSeats:v.winners.map(seat)};
 }
-export function asyncMosaicHandler(store:AsyncMatchStore,access:(req:IncomingMessage,partyId:string)=>Access|undefined,clock=Date.now){
+export function asyncMosaicHandler(store:AsyncMatchStore,access:(req:IncomingMessage,partyId:string)=>Access|undefined,clock=Date.now,observed?:(match:AsyncMosaic)=>void){
+ const report=(match:AsyncMosaic)=>{try{observed?.(match);}catch{/* Inbox failure must not undo a persisted game move. */}};
  return async(req:IncomingMessage,res:ServerResponse,url:URL,readBody:(r:IncomingMessage)=>Promise<unknown>):Promise<boolean>=>{
   const m=/^\/api\/parties\/([a-f0-9]{48})\/async-mosaic(\/move)?$/.exec(url.pathname);
   if(!m)return false;
@@ -35,9 +36,11 @@ export function asyncMosaicHandler(store:AsyncMatchStore,access:(req:IncomingMes
     if(!who.host||!who.players.some(p=>p.id===who.actor))return reply(404);
     const q=start.safeParse(body);if(!q.success)return reply(400);
     if(!who.open||(who.agreedHours!==undefined&&who.agreedHours!==q.data.turnHours)||who.players.length<2||who.players.length>4||!who.players.every(p=>p.ready)||store.read(id))return reply(409);
-    return reply(201,view(store.create(id,who.players.map(({id,name})=>({id,name})),randomInt(0x100000000),clock(),q.data.turnHours),who.actor));
+    const saved=store.create(id,who.players.map(({id,name})=>({id,name})),randomInt(0x100000000),clock(),q.data.turnHours);
+    report(saved);return reply(201,view(saved,who.actor));
    }
    let s=store.read(id);if(!s||!s.game.players.some(p=>p.id===who.actor))return reply(404);
+   report(s);
    const now=clock();
    if(post){
     const q=fence.safeParse(body);if(!q.success||q.data.matchId!==id)return reply(400);
@@ -45,6 +48,7 @@ export function asyncMosaicHandler(store:AsyncMatchStore,access:(req:IncomingMes
    }else{
     const due=asyncDeadline(s);if(due!==null&&now>=due)s=store.expire({matchId:id,expectedRevision:s.game.revision},now);
    }
+   report(s);
    return reply(200,view(s,who.actor));
   }catch{return reply(409);}
  };

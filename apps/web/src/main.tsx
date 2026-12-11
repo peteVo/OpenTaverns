@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { partyInboxBuild, usePartyInboxAccess } from './party-inbox-preview';
 import { asyncMosaicBuild, useAsyncMosaicAccess } from './async-mosaic-preview';
 import { mosaicReplayBuild, useMosaicReplayAccess } from './mosaic-replay-preview';
 import { newGamesBuild, useNewGamesAccess } from './new-games-preview';
@@ -40,6 +41,13 @@ const Wildways = lazy(() => import('./Wildways'));
 const Werewolf = lazy(() => import('./Werewolf'));
 const Tidecall = lazy(() => import('./Tidecall'));
 const ManageTables = lazy(() => import('./ManageTables'));
+const PartyInbox = partyInboxBuild ? lazy(() => import('./PartyInbox')) : null;
+function PartyInboxRoute({partyId}:{partyId:string}){
+  const allowed=usePartyInboxAccess();
+  const {locale}=useClubPreferences();
+  if(allowed&&PartyInbox)return <PartyInbox partyId={partyId}/>;
+  return <main className="club-surface" lang={locale}><p role="status">{allowed===null?lobbyText[locale].openingTable:{en:'The party inbox is unavailable.',de:'Das Postfach ist nicht verfügbar.',vi:'Hộp thư của nhóm không khả dụng.'}[locale]}</p><a href={`/game-night/${partyId}`}>{gameNightReturn[locale]}</a></main>;
+}
 const AsyncMosaic = asyncMosaicBuild ? lazy(() => import('./AsyncMosaic')) : null;
 function AsyncMosaicRoute({partyId}:{partyId:string}){
   const allowed=useAsyncMosaicAccess();
@@ -321,10 +329,12 @@ const lessonLanguage = new URLSearchParams(location.search).get('lang');
 const lessonLocale = lessonLanguage === 'de' || lessonLanguage === 'vi' ? lessonLanguage : 'en';
 const lessonOpening = { en: 'Opening the lesson…', de: 'Die Lektion wird geöffnet…', vi: 'Đang mở bài học…' };
 
+const inboxPartyId=location.pathname.match(/^\/party-inbox\/([a-f0-9]{48})$/)?.[1];
 const asyncPartyId=location.pathname.match(/^\/async-mosaic\/([a-f0-9]{48})$/)?.[1];
 const replayPartyId=location.pathname.match(/^\/mosaic-history\/([a-f0-9]{48})$/)?.[1];
 createRoot(document.getElementById('root')!).render(
   location.pathname === '/manage' ? <Suspense fallback={<p className="ot-loading" role="status">Opening the host register…</p>}><ManageTables/></Suspense>
+    : PartyInbox && inboxPartyId ? <Suspense><PartyInboxRoute partyId={inboxPartyId}/></Suspense>
     : AsyncMosaic && asyncPartyId ? <Suspense><AsyncMosaicRoute partyId={asyncPartyId}/></Suspense>
     : MosaicHistory && replayPartyId ? <Suspense><MosaicReplayRoute partyId={replayPartyId}/></Suspense>
     : GameNight && /^\/game-night(?:\/[a-f0-9]{48})?$/.test(location.pathname) ? <Suspense><GameNight/></Suspense>

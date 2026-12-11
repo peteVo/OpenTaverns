@@ -248,7 +248,7 @@ export function localPartyHandler(directory:string,key:Buffer|null,adminKey:stri
       const party=snapshot?.party;
       if(!party)return;
       const view=party.members.some(m=>m.id===actor)?projectParty(party,actor):null;
-      return {actor,epoch:party.epoch,open:!!view&&party.phase==='open'&&view.winner==='mosaic',
+      return {actor,epoch:party.epoch,member:!!view&&party.phase!=='dissolved',open:!!view&&party.phase==='open'&&view.winner==='mosaic',
         host:!!view&&party.hostId===actor,players:party.members.filter(m=>m.role==='player').map(({id,name,ready})=>({id,name,ready}))};
     }catch{return;}
   },recordCompleted(partyId:string,matchId:string){

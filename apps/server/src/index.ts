@@ -12,6 +12,8 @@ import { applyAction, createGame, project, validateGame, type Action, type Game,
 import { TableStore } from './storage';
 import { AsyncMatchStore } from './async-match-store';
 import { asyncMosaicHandler } from './async-mosaic-http';
+import type { AsyncMosaic } from './async-match';
+import { PartyInboxStore, partyInboxHandler } from './party-inbox';
 import { captureMosaicArchive } from './mosaic-archive';
 import { MosaicArchiveStore, mosaicHistoryLifetimeMs } from './mosaic-archive-store';
 import { linkedRoomActor, localPartyHandler, readPartyPreviewKey, type PartyRoomBridge } from './party-http';
@@ -559,6 +561,27 @@ const asyncStore=(()=>{
   if(!partyPreviewKey||process.env.OPENTAVERNS_ASYNC_MOSAIC_PREVIEW!=='1')return null;
   try{return new AsyncMatchStore(store.directory);}catch{console.error('Local async Mosaic storage is unavailable.');return null;}
 })();
+const partyInbox=(()=>{
+  if(!partyPreviewKey||process.env.OPENTAVERNS_PARTY_INBOX_PREVIEW!=='1')return null;
+  try{return new PartyInboxStore(store.directory);}catch{console.error('Local party inbox storage is unavailable.');return null;}
+})();
+function reconcileAsyncInbox(s:AsyncMosaic){
+  if(!partyInbox)return;
+  const partyId=s.metadata.matchId,revision=s.game.revision;
+  const eventMs=s.metadata.receipts.at(-1)?.at??s.metadata.startedAt,now=Date.now();
+  const finished=s.game.phase==='GAME_OVER';
+  const recipients=finished?s.game.players.map(p=>p.id):s.game.active?[s.game.active]:[];
+  for(const actor of recipients){
+    if(!partyApi.asyncParty(partyId,actor)?.member)continue;
+    try{partyInbox.notify(partyId,actor,finished?'match':'turn',`async-mosaic:${partyId}:${revision}`,eventMs,now);}
+    catch{/* No notification failure may interrupt a committed game. */}
+  }
+}
+const inboxApi=partyInbox&&partyInboxHandler(partyInbox,(req,partyId)=>{
+  const actor=linkedRoomActor(req,partyPreviewKey,partyId);
+  if(!actor||!partyApi.asyncParty(partyId,actor)?.member)return;
+  return actor;
+});
 const asyncApprovals=new Map<string,{epoch:number;expiresAt:number;players:Map<string,1|24|72>}>();
 function scopedAsyncApprovals(partyId:string,epoch:number) {
   const now=Date.now();
@@ -573,7 +596,7 @@ const asyncApi=asyncStore&&asyncMosaicHandler(asyncStore,(req,partyId)=>{
   const agreedHours=approvals?.players.get(scope.players[0]?.id??'');
   return {...scope,agreedHours,players:scope.players.map(player=>({...player,
     ready:player.ready&&agreedHours!==undefined&&approvals?.players.get(player.id)===agreedHours}))};
-});
+},Date.now,reconcileAsyncInbox);
 const asyncConsentPath=/^\/api\/parties\/([a-f0-9]{48})\/async-mosaic\/consent$/;
 const asyncConsentInput=z.discriminatedUnion('enabled',[
   z.object({enabled:z.literal(true),epoch:z.number().int().nonnegative(),turnHours:z.union([z.literal(1),z.literal(24),z.literal(72)])}).strict(),
@@ -628,6 +651,17 @@ const server = createServer(async (req, res) => {
     }
     if(input.data.enabled)list?.players.set(actor,input.data.turnHours);else list?.players.delete(actor);
     return send(res,200,{enabled:input.data.enabled});
+  }
+  if(url.pathname==='/api/previews/party-inbox')return send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:!!partyInbox}:{error:'Method not allowed.'});
+  const inboxParty=url.pathname.match(/^\/api\/parties\/([a-f0-9]{48})\/inbox$/)?.[1];
+  if(inboxApi&&inboxParty) {
+    // Read-side recovery only observes the already durable latest turn. It
+    // never advances a match or retroactively schedules private messages.
+    const actor=req.method==='GET'&&req.url===url.pathname?linkedRoomActor(req,partyPreviewKey,inboxParty):undefined;
+    if(actor&&asyncStore&&partyApi.asyncParty(inboxParty,actor)?.member) {
+      try{const saved=asyncStore.read(inboxParty);if(saved)reconcileAsyncInbox(saved);}catch{/* Game state does not affect inbox access. */}
+    }
+    if(await inboxApi(req,res,url,body))return;
   }
   if(asyncApi&&await asyncApi(req,res,url,body))return;
   if (url.pathname === '/health') { send(res, 200, { status: 'ok' }); return; }
