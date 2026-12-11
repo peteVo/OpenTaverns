@@ -1,14 +1,28 @@
 import {randomBytes,timingSafeEqual} from 'node:crypto';
 import type {IncomingMessage,ServerResponse} from 'node:http';
 import {serialize} from 'cookie';
+import {gameIds} from '@opentaverns/game-catalog';
 import {z} from 'zod';
 import {partyActorId} from './party-membership';
-import {createParty,projectParty} from './party-model';
+import {issuePartyInvite,verifyPartyInvite} from './party-invite';
+import {applyPartyCommand,createParty,projectParty} from './party-model';
 import {PartyStore} from './party-store';
 import {requirePartyKey} from './party-key-guard';
 
 const createInput=z.object({name:z.string().min(1).max(64),role:z.enum(['player','spectator'])}).strict();
-const partyPath=/^\/api\/parties\/([a-f0-9]{48})$/;
+const inviteInput=z.object({}).strict();
+const joinInput=createInput.extend({invite:z.string().length(64)}).strict();
+const epoch=z.number().int().nonnegative();
+const commandInput=z.discriminatedUnion('type',[
+  z.object({type:z.literal('ready'),epoch,version:epoch,ready:z.boolean()}).strict(),
+  z.object({type:z.literal('vote'),epoch,version:epoch,gameId:z.enum(gameIds).nullable()}).strict(),
+  z.object({type:z.literal('role'),epoch,role:createInput.shape.role}).strict(),
+  z.object({type:z.literal('transfer-host'),epoch,memberId:z.string().length(43).regex(/^[A-Za-z0-9_-]+$/)}).strict(),
+  z.object({type:z.literal('leave'),epoch}).strict(),
+  z.object({type:z.literal('dissolve'),epoch}).strict(),
+]);
+const partyPath=/^\/api\/parties\/([a-f0-9]{48})(?:\/(invite|join|command))?$/;
+const inviteLifetimeSeconds=3600;
 const prefix='/api/parties';
 const errors={hidden:{error:'Party not found.'},invalid:{error:'Check the party details.'},unavailable:{error:'Party data is unavailable.'}};
 function reply(res:ServerResponse,status:number,value:unknown) {
@@ -38,22 +52,28 @@ export function readPartyPreviewKey(development:boolean,enabled:string|undefined
   return Buffer.from(value,'base64url');
 }
 
-export function localPartyHandler(directory:string,key:Buffer|null,adminKey:string) {
+export function localPartyHandler(directory:string,key:Buffer|null,adminKey:string,clock=()=>Math.floor(Date.now()/1000)) {
   if(key&&Buffer.byteLength(adminKey)===43&&cookieBytes(adminKey)&&timingSafeEqual(key,Buffer.from(adminKey,'base64url')))throw Error('The local party preview requires its own identity key.');
   const store=key?new PartyStore(directory):null;
   if(store&&key)requirePartyKey(directory,key,()=>store.load().length>0);
   return async (req:IncomingMessage,res:ServerResponse,url:URL,readBody:(req:IncomingMessage)=>Promise<unknown>)=>{
     const creating=url.pathname===prefix&&req.method==='POST';
-    const id=req.method==='GET'?partyPath.exec(url.pathname)?.[1]:undefined;
-    if(!store||!key||(!creating&&!id)||url.search||req.url!==url.pathname)return reply(res,404,errors.hidden);
+    const match=partyPath.exec(url.pathname);
+    const id=match?.[1], action=match?.[2];
+    const reading=req.method==='GET'&&!!id&&!action;
+    const issuing=req.method==='POST'&&!!id&&action==='invite';
+    const joining=req.method==='POST'&&!!id&&action==='join';
+    const changing=req.method==='POST'&&!!id&&action==='command';
+    if(!store||!key||(!creating&&!reading&&!issuing&&!joining&&!changing)||url.search||req.url!==url.pathname)return reply(res,404,errors.hidden);
     const origin=localOrigin(req), requestOrigin=req.headers.origin;
-    if(!origin||(creating||requestOrigin!==undefined)&&requestOrigin!==origin)return reply(res,404,errors.hidden);
+    if(!origin||((!reading||requestOrigin!==undefined)&&requestOrigin!==origin))return reply(res,404,errors.hidden);
     let session:string|undefined;
-    try{session=guest(req);}catch{return reply(res,creating?400:404,creating?errors.invalid:errors.hidden);}
+    try{session=guest(req);}catch{return reply(res,creating||joining?400:404,creating||joining?errors.invalid:errors.hidden);}
+    if(!reading&&!/^application\/json(?:;\s*charset=utf-8)?$/i.test(req.headers['content-type']??''))return reply(res,415,errors.invalid);
+    const fresh=!session;
+    const publishCookie=(value:string)=>{if(fresh)res.setHeader('set-cookie',serialize('ot_session',value,{httpOnly:true,sameSite:'lax',path:'/',maxAge:60*60*24*90}));};
     if(creating) {
-      if(!/^application\/json(?:;\s*charset=utf-8)?$/i.test(req.headers['content-type']??''))return reply(res,415,errors.invalid);
       let party:ReturnType<typeof createParty>;
-      const fresh=!session;
       try{
         const {name,role}=createInput.parse(await readBody(req));
         const partyId=randomBytes(24).toString('hex');
@@ -61,11 +81,62 @@ export function localPartyHandler(directory:string,key:Buffer|null,adminKey:stri
         party=createParty(partyId,{id:partyActorId(key,partyId,session),name,role});
       }catch{return reply(res,400,errors.invalid);}
       try{store.save(party);}catch{return reply(res,503,errors.unavailable);}
-      if(fresh)res.setHeader('set-cookie',serialize('ot_session',session,{httpOnly:true,sameSite:'lax',path:'/',maxAge:60*60*24*90}));
+      publishCookie(session);
       return reply(res,201,projectParty(party,party.hostId));
     }
-    if(!session||!id)return reply(res,404,errors.hidden);
+    if(!id)return reply(res,404,errors.hidden);
+    if(issuing) {
+      if(!session)return reply(res,404,errors.hidden);
+      try{inviteInput.parse(await readBody(req));}catch{return reply(res,400,errors.invalid);}
+      const actor=partyActorId(key,id,session), now=clock();
+      try{
+        const current=store.read(id);
+        if(!current||current.party.phase!=='open'||current.party.hostId!==actor)return reply(res,404,errors.hidden);
+        const snapshot=store.rotateInvite(id,actor,now,inviteLifetimeSeconds);
+        const metadata=snapshot.invitation;
+        if(!metadata?.active)return reply(res,503,errors.unavailable);
+        const invite=issuePartyInvite(key,{partyId:id,generation:metadata.generation},metadata.issuedAt,metadata.expiresAt-metadata.issuedAt);
+        return reply(res,201,{invite,expiresAt:metadata.expiresAt});
+      }catch{return reply(res,503,errors.unavailable);}
+    }
+    if(joining) {
+      let inputs:z.infer<typeof joinInput>;
+      try{inputs=joinInput.parse(await readBody(req));}catch{return reply(res,400,errors.invalid);}
+      // No await from authoritative snapshot through save. The single-writer
+      // process serializes rotations and joins without losing a roster update.
+      const now=clock();
+      let snapshot:ReturnType<PartyStore['read']>;
+      try{snapshot=store.read(id);}catch{return reply(res,404,errors.hidden);}
+      const metadata=snapshot?.invitation;
+      if(!snapshot||snapshot.party.phase!=='open'||!metadata?.active||now<metadata.issuedAt||now>=metadata.expiresAt||
+          !verifyPartyInvite(key,{partyId:id,generation:metadata.generation},now,inputs.invite))return reply(res,404,errors.hidden);
+      session??=randomBytes(32).toString('base64url');
+      const actor=partyActorId(key,id,session);
+      let party:ReturnType<typeof createParty>;
+      try{party=applyPartyCommand(snapshot.party,actor,{type:'join',epoch:snapshot.party.epoch,name:inputs.name,role:inputs.role});}
+      catch{return reply(res,409,errors.invalid);}
+      if(party!==snapshot.party)try{store.save(party);}catch{return reply(res,503,errors.unavailable);}
+      publishCookie(session);
+      return reply(res,200,projectParty(party,actor));
+    }
+    if(!session)return reply(res,404,errors.hidden);
     const actor=partyActorId(key,id,session);
+    if(changing) {
+      let command:z.infer<typeof commandInput>;
+      try{command=commandInput.parse(await readBody(req));}catch{return reply(res,400,errors.invalid);}
+      let snapshot:ReturnType<PartyStore['read']>;
+      try{snapshot=store.read(id);}catch{return reply(res,404,errors.hidden);}
+      if(!snapshot||snapshot.party.phase!=='open'||!snapshot.party.members.some(member=>member.id===actor))return reply(res,404,errors.hidden);
+      let party:ReturnType<typeof createParty>;
+      try{party=applyPartyCommand(snapshot.party,actor,command);}catch{return reply(res,409,errors.invalid);}
+      if(party!==snapshot.party)try{store.save(party);}catch{return reply(res,503,errors.unavailable);}
+      if(command.type==='leave'||command.type==='dissolve'){
+        res.writeHead(204,{'cache-control':'no-store','cross-origin-resource-policy':'same-origin'});
+        res.end();
+        return;
+      }
+      return reply(res,200,projectParty(party,actor));
+    }
     try{
       const snapshot=store.read(id);
       if(!snapshot||snapshot.party.phase==='dissolved'||!snapshot.party.members.some(member=>member.id===actor))return reply(res,404,errors.hidden);

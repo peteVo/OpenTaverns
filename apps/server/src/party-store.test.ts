@@ -118,3 +118,44 @@ describe('Party snapshot storage',()=>{
     expect(readdirSync(alternate)).toEqual([]);
   });
 });
+
+describe('durable party invitation metadata',()=>{
+  it('keeps legacy bytes untouched, persists rotation across reopen, and preserves invites across ordinary joins',()=>{
+    const {path,store}=fixture();
+    const p=open(),legacy=store.save(p);
+    expect(legacy.invitation).toBeUndefined();
+    const file=join(store.directory,p.id+'.json');
+    expect(readFileSync(file,'utf8')).toBe(JSON.stringify({version:1,party:p,reservation:null}));
+    const first=store.rotateInvite(p.id,'host',100,60);
+    expect(first.invitation).toEqual({active:true,generation:1,issuedAt:100,expiresAt:160});
+    expect(store.save(joinParty(p)).invitation).toEqual(first.invitation);
+    const reopened=new PartyStore(path);
+    expect(reopened.read(p.id)?.invitation).toEqual(first.invitation);
+    expect(reopened.rotateInvite(p.id,'host',100,60).invitation?.generation).toBe(2);
+    expect(JSON.parse(readFileSync(file,'utf8')).invitation).toEqual({active:true,generation:2,issuedAt:100,expiresAt:160});
+  });
+  it('invalidates invites on host transfer and never revives one after handing ownership back',()=>{
+    const {store}=fixture(), initial=open(),joined=joinParty(initial);
+    store.save(initial);store.save(joined);store.rotateInvite(joined.id,'host',10,10);
+    const transfer=(p:Party,actor:string,target:string)=>applyPartyCommand(p,actor,{type:'transfer-host',epoch:p.epoch,memberId:target});
+    const second=transfer(joined,'host','guest');
+    expect(store.save(second).invitation).toEqual({active:false,generation:1});
+    expect(()=>store.rotateInvite(second.id,'host',10,10)).toThrow('current host');
+    expect(store.save(transfer(second,'guest','host')).invitation).toEqual({active:false,generation:1});
+    expect(store.rotateInvite(second.id,'host',10,10).invitation?.generation).toBe(2);
+  });
+  it('preserves metadata on failed/invalid rotation and deactivates it on launch or dissolution',()=>{
+    let fail=false;
+    const {path,store}=fixture(()=>{if(fail)throw Error('interrupted');});
+    const p=preparing(store),old=store.rotateInvite(p.id,'host',100,45);
+    for(const ttl of [0,1.5,86401])expect(()=>store.rotateInvite(p.id,'host',100,ttl)).toThrow('validity');
+    fail=true;expect(()=>store.rotateInvite(p.id,'host',101,45)).toThrow('interrupted');
+    expect(new PartyStore(path).read(p.id)).toEqual(old);
+    fail=false;const launched=store.reserveLaunch(launch(p),link);
+    expect(launched.invitation).toEqual({active:false,generation:1});
+    expect(()=>store.rotateInvite(p.id,'host',101,45)).toThrow('current host');
+    expect(store.settleLaunch(p.id,link,{status:'canceled'}).invitation).toEqual(launched.invitation);
+    const other=open('other');store.save(other);store.rotateInvite(other.id,'host',20,30);
+    expect(store.save(applyPartyCommand(other,'host',{type:'dissolve',epoch:other.epoch})).invitation).toEqual({active:false,generation:1});
+  });
+});

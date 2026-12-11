@@ -67,7 +67,7 @@ test('member-only snapshots survive restart; nonmembers, missing parties and uns
     }
     const missing=await fetch(base+'/api/parties/'+'fd'.repeat(24),{headers:{cookie}});
     expect(await missing.json()).toEqual({error:'Party not found.'});
-    for(const suffix of ['/join','/launch'])expect((await fetch(base+path+suffix,{method:'POST',headers:{origin:base,cookie}})).status).toBe(404);
+    expect((await fetch(base+path+'/launch',{method:'POST',headers:{origin:base,cookie}})).status).toBe(404);
     expect((await fetch(base+path+'?unexpected=1',{headers:{cookie}})).status).toBe(404);
     const second=await create(base,{cookie});
     expect(second.status).toBe(201);
@@ -97,5 +97,55 @@ test('creation requires exact browser origin, direct loopback, and a narrow body
     expect((await create(base,{}, {name:'Host',role:'player',memberId:'claimed-id'})).status).toBe(400);
     expect((await create(base,{cookie:'ot_session=bad'})).status).toBe(400);
     expect(readdirSync(join(dir,'parties'))).toEqual([]);
+  }finally{await close(server);rmSync(dir,{recursive:true,force:true});}
+});
+
+test('private party members can vote and ready, and host transfer invalidates old invitations and stale commands',async()=>{
+  const dir=mkdtempSync(join(tmpdir(),'ot-party-commands-'));
+  const {server,base}=await host(dir,key);
+  const post=(path:string,data:object,cookie?:string)=>fetch(base+path,{
+    method:'POST',headers:{origin:base,'content-type':'application/json',...(cookie?{cookie}:{})},body:JSON.stringify(data),
+  });
+  const session=(res:Response)=>res.headers.get('set-cookie')!.split(';',1)[0]!;
+  try{
+    const created=await create(base);
+    const original=await created.json();
+    const hostCookie=session(created), path='/api/parties/'+original.id;
+    const invitation=await post(path+'/invite',{},hostCookie);
+    expect(invitation.status).toBe(201);
+    const {invite}=await invitation.json();
+    const joined=await post(path+'/join',{invite,name:'Friend',role:'player'});
+    expect(joined.status).toBe(200);
+    const guestCookie=session(joined), guest=await joined.json();
+    const command=(data:object,cookie=guestCookie)=>post(path+'/command',data,cookie);
+    const epoch=guest.epoch;
+    expect((await command({type:'vote',epoch,version:0,gameId:'mosaic',actorId:original.hostId})).status).toBe(400);
+    expect((await command({type:'vote',epoch,version:0,gameId:'mosaic'},'ot_session='+Buffer.alloc(32,27).toString('base64url'))).status).toBe(404);
+    const voted=await command({type:'vote',epoch,version:0,gameId:'mosaic'});
+    expect(voted.status).toBe(200);
+    expect((await voted.json()).self.vote).toBe('mosaic');
+    const ready=await command({type:'ready',epoch,version:0,ready:true});
+    expect(ready.status).toBe(200);
+    expect((await ready.json()).members[1].ready).toBe(true);
+    const hostView=await (await fetch(base+path,{headers:{cookie:hostCookie}})).json();
+    expect(hostView.self.vote).toBeNull();
+    expect(hostView.members[1]).not.toHaveProperty('vote');
+    expect(hostView.tally).toContainEqual({gameId:'mosaic',votes:1});
+    expect((await command({type:'launch',epoch,revision:hostView.revision,requestId:'synthetic'},hostCookie)).status).toBe(400);
+    expect((await command({type:'transfer-host',epoch,memberId:guest.self.id})).status).toBe(409);
+    const transfer=await command({type:'transfer-host',epoch,memberId:guest.self.id},hostCookie);
+    expect(transfer.status).toBe(200);
+    const moved=await transfer.json();
+    expect(moved.hostId).toBe(guest.self.id);
+    expect(moved.members.every((member:{ready:boolean})=>!member.ready)).toBe(true);
+    expect((await command({type:'ready',epoch,version:0,ready:true})).status).toBe(409);
+    expect((await post(path+'/invite',{},hostCookie)).status).toBe(404);
+    expect((await post(path+'/join',{invite,name:'Late',role:'spectator'})).status).toBe(404);
+    expect((await command({type:'leave',epoch:moved.epoch},hostCookie)).status).toBe(204);
+    expect((await fetch(base+path,{headers:{cookie:hostCookie}})).status).toBe(404);
+    const active=await (await fetch(base+path,{headers:{cookie:guestCookie}})).json();
+    expect(active.members).toHaveLength(1);
+    expect((await command({type:'dissolve',epoch:active.epoch})).status).toBe(204);
+    expect((await fetch(base+path,{headers:{cookie:guestCookie}})).status).toBe(404);
   }finally{await close(server);rmSync(dir,{recursive:true,force:true});}
 });

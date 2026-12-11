@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
 import {gameIds} from '@opentaverns/game-catalog';
 import {z} from 'zod';
+import {maxPartyInviteSeconds} from './party-invite';
 import {partyLimits,validateParty,type Party} from './party-model';
 
 const limitBytes=48*1024;
@@ -29,7 +30,12 @@ const receiptShape=z.discriminatedUnion('status',[
   z.object({...reservationFields,status:z.literal('canceled')}).strict(),
   z.object({...reservationFields,status:z.literal('committed'),matchId:id}).strict(),
 ]);
-const snapshotShape=z.object({version:z.literal(1),party:partyShape,reservation:receiptShape.nullable()}).strict();
+const generation=z.number().int().positive();
+const invitationShape=z.discriminatedUnion('active',[
+  z.object({active:z.literal(true),generation,issuedAt:versioned,expiresAt:versioned}).strict(),
+  z.object({active:z.literal(false),generation}).strict(),
+]);
+const snapshotShape=z.object({version:z.literal(1),party:partyShape,reservation:receiptShape.nullable(),invitation:invitationShape.optional()}).strict();
 export type PartySnapshot=z.infer<typeof snapshotShape>;
 
 function need(condition:unknown,message:string):asserts condition { if(!condition) throw Error(message); }
@@ -39,6 +45,8 @@ function decode(value:unknown,expectedId:string):PartySnapshot {
   const snapshot=result.data;
   need(snapshot.party.id===expectedId,'Party snapshot identity mismatch.');
   validateParty(snapshot.party);
+  const invite=snapshot.invitation;
+  if(invite?.active) need(snapshot.party.phase==='open'&&invite.expiresAt>invite.issuedAt&&invite.expiresAt-invite.issuedAt<=maxPartyInviteSeconds,'Invalid saved party invitation.');
   need(snapshot.party.launch ? snapshot.reservation?.epoch===snapshot.party.launch.epoch : snapshot.reservation===null,'Party launch reservation mismatch.');
   return snapshot;
 }
@@ -132,9 +140,21 @@ export class PartyStore {
       return validated;
     } finally { if(!renamed) unlinkSync(temp); }
   }
+  // Returns metadata only. The HTTP boundary signs a token only after the
+  // generation is durable. A failed write leaves the last invitation intact.
+  rotateInvite(partyId:string,actorId:string,nowSeconds:number,ttlSeconds:number):PartySnapshot {
+    const old=this.read(partyId);
+    need(old&&old.party.phase==='open'&&old.party.hostId===actorId,'Only the current host can issue a party invitation.');
+    need(Number.isSafeInteger(nowSeconds)&&nowSeconds>=0&&Number.isSafeInteger(ttlSeconds)&&ttlSeconds>0&&ttlSeconds<=maxPartyInviteSeconds&&Number.isSafeInteger(nowSeconds+ttlSeconds),'Invalid invitation validity window.');
+    const generation=(old.invitation?.generation??0)+1;
+    need(Number.isSafeInteger(generation),'Party invitation generation exhausted.');
+    return this.write(partyId,{...old,invitation:{active:true,generation,issuedAt:nowSeconds,expiresAt:nowSeconds+ttlSeconds}});
+  }
   save(party:Party):PartySnapshot {
     const old=this.read(party.id);
-    const snapshot=decode({version:1,party,reservation:null},party.id);
+    const invite=old?.invitation;
+    const invitation=invite && (party.hostId!==old.party.hostId||party.phase!=='open')?{active:false,generation:invite.generation}:invite;
+    const snapshot=decode({version:1,party,reservation:null,...(invitation?{invitation}:{})},party.id);
     if(old&&isDeepStrictEqual(old,snapshot)) return old;
     need(old ? old.party.phase==='open'&&party.revision===old.party.revision+1 : party.phase==='open'&&party.revision===0&&party.epoch===0,'Stale party snapshot.');
     if(!old) need(this.load().length<limitFiles,'Party storage entry limit exceeded.');
@@ -142,8 +162,10 @@ export class PartyStore {
   }
   reserveLaunch(party:Party,link:{launchId:string;roomCode:string}):PartySnapshot {
     need(party.launch,'A frozen party launch is required.');
-    const snapshot=decode({version:1,party,reservation:{status:'pending',epoch:party.launch.epoch,...link}},party.id);
     const old=this.read(party.id);
+    const invitation=old?.invitation;
+    const snapshot=decode({version:1,party,reservation:{status:'pending',epoch:party.launch.epoch,...link},
+      ...(invitation?{invitation:{active:false,generation:invitation.generation}}:{})},party.id);
     need(old,'Save the party before launch.');
     const reservation=old.reservation;
     if(reservation) {
