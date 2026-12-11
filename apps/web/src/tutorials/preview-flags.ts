@@ -13,3 +13,5 @@ export const clockworkPracticeEnabled = import.meta.env.VITE_CLOCKWORK_PRACTICE 
 export const hearthlandsTutorialEnabled = import.meta.env.VITE_HEARTHLANDS_TUTORIAL === '1';
 export const cipherTutorialEnabled = import.meta.env.VITE_CIPHER_TUTORIAL === '1';
 export const guildforgeTutorialEnabled = import.meta.env.VITE_GUILDFORGE_TUTORIAL === '1';
+export const starloomPracticeEnabled = import.meta.env.VITE_STARLOOM_PRACTICE === '1';
+export const tidecallPracticeEnabled = import.meta.env.VITE_TIDECALL_PRACTICE === '1';

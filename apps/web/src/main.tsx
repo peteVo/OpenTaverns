@@ -24,7 +24,7 @@ import { ClubLobby, ConnectionNotice } from './ClubLobby';
 import { ClubWordmark, useClubPreferences } from './ClubPreferences';
 import { lobbyText } from './lobby-text';
 import { gameNightEnabled, gameNightLabel, gameNightReturn } from './game-night-preview';
-import { cipherTutorialEnabled, guildforgeTutorialEnabled, hearthlandsTutorialEnabled, mosaicPracticeEnabled, saigonGridTutorialEnabled, werewolfTutorialEnabled, blackoutTutorialEnabled, clockworkPracticeEnabled, clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysPracticeEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
+import { starloomPracticeEnabled, tidecallPracticeEnabled, cipherTutorialEnabled, guildforgeTutorialEnabled, hearthlandsTutorialEnabled, mosaicPracticeEnabled, saigonGridTutorialEnabled, werewolfTutorialEnabled, blackoutTutorialEnabled, clockworkPracticeEnabled, clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysPracticeEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
 
 const sharedLobbies = import.meta.env.VITE_LEGACY_LOBBIES !== '1';
 
@@ -76,6 +76,8 @@ const WerewolfTutorial = werewolfTutorialEnabled ? lazy(() => import('./tutorial
 const BlackoutTutorial = blackoutTutorialEnabled ? lazy(() => import('./tutorials/BlackoutTutorial')) : null;
 const MosaicPractice = mosaicPracticeEnabled ? lazy(() => import('./tutorials/MosaicPractice')) : null;
 const WildwaysPractice = wildwaysPracticeEnabled ? lazy(() => import('./tutorials/WildwaysPractice')) : null;
+const StarloomPractice = starloomPracticeEnabled ? lazy(() => import('./tutorials/StarloomPractice')) : null;
+const TidecallPractice = tidecallPracticeEnabled ? lazy(() => import('./tutorials/TidecallPractice')) : null;
 const ClockworkPractice = clockworkPracticeEnabled ? lazy(() => import('./tutorials/ClockworkPractice')) : null;
 const HearthlandsTutorial = hearthlandsTutorialEnabled ? lazy(() => import('./tutorials/HearthlandsTutorial')) : null;
 type RoomBase = { matchId: string; code: string; inviteUrl: string; partyId?: string; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean }[] };
@@ -324,6 +326,8 @@ const Lesson = location.pathname === '/learn/mosaic' ? MosaicTutorial
   : location.pathname === '/learn/hearthlands' ? HearthlandsTutorial
   : location.pathname === '/learn/cipher' ? CipherTutorial
   : location.pathname === '/learn/guildforge' ? GuildforgeTutorial
+  : location.pathname === '/practice/starloom' ? StarloomPractice
+  : location.pathname === '/practice/tidecall' ? TidecallPractice
   : null;
 const lessonLanguage = new URLSearchParams(location.search).get('lang');
 const lessonLocale = lessonLanguage === 'de' || lessonLanguage === 'vi' ? lessonLanguage : 'en';

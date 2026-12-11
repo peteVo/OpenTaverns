@@ -1,0 +1,10 @@
+.tcp{max-width:48rem;margin:auto;padding:1rem;color:#153a43;background:#f7f3e7;line-height:1.55;border-top:.4rem solid #21666d}
+.tcp header,.tcp-options,.tcp-players{display:flex;flex-wrap:wrap;gap:.5rem}
+.tcp header{justify-content:space-between;align-items:center}
+.tcp button,.tcp select,.tcp header a{min-height:44px;min-width:44px;padding:.4rem .65rem;font:inherit}
+.tcp header a{display:inline-flex;align-items:center;color:#174e59}
+.tcp button{color:#fff;background:#174e59;border:1px solid #174e59;border-radius:.3rem}
+.tcp button:disabled{color:#3f5558;background:#e4e6e1;border-style:dashed}
+.tcp :focus-visible{outline:3px solid #934800;outline-offset:3px}
+.tcp-players,.tcp-hand{padding:0;list-style:none}
+.tcp-players li,.tcp-hand span{display:block;padding:.5rem;border:1px solid #739b9c}

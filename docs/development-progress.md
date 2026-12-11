@@ -14,7 +14,7 @@
 | M01 | Verified | M00 | Reconnect recovery, Werewolf pace, and shared catalogue verified on `1c36d84`. Verification record published at `a124a64caedd199130901440c9317405b0a41f4a`. |
 | M02 | Verified | M00–01 | Catalogue, shared lobby, game setup, Rules and reconnect published at `97726aff08472907d6a386b3371cc197978e30b4`. Visual review and corrected browser cases recorded below. |
 | M03 | Active | M02 | All ten titles have desktop and narrow gameplay samples. Exact corrected browser run passed 111 cases; a Saigon Grid themed finish/reload is verified; broader themed outcomes and device/assistive checks remain open. |
-| M04 | Active | M01–03 | All ten titles have engine-backed first-lesson previews. Mosaic, Wildways and Clockwork Couriers have complete default-off solo bot practice modes. Broader practice and production acceptance are open. |
+| M04 | Active | M01–03 | All ten titles have engine-backed first-lesson previews. Mosaic, Wildways, Clockwork Couriers, Starloom and Tidecall have complete default-off solo bot practice modes. Broader practice and production acceptance are open. |
 | M05 | Verified, local preview | M01–02 | Private parties completed Night Transit and Mosaic consecutively through restart, host transfer and retained results. Browser launch, return and cancellation passed. Release rollout remains off. |
 | M06 | Active | M01–04 | Cipher’s original word packs, engine and local multiplayer preview are verified. First lesson also verified; release-level QA and authorized replay integration remain open. |
 | M07 | Active | M01–04 | Guildforge’s engine and local multiplayer preview are verified. First lesson also verified; release-level QA and authorized replay integration remain open. |
@@ -364,3 +364,9 @@ The read-only Luna review identified existing browser fixtures and untested inte
 - M12 private moderation rules additionally passed three synthetic tests for verified shared-room eligibility, bounded intake, deduplication, seven-day retention and separately authorized moderator access. This is not a staffed queue, user report endpoint, or live enforcement.
 
 - M08 additionally has an unmounted account HTTP adapter. The synthetic trusted-provider seam, strict secure cookie, self lookup and logout passed three focused tests, together with the identity/session store tests (11 total). No live verifier, public route, signup or guest migration is enabled. GitHub reported no active default-branch rules and master unprotected at this check; that is not evidence about Render auto-deploy.
+
+
+## M04 Full Starloom and Tidecall solo practice
+
+- `VITE_STARLOOM_PRACTICE=1` and `VITE_TIDECALL_PRACTICE=1` independently enable localized shelf links and isolated practice routes. Starloom plays six genuine rounds with two drafts per player per round and true final standings. Tidecall plays ten actual forecasts/compass/trick rounds against two local opponents operating from their own projections, and preserves real scoring/winners. Neither mode creates a room or saves results.
+- Six seeded model tests passed, including Tidecall engine replay equivalence. Both applicable default-off Chromium cases and both full-match production preview cases passed. EN/DE/VI, keyboard and touch at 320px were exercised; Starloom's language picker has an explicit accessible name and its terminal heading receives focus. The test originally expected one draft per player; it now verifies the actual two. No live traffic or browser storage, user data, physical-device claim or deployment.

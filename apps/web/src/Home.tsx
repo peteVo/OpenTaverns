@@ -6,8 +6,10 @@ import { catalogueGenres, catalogueText } from './catalogue-text';
 import { RulesButton } from './Rules';
 import { ClubPreferenceControls, ClubWordmark, type ClubPreferences } from './ClubPreferences';
 import './catalogue.css';
-import { cipherTutorialEnabled, guildforgeTutorialEnabled, hearthlandsTutorialEnabled, mosaicPracticeEnabled, saigonGridTutorialEnabled, werewolfTutorialEnabled, blackoutTutorialEnabled, clockworkPracticeEnabled, clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysPracticeEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
+import { starloomPracticeEnabled, tidecallPracticeEnabled, cipherTutorialEnabled, guildforgeTutorialEnabled, hearthlandsTutorialEnabled, mosaicPracticeEnabled, saigonGridTutorialEnabled, werewolfTutorialEnabled, blackoutTutorialEnabled, clockworkPracticeEnabled, clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysPracticeEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
 
+const starloomPracticeLabel = { en: 'Practice Starloom solo', de: 'Starloom allein üben', vi: 'Tập chơi Starloom một mình' };
+const tidecallPracticeLabel = { en: 'Practice Tidecall solo', de: 'Tidecall allein üben', vi: 'Tập chơi Tidecall một mình' };
 const mosaicPracticeLabel = { en: 'Practice Mosaic solo', de: 'Mosaic allein üben', vi: 'Tập chơi Mosaic một mình' };
 const wildwaysPracticeLabel = { en: 'Practice Wildways solo', de: 'Wildways allein üben', vi: 'Tập chơi Wildways một mình' };
 const clockworkPracticeLabel = { en: 'Practice Clockwork Couriers solo', de: 'Clockwork Couriers allein üben', vi: 'Tập chơi Clockwork Couriers một mình' };
@@ -147,6 +149,8 @@ export default function Home(props: Props) {
               <p>{minPlayers}–{maxPlayers} {text.playerRange} <span aria-hidden="true">·</span> {catalogueGenres[id][locale]}</p>
               {targetMinutes[id] && <p>{targetMinutes[id]} {text.minutes}</p>}
               <RulesButton gameId={id} label={text.rules + ' ' + name} className="edition-rules" locale={locale}/>
+              {starloomPracticeEnabled && id === 'starloom' && <a className="edition-lesson" href={`/practice/starloom?lang=${locale}`}>{starloomPracticeLabel[locale]}</a>}
+              {tidecallPracticeEnabled && id === 'tidecall' && <a className="edition-lesson" href={`/practice/tidecall?lang=${locale}`}>{tidecallPracticeLabel[locale]}</a>}
               {mosaicPracticeEnabled && id === 'mosaic' && <a className="edition-lesson" href={`/practice/mosaic?lang=${locale}`}>{mosaicPracticeLabel[locale]}</a>}
               {wildwaysPracticeEnabled && id === 'wildways' && <a className="edition-lesson" href={`/practice/wildways?lang=${locale}`}>{wildwaysPracticeLabel[locale]}</a>}
               {clockworkPracticeEnabled && id === 'clockwork-couriers' && <a className="edition-lesson" href={`/practice/clockwork-couriers?lang=${locale}`}>{clockworkPracticeLabel[locale]}</a>}
