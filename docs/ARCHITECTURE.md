@@ -40,6 +40,8 @@ The live room registry is backed by atomic versioned JSON snapshots after accept
 
 The loopback-only Game Night launch API preview adds a separate party reservation before creating a match snapshot. Linked rooms use `.party.json` files so older servers skip them. On startup, the newer server commits a pending reservation only after verifying the room’s launch ID, game and frozen seats. HTTP and WebSocket admission derive a party-scoped credential from the canonical guest cookie and require both a verified link and the reserved role. Existing linked rooms can recover when launch creation is disabled. Switching off the entire party preview seals their admission.
 
+After saving a terminal game state, the server records the result and reopens the party in one party snapshot update. A restart can finish that update from the exact committed table and can authenticate a completed room against its archived match identity and roster digest. Members receive game names, completion times and team outcomes or the winning display names. The party keeps up to 20 results. Canceling an unstarted table commits the reopened roster first, revokes linked admission and redirects connected guests back to the party.
+
 ## State delivery
 
 Hearthlands `project(game, viewerId)` gives everyone the same board, turn, public totals, achievements, offers, remaining deck count, and events. It adds exact inventory and unrevealed cards only for that viewer. The deck order, private random key/counter, and action log stay on the server. After game over, remaining hidden Legacy cards and final Renown become public. Saigon Grid `project(game)` gives all viewers the same public portfolios and ledger, while withholding random state and undrawn event decks.

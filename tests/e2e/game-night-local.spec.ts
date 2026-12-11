@@ -1,4 +1,5 @@
 import {expect,test,type Page} from '@playwright/test';
+import {nextBotAction as nextMosaicMove} from '@opentaverns/mosaic/simulate';
 
 const preview=process.env.OPENTAVERNS_PARTY_LOCAL_PREVIEW==='1';
 const uiPreview=process.env.VITE_GAME_NIGHT_PREVIEW==='1';
@@ -129,8 +130,9 @@ test('three independent browser guests share a private local party without openi
   }finally{await Promise.all(contexts.map(context=>context.close()));}
 });
 
-test('Game Night opens a linked Mosaic table for the reserved browser guests',async({browser,baseURL},testInfo)=>{
+test('Game Night opens Mosaic and returns the reserved browser guests to their result',async({browser,baseURL},testInfo)=>{
   test.skip(!preview||!uiPreview||!launchPreview,'Requires the local launch API and flagged front-end build.');
+  test.setTimeout(45000);
   const hostBrowser=await browser.newContext({baseURL,viewport:{width:1440,height:1000}});
   const guestBrowser=await browser.newContext({baseURL,viewport:{width:320,height:760},isMobile:true,hasTouch:true});
   try{
@@ -182,5 +184,49 @@ test('Game Night opens a linked Mosaic table for the reserved browser guests',as
     await expect(guest.getByRole('link',{name:'Go to the game table'})).toBeVisible();
     await guest.getByRole('link',{name:'Go to the game table'}).tap();
     await expect(guest.locator('.mx-game')).toBeVisible();
+
+    const tableCode=new URL(guest.url()).pathname.split('/').at(-1);
+    const tablePath=`/api/tables/${tableCode}`;
+    const hostSeat=(await call(host,tablePath)).data.self;
+    for(let turn=0;turn<20;turn++){
+      const {data:room}=await call(host,tablePath);
+      const player=room.game.active===hostSeat?host:guest;
+      const action=nextMosaicMove(room.game,room.game.active);
+      expect(action).toBeTruthy();
+      await player.evaluate(({tableCode,matchId,revision,action})=>new Promise<void>((resolve,reject)=>{
+        const ws=new WebSocket(`${location.origin.replace(/^http/,'ws')}/ws?table=${tableCode}`);
+        ws.onopen=()=>ws.send(JSON.stringify({type:'GAME_ACTION',id:crypto.randomUUID(),matchId,expectedRevision:revision,action}));
+        ws.onerror=()=>reject(Error('Could not reconnect the reserved seat.'));
+        ws.onmessage=event=>{
+          const message=JSON.parse(event.data);
+          if(message.type==='ACTION_REJECTED') { ws.close(); reject(Error(message.error)); }
+          if(message.type==='STATE'&&message.state.game.revision>revision) { ws.close(); resolve(); }
+        };
+      }),{tableCode,matchId:room.matchId,revision:room.game.revision,action});
+    }
+    await expect(guest.locator('.mx-result')).toBeVisible();
+    const finalRoom=(await call(guest,tablePath)).data;
+    const winningNames=finalRoom.game.winners.map((id:string)=>finalRoom.game.players.find((player:{id:string})=>player.id===id).name);
+    await guest.getByRole('link',{name:'Back to Game Night'}).tap();
+    const results=guest.getByRole('region',{name:'Game Night results'});
+    await expect(results.getByText('Mosaic',{exact:true})).toBeVisible();
+    for(const name of winningNames)await expect(results).toContainText(name);
+    await expect(guest.getByRole('button',{name:'Mark ready',exact:true})).toBeVisible();
+    await expect(guest.getByRole('link',{name:'Go to the game table'})).toHaveCount(0);
+    expect(await guest.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await guest.screenshot({path:testInfo.outputPath('linked-result-phone.png'),fullPage:true});
+
+    await host.getByRole('link',{name:'Back to Game Night'}).click();
+    await host.getByRole('button',{name:/^Mosaic/}).click();
+    await host.getByRole('button',{name:'Mark ready',exact:true}).click();
+    await guest.getByRole('button',{name:'Mark ready',exact:true}).tap();
+    await host.getByRole('button',{name:'Open the party table'}).click();
+    await guest.getByRole('link',{name:'Go to the game table'}).tap();
+    await expect(guest.getByRole('link',{name:'Back to Game Night'})).toBeVisible();
+    await expect(guest.locator('.club-roster li').filter({hasText:'Guest'})).toContainText('Here');
+    await host.getByRole('button',{name:'Cancel the table'}).click();
+    await host.getByRole('group',{name:'Close this table and vote again?'}).getByRole('button',{name:'Cancel the table'}).click();
+    await expect(guest.getByRole('heading',{name:'Game Night',exact:true})).toBeVisible();
+    await expect(results.getByText('Mosaic',{exact:true})).toBeVisible();
   }finally{await Promise.all([hostBrowser.close(),guestBrowser.close()]);}
 });

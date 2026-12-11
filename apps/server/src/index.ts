@@ -11,7 +11,8 @@ import { gameCatalog, gameIds, type GameId } from '@opentaverns/game-catalog';
 import { applyAction, createGame, project, validateGame, type Action, type Game, type RandomState, type View } from '@opentaverns/hearthlands';
 import { TableStore } from './storage';
 import { linkedRoomActor, localPartyHandler, readPartyPreviewKey, type PartyRoomBridge } from './party-http';
-import { matchesPartyRoom, partyLinkSchema, partySeatId, type PartyLink } from './party-room';
+import { matchesCompletedPartyRoom, matchesPartyRoom, partyLinkSchema, partyRosterDigest, partySeatId, type PartyLink } from './party-room';
+import { getPartyResult } from './party-result';
 import { nextBotAction } from '@opentaverns/hearthlands/simulate';
 import * as grid from '@opentaverns/saigon-grid';
 import { nextBotAction as nextGridBotAction } from '@opentaverns/saigon-grid/simulate';
@@ -46,6 +47,7 @@ type Room = { matchId: string; code: string; inviteUrl: string; gameId: GameId; 
 type SavedRoom = Omit<Room, 'sockets' | 'controllers' | 'botsRunning' | 'spectators' | 'seenActions' | 'paused' | 'resumeMs'> & { spectators: [string, string][]; seenActions: string[]; savedAt: number };
 const rooms = new Map<string, Room>();
 const admittedPartyRooms = new WeakSet<Room>();
+const finishedPartyRooms = new WeakSet<Room>();
 const development = process.argv.includes('--development');
 const port = Number(process.argv.find(arg => arg.startsWith('--port='))?.slice(7) || process.env.PORT || 3000);
 const partyPreviewKey = readPartyPreviewKey(development, process.env.OPENTAVERNS_PARTY_LOCAL_PREVIEW, process.env.OPENTAVERNS_PARTY_IDENTITY_KEY);
@@ -238,7 +240,36 @@ const partyRooms: PartyRoomBridge = {
     const room = rooms.get(roomCode);
     if (room?.partyLink) admittedPartyRooms.add(room);
   },
+  hasCompletedRoom(partyId, entry) {
+    const room=rooms.get(entry.roomCode);
+    return !!room?.game && (room.game.phase==='GAME_OVER'||room.game.phase==='MATCH_OVER') && matchesCompletedPartyRoom(partyId,entry,room);
+  },
+  completedResult(roomCode) {
+    const room=rooms.get(roomCode);
+    if(!room?.game)return;
+    const result=getPartyResult(room.gameId,room.game);
+    if(result)return {result,rosterDigest:partyRosterDigest(room)};
+  },
+  hasStarted(snapshot) {
+    const room=snapshot.reservation&&rooms.get(snapshot.reservation.roomCode);
+    return !!room?.game&&matchesPartyRoom(snapshot,room);
+  },
+  removeUnstartedRoom(snapshot) {
+    const room=snapshot.reservation&&rooms.get(snapshot.reservation.roomCode);
+    if(!room||room.game||!matchesPartyRoom(snapshot,room))return;
+    admittedPartyRooms.delete(room);
+    try { store.delete(room.code,true); rooms.delete(room.code); }
+    catch(error) { console.error(`Could not remove canceled table ${room.code}.`,error); }
+    closeTableSockets(room, true);
+  },
 };
+function closeTableSockets(room:Room, canceled=false) {
+  const message=canceled&&room.partyLink?{type:'PARTY_TABLE_CANCELED',partyId:room.partyLink.partyId}:{type:'TABLE_DELETED',code:room.code};
+  for(const sockets of room.sockets.values())for(const socket of sockets){
+    socket.send(JSON.stringify(message));
+    socket.close(1000,'Table closed');
+  }
+}
 function inviteUrl(req: IncomingMessage, codeValue: string) {
   const origin = req.headers.origin || `${req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http'}://${req.headers['x-forwarded-host'] || req.headers.host || 'localhost'}`;
   const url = new URL(origin);
@@ -264,13 +295,19 @@ function setDeadline(room: Room) { if (!room.game) return; if (room.gameId === '
 function broadcast(room: Room) {
   if (rooms.get(room.code) !== room) return;
   persist(room);
+  if(room.partyLink&&room.game&&(room.game.phase==='GAME_OVER'||room.game.phase==='MATCH_OVER')&&!finishedPartyRooms.has(room)) {
+    try{
+      partyApi.recordCompleted(room.partyLink.partyId,room.matchId);
+      finishedPartyRooms.add(room);
+    }catch(error){console.error(`Could not record the result for table ${room.code}.`,error);}
+  }
   for (const [sessionToken, sockets] of room.sockets) {
     const message = JSON.stringify({ type: 'STATE', state: roomView(room, sessionToken) });
     for (const ws of sockets) if (ws.readyState === WebSocket.OPEN) ws.send(message);
   }
 }
 function reconnect(room: Room, sessionToken: string, connected: boolean) {
-  if (rooms.get(room.code) !== room) return;
+  if (rooms.get(room.code) !== room || (room.partyLink && !admittedPartyRooms.has(room))) return;
   const seat = viewer(room, sessionToken); if (!seat && room.hostOnly?.token !== sessionToken) return;
   if (connected && room.paused) { room.paused = false; if (room.resumeMs) room.deadlineAt = Date.now() + room.resumeMs; room.resumeMs = null; }
   if (!seat) { broadcast(room); return; }
@@ -375,7 +412,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       const deletion = url.pathname.match(/^\/api\/admin\/tables\/([A-Z0-9]{6})$/i);
       if (deletion && req.method === 'DELETE') {
         const room = roomFor(deletion[1]!); store.delete(room.code, !!room.partyLink); rooms.delete(room.code);
-        for (const sockets of room.sockets.values()) for (const ws of sockets) { ws.send(JSON.stringify({ type: 'TABLE_DELETED', code: room.code })); ws.close(1000, 'Table deleted by the server host'); }
+        closeTableSockets(room);
         send(res, 200, { ok: true }); return;
       }
       send(res, 404, { error: 'Management request not found.' }); return;

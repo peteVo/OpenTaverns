@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { gameCatalog } from '@opentaverns/game-catalog';
 import type { PartyCommand, PartyRole, projectParty } from '../../server/src/party-model';
+import type { PartyResult } from '../../server/src/party-result';
 import { ClubPreferenceControls, ClubWordmark, useClubPreferences } from './ClubPreferences';
 import { CopyInviteButton } from './InvitationCopy';
 import { useGameNightAccess } from './game-night-preview';
 import { gameNightText } from './game-night-text';
 import './game-night.css';
 
-type PartyView = ReturnType<typeof projectParty> & { roomCode?: string | null };
+type PartyView = ReturnType<typeof projectParty> & {
+  roomCode?: string | null;
+  canCancel?: boolean;
+  history?: { gameId: keyof typeof gameCatalog; result: PartyResult; completedAt: number }[];
+};
 type RosterCommand = Exclude<PartyCommand, { type: 'join' | 'launch' }>;
 type Message = 'missing' | 'invalid' | 'conflict' | 'offline' | 'failure';
 const entryPath = '/game-night';
@@ -41,6 +46,7 @@ export default function GameNight() {
   const [invite, setInvite] = useState('');
   const [nextHost, setNextHost] = useState('');
   const [confirmClose, setConfirmClose] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | ''>('');
   const [disconnected, setDisconnected] = useState(false);
@@ -55,7 +61,8 @@ export default function GameNight() {
 
   function show(next: PartyView) {
     setParty(prior => prior?.id === next.id && (prior.revision > next.revision ||
-      (prior.revision === next.revision && prior.roomCode === next.roomCode)) ? prior : next);
+      (prior.revision === next.revision && prior.roomCode === next.roomCode && prior.canCancel === next.canCancel)) ? prior : next);
+    if (!next.canCancel) setConfirmCancel(false);
     if (next.hostId !== next.self.id || next.phase !== 'open') {
       setInvite('');
       setConfirmClose(false);
@@ -84,6 +91,7 @@ export default function GameNight() {
           setParty(null);
           setInvite('');
           setConfirmClose(false);
+          setConfirmCancel(false);
           setNextHost('');
           setDisconnected(false);
           setEntry('join');
@@ -173,7 +181,23 @@ export default function GameNight() {
     });
   }
 
+  async function cancelMatch() {
+    if (!party) return;
+    await act(async () => {
+      show(await request<PartyView>(`${endpoint}/${partyId}/cancel`, { epoch: party.epoch }));
+      heading.current?.focus();
+    });
+  }
+
   const playerCount = party?.members.filter(member => member.role === 'player').length ?? 0;
+  function resultLabel(result: PartyResult) {
+    if (result.type === 'team') return text.wonBy(text.teams[result.winner]);
+    if (result.type === 'players') return text.wonBy(new Intl.ListFormat(locale).format(result.winners));
+    return text.noWinner;
+  }
+  const resultRows = party?.history?.slice().reverse().map(({ gameId, result, completedAt }, index) => <li key={`${gameId}-${completedAt}-${index}`}>
+    <strong>{gameCatalog[gameId].name}</strong><span>{resultLabel(result)}</span>
+  </li>);
   return <main className="club-home night-party" data-theme={afterHours ? 'after-hours' : 'daylight'} lang={locale}>
     <header className="club-masthead">
       <div className="club-header-inner">
@@ -209,6 +233,11 @@ export default function GameNight() {
         </section>
       </> : <>
         {!launched && <p className="night-party-intro">{allowed.canLaunch ? text.matchScope : text.scope}</p>}
+        {resultRows?.length ? <section className="night-party-results" aria-labelledby="party-results-title">
+          <h2 id="party-results-title">{text.results}</h2>
+          <ul>{resultRows[0]}</ul>
+          {resultRows.length > 1 && <details><summary>{text.earlierResults}</summary><ul>{resultRows.slice(1)}</ul></details>}
+        </section> : null}
         <fieldset className="night-party-layout" disabled={busy || disconnected} aria-busy={busy}>
           <section aria-labelledby="party-roster-title">
             <h2 id="party-roster-title">{text.roster}</h2>
@@ -236,6 +265,13 @@ export default function GameNight() {
                 <p role="status">{text.roomPending}</p>
                 {host && allowed.canLaunch && <button className="night-party-button" type="button" onClick={() => void launchMatch()}>{text.retryLaunch}</button>}
               </>}
+              {party.canCancel && <div className="night-party-cancel">
+                {confirmCancel ? <div className="night-party-actions" role="group" aria-label={text.confirmCancelTable}>
+                  <p>{text.confirmCancelTable}</p>
+                  <button className="night-party-button" type="button" onClick={() => setConfirmCancel(false)}>{text.keepTable}</button>
+                  <button className="club-primary" type="button" onClick={() => void cancelMatch()}>{text.cancelTable}</button>
+                </div> : <button className="night-party-button" type="button" onClick={() => setConfirmCancel(true)}>{text.cancelTable}</button>}
+              </div>}
             </> : <>
               {party.tally.length ? <ul className="night-party-ballot">{party.tally.map(({ gameId, votes }) => <li key={gameId}>
                 <button type="button" aria-pressed={party.self.vote === gameId} onClick={() => void command({ type: 'vote', epoch: party.epoch, version: party.self.voteVersion, gameId })}>

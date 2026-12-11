@@ -503,6 +503,8 @@ Game Night uses the shared club masthead, typography and palette. A ruled roster
 
 Once the host opens the table, the roster stays in view and the ballot becomes a link to the match. The linked lobby uses its invitation ticket for the return link and Rules. During play, the return link sits in a single row above the game.
 
+A finished match reopens the ballot and places the latest result above the roster. Earlier results sit in a native disclosure so the next round’s controls stay within reach.
+
 ### Rules document
 Rules open in a native `<dialog>` with section navigation, quick rules and focus return. The shelf, entry and lobby carry the selected club palette into the sheet. On narrow screens their section chooser uses a native select to give long labels room. In-game Rules use game accents and retain their horizontal section strip on phones.
 

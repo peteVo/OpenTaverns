@@ -18,6 +18,8 @@
 .night-party-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: 30px clamp(24px, 5vw, 64px); }
 .night-party h1 + .night-party-layout { margin-top: 24px; }
 .night-party-open { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 12px; text-decoration: none; }
+.night-party-cancel { margin-top: 12px; }
+.night-party-cancel p { flex-basis: 100%; margin: 0; }
 .night-party-layout > section { min-width: 0; }
 .night-party-count { margin: 0 0 12px; color: var(--club-muted); }
 .night-party :is(.night-party-roster, .night-party-ballot) { margin: 0 0 16px; padding: 0; list-style: none; }
@@ -64,6 +66,12 @@
 .night-party-desk .copy-invite { max-width: 100%; }
 .night-party-desk .copy-invite-fallback { width: 100%; }
 .night-party-note { margin: 18px 0 0; font-size: .9rem; }
+.night-party-results { border-block: 1px solid var(--club-line); margin: 20px 0 28px; padding: 12px 0; }
+.night-party-results h2 { font-size: 1.25rem; margin-bottom: 4px; }
+.night-party-results ul { list-style: none; margin: 0; padding: 0; }
+.night-party-results li { display: flex; flex-wrap: wrap; gap: 4px 16px; padding-block: 6px; }
+.night-party-results li span { color: var(--club-muted); overflow-wrap: anywhere; }
+.night-party-results summary { min-height: 44px; padding-block: 12px; cursor: pointer; }
 .night-party h1:focus-visible { outline: 3px solid var(--club-focus); outline-offset: 3px; }
 @media (max-width: 660px) {
   .night-party-layout { grid-template-columns: 1fr; }

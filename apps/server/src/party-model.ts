@@ -72,6 +72,11 @@ function accept(party:Party,update:Partial<Party>,reset=false):Party {
   return next;
 }
 
+export function reopenParty(party:Party):Party {
+  need(party.phase==='launched','A frozen party is required.');
+  return accept(party,{phase:'open',launch:null},true);
+}
+
 // The network adapter is responsible for authenticating this opaque actor ID.
 export function applyPartyCommand(party:Party,actor:string,command:PartyCommand):Party {
   need(validId(actor),'No party member.');

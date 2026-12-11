@@ -152,7 +152,11 @@ function App() {
       ws.onmessage = event => {
         if (stopped) return;
         const data = JSON.parse(event.data);
-        if (data.type === 'TABLE_DELETED') {
+        if (data.type === 'PARTY_TABLE_CANCELED' && gameNightEnabled && /^[a-f0-9]{48}$/.test(data.partyId)) {
+          stopped = true;
+          ws.close();
+          location.replace(`/game-night/${data.partyId}`);
+        } else if (data.type === 'TABLE_DELETED' || data.type === 'PARTY_TABLE_CANCELED') {
           stopped = true;
           clearTimeout(retry);
           pendingActions.current = [];

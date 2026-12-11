@@ -88,6 +88,31 @@ describe('Party snapshot storage',()=>{
     expect(()=>store.reserveLaunch(launch(preparing(store,'second')),link)).toThrow('link collision');
   });
 
+  it('records a finished match and reopens the roster in one retryable snapshot',()=>{
+    let interrupt=false;
+    const {path,store}=fixture(()=>{if(interrupt)throw Error('interrupted result write');});
+    const party=launch(preparing(store));
+    store.reserveLaunch(party,link);
+    const identity={...link,matchId:'match-1'};
+    const summary={type:'players' as const,winners:['Guest']};
+    const digest='a'.repeat(64);
+    expect(()=>store.recordResult(party.id,identity,summary,digest,100)).toThrow('matching committed');
+    const committed=store.settleLaunch(party.id,link,{status:'committed',matchId:identity.matchId});
+    interrupt=true;
+    expect(()=>store.recordResult(party.id,identity,summary,digest,100)).toThrow('interrupted result');
+    expect(new PartyStore(path).read(party.id)).toEqual(committed);
+    interrupt=false;
+    const completed=store.recordResult(party.id,identity,summary,digest,101);
+    expect(completed.party.phase).toBe('open');
+    expect(completed.party.epoch).toBe(party.epoch+1);
+    expect(completed.party.members.every(member=>!member.ready&&member.vote===null)).toBe(true);
+    expect(completed.history).toMatchObject([{gameId:'mosaic',...identity,result:summary,completedAt:101}]);
+    expect(store.recordResult(party.id,identity,summary,digest,102)).toEqual(completed);
+    expect(()=>store.recordResult(party.id,identity,{type:'players',winners:['Host']},digest,102)).toThrow('already recorded');
+    const voted=applyPartyCommand(completed.party,'host',{type:'vote',epoch:completed.party.epoch,version:0,gameId:'night-transit'});
+    expect(store.save(voted).history).toEqual(completed.history);
+  });
+
   it('rejects unknown fields or versions, wrong identities, duplicate keys, and non-regular or oversized snapshots',()=>{
     const {path,store}=fixture();
     const valid=store.save(open());

@@ -10,7 +10,7 @@ Wildways is a 2–5 player public-information tile game about shared habitats, r
 
 The homepage pairs an illustrated Game Shelf with guest Host and Join forms in English, German and Vietnamese. The shelf filters by group size and gives each game its own Rules link. After Hours is a persistent charcoal and amber theme for the collection. Fraunces and DM Sans are the shared typefaces. Games have their own visual and interaction systems.
 
-Game Night is an opt-in local preview. Guests can form a party by invitation code, choose a role, mark readiness and vote on games that fit the roster. Each guest sees their own vote and the shared counts. The host can replace an invitation, hand over hosting or close the party. The linked match preview opens the game that won the vote and reserves the party’s roles for one match.
+Game Night is an opt-in local preview. Guests can form a party by invitation code, choose a role, mark readiness and vote on games that fit the roster. Each guest sees their own vote and the shared counts. The host can replace an invitation, hand over hosting or close the party. Linked matches reserve the party’s roles and reopen the same roster after play. The latest 20 results are shared with party members. Team games record a team outcome.
 
 The Wildways renderer centers the map and draft, with legal-placement cues, network inspection and projected scores. Its nature-atlas surface has local light and dark themes and English, German and Vietnamese rules and controls. Patterns, silhouettes and player sigils accompany color.
 

@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import type {GameId} from '@opentaverns/game-catalog';
 import {z} from 'zod';
-import type {PartySnapshot} from './party-store';
+import type {PartyHistoryEntry,PartySnapshot} from './party-store';
 
 export const partyLinkSchema=z.object({
   partyId:z.string().regex(/^[a-f0-9]{48}$/),
@@ -15,6 +15,7 @@ export function partySeatId(launchId:string,memberId:string) {
 }
 
 type LinkedRoom={
+  matchId:string;
   code:string;
   gameId:GameId;
   partyLink?:PartyLink;
@@ -23,6 +24,19 @@ type LinkedRoom={
   seats:readonly {id:string;name:string;token?:string;bot:boolean}[];
   spectators:ReadonlyMap<string,string>;
 };
+
+export function partyRosterDigest(room:LinkedRoom) {
+  const hostOnly=room.hostOnly;
+  const roster=[room.host,hostOnly?[hostOnly.id,hostOnly.name,hostOnly.token]:null,
+    room.seats.map(({id,name,token,bot})=>[id,name,token,bot]),[...room.spectators]];
+  return createHash('sha256').update('opentaverns:party-roster:v1\0').update(JSON.stringify(roster)).digest('hex');
+}
+
+export function matchesCompletedPartyRoom(partyId:string,entry:PartyHistoryEntry,room:LinkedRoom) {
+  const link=room.partyLink;
+  return link?.partyId===partyId&&link.launchId===entry.launchId&&link.epoch===entry.epoch&&room.code===entry.roomCode&&
+    room.gameId===entry.gameId&&room.matchId===entry.matchId&&partyRosterDigest(room)===entry.rosterDigest;
+}
 
 export function matchesPartyRoom(snapshot:PartySnapshot,room:LinkedRoom) {
   const {party,reservation}=snapshot;

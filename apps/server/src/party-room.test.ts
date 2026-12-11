@@ -6,12 +6,14 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { build } from 'esbuild';
 import { expect, test } from 'vitest';
 import { WebSocket } from 'ws';
+import { nextBotAction as nextMosaicMove } from '@opentaverns/mosaic/simulate';
+import { nextBotAction as nextNightMove } from '@opentaverns/night-transit/simulate';
 import { PartyStore } from './party-store';
 
 const origin = 'http://127.0.0.1:3107';
 const fixtureKey = Buffer.alloc(32, 63).toString('base64url');
 
-test('only the committed linked room admits the frozen lineup, including across restart and flag rollback', async () => {
+test('one private party finishes Night Transit and Mosaic through restart, host transfer and flag rollback', async () => {
   const root = resolve('.test-data');
   mkdirSync(root, { recursive: true });
   const directory = mkdtempSync(join(root, 'party-room-'));
@@ -55,6 +57,30 @@ test('only the committed linked room admits the frozen lineup, including across 
     sockets.add(socket);
     const [frame] = await once(socket, 'message');
     return { socket, state: JSON.parse(frame.toString()).state };
+  }
+  async function finishMatch<View>(code: string, playerCookies: string[], choose: (view: View, actor: string) => object | null) {
+    const players=new Map<string,{cookie:string;socket:WebSocket}>();
+    for (const cookie of playerCookies) {
+      const { state, socket }=await connect(code,cookie);
+      players.set(state.self,{cookie,socket});
+    }
+    const roomUrl=`/api/tables/${code}`;
+    let view=(await call(roomUrl,playerCookies[0])).data;
+    for(let turn=0;turn<150;turn++){
+      if(view.game.phase==='GAME_OVER'||view.game.phase==='MATCH_OVER')return view.game;
+      const actor=view.game.active;
+      const player=players.get(actor);
+      if(!player)throw Error('The active seat is missing from the fixture.');
+      view=(await call(roomUrl,player.cookie)).data;
+      const revision=view.game.revision;
+      const move=choose(view.game,actor);
+      expect(move).toBeTruthy();
+      const accepted=expect.poll(async()=> (await call(roomUrl,player.cookie)).data.game.revision).toBeGreaterThan(revision);
+      player.socket.send(JSON.stringify({type:'GAME_ACTION',id:crypto.randomUUID(),matchId:view.matchId,expectedRevision:revision,action:move}));
+      await accepted;
+      view=(await call(roomUrl,player.cookie)).data;
+    }
+    throw Error('The linked fixture did not finish in 150 turns.');
   }
 
   try {
@@ -127,6 +153,7 @@ test('only the committed linked room admits the frozen lineup, including across 
     await connect(code, host.cookie!);
     const game = await call(`${tablePath}/start`, host.cookie, {});
     expect(game.status).toBe(200);
+    expect((await call(`${path}/cancel`,host.cookie,{epoch})).status).toBe(409);
     expect(game.data.game).toMatchObject({ self: null, team: null, truth: null, shadowLocation: null });
     const playerView = await call(tablePath, shadow.cookie);
     expect(playerView.data.game.self).toMatchObject({ role: 'SHADOW', station: expect.any(Number) });
@@ -144,6 +171,60 @@ test('only the committed linked room admits the frozen lineup, including across 
     await stop();
     await start(true, false);
     expect((await connect(code, detective.cookie!)).state).toMatchObject({ matchId: game.data.matchId, game: { team: { notes: { [detectiveView.data.self]: note } } } });
+    const night=await finishMatch(code,[shadow.cookie!,detective.cookie!],nextNightMove);
+    const firstResult=(await call(path,host.cookie)).data;
+    expect(firstResult).toMatchObject({ phase:'open',launch:null,history:[{gameId:'night-transit',result:{type:'team',winner:night.winner}}] });
+    expect(firstResult.epoch).toBeGreaterThan(epoch);
+    expect(firstResult.members.every((member:{ready:boolean})=>!member.ready)).toBe(true);
+    expect(JSON.stringify(firstResult.history)).not.toContain(note);
+    expect(JSON.stringify(firstResult.history)).not.toContain(launchId);
+
+    await stop();
+    await start(true,true);
+    expect((await call(path,host.cookie)).data.history).toEqual(firstResult.history);
+    expect((await call(tablePath,shadow.cookie)).data.game.phase).toBe('GAME_OVER');
+    const transfer=await call(`${path}/command`,host.cookie,{type:'transfer-host',epoch:firstResult.epoch,memberId:shadow.data.self.id});
+    expect(transfer.status).toBe(200);
+    const nextEpoch=transfer.data.epoch;
+    expect((await call(`${path}/command`,shadow.cookie,{type:'vote',epoch:nextEpoch,version:0,gameId:'mosaic'})).status).toBe(200);
+    for(const player of [shadow,detective]){
+      expect((await call(`${path}/command`,player.cookie,{type:'ready',epoch:nextEpoch,version:0,ready:true})).status).toBe(200);
+    }
+    const nextRevision=(await call(path,shadow.cookie)).data.revision;
+    const second=await call(`${path}/launch`,shadow.cookie,{epoch:nextEpoch,revision:nextRevision,requestId:'second-match'});
+    expect(second.status).toBe(200);
+    expect(second.data.roomCode).not.toBe(code);
+    await connect(second.data.roomCode,shadow.cookie!);
+    await connect(second.data.roomCode,detective.cookie!);
+    const mosaicTablePath=`/api/tables/${second.data.roomCode}`;
+    expect((await call(`${mosaicTablePath}/start`,shadow.cookie,{})).status).toBe(200);
+    const partyFile=join(directory,'parties',`${partyId}.json`);
+    const beforeMosaicFinish=readFileSync(partyFile);
+    const mosaic=await finishMatch(second.data.roomCode,[shadow.cookie!,detective.cookie!],nextMosaicMove);
+    const secondResult=(await call(path,host.cookie)).data;
+    const winners=mosaic.winners.map((id:string)=>mosaic.players.find((player:{id:string})=>player.id===id).name);
+    expect(secondResult).toMatchObject({phase:'open',history:[...firstResult.history,{gameId:'mosaic',result:{type:'players',winners}}]});
+
+    await stop();
+    // Keep the terminal room and reproduce a lost result write in the party snapshot.
+    writeFileSync(partyFile,beforeMosaicFinish);
+    await start(true,true);
+    const recoveredResult=(await call(path,host.cookie)).data;
+    expect(recoveredResult).toMatchObject({phase:'open',history:[...firstResult.history,{gameId:'mosaic',result:{type:'players',winners}}]});
+    const thirdEpoch=recoveredResult.epoch;
+    expect((await call(`${path}/command`,shadow.cookie,{type:'vote',epoch:thirdEpoch,version:0,gameId:'mosaic'})).status).toBe(200);
+    for(const player of [shadow,detective]){
+      expect((await call(`${path}/command`,player.cookie,{type:'ready',epoch:thirdEpoch,version:0,ready:true})).status).toBe(200);
+    }
+    const thirdRevision=(await call(path,shadow.cookie)).data.revision;
+    const third=await call(`${path}/launch`,shadow.cookie,{epoch:thirdEpoch,revision:thirdRevision,requestId:'cancel-this-table'});
+    expect(third.data.canCancel).toBe(true);
+    expect((await call(`${path}/cancel`,detective.cookie,{epoch:thirdEpoch})).status).toBe(404);
+    expect((await call(`${path}/cancel`,shadow.cookie,{epoch:nextEpoch})).status).toBe(409);
+    const canceled=await call(`${path}/cancel`,shadow.cookie,{epoch:thirdEpoch});
+    expect(canceled.data).toMatchObject({phase:'open',history:recoveredResult.history});
+    expect(canceled.data.epoch).toBeGreaterThan(thirdEpoch);
+    expect(readdirSync(directory)).not.toContain(`${third.data.roomCode}.party.json`);
 
     await stop();
     await start(false, true);
@@ -154,4 +235,4 @@ test('only the committed linked room admits the frozen lineup, including across 
     await stop();
     rmSync(directory, { recursive: true, force: true });
   }
-}, 25_000);
+}, 40_000);

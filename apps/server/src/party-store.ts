@@ -5,11 +5,13 @@ import {isDeepStrictEqual} from 'node:util';
 import {gameIds} from '@opentaverns/game-catalog';
 import {z} from 'zod';
 import {maxPartyInviteSeconds} from './party-invite';
-import {partyLimits,validateParty,type Party} from './party-model';
+import {partyLimits,reopenParty,validateParty,type Party} from './party-model';
+import {partyResultSchema,validPartyResult,type PartyResult} from './party-result';
 
 const limitBytes=48*1024;
 const limitFiles=1024;
 const limitStaging=16;
+const limitHistory=20;
 const idPattern=/^[A-Za-z0-9_-]{1,64}$/;
 const snapshotPattern=/^([A-Za-z0-9_-]{1,64})\.json$/;
 const stagingPattern=/^\.staged-[a-f0-9]{32}\.tmp$/;
@@ -35,8 +37,13 @@ const invitationShape=z.discriminatedUnion('active',[
   z.object({active:z.literal(true),generation,issuedAt:versioned,expiresAt:versioned}).strict(),
   z.object({active:z.literal(false),generation}).strict(),
 ]);
-const snapshotShape=z.object({version:z.literal(1),party:partyShape,reservation:receiptShape.nullable(),invitation:invitationShape.optional()}).strict();
+const resultEntry=z.object({...reservationFields,gameId,matchId:id,completedAt:versioned,
+  rosterDigest:z.string().regex(/^[a-f0-9]{64}$/),result:partyResultSchema}).strict();
+const snapshotShape=z.object({version:z.literal(1),party:partyShape,reservation:receiptShape.nullable(),invitation:invitationShape.optional(),
+  history:z.array(resultEntry).max(limitHistory).optional()}).strict();
 export type PartySnapshot=z.infer<typeof snapshotShape>;
+export type PartyHistoryEntry=z.infer<typeof resultEntry>;
+const links=({reservation,history=[]}:PartySnapshot)=>reservation?[...history,reservation]:history;
 
 function need(condition:unknown,message:string):asserts condition { if(!condition) throw Error(message); }
 function decode(value:unknown,expectedId:string):PartySnapshot {
@@ -48,6 +55,11 @@ function decode(value:unknown,expectedId:string):PartySnapshot {
   const invite=snapshot.invitation;
   if(invite?.active) need(snapshot.party.phase==='open'&&invite.expiresAt>invite.issuedAt&&invite.expiresAt-invite.issuedAt<=maxPartyInviteSeconds,'Invalid saved party invitation.');
   need(snapshot.party.launch ? snapshot.reservation?.epoch===snapshot.party.launch.epoch : snapshot.reservation===null,'Party launch reservation mismatch.');
+  let epoch=-1;
+  for(const entry of snapshot.history??[]){
+    need(entry.epoch>epoch&&entry.epoch<snapshot.party.epoch&&validPartyResult(entry.gameId,entry.result),'Invalid saved party result.');
+    epoch=entry.epoch;
+  }
   return snapshot;
 }
 function missing(error:unknown) { return (error as NodeJS.ErrnoException)?.code==='ENOENT'; }
@@ -117,12 +129,13 @@ export class PartyStore {
       }
     } finally { entries.closeSync(); }
     const roomCodes=new Set<string>(), launchIds=new Set<string>();
-    for(const {reservation:r} of out) if(r) {
+    for(const r of out.flatMap(links)) {
       need(!roomCodes.has(r.roomCode)&&!launchIds.has(r.launchId),'Colliding saved party reservations.');
       roomCodes.add(r.roomCode); launchIds.add(r.launchId);
     }
     return out.sort((first,second)=>first.party.id.localeCompare(second.party.id));
   }
+  reservedRoomCodes():ReadonlySet<string> { return new Set(this.load().flatMap(links).map(link=>link.roomCode)); }
   private write(partyId:string,snapshot:PartySnapshot):PartySnapshot {
     this.checkDirectory();
     const path=this.path(partyId), validated=decode(snapshot,partyId);
@@ -154,7 +167,7 @@ export class PartyStore {
     const old=this.read(party.id);
     const invite=old?.invitation;
     const invitation=invite && (party.hostId!==old.party.hostId||party.phase!=='open')?{active:false,generation:invite.generation}:invite;
-    const snapshot=decode({version:1,party,reservation:null,...(invitation?{invitation}:{})},party.id);
+    const snapshot=decode({version:1,party,reservation:null,...(invitation?{invitation}:{}),...(old?.history?{history:old.history}:{})},party.id);
     if(old&&isDeepStrictEqual(old,snapshot)) return old;
     need(old ? old.party.phase==='open'&&party.revision===old.party.revision+1 : party.phase==='open'&&party.revision===0&&party.epoch===0,'Stale party snapshot.');
     if(!old) need(this.load().length<limitFiles,'Party storage entry limit exceeded.');
@@ -165,7 +178,7 @@ export class PartyStore {
     const old=this.read(party.id);
     const invitation=old?.invitation;
     const snapshot=decode({version:1,party,reservation:{status:'pending',epoch:party.launch.epoch,...link},
-      ...(invitation?{invitation:{active:false,generation:invitation.generation}}:{})},party.id);
+      ...(invitation?{invitation:{active:false,generation:invitation.generation}}:{}),...(old?.history?{history:old.history}:{})},party.id);
     need(old,'Save the party before launch.');
     const reservation=old.reservation;
     if(reservation) {
@@ -175,7 +188,7 @@ export class PartyStore {
     need(old.party.phase==='open'&&old.party.epoch===party.epoch&&party.revision===old.party.revision+1,'Stale party launch.');
     const opened={...old.party,revision:party.revision,phase:'launched',launch:party.launch};
     need(isDeepStrictEqual(opened,party),'Frozen launch does not match the saved party.');
-    need(!this.load().some(({reservation:r})=>r&&(r.roomCode===link.roomCode||r.launchId===link.launchId)),'Party launch link collision.');
+    need(!this.load().flatMap(links).some(r=>r.roomCode===link.roomCode||r.launchId===link.launchId),'Party launch link collision.');
     return this.write(party.id,snapshot);
   }
   settleLaunch(partyId:string,link:{launchId:string;roomCode:string},outcome:{status:'canceled'}|{status:'committed';matchId:string}):PartySnapshot {
@@ -185,5 +198,25 @@ export class PartyStore {
     if(isDeepStrictEqual(old,updated)) return old;
     need(reservation.status==='pending','Party launch already settled.');
     return this.write(partyId,updated);
+  }
+  recordResult(partyId:string,link:{launchId:string;roomCode:string;matchId:string},result:PartyResult,rosterDigest:string,completedAt:number) {
+    const old=this.read(partyId);
+    need(old,'No matching party launch reservation.');
+    const {reservation,party,history=[]}=old;
+    const previous=history.find(entry=>entry.launchId===link.launchId);
+    if(previous){
+      need(previous.roomCode===link.roomCode&&previous.matchId===link.matchId&&previous.rosterDigest===rosterDigest&&
+        isDeepStrictEqual(previous.result,result),'Party match result already recorded.');
+      return old;
+    }
+    need(party.launch&&reservation?.status==='committed'&&reservation.launchId===link.launchId&&
+      reservation.roomCode===link.roomCode&&reservation.matchId===link.matchId,'No matching committed party launch.');
+    const entry={epoch:reservation.epoch,...link,gameId:party.launch.gameId,completedAt,rosterDigest,result};
+    return this.write(partyId,{...old,party:reopenParty(party),reservation:null,history:[...history,entry].slice(-limitHistory)});
+  }
+  cancelRound(partyId:string,epoch:number):PartySnapshot {
+    const old=this.read(partyId);
+    need(old?.reservation?.epoch===epoch,'No matching party launch reservation.');
+    return this.write(partyId,{...old,party:reopenParty(old.party),reservation:null});
   }
 }
