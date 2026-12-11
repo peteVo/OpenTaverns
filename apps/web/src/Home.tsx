@@ -5,12 +5,13 @@ import { catalogueGenres, catalogueText } from './catalogue-text';
 import { RulesButton } from './Rules';
 import { ClubPreferenceControls, ClubWordmark, type ClubPreferences } from './ClubPreferences';
 import './catalogue.css';
-import { clockworkTutorialEnabled, mosaicTutorialEnabled, starloomTutorialEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
+import { clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
 
 const mosaicLessonLabel = { en: 'Learn Mosaic', de: 'Mosaic lernen', vi: 'Học chơi Mosaic' };
 const clockworkLessonLabel = { en: 'Learn Clockwork Couriers', de: 'Clockwork Couriers lernen', vi: 'Học chơi Clockwork Couriers' };
 const starloomLessonLabel = { en: 'Learn Starloom', de: 'Starloom lernen', vi: 'Học chơi Starloom' };
 const wildwaysLessonLabel = { en: 'Learn Wildways', de: 'Wildways lernen', vi: 'Học chơi Wildways' };
+const nightTransitLessonLabel = { en: 'Learn Night Transit', de: 'Night Transit lernen', vi: 'Học chơi Night Transit' };
 
 const groupSizes = Array.from({ length: 17 }, (_, index) => index + 2);
 const targetMinutes: Partial<Record<GameId, string>> = { mosaic: '15–25', 'clockwork-couriers': '20–30', 'night-transit': '25–45', starloom: '20–35' };
@@ -133,6 +134,7 @@ export default function Home(props: Props) {
               {clockworkTutorialEnabled && id === 'clockwork-couriers' && <a className="edition-lesson" href={`/learn/clockwork-couriers?lang=${locale}`}>{clockworkLessonLabel[locale]}</a>}
               {starloomTutorialEnabled && id === 'starloom' && <a className="edition-lesson" href={`/learn/starloom?lang=${locale}`}>{starloomLessonLabel[locale]}</a>}
               {wildwaysTutorialEnabled && id === 'wildways' && <a className="edition-lesson" href={`/learn/wildways?lang=${locale}`}>{wildwaysLessonLabel[locale]}</a>}
+              {nightTransitTutorialEnabled && id === 'night-transit' && <a className="edition-lesson" href={`/learn/night-transit?lang=${locale}`}>{nightTransitLessonLabel[locale]}</a>}
             </div>
           </article>;
         })}</div>
