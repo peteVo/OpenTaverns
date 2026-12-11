@@ -52,7 +52,21 @@ test('Impeccable Night Transit role/state matrix on desktop, tablet and phones',
      await page.getByRole('button',{name:'Fit city',exact:true}).click();await capture(`fit-${role}-${width}`);await page.getByRole('button',{name:'Zoom in',exact:true}).click();await page.getByRole('button',{name:role==='SHADOW'?'Center your position':'Center acting agent',exact:true}).click();
      if(role==='SHADOW'){await page.getByRole('checkbox',{name:'Double Move',exact:true}).check();await page.locator('.nt-legal-routes button').first().click();await page.locator('.nt-legal-routes button').first().click();await capture(`double-preview-${width}`);}
      await page.locator('.nt-header nav>button').first().click();await capture(`light-${role}-${width}`);await page.locator('.nt-header nav>button').first().click();
-     if(role==='SHADOW')for(const locale of ['de','vi']){await page.locator('.nt-header select').selectOption(locale);await noOverflow(page);await capture(`${locale}-${width}`);await page.locator('.nt-header nav>button').last().click();await expect(page.getByRole('dialog')).toBeVisible();await capture(`rules-${locale}-${width}`);await page.keyboard.press('Escape');}await page.locator('.nt-header select').selectOption('en');
+     const language = page.getByRole('combobox', { name: 'Language / Sprache / Ngôn ngữ', exact: true });
+     if(role==='SHADOW')for(const [locale, rulesLabel] of [['de', 'Spielregeln'], ['vi', 'Luật chơi']] as const){
+      await language.selectOption(locale);
+      await noOverflow(page);
+      await capture(`${locale}-${width}`);
+      const openRules = page.getByRole('button', { name: rulesLabel, exact: true });
+      const rules = page.locator('dialog.ot-rules');
+      await openRules.click();
+      await expect(rules).toBeVisible();
+      await capture(`rules-${locale}-${width}`);
+      await page.keyboard.press('Escape');
+      await expect(rules).toHaveCount(0);
+      await expect(openRules).toBeFocused();
+     }
+     await language.selectOption('en');
     }
     if(scenario==='DETECTIVE_RESPONSE'&&role==='DETECTIVE'){await openNotebook(page);await page.getByLabel('Deduction overlay',{exact:true}).selectOption('possible');await capture(`possible-${width}`);const moves=page.locator('.nt-legal-routes button:visible');if(await moves.count())await moves.first().click();}
     if(scenario==='TEAM_NOTES'&&role==='DETECTIVE'){await page.locator('.nt-team-panel>summary').click();await capture(`team-${width}`);}
