@@ -37,6 +37,10 @@ The restart integration test covers all ten host-only game types, a zero-seat lo
 
 Keep the directory outside static assets; it is gitignored. File creation requests owner-only access where supported; on Windows restrict its ACL to the server operator. Stop the server before copying the whole directory for a consistent backup. Keep the browser's existing cookies to recover private seats. Moving to a new origin requires the usual browser session considerations; a nickname is not a credential.
 
+For a restore rehearsal, leave the original stopped directory untouched. Restore a consistent copy into a new private data directory, with no copied live PID lock. Start an isolated instance with the compatible build and the same approved key material supplied separately. Verify that the expected match and revisions return, that original players retain only their authorized views, and that unrelated guests are denied. Take another consistent backup and verify the release/deployment rollback separately before replacing real data.
+
+The synthetic Cipher fixture in `apps/server/src/new-games-preview.test.ts` copies a completed preview room and its private archive to a fresh directory. An incorrect archive key leaves the room reachable by its original players but refuses replay. With the original synthetic key, the restored instance returns the same authorized master/reader frames, denies the spectator, and rematches without modifying either file in the source directory. This is a local rehearsal for those formats, not proof of restoring every store or a production volume.
+
 An OS process restart is covered. Deployment replacement also requires a persistent disk or volume at the configured path; default ephemeral container storage is insufficient. Disk loss still requires a backup. Existing games running on an older build before persistence was installed cannot be recovered retroactively.
 
 ## Verification

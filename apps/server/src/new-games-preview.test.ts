@@ -2,7 +2,7 @@ import {afterAll,beforeAll,expect,test} from 'vitest';
 import {build} from 'esbuild';
 import {spawn,type ChildProcess} from 'node:child_process';
 import {once} from 'node:events';
-import {mkdirSync,mkdtempSync,rmSync,unlinkSync} from 'node:fs';
+import {cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,unlinkSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createServer} from 'node:net';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -14,12 +14,12 @@ const root=resolve('.test-data');mkdirSync(root,{recursive:true});
 const directory=mkdtempSync(resolve(root,'new-games-'));
 let child:ChildProcess|undefined,base:string;
 const sockets=new Set<WebSocket>();
-async function start(development:boolean,enabled:boolean,replay=false){
+async function start(development:boolean,enabled:boolean,replay=false,dataDir=directory,replayKey=Buffer.alloc(32,43).toString('base64url')){
   const lease=createServer();lease.listen(0,'127.0.0.1');await once(lease,'listening');
   const port=(lease.address() as {port:number}).port;await new Promise<void>(r=>lease.close(()=>r()));
   base='http://127.0.0.1:'+port;
   child=spawn(process.execPath,[resolve(directory,'server.mjs'),'--port='+port,...(development?['--development']:[])],{
-    env:{...process.env,OPENTAVERNS_DATA_DIR:directory,OPENTAVERNS_ADMIN_KEY:'synthetic-preview-test-only-000000000000',OPENTAVERNS_PARTY_LOCAL_PREVIEW:'',OPENTAVERNS_NEW_GAMES_PREVIEW:enabled?'1':'0',OPENTAVERNS_CIPHER_REPLAY_PREVIEW:replay?'1':'0',OPENTAVERNS_CIPHER_REPLAY_KEY:Buffer.alloc(32,43).toString('base64url')},stdio:'ignore'});
+    env:{...process.env,OPENTAVERNS_DATA_DIR:dataDir,OPENTAVERNS_ADMIN_KEY:'synthetic-preview-test-only-000000000000',OPENTAVERNS_PARTY_LOCAL_PREVIEW:'',OPENTAVERNS_NEW_GAMES_PREVIEW:enabled?'1':'0',OPENTAVERNS_CIPHER_REPLAY_PREVIEW:replay?'1':'0',OPENTAVERNS_CIPHER_REPLAY_KEY:replayKey},stdio:'ignore'});
   await expect.poll(async()=>{if(child?.exitCode!==null)throw Error('Server exited.');try{return(await fetch(base+'/health')).ok;}catch{return false;}},{timeout:10000}).toBe(true);
 }
 async function stop(){if(child?.exitCode===null){const exited=once(child,'exit');child.kill();await exited;}for(const ws of sockets)ws.terminate();sockets.clear();}
@@ -92,7 +92,8 @@ test.each(['cipher','guildforge'] as const)('%s bots can finish and rematch with
  }finally{await stop();}
 },60000);
 
-test('Cipher replay admits only frozen human roles after terminal save, restart and rollback',async()=>{
+test('Cipher replay admits only frozen human roles after terminal save, backup restore and rollback',async()=>{
+  const restore=mkdtempSync(resolve(root,'new-games-restore-'));
   try{
     await start(true,true,true);
     const owner=await api('/api/tables','',{gameId:'cipher',name:'Host',cipherLocale:'de'});
@@ -147,10 +148,29 @@ test('Cipher replay admits only frozen human roles after terminal save, restart 
     await start(true,true,true);
     expect((await api(replay+'0',guests[master])).data).toEqual(first.data);
     expect((await api(replay+'2',guests[guesser])).data).toEqual(finish.data);
+    await stop();
+    expect(existsSync(resolve(directory,'server.lock'))).toBe(false);
+    const regular=code+'.preview.json',archive='cipher-history';
+    const originalTable=readFileSync(resolve(directory,regular));
+    const originalHistory=readFileSync(resolve(directory,archive,'history.json'));
+    // Restore only the stopped synthetic fixture into a fresh private directory.
+    cpSync(resolve(directory,regular),resolve(restore,regular),{errorOnExist:true,force:false});
+    cpSync(resolve(directory,archive),resolve(restore,archive),{recursive:true,errorOnExist:true,force:false});
+    await start(true,true,true,restore,Buffer.alloc(32,44).toString('base64url'));
+    expect((await api(path,guests[master])).data.matchId).toBe(match);
+    expect((await api(replay+'0',guests[master])).response.status).toBe(404);
+    await stop();
+    await start(true,true,true,restore);
+    expect((await api(path,guests[master])).data.matchId).toBe(match);
+    expect((await api(replay+'0',guests[master])).data).toEqual(first.data);
+    expect((await api(replay+'2',guests[guesser])).data).toEqual(finish.data);
+    expect((await api(replay+'0',watcher)).response.status).toBe(404);
     for(const c of guests)await wire(code,c);
     const rematch=await api(path+'/rematch',owner.cookie,{});
     expect(rematch.response.status).toBe(200);
     expect(rematch.data.matchId).not.toBe(match);
     expect((await api(replay+'0',guests[master])).response.status).toBe(404);
-  }finally{await stop();}
+    expect(readFileSync(resolve(directory,regular))).toEqual(originalTable);
+    expect(readFileSync(resolve(directory,archive,'history.json'))).toEqual(originalHistory);
+  }finally{await stop();rmSync(restore,{recursive:true,force:true});}
 },35000);
