@@ -362,3 +362,5 @@ The read-only Luna review identified existing browser fixtures and untested inte
 - Combined lint, typecheck, and 654 Vitest cases passed. Ordinary build omitted the inbox chunk. Both flagged Chromium cases passed, including genuine two-browser turn notices and saved read status; the focused backend integration also checked opt-in and old-notice deduplication.
 
 - M12 private moderation rules additionally passed three synthetic tests for verified shared-room eligibility, bounded intake, deduplication, seven-day retention and separately authorized moderator access. This is not a staffed queue, user report endpoint, or live enforcement.
+
+- M08 additionally has an unmounted account HTTP adapter. The synthetic trusted-provider seam, strict secure cookie, self lookup and logout passed three focused tests, together with the identity/session store tests (11 total). No live verifier, public route, signup or guest migration is enabled. GitHub reported no active default-branch rules and master unprotected at this check; that is not evidence about Render auto-deploy.
