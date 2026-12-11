@@ -16,8 +16,8 @@
 | M03 | Active | M02 | All ten titles have desktop and narrow gameplay samples. Exact corrected browser run passed 111 cases; a Saigon Grid themed finish/reload is verified; broader themed outcomes and device/assistive checks remain open. |
 | M04 | Active | M01–03 | All ten titles have engine-backed first-lesson previews. Mosaic, Wildways and Clockwork Couriers have complete default-off solo bot practice modes. Broader practice and production acceptance are open. |
 | M05 | Verified, local preview | M01–02 | Private parties completed Night Transit and Mosaic consecutively through restart, host transfer and retained results. Browser launch, return and cancellation passed. Release rollout remains off. |
-| M06 | Active | M01–04 | Cipher’s original word packs, engine and local multiplayer preview are verified. Playable tutorial, release-level QA and authorized replay integration remain open. |
-| M07 | Active | M01–04 | Guildforge’s engine and local multiplayer preview are verified. Playable tutorial, release-level QA and authorized replay integration remain open. |
+| M06 | Active | M01–04 | Cipher’s original word packs, engine and local multiplayer preview are verified. First lesson also verified; release-level QA and authorized replay integration remain open. |
+| M07 | Active | M01–04 | Guildforge’s engine and local multiplayer preview are verified. First lesson also verified; release-level QA and authorized replay integration remain open. |
 | M08 | Active | M01–02 | Profile, consent and scoped friendship rules tested in isolation; durable accounts and provider, guest linking, UI and cross-device acceptance remain open. |
 | M09 | Active | M01, M08 | Versioned participant-only Mosaic replay and bounded archival storage tested. Authenticated endpoints, UI, statistics and other titles remain open. |
 | M10 | Active | M02, M08 for account-specific features | Default-off static shelf installability and offline fallback passed Chromium. Native testing, notification delivery/preferences and inbox remain open. |
@@ -332,3 +332,10 @@ The read-only Luna review identified existing browser fixtures and untested inte
 - The separate async store validates canonical private snapshots and exact move/expiry revision fencing. A real match survived reopening between turns with stale jobs, duplicate submissions and an injected pre-rename failure. No server job, account route, notification or queue is enabled.
 
 - Final integrated builds and lint passed, with 627 Vitest cases; Chromium passed six ordinary cases and five enabled cases including existing Game Night.
+
+
+## M06/M07 First isolated lesson previews
+
+- `VITE_CIPHER_TUTORIAL=1` and `VITE_GUILDFORGE_TUTORIAL=1` independently enable the corresponding lazy direct `/learn/` routes. With the new-game shelf capability enabled, each cover links its lesson. Both lesson flags default off.
+- Cipher uses an explicitly synthetic deterministic word/key fixture. The learner submits a real clue as writer and chooses a real target as reader from the public projection; the writer's private key UI is removed before the guessing stage. Guildforge uses a fixed local deck to convert two Rivets, purchase one real Bench Seal and show the one-renown effect. Both previews stop after the starter action, not after a full tutorial curriculum.
+- All five model cases and scoped lint passed. Both builds, both applicable enabled Chromium cases and both default-off cases passed. Tests exercised EN/DE/VI, keyboard activation, narrow viewport and unchanged cookies, no API/WebSocket and no browser storage. Still no physical-device claim or rollout.

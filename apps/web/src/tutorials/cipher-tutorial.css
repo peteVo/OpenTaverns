@@ -1,0 +1,8 @@
+.cipher-lesson{box-sizing:border-box;max-width:62rem;margin:auto;padding:1rem;background:#fff2d6;color:#182e39;overflow-wrap:anywhere}
+.cipher-lesson :is(button,select,summary,a){min-height:44px;font:inherit}
+.cipher-lesson :is(a,summary){display:inline-flex;align-items:center;color:inherit}
+.cipher-lesson :focus-visible{outline:3px solid #25588b;outline-offset:2px}
+.cipher-lesson [aria-pressed=true]{box-shadow:inset 0 0 0 3px #25588b}
+.cipher-lesson-board{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:.5rem}
+.cipher-lesson-board button{width:100%;height:100%;overflow-wrap:anywhere}
+.cipher-lesson form{display:flex;flex-wrap:wrap;gap:.5rem}

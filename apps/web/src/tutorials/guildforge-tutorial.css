@@ -1,0 +1,8 @@
+.guildforge-lesson { box-sizing:border-box; max-inline-size:42rem; margin-inline:auto; padding:clamp(.75rem,4vw,2rem); background:#fff4dc; color:#26180d; border:1px solid #aa8055; border-radius:1rem; overflow-wrap:anywhere; }
+.guildforge-lesson h1 { font-size:clamp(1.45rem,5vw,2rem); }
+.guildforge-lesson button,.guildforge-lesson select { min-block-size:44px; max-inline-size:100%; padding:.45rem .7rem; border:1px solid #825832; border-radius:.4rem; background:#fffaf0; color:#26180d; font:inherit; }
+.guildforge-lesson button:focus-visible,.guildforge-lesson select:focus-visible,.guildforge-lesson h2:focus { outline:3px solid #81361e; outline-offset:3px; }
+.guildforge-lesson dl,.guildforge-lesson-actions,.guildforge-lesson-hand { display:flex; flex-wrap:wrap; gap:.55rem; }
+.guildforge-lesson-hand { padding:0; list-style:none; }
+.guildforge-lesson-hand li,.guildforge-lesson dl div { background:#f7e3bb; color:#26180d; padding:.4rem .55rem; border-radius:.35rem; }
+.guildforge-lesson dd { margin:0; font-weight:bold; }
