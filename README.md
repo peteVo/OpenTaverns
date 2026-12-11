@@ -241,7 +241,9 @@ The local Game Night preview supports invitation codes, a shared roster, game vo
 OPENTAVERNS_PARTY_LOCAL_PREVIEW=1 npm start -w @opentaverns/server -- --development
 ```
 
-Open **Game Night** on the shelf at `http://127.0.0.1:3000`. To try an invitation, open a separate browser profile at the same address and enter the code under **Join a party**. For a match, open a table from the game shelf. Keep the preview on the local machine.
+Open **Game Night** on the shelf at `http://127.0.0.1:3000`. To try an invitation, open a separate browser profile at the same address and enter the code under **Join a party**. Keep the preview on the local machine.
+
+For linked match previews, also set `OPENTAVERNS_PARTY_LAUNCH_PREVIEW=1` when starting the server. After voting and marking all players ready, the host can open the selected game’s table. Party members can enter their reserved roles and return to the same party. Each linked table supports one match in this preview.
 
 Development references:
 - [Product goal](GOAL.md)

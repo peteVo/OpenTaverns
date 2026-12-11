@@ -17,7 +17,7 @@ import Home from './Home';
 import { ClubLobby, ConnectionNotice } from './ClubLobby';
 import { ClubWordmark, useClubPreferences } from './ClubPreferences';
 import { lobbyText } from './lobby-text';
-import { gameNightEnabled } from './game-night-preview';
+import { gameNightEnabled, gameNightLabel, gameNightReturn } from './game-night-preview';
 import { hearthlandsTutorialEnabled, mosaicPracticeEnabled, saigonGridTutorialEnabled, werewolfTutorialEnabled, blackoutTutorialEnabled, clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
 
 const sharedLobbies = import.meta.env.VITE_LEGACY_LOBBIES !== '1';
@@ -45,7 +45,7 @@ const WerewolfTutorial = werewolfTutorialEnabled ? lazy(() => import('./tutorial
 const BlackoutTutorial = blackoutTutorialEnabled ? lazy(() => import('./tutorials/BlackoutTutorial')) : null;
 const MosaicPractice = mosaicPracticeEnabled ? lazy(() => import('./tutorials/MosaicPractice')) : null;
 const HearthlandsTutorial = hearthlandsTutorialEnabled ? lazy(() => import('./tutorials/HearthlandsTutorial')) : null;
-type RoomBase = { matchId: string; code: string; inviteUrl: string; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean }[] };
+type RoomBase = { matchId: string; code: string; inviteUrl: string; partyId?: string; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean }[] };
 type HearthRoomView = RoomBase & { gameId: 'hearthlands'; game: View | null };
 type GridRoomView = RoomBase & { gameId: 'saigon-grid'; game: GridView | null };
 type BlackoutRoomView = RoomBase & { gameId: 'blackout'; game: BlackoutView | null; deadlineAt: number | null };
@@ -217,7 +217,7 @@ function App() {
   }
 
   const retry = waitingRetry ? () => retryConnection.current() : undefined;
-  const lobby = sharedLobbies && room && !room.game ? { preferences, connected, retry } : undefined;
+  const lobby = room && !room.game && (sharedLobbies || room.partyId) ? { preferences, connected, retry } : undefined;
   const recover = !connected && <ConnectionNotice preferences={preferences} retry={retry}/>;
   if (room) {
     const actions = { send, start, rematch, manageBot, error };
@@ -227,6 +227,10 @@ function App() {
 
     return <>
       {!lobby && recover}
+      {gameNightEnabled && room.game && room.partyId && <nav className="club-surface club-match-party" lang={preferences.locale} aria-label={gameNightLabel[preferences.locale]}
+        data-theme={preferences.afterHours ? 'after-hours' : 'daylight'}>
+        <a className="club-button club-party-link" href={`/game-night/${room.partyId}`}>{gameNightReturn[preferences.locale]}</a>
+      </nav>}
       {!lobby && room.isHost && room.hostOnly && <div className="host-only-banner" role="status">Hosting only · {room.hostName}. Players join on their own screens.</div>}
       <Suspense fallback={<div className="ot-loading" role="status">{lobbyText[preferences.locale].openingTable}</div>}>
         {room.gameId === 'night-transit' ? <NightTransit room={room} {...actions} configure={configureNight} clubLobby={lobby}/>

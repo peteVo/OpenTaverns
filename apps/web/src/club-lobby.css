@@ -37,8 +37,13 @@
 .club-seat-replace { max-width: 100%; overflow-wrap: anywhere; }
 .club-table-actions, .club-invite-actions { display: flex; flex-wrap: wrap; align-items: start; gap: 8px; }
 .club-table-actions > button { flex: 1 1 auto; }
+.club-table-actions > button:only-child { flex: 0 1 auto; }
 .club-button, .club-table-actions .club-primary, .club-setup-fields button { min-height: 44px; padding: 8px 12px; line-height: 1.2; font-weight: 680; }
 .club-button { border: 1px solid var(--club-control-line); color: var(--club-ink); background: var(--club-field); }
+.club-party-link { display: inline-flex; align-items: center; }
+.club-match-party { padding-inline: var(--club-gutter); background: var(--club-paper); border-bottom: 1px solid var(--club-line); }
+.club-match-party .club-party-link { border-color: transparent; background: transparent; }
+.club-match-party a:focus-visible { outline: 3px solid var(--club-focus); outline-offset: -3px; }
 .club-invite-actions .copy-invite .club-button { border-color: var(--club-control-line); background: var(--club-field); }
 .club-button:hover:not(:disabled) { border-color: var(--club-accent); }
 .club-lobby button:disabled:not(.ot-rules *) { opacity: 1; background: var(--club-counter); border-color: var(--club-line); color: var(--club-muted); }

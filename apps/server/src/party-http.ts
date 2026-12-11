@@ -107,7 +107,8 @@ export function localPartyHandler(directory:string,key:Buffer|null,adminKey:stri
     const origin=localOrigin(req), requestOrigin=req.headers.origin;
     if(!origin||((!(reading||checking)||requestOrigin!==undefined)&&requestOrigin!==origin))return reply(res,404,errors.hidden);
     if(checking) {
-      res.writeHead(204,{'cache-control':'no-store','cross-origin-resource-policy':'same-origin'});
+      res.writeHead(204,{'cache-control':'no-store','cross-origin-resource-policy':'same-origin',
+        ...(rooms?.allowLaunch?{'x-opentaverns-party-launch':'1'}:{})});
       res.end();
       return;
     }
@@ -166,13 +167,13 @@ export function localPartyHandler(directory:string,key:Buffer|null,adminKey:stri
     if(!session)return reply(res,404,errors.hidden);
     const actor=partyActorId(key,id,session);
     if(launching&&rooms) {
-      let input:z.infer<typeof launchInput>;
-      try{input=launchInput.parse(await readBody(req));}catch{return reply(res,400,errors.invalid);}
+      const input=launchInput.safeParse(await readBody(req).catch(()=>undefined));
       try{
         let current=store.read(id);
         if(!current||current.party.phase==='dissolved'||current.party.hostId!==actor)return reply(res,404,errors.hidden);
+        if(!input.success)return reply(res,400,errors.invalid);
         let next:ReturnType<typeof createParty>;
-        try{next=applyPartyCommand(current.party,actor,{type:'launch',...input});}catch{return reply(res,409,errors.invalid);}
+        try{next=applyPartyCommand(current.party,actor,{type:'launch',...input.data});}catch{return reply(res,409,errors.invalid);}
         if(next!==current.party){
           const reserved=new Set(store.load().flatMap(({reservation})=>reservation?[reservation.roomCode]:[]));
           current=store.reserveLaunch(next,{launchId:randomBytes(12).toString('hex'),roomCode:rooms.allocateCode(reserved)});

@@ -7,7 +7,7 @@ import { useGameNightAccess } from './game-night-preview';
 import { gameNightText } from './game-night-text';
 import './game-night.css';
 
-type PartyView = ReturnType<typeof projectParty>;
+type PartyView = ReturnType<typeof projectParty> & { roomCode?: string | null };
 type RosterCommand = Exclude<PartyCommand, { type: 'join' | 'launch' }>;
 type Message = 'missing' | 'invalid' | 'conflict' | 'offline' | 'failure';
 const entryPath = '/game-night';
@@ -48,13 +48,15 @@ export default function GameNight() {
   const writing = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const host = !!party && party.hostId === party.self.id;
+  const launched = party?.phase === 'launched';
   const me = party?.members.find(member => member.id === party.self.id);
 
   useEffect(() => { document.documentElement.lang = locale; }, [locale]);
 
   function show(next: PartyView) {
-    setParty(prior => prior?.id === next.id && prior.revision >= next.revision ? prior : next);
-    if (next.hostId !== next.self.id) {
+    setParty(prior => prior?.id === next.id && (prior.revision > next.revision ||
+      (prior.revision === next.revision && prior.roomCode === next.roomCode)) ? prior : next);
+    if (next.hostId !== next.self.id || next.phase !== 'open') {
       setInvite('');
       setConfirmClose(false);
       setNextHost('');
@@ -162,6 +164,15 @@ export default function GameNight() {
     });
   }
 
+  async function launchMatch() {
+    if (!party) return;
+    await act(async () => {
+      const { epoch, revision } = party;
+      show(await request<PartyView>(`${endpoint}/${partyId}/launch`, { epoch, revision, requestId: crypto.randomUUID() }));
+      heading.current?.focus();
+    });
+  }
+
   const playerCount = party?.members.filter(member => member.role === 'player').length ?? 0;
   return <main className="club-home night-party" data-theme={afterHours ? 'after-hours' : 'daylight'} lang={locale}>
     <header className="club-masthead">
@@ -197,7 +208,7 @@ export default function GameNight() {
           </form>
         </section>
       </> : <>
-        <p className="night-party-intro">{text.scope}</p>
+        {!launched && <p className="night-party-intro">{allowed.canLaunch ? text.matchScope : text.scope}</p>}
         <fieldset className="night-party-layout" disabled={busy || disconnected} aria-busy={busy}>
           <section aria-labelledby="party-roster-title">
             <h2 id="party-roster-title">{text.roster}</h2>
@@ -209,25 +220,36 @@ export default function GameNight() {
                 <span data-ready={member.ready}>{member.role === 'spectator' ? text.spectator : member.ready ? text.ready : text.waiting}</span>
               </li>)}
             </ul>
-            <div className="night-party-actions">
+            {!launched && <div className="night-party-actions">
               {me.role === 'player' && <button className="club-primary" type="button" onClick={() => void command({ type: 'ready', epoch: party.epoch, version: party.self.readyVersion, ready: !me.ready })}>
                 {me.ready ? text.markWaiting : text.markReady}
               </button>}
               <label>{text.changeRole}<select value={me.role} onChange={event => void command({ type: 'role', epoch: party.epoch, role: event.target.value as PartyRole })}>
                 <option value="player">{text.player}</option><option value="spectator">{text.spectator}</option>
               </select></label>
-            </div>
+            </div>}
           </section>
           <section aria-labelledby="party-ballot-title">
-            <h2 id="party-ballot-title">{text.ballot}</h2>
-            {party.tally.length ? <ul className="night-party-ballot">{party.tally.map(({ gameId, votes }) => <li key={gameId}>
-              <button type="button" aria-pressed={party.self.vote === gameId} onClick={() => void command({ type: 'vote', epoch: party.epoch, version: party.self.voteVersion, gameId })}>
-                <strong>{gameCatalog[gameId].name}</strong><span>{party.winner === gameId && <b>{text.leading} · </b>}{text.voteCount(votes)}</span>
-              </button>
-            </li>)}</ul> : <p>{text.noGames}</p>}
-            {party.self.vote && <button type="button" className="night-party-button" onClick={() => void command({ type: 'vote', epoch: party.epoch, version: party.self.voteVersion, gameId: null })}>{text.clearVote}</button>}
+            <h2 id="party-ballot-title">{launched && party.launch ? gameCatalog[party.launch.gameId].name : text.ballot}</h2>
+            {launched ? <>
+              {party.roomCode ? <a className="club-primary night-party-open" href={`/t/${party.roomCode}`}>{text.openTable}</a> : <>
+                <p role="status">{text.roomPending}</p>
+                {host && allowed.canLaunch && <button className="night-party-button" type="button" onClick={() => void launchMatch()}>{text.retryLaunch}</button>}
+              </>}
+            </> : <>
+              {party.tally.length ? <ul className="night-party-ballot">{party.tally.map(({ gameId, votes }) => <li key={gameId}>
+                <button type="button" aria-pressed={party.self.vote === gameId} onClick={() => void command({ type: 'vote', epoch: party.epoch, version: party.self.voteVersion, gameId })}>
+                  <strong>{gameCatalog[gameId].name}</strong><span>{party.winner === gameId && <b>{text.leading} · </b>}{text.voteCount(votes)}</span>
+                </button>
+              </li>)}</ul> : <p>{text.noGames}</p>}
+              <div className="night-party-actions">
+                {party.self.vote && <button type="button" className="night-party-button" onClick={() => void command({ type: 'vote', epoch: party.epoch, version: party.self.voteVersion, gameId: null })}>{text.clearVote}</button>}
+                {host && allowed.canLaunch && <button className="club-primary" type="button" onClick={() => void launchMatch()}
+                  disabled={!party.winner || party.members.some(member => member.role === 'player' && !member.ready)}>{text.launch}</button>}
+              </div>
+            </>}
           </section>
-          <section className="night-party-desk" aria-label={host ? text.invitation : text.leave}>
+          {!launched && <section className="night-party-desk" aria-label={host ? text.invitation : text.leave}>
             {host ? <>
               <div>
                 <h2>{text.invitation}</h2>
@@ -253,9 +275,9 @@ export default function GameNight() {
                 </div> : <button type="button" className="night-party-button" onClick={() => setConfirmClose(true)}>{text.close}</button>}
               </div>
             </> : <button type="button" className="night-party-button" onClick={() => void command({ type: 'leave', epoch: party.epoch })}>{text.leave}</button>}
-          </section>
+          </section>}
         </fieldset>
-        <p className="night-party-note">{text.resets}</p>
+        {!launched && <p className="night-party-note">{text.resets}</p>}
       </>}
     </div>
     <footer className="club-footer"><a href="/">{text.shelf}</a></footer>

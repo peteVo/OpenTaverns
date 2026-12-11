@@ -6,12 +6,13 @@ import { ClubPreferenceControls, ClubWordmark, type ClubPreferences } from './Cl
 import { CopyInviteButton } from './InvitationCopy';
 import { RulesButton } from './Rules';
 import { catalogueGenres, catalogueText } from './catalogue-text';
+import { gameNightEnabled, gameNightLabel, gameNightReturn } from './game-night-preview';
 import { lobbyText } from './lobby-text';
 import './club-lobby.css';
 
 type Seat = { id: string; name: string; connected: boolean; bot: boolean };
 type LobbyRoom = {
-  gameId: GameId; code: string; inviteUrl: string; seats: Seat[];
+  gameId: GameId; code: string; inviteUrl: string; seats: Seat[]; partyId?: string;
   host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean;
 };
 
@@ -52,7 +53,8 @@ export function ClubLobby({ room, preferences, connected, retry, error, start, m
   const hasAway = room.seats.some(seat => !seat.bot && !seat.connected);
   const ready = connected && room.seats.length >= minPlayers && room.seats.length <= maxPlayers && !hasAway && setupReady;
   const startLabel = (locale === 'en' ? startLabels[room.gameId] : undefined) ?? text.start(name);
-  const readiness = room.seats.length < minPlayers ? text.minimum(minPlayers) : hasAway ? text.awayHint : setupReady ? text.enough : text.unsaved;
+  const readiness = room.seats.length < minPlayers ? text.minimum(minPlayers)
+    : hasAway ? (room.partyId ? text.partyAwayHint : text.awayHint) : setupReady ? text.enough : text.unsaved;
 
   async function act(kind: 'start' | 'seats', seat?: string) {
     if (actionPending.current) return;
@@ -84,17 +86,18 @@ export function ClubLobby({ room, preferences, connected, retry, error, start, m
       </div>
       <aside className="club-invite-ticket" aria-labelledby="invite-heading">
         <div className="club-invite-heading">
-          <h2 id="invite-heading">{text.invite}</h2>
+          <h2 id="invite-heading">{room.partyId ? gameNightLabel[locale] : text.invite}</h2>
           <p className="club-table-code"><span>{text.table}</span> <code>{room.code}</code></p>
         </div>
         <div className="club-invite-actions">
-          <CopyInviteButton url={room.inviteUrl} className="club-button" locale={locale}/>
+          {room.partyId ? gameNightEnabled && <a className="club-button club-party-link" href={`/game-night/${room.partyId}`}>{gameNightReturn[locale]}</a>
+            : <CopyInviteButton url={room.inviteUrl} className="club-button" locale={locale}/>}
           <RulesButton className="club-button" gameId={room.gameId} label={text.rules} locale={locale}/>
         </div>
-        <details className="club-invite-scan">
+        {!room.partyId && <details className="club-invite-scan">
           <summary>{text.scanned}</summary>
           <QRCodeSVG value={room.inviteUrl} size={132} marginSize={3} title={text.scanned}/>
-        </details>
+        </details>}
       </aside>
       <div className="club-lobby-main">
         <section className="club-seat-section" aria-labelledby="seat-heading">
@@ -104,14 +107,14 @@ export function ClubLobby({ room, preferences, connected, retry, error, start, m
             {room.seats.map(seat => <li key={seat.id}>
               <span className="club-seat-name">{seat.name}{seat.id === room.self && <small> · {text.you}</small>}{assignments?.get(seat.id) && <small className="club-assignment">{assignments.get(seat.id)}</small>}</span>
               <span className="club-seat-state" data-away={!seat.bot && !seat.connected}>{seat.bot ? text.bot : seat.connected ? text.connected : text.away}{seat.id === room.host ? ` · ${text.host}` : ''}</span>
-              {room.isHost && !seat.connected && !seat.bot && seat.id !== room.host &&
+              {room.isHost && !room.partyId && !seat.connected && !seat.bot && seat.id !== room.host &&
                 <button className="club-button club-seat-replace" type="button" disabled={!connected || !!busy} onClick={() => void act('seats', seat.id)}>{text.replaceSeat(seat.name)}</button>}
             </li>)}
           </ol>
           {room.isHost ? <>
             <div className="club-table-actions">
               <button className="club-primary" type="button" disabled={!ready || !!busy} onClick={() => void act('start')}>{busy === 'start' ? text.opening : startLabel}</button>
-              <button className="club-button" type="button" disabled={!connected || !!busy || room.seats.length >= maxPlayers} onClick={() => void act('seats')}>{text.add}</button>
+              {!room.partyId && <button className="club-button" type="button" disabled={!connected || !!busy || room.seats.length >= maxPlayers} onClick={() => void act('seats')}>{text.add}</button>}
             </div>
             {connected && <p className="club-table-note">{readiness}{!setupReady && <> <a href="#club-game-setup">{text.settings}</a></>}</p>}
           </> : <p className="club-table-note">{text.waiting}</p>}

@@ -2,6 +2,7 @@ import {expect,test,type Page} from '@playwright/test';
 
 const preview=process.env.OPENTAVERNS_PARTY_LOCAL_PREVIEW==='1';
 const uiPreview=process.env.VITE_GAME_NIGHT_PREVIEW==='1';
+const launchPreview=process.env.OPENTAVERNS_PARTY_LAUNCH_PREVIEW==='1';
 const endpoint='/api/parties';
 const call=(page:Page,path:string,body?:object)=>page.evaluate(async({path,body})=>{
   const response=await fetch(path,body===undefined?undefined:{
@@ -35,6 +36,7 @@ test('Game Night UI hosts, admits, and updates a private roster across browsers'
     await host.getByLabel('Display name').fill('Host');
     await host.getByRole('button',{name:'Host a party',exact:true}).last().click();
     await expect(host.getByRole('heading',{name:'At the table'})).toBeVisible();
+    if(!launchPreview)await expect(host.getByRole('button',{name:'Open the party table'})).toHaveCount(0);
     await host.getByRole('button',{name:'Make an invitation code'}).click();
     await host.getByRole('button',{name:'Copy invitation code'}).click();
     const invite=await host.getByLabel('Selected invitation code').inputValue();
@@ -121,7 +123,64 @@ test('three independent browser guests share a private local party without openi
     expect(transfer.status).toBe(200);
     expect((await call(observer,path+'/join',{invite:secret,name:'Observer',role:'spectator'})).status).toBe(404);
     expect((await contexts[2]!.cookies()).some(cookie=>cookie.name==='ot_session')).toBe(false);
-    expect((await call(friend,path+'/launch',{})).status).toBe(404);
+    expect((await call(host,path+'/launch',{})).status).toBe(404);
+    expect((await call(friend,path+'/launch',{})).status).toBe(launchPreview?400:404);
     expect(new URL(friend.url()).pathname).toBe('/');
   }finally{await Promise.all(contexts.map(context=>context.close()));}
+});
+
+test('Game Night opens a linked Mosaic table for the reserved browser guests',async({browser,baseURL},testInfo)=>{
+  test.skip(!preview||!uiPreview||!launchPreview,'Requires the local launch API and flagged front-end build.');
+  const hostBrowser=await browser.newContext({baseURL,viewport:{width:1440,height:1000}});
+  const guestBrowser=await browser.newContext({baseURL,viewport:{width:320,height:760},isMobile:true,hasTouch:true});
+  try{
+    const [host,guest]=await Promise.all([hostBrowser.newPage(),guestBrowser.newPage()]);
+    await host.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:undefined}));
+    await host.goto('/game-night');
+    await host.getByLabel('Display name').fill('Host');
+    await host.getByRole('button',{name:'Host a party',exact:true}).last().click();
+    await host.getByRole('button',{name:'Make an invitation code'}).click();
+    await host.getByRole('button',{name:'Copy invitation code'}).click();
+    const code=await host.getByLabel('Selected invitation code').inputValue();
+
+    await guest.goto('/game-night');
+    await guest.getByRole('button',{name:'Join a party',exact:true}).tap();
+    await guest.getByLabel('Display name').fill('Guest');
+    await guest.getByLabel('Invitation code',{exact:true}).fill(code);
+    await guest.getByRole('button',{name:'Join a party',exact:true}).last().tap();
+    const start=host.getByRole('button',{name:'Open the party table'});
+    await expect(start).toBeDisabled();
+    await host.getByRole('button',{name:/^Mosaic/}).click();
+    await host.getByRole('button',{name:'Mark ready',exact:true}).click();
+    await expect(start).toBeDisabled();
+    await guest.getByRole('button',{name:'Mark ready',exact:true}).tap();
+    await expect(start).toBeEnabled();
+    await start.click();
+    const hostLink=host.getByRole('link',{name:'Go to the game table'});
+    const guestLink=guest.getByRole('link',{name:'Go to the game table'});
+    await expect(host.getByLabel('Selected invitation code')).toHaveCount(0);
+    await expect(hostLink).toHaveAttribute('href',/^\/t\/[A-Z0-9]{6}$/);
+    await expect(guestLink).toHaveAttribute('href',(await hostLink.getAttribute('href'))!);
+    await guest.getByRole('button',{name:'After Hours',exact:true}).tap();
+    await expect(guest.locator('main')).toHaveAttribute('data-theme','after-hours');
+    expect(await guest.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await guest.screenshot({path:testInfo.outputPath('linked-party-phone.png'),fullPage:true});
+
+    await guestLink.tap();
+    await hostLink.click();
+    await expect(guest.getByRole('link',{name:'Back to Game Night'})).toBeVisible();
+    await expect(host.getByRole('button',{name:'Add a bot'})).toHaveCount(0);
+    await expect(host.getByRole('button',{name:'Copy link'})).toHaveCount(0);
+    const begin=host.getByRole('button',{name:'Begin Mosaic'});
+    await expect(begin).toBeEnabled();
+    await host.screenshot({path:testInfo.outputPath('linked-lobby-desktop.png'),fullPage:true});
+    await begin.click();
+    await expect(guest.locator('.mx-game')).toBeVisible();
+    await expect(guest.getByRole('navigation',{name:'Game Night'})).toBeVisible();
+    await guest.screenshot({path:testInfo.outputPath('linked-match-phone.png'),fullPage:true});
+    await guest.getByRole('link',{name:'Back to Game Night'}).tap();
+    await expect(guest.getByRole('link',{name:'Go to the game table'})).toBeVisible();
+    await guest.getByRole('link',{name:'Go to the game table'}).tap();
+    await expect(guest.locator('.mx-game')).toBeVisible();
+  }finally{await Promise.all([hostBrowser.close(),guestBrowser.close()]);}
 });
