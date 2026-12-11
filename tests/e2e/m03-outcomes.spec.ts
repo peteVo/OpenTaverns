@@ -241,3 +241,50 @@ test('Starloom closes all six rounds with readable scores in both palettes after
     await page.screenshot({path:info.outputPath(`starloom-final-${width}.png`),fullPage:true,animations:'disabled'});
   }
 });
+
+test('Werewolf names the winning seats across palettes and keeps rematch host-only', async ({ page, browser, baseURL }, info) => {
+  const name = 'WWWWWWWWWWWWWWWWWWWWWWWW';
+  const created = await page.request.post('/api/tables', {
+    data: { name, gameId: 'werewolf', scenario: 'CUPID_CROSS_TEAM_LOVERS', seed: 42 }
+  });
+  expect(created.ok()).toBe(true);
+  const { code } = await created.json();
+  const path = '/api/tables/' + code;
+  const room = await (await page.request.get(path)).json();
+  expect(room.game.outcome.team).toBe('LOVERS');
+  const winners = room.game.outcome.winners.map((id: string) => room.seats.find((seat: { id: string }) => seat.id === id).name);
+  expect(winners).toHaveLength(2);
+  expect(winners).toContain(name);
+  await page.goto('/t/' + code);
+  const theme = page.getByRole('button', { name: 'After Hours', exact: true });
+  const result = page.getByRole('region', { name: 'Lovers victory' });
+  const again = result.getByRole('button', { name: /Play Again/ });
+  for (const [width, height] of [[320, 760], [1440, 900]] as const) {
+    await page.setViewportSize({ width, height });
+    for (const dark of [false, true]) {
+      if ((await theme.getAttribute('aria-pressed')) !== String(dark)) {
+        if (width === 320) await theme.tap();
+        else { await theme.focus(); await page.keyboard.press('Enter'); }
+      }
+      await expect(theme).toHaveAttribute('aria-pressed', String(dark));
+      await page.reload();
+      await expect(theme).toHaveAttribute('aria-pressed', String(dark));
+      await expect(result.getByRole('list', { name: 'Winning players' }).getByRole('listitem')).toHaveText(winners);
+      await again.focus();
+      await expect(again).toBeFocused();
+      expect((await again.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await result.screenshot({ path: info.outputPath('werewolf-lovers-' + width + '-' + dark + '.png') });
+    }
+  }
+  const spectator = await browser.newContext({ baseURL, viewport: { width: 320, height: 760 } });
+  try {
+    const viewer = await spectator.newPage();
+    expect((await viewer.request.post(path + '/join', { data: { name: 'Observer', spectator: true } })).ok()).toBe(true);
+    await viewer.goto('/t/' + code);
+    const publicResult = viewer.getByRole('region', { name: 'Lovers victory' });
+    await expect(publicResult.getByRole('listitem')).toHaveText(winners);
+    await expect(publicResult.getByRole('button', { name: /Play Again/ })).toHaveCount(0);
+    await expect(viewer.getByRole('button', { name: 'Open private area', exact: true })).toHaveCount(0);
+  } finally { await spectator.close(); }
+});

@@ -95,3 +95,8 @@
   .ww-game-header { padding-inline: 12px; gap: 8px; }
   .ww-game-header .ww-game-title { font-size: .73rem; letter-spacing: .04em; }
 }
+
+.ww-final { min-width: 0; }
+.ww-final-winners { margin-block: 0 16px; padding-inline-start: 1.25em; overflow-wrap: anywhere; }
+.ww-final-winners li + li { margin-block-start: 4px; }
+.ww-final .ww-primary { min-height: 44px; }
