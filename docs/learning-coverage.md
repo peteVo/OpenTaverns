@@ -1,0 +1,20 @@
+# What each game’s practice mode covers
+
+All learning routes are opt-in local previews. A guided lesson is a short, real engine exercise; it is not a full match. Full practice plays through the real game and keeps the outcome in the current page. Neither mode joins a live room or records a competitive result.
+
+| Game | Guided first move | Full local practice |
+| --- | --- | --- |
+| Mosaic | Place both tiles and make a matching connection. | Yes; a ten-round match against the local opponent. |
+| Wildways | Rotate and place a legal tile. | Yes; the full landscape-building match. |
+| Clockwork Couriers | Program the robot to pick up a parcel. | Yes; all eight program-and-resolve rounds. |
+| Starloom | Use Focus to change the value of a draft. | Yes; all six rounds. |
+| Tidecall | Follow the led suit from the learner’s actual hand. | Yes; a full ten-round match. |
+| Night Transit | Read a public clue and confirm a legal pursuit move. | Detective side only: control the five Detectives versus the local Shadow. No solo Shadow mode. |
+| Guildforge | Enter the market and buy a real Guild Seal. | Yes; twelve rounds against a local opponent when the new title preview is enabled. |
+| Hearthlands | Place the first lodge according to the real setup rules. | Not offered. The lesson does not teach the full resource trade or hidden-card game. A future practice mode needs a browser-safe engine path beyond setup and opponents using only their own projections. |
+| Saigon Grid | Roll and decide whether to buy a real holding, with upkeep shown separately. | Not offered. Property negotiation and full city-economy outcomes are not covered by the first purchase. |
+| Blackout | Seal a real simultaneous response from one private brief. | Not offered. A full solo variant must preserve separate roles and knowledge; it would not replace a human teamwork playtest. |
+| Werewolf | Use the Seer’s actual night action. | Not offered. Role secrecy and a scripted Seer action do not reproduce human discussion or persuasion. |
+| Cipher | Play a guarded first clue-and-guess exercise. | Not offered. Seeded bot matches verify rules and turn-taking, not human clue quality. The new title is still a preview. |
+
+When enabled, the shelf labels the two modes separately in English, German and Vietnamese. See the [preview flags](../apps/web/src/tutorials/preview-flags.ts) and the [README](../README.md) for local setup. Browser automation checks navigation, real moves and representative narrow layouts; it is not a physical-device, screen-reader or human balance evaluation.
