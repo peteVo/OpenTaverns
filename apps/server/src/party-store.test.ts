@@ -1,0 +1,120 @@
+import {mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,statSync,symlinkSync,writeFileSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {afterEach,describe,expect,it} from 'vitest';
+import {applyPartyCommand,createParty,type Party} from './party-model';
+import {PartyStore} from './party-store';
+import {TableStore} from './storage';
+
+const root=resolve('.test-data');
+mkdirSync(root,{recursive:true});
+const clean:Array<()=>void>=[];
+afterEach(()=>{while(clean.length) clean.pop()!();});
+function fixture(hook?:()=>void) {
+  const path=mkdtempSync(join(root,'party-store-'));
+  clean.push(()=>rmSync(path,{recursive:true,force:true}));
+  const tables=new TableStore<{code:string}>(path);
+  clean.push(()=>tables.close());
+  return {path,tables,store:new PartyStore(path,{beforeRename:hook})};
+}
+const open=(key='night')=>createParty(key,{id:'host',name:'Host',role:'player'});
+const joinParty=(p:Party)=>applyPartyCommand(p,'guest',{type:'join',epoch:p.epoch,name:'Guest',role:'player'});
+function preparing(store:PartyStore,key='night') {
+  let p=open(key);
+  store.save(p);
+  p=joinParty(p); store.save(p);
+  p=applyPartyCommand(p,'guest',{type:'vote',epoch:p.epoch,version:0,gameId:'mosaic'}); store.save(p);
+  for(const actor of ['host','guest']) {p=applyPartyCommand(p,actor,{type:'ready',epoch:p.epoch,version:0,ready:true});store.save(p);}
+  return p;
+}
+const launch=(p:Party)=>applyPartyCommand(p,'host',{type:'launch',epoch:p.epoch,revision:p.revision,requestId:'requested-1'});
+const link={launchId:'launch-1',roomCode:'ZXY456'};
+
+describe('Party snapshot storage',()=>{
+  it('keeps Party IDs and files separate, persists open roster, and rejects stale writes',()=>{
+    const {path,tables,store}=fixture();
+    const host=open('ABC234'), joined=joinParty(host);
+    tables.save({code:'ABC234'});
+    expect(store.save(host)).toMatchObject({version:1,party:host,reservation:null});
+    expect(store.save(joined)).toMatchObject({party:joined});
+    expect(store.save(joined)).toEqual(store.read(joined.id));
+    expect(()=>store.save(host)).toThrow('Stale party snapshot');
+    expect(tables.load()).toEqual([{code:'ABC234'}]);
+    expect(statSync(join(store.directory,'ABC234.json')).mode&0o777).toBe(0o600);
+    tables.close();
+    const reopenedTables=new TableStore(path);clean.push(()=>reopenedTables.close());
+    expect(new PartyStore(path).load()).toEqual([{version:1,party:joined,reservation:null}]);
+  });
+
+  it('recovers a pending reservation and returns its terminal receipt across restarts without making a room',()=>{
+    const {path,tables,store}=fixture();
+    const party=launch(preparing(store));
+    const pending=store.reserveLaunch(party,link);
+    expect(pending.reservation).toEqual({status:'pending',epoch:party.epoch,...link});
+    tables.close();
+    const reopenedTables=new TableStore<{code:string}>(path);clean.push(()=>reopenedTables.close());
+    const revived=new PartyStore(path);
+    expect(revived.load()).toEqual([pending]);
+    expect(revived.reserveLaunch(party,link)).toEqual(pending);
+    expect(()=>revived.reserveLaunch(party,{...link,roomCode:'ABC234'})).toThrow('already been reserved');
+    expect(()=>revived.settleLaunch(party.id,{...link,launchId:'another'},{status:'canceled'})).toThrow('No matching');
+    const committed=revived.settleLaunch(party.id,link,{status:'committed',matchId:'match-1'});
+    expect(committed.reservation).toMatchObject({status:'committed',matchId:'match-1',...link});
+    expect(new PartyStore(path).reserveLaunch(party,link)).toEqual(committed);
+    expect(new PartyStore(path).settleLaunch(party.id,link,{status:'committed',matchId:'match-1'})).toEqual(committed);
+    expect(()=>revived.settleLaunch(party.id,link,{status:'canceled'})).toThrow('already settled');
+    expect(reopenedTables.load()).toEqual([]);
+  });
+
+  it('retains the previous snapshot on interrupted reservation and settlement, and ignores only staged-file remnants',()=>{
+    let interrupt=false;
+    const {path,store}=fixture(()=>{if(interrupt) throw Error('Injected interruption');});
+    const ready=preparing(store), previous=readFileSync(join(store.directory,'night.json'));
+    const party=launch(ready);
+    interrupt=true;
+    expect(()=>store.reserveLaunch(party,link)).toThrow('Injected interruption');
+    expect(readFileSync(join(store.directory,'night.json'))).toEqual(previous);
+    expect(readdirSync(store.directory)).toEqual(['night.json']);
+    writeFileSync(join(store.directory,`.staged-${'a'.repeat(32)}.tmp`),'abandoned');
+    expect(new PartyStore(path).read('night')?.party.phase).toBe('open');
+    interrupt=false;
+    const pending=store.reserveLaunch(party,link);
+    interrupt=true;
+    expect(()=>store.settleLaunch(party.id,link,{status:'committed',matchId:'match-2'})).toThrow('Injected interruption');
+    expect(new PartyStore(path).load()).toEqual([pending]);
+    interrupt=false;
+    const canceled=store.settleLaunch(party.id,link,{status:'canceled'});
+    expect(store.reserveLaunch(party,link)).toEqual(canceled);
+    expect(()=>store.settleLaunch(party.id,link,{status:'committed',matchId:'match-2'})).toThrow('already settled');
+    expect(()=>store.reserveLaunch(launch(preparing(store,'second')),link)).toThrow('link collision');
+  });
+
+  it('rejects unknown fields or versions, wrong identities, duplicate keys, and non-regular or oversized snapshots',()=>{
+    const {path,store}=fixture();
+    const valid=store.save(open());
+    const file=join(store.directory,'night.json');
+    const overwrite=(value:unknown)=>writeFileSync(file,JSON.stringify(value));
+    overwrite({...valid,version:2}); expect(()=>store.load()).toThrow('Unsupported');
+    overwrite({...valid,party:{...valid.party,id:'different'}}); expect(()=>store.load()).toThrow('identity mismatch');
+    overwrite({...valid,party:{...valid.party,members:[{...valid.party.members[0],token:'synthetic-secret'}]}}); expect(()=>store.load()).toThrow('Unsupported');
+    writeFileSync(file,`{"version":1,${JSON.stringify(valid).slice(1)}`); expect(()=>store.load()).toThrow('Non-canonical');
+    overwrite({...valid,reservation:{status:'pending',...link,epoch:0}}); expect(()=>store.load()).toThrow('reservation mismatch');
+    writeFileSync(file,Buffer.alloc(50*1024)); expect(()=>store.read('night')).toThrow('snapshot size');
+    writeFileSync(file,Buffer.from([0xff])); expect(()=>store.read('night')).toThrow('Unsupported');
+    overwrite(valid);
+    const target=join(path,'ordinary.json'); writeFileSync(target,'unchanged');
+    symlinkSync(target,join(store.directory,'linked.json'));
+    expect(()=>store.read('linked')).toThrow('snapshot file');
+    expect(()=>store.load()).toThrow('Unexpected party storage entry');
+    expect(readFileSync(target,'utf8')).toBe('unchanged');
+    expect(()=>store.read('../night')).toThrow('Invalid party storage identity');
+  });
+
+  it('refuses a redirected party directory even when it points within the synthetic root',()=>{
+    const {path}=fixture();
+    const alternate=join(path,'alternate'), nested=join(path,'nested');
+    mkdirSync(alternate);mkdirSync(nested);
+    symlinkSync(alternate,join(nested,'parties'));
+    expect(()=>new PartyStore(nested)).toThrow('Invalid party storage directory');
+    expect(readdirSync(alternate)).toEqual([]);
+  });
+});
