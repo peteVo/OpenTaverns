@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { partyInboxBuild, usePartyInboxAccess } from './party-inbox-preview';
 import { asyncMosaicBuild, useAsyncMosaicAccess } from './async-mosaic-preview';
 import { mosaicReplayBuild, useMosaicReplayAccess } from './mosaic-replay-preview';
+import { nightTransitHistoryBuild, useNightTransitHistoryAccess } from './night-transit-history-preview';
 import { newGamesBuild, useNewGamesAccess } from './new-games-preview';
 import type { Action as CipherAction, View as CipherView } from '@opentaverns/cipher/client';
 import type { Action as GuildforgeAction, View as GuildforgeView } from '@opentaverns/guildforge/client';
@@ -68,6 +69,13 @@ function MosaicReplayRoute({partyId}:{partyId:string}){
   const {locale}=useClubPreferences();
   if(allowed&&MosaicHistory)return <MosaicHistory partyId={partyId}/>;
   return <main className="club-surface" lang={locale}><p role="status">{allowed===null?lobbyText[locale].openingTable:{en:'Mosaic replay is unavailable.',de:'Die Mosaic-Wiederholung ist nicht verfügbar.',vi:'Không thể xem lại ván Mosaic.'}[locale]}</p><a href={`/game-night/${partyId}`}>{gameNightReturn[locale]}</a></main>;
+}
+const NightTransitHistory = nightTransitHistoryBuild ? lazy(() => import('./NightTransitHistory')) : null;
+function NightTransitHistoryRoute({partyId}:{partyId:string}){
+  const allowed=useNightTransitHistoryAccess();
+  const {locale}=useClubPreferences();
+  if(allowed&&NightTransitHistory)return <NightTransitHistory partyId={partyId}/>;
+  return <main className="club-surface" lang={locale}><p role="status">{allowed===null?lobbyText[locale].openingTable:{en:'Night Transit history is unavailable.',de:'Der Night-Transit-Verlauf ist nicht verfügbar.',vi:'Lịch sử Night Transit không khả dụng.'}[locale]}</p><a href={`/game-night/${partyId}`}>{gameNightReturn[locale]}</a></main>;
 }
 const GameNight = gameNightEnabled ? lazy(() => import('./GameNight')) : null;
 const MosaicTutorial = mosaicTutorialEnabled ? lazy(() => import('./tutorials/MosaicTutorial')) : null;
@@ -347,12 +355,14 @@ const lessonOpening = { en: 'Opening the lesson…', de: 'Die Lektion wird geöf
 const inboxPartyId=location.pathname.match(/^\/party-inbox\/([a-f0-9]{48})$/)?.[1];
 const asyncPartyId=location.pathname.match(/^\/async-mosaic\/([a-f0-9]{48})$/)?.[1];
 const replayPartyId=location.pathname.match(/^\/mosaic-history\/([a-f0-9]{48})$/)?.[1];
+const nightHistoryPartyId=location.pathname.match(/^\/night-transit-history\/([a-f0-9]{48})$/)?.[1];
 createRoot(document.getElementById('root')!).render(
   location.pathname === '/manage' ? <Suspense fallback={<p className="ot-loading" role="status">Opening the host register…</p>}><ManageTables/></Suspense>
     : PartyInbox && inboxPartyId ? <Suspense><PartyInboxRoute partyId={inboxPartyId}/></Suspense>
     : AsyncMosaicQueue && location.pathname==='/async-mosaic-queue' ? <Suspense><AsyncMosaicQueueRoute/></Suspense>
     : AsyncMosaic && asyncPartyId ? <Suspense><AsyncMosaicRoute partyId={asyncPartyId}/></Suspense>
     : MosaicHistory && replayPartyId ? <Suspense><MosaicReplayRoute partyId={replayPartyId}/></Suspense>
+    : NightTransitHistory && nightHistoryPartyId ? <Suspense><NightTransitHistoryRoute partyId={nightHistoryPartyId}/></Suspense>
     : GameNight && /^\/game-night(?:\/[a-f0-9]{48})?$/.test(location.pathname) ? <Suspense><GameNight/></Suspense>
     : Lesson ? <Suspense fallback={<p className="ot-loading" role="status" lang={lessonLocale}>{lessonOpening[lessonLocale]}</p>}><Lesson initialLocale={lessonLocale}/></Suspense>
     : <App/>

@@ -253,6 +253,8 @@ Open **Game Night** on the shelf at `http://127.0.0.1:3000`. To try an invitatio
 
 For linked match previews, also set `OPENTAVERNS_PARTY_LAUNCH_PREVIEW=1` when starting the server. After voting and marking all players ready, the host can open the selected game’s table. The party reopens after a match and keeps its latest 20 results. The host can cancel an unstarted table and start a fresh ballot. Turning off launch creation keeps existing linked tables available to their reserved members. Turning off the entire Game Night preview closes linked-table access.
 
+Night Transit has a separate, default-off Game Night history preview. Build with `VITE_NIGHT_TRANSIT_HISTORY_PREVIEW=1` alongside the Game Night client flag, and use `OPENTAVERNS_NIGHT_HISTORY_PREVIEW=1` and a dedicated stable 32-byte base64url `OPENTAVERNS_NIGHT_HISTORY_KEY` with the local party server. Enable it before starting a linked pursuit. After a match, original playing browsers that are still in the party can open a historical timeline of public clues, sightings, and Detective moves. It does not publish the Shadow’s hidden route or personal/team notes. Late joins, spectators and ordinary tables do not qualify. Disable either preview flag to close that corresponding interface; private archive files and backups still need protection.
+
 Development references:
 - [Product goal](GOAL.md)
 - [Milestone roadmap](PLANS.md)

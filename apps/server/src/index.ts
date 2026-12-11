@@ -16,6 +16,7 @@ import type { AsyncMosaic } from './async-match';
 import { PartyInboxStore, partyInboxHandler } from './party-inbox';
 import { captureMosaicArchive } from './mosaic-archive';
 import { MosaicArchiveStore, mosaicHistoryLifetimeMs } from './mosaic-archive-store';
+import { NightTransitArchiveStore, nightHistoryLifetimeMs, nightHistorySeal } from './night-transit-archive-store';
 import { linkedRoomActor, localPartyHandler, readPartyPreviewKey, type PartyRoomBridge } from './party-http';
 import { matchesCompletedPartyRoom, matchesPartyRoom, partyLinkSchema, partyRosterDigest, partySeatId, type PartyLink } from './party-room';
 import { getPartyResult } from './party-result';
@@ -53,8 +54,9 @@ import { createScenario as createWerewolfScenario, scenarioNames as werewolfScen
 import { nextBotAction as nextTidecallBotAction } from '@opentaverns/tidecall/simulate';
 import { createScenario as createTidecallScenario, scenarioNames as tidecallScenarioNames } from '@opentaverns/tidecall/scenarios';
 
+const linkedNightHistorySeal=z.strictObject({opening:nightHistorySeal,terminal:z.literal(true).optional()});
 type Seat = { id: string; name: string; token?: string; connected: boolean; bot: boolean };
-type Room = { matchId: string; code: string; inviteUrl: string; gameId: GameId; cipherLocale?: cipher.Locale; cipherReplay?: z.infer<typeof cipherReplaySeal>; guildforgeReplay?: z.infer<typeof guildforgeReplaySeal>; partyLink?: PartyLink; host: string; hostOnly?: { id: string; name: string; token: string }; seats: Seat[]; spectators: Map<string, string>; game: Game | grid.Game | blackout.Game | tidecall.Game | werewolf.Game | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game | cipher.Game | guild.Game | null; sockets: Map<string, Set<WebSocket>>; controllers: Map<string, WebSocket>; seenActions: Set<string>; created: number; seed: number; debugSeed: boolean; botTurn: string; botActionsThisTurn: number; botsRunning: boolean; deadlineAt: number | null; graceUsed: boolean; pacing: blackout.Pacing; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings; paused: boolean; resumeMs: number | null };
+type Room = { matchId: string; code: string; inviteUrl: string; gameId: GameId; cipherLocale?: cipher.Locale; cipherReplay?: z.infer<typeof cipherReplaySeal>; guildforgeReplay?: z.infer<typeof guildforgeReplaySeal>; nightHistory?: z.infer<typeof linkedNightHistorySeal>; partyLink?: PartyLink; host: string; hostOnly?: { id: string; name: string; token: string }; seats: Seat[]; spectators: Map<string, string>; game: Game | grid.Game | blackout.Game | tidecall.Game | werewolf.Game | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game | cipher.Game | guild.Game | null; sockets: Map<string, Set<WebSocket>>; controllers: Map<string, WebSocket>; seenActions: Set<string>; created: number; seed: number; debugSeed: boolean; botTurn: string; botActionsThisTurn: number; botsRunning: boolean; deadlineAt: number | null; graceUsed: boolean; pacing: blackout.Pacing; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings; paused: boolean; resumeMs: number | null };
 type SavedRoom = Omit<Room, 'sockets' | 'controllers' | 'botsRunning' | 'spectators' | 'seenActions' | 'paused' | 'resumeMs'> & { spectators: [string, string][]; seenActions: string[]; savedAt: number };
 const rooms = new Map<string, Room>();
 const admittedPartyRooms = new WeakSet<Room>();
@@ -73,6 +75,19 @@ const mosaicArchive=(()=>{
     archive.prune();
     return archive;
   }catch{console.error('Local Mosaic replay storage is unavailable.');return null;}
+})();
+const nightArchive=(()=>{
+  if(!partyPreviewKey||process.env.OPENTAVERNS_NIGHT_HISTORY_PREVIEW!=='1')return null;
+  try {
+    const raw=process.env.OPENTAVERNS_NIGHT_HISTORY_KEY;
+    const key=readPartyPreviewKey(true,'1',raw);
+    if(!key||[store.adminKey,process.env.OPENTAVERNS_PARTY_IDENTITY_KEY,process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,
+      process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY].includes(raw))throw Error('Separate key required.');
+    // Party completion receipts use this same seconds-resolution clock.
+    const archive=new NightTransitArchiveStore(store.directory,key,{now:()=>Math.floor(Date.now()/1000)*1000});
+    archive.prune();
+    return archive;
+  }catch{console.error('Local Night Transit history storage is unavailable.');return null;}
 })();
 const cipherReplayPreview=(()=>{
   if(!newGamesEnabled||process.env.OPENTAVERNS_CIPHER_REPLAY_PREVIEW!=='1')return null;
@@ -105,6 +120,8 @@ function archiveGuildforge(room:Room){
   const candidate=guildforgeReplayRoom(room);
   if(candidate)guildforgeReplayPreview?.archiveCommitted(candidate);
 }
+const nightHistoryPath=/^\/api\/parties\/([a-f0-9]{48})\/night-transit-history(?:\/([a-f0-9]{24})\/(0|[1-9][0-9]{0,2}))?$/;
+const nightHistoryPrefix=/^\/api\/parties\/[a-f0-9]{48}\/night-transit-history(?:[/?]|$)/;
 const replayPath=/^\/api\/parties\/([a-f0-9]{48})\/mosaic-history(?:\/([a-f0-9]{24})\/(0|[1-9]|[1-3][0-9]|40))?$/;
 
 for (const saved of store.load()) {
@@ -113,6 +130,9 @@ for (const saved of store.load()) {
     if (saved.gameId === 'cipher' && (!['en','de','vi'].includes(saved.cipherLocale ?? '') || (saved.game && (saved.game as cipher.Game).locale !== saved.cipherLocale))) throw Error('Invalid saved Cipher language.');
   }
   if (saved.partyLink) partyLinkSchema.parse(saved.partyLink);
+  // Optional replay metadata must not prevent reopening the underlying table.
+  if(saved.nightHistory&&(!saved.partyLink||saved.gameId!=='night-transit'||!saved.game||
+      !linkedNightHistorySeal.safeParse(saved.nightHistory).success||(saved.nightHistory.terminal&&saved.game.phase!=='GAME_OVER')))delete saved.nightHistory;
   if(saved.cipherReplay&&(saved.gameId!=='cipher'||!cipherReplaySeal.safeParse(saved.cipherReplay).success||
      (saved.cipherReplay.completedAt!==undefined&&saved.game?.phase!=='GAME_OVER'))) throw Error('Invalid saved Cipher replay seal.');
   if(saved.guildforgeReplay&&(saved.gameId!=='guildforge'||!guildforgeReplaySeal.safeParse(saved.guildforgeReplay).success||
@@ -145,6 +165,10 @@ for (const saved of store.load()) {
   archiveGuildforge(rooms.get(saved.code)!);
 }
 function persist(room: Room) {
+  if(room.nightHistory&&!room.nightHistory.terminal){
+    if(!nightArchive)delete room.nightHistory;
+    else if(room.game?.phase==='GAME_OVER')room.nightHistory={...room.nightHistory,terminal:true};
+  }
   const cipherRoom=cipherReplayRoom(room);
   if(cipherRoom){
     if(cipherReplayPreview)cipherReplayPreview.beforeSave(cipherRoom);
@@ -159,7 +183,7 @@ function persist(room: Room) {
       delete guildRoom.game.replay;
     }
   }
-  try { store.save({ matchId: room.matchId, code: room.code, inviteUrl: room.inviteUrl, gameId: room.gameId, partyLink: room.partyLink, cipherLocale: room.cipherLocale, cipherReplay: room.cipherReplay, guildforgeReplay: room.guildforgeReplay, host: room.host, hostOnly: room.hostOnly, seats: room.seats, game: room.game,
+  try { store.save({ matchId: room.matchId, code: room.code, inviteUrl: room.inviteUrl, gameId: room.gameId, partyLink: room.partyLink, cipherLocale: room.cipherLocale, cipherReplay: room.cipherReplay, guildforgeReplay: room.guildforgeReplay, nightHistory:room.nightHistory, host: room.host, hostOnly: room.hostOnly, seats: room.seats, game: room.game,
     spectators: [...room.spectators], seenActions: [...room.seenActions], created: room.created, seed: room.seed, debugSeed: room.debugSeed,
     botTurn: room.botTurn, botActionsThisTurn: room.botActionsThisTurn, deadlineAt: room.paused && room.resumeMs ? Date.now() + room.resumeMs : room.deadlineAt,
     graceUsed: room.graceUsed, pacing: room.pacing, werewolfSettings: room.werewolfSettings, nightTransitSettings:room.nightTransitSettings, savedAt: Date.now() }); }
@@ -287,6 +311,20 @@ function makeRoom(config: Pick<Room, 'code' | 'inviteUrl' | 'gameId' | 'host' | 
   return { ...config, matchId: id(), game: null, sockets: new Map(), controllers: new Map(), seenActions: new Set(), created: Date.now(),
     botTurn: '', botActionsThisTurn: 0, botsRunning: false, deadlineAt: null, graceUsed: false, paused: false, resumeMs: null };
 }
+function nightHistorySeats(room:Room) {
+  const link=room.partyLink;
+  if(!link||room.gameId!=='night-transit'||room.debugSeed||!room.game||room.seats.some(seat=>
+    seat.bot||!seat.token||!/^[-_A-Za-z0-9]{43}$/.test(seat.token)||
+    Buffer.from(seat.token,'base64url').toString('base64url')!==seat.token||partySeatId(link.launchId,seat.token)!==seat.id))return;
+  return room.seats.map(seat=>({seatId:seat.id,memberId:seat.token!}));
+}
+function armNightHistory(room:Room) {
+  if(!nightArchive||!admittedPartyRooms.has(room)||room.nightHistory)return;
+  const seats=nightHistorySeats(room);
+  if(!seats)return;
+  try{room.nightHistory={opening:nightArchive.arm(room.matchId,room.game as night.Game,seats)};}
+  catch{/* An ineligible opening simply plays without retained history. */}
+}
 const partyRooms: PartyRoomBridge = {
   allowLaunch: process.env.OPENTAVERNS_PARTY_LAUNCH_PREVIEW === '1',
   allocateCode(reserved) {
@@ -327,6 +365,17 @@ const partyRooms: PartyRoomBridge = {
     return !!room?.game && (room.game.phase==='GAME_OVER'||room.game.phase==='MATCH_OVER') && matchesCompletedPartyRoom(partyId,entry,room);
   },
   archiveCompleted(partyId,entry) {
+    if(entry.gameId==='night-transit'){
+      if(!nightArchive||Date.now()-entry.completedAt>=nightHistoryLifetimeMs)return;
+      const room=rooms.get(entry.roomCode),game=room?.game as night.Game|null|undefined;
+      if(!room?.nightHistory?.terminal||game?.phase!=='GAME_OVER'||!matchesCompletedPartyRoom(partyId,entry,room)||
+        entry.result.type!=='team'||entry.result.winner!==game.winner)return;
+      const seats=nightHistorySeats(room);
+      if(!seats)return;
+      try{nightArchive.save(entry.matchId,entry.completedAt,game,seats,room.nightHistory.opening);}
+      catch{/* Archival must never undo a saved party result or interrupt startup. */}
+      return;
+    }
     if(!mosaicArchive||entry.gameId!=='mosaic'||Date.now()-entry.completedAt>=mosaicHistoryLifetimeMs)return;
     const room=rooms.get(entry.roomCode);
     if(!room?.game||room.game.phase!=='GAME_OVER'||!matchesCompletedPartyRoom(partyId,entry,room))return;
@@ -600,6 +649,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       const cipherRoom=cipherReplayRoom(room);
       if(cipherRoom)cipherRoom.cipherReplay=cipherReplayPreview?.arm(cipherRoom);
       prepareGuildforgeReplay(room);
+      armNightHistory(room);
       setDeadline(room);
       broadcast(room); send(res, 200, roomView(room, sessionToken)); void runBotTurns(room); return;
     }
@@ -669,7 +719,30 @@ const asyncConsentInput=z.discriminatedUnion('enabled',[
 ]);
 
 const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+function serveNightHistory(req:IncomingMessage,res:ServerResponse) {
+  const raw=req.url??'';
+  if(!nightHistoryPrefix.test(raw))return false;
+  res.setHeader('Cross-Origin-Resource-Policy','same-origin');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  const absent=()=>{send(res,404,{error:'Replay not found.'});return true;};
+  const match=nightHistoryPath.exec(raw),names=req.rawHeaders.filter((_,i)=>!(i%2)).map(k=>k.toLowerCase());
+  const site=req.headers['sec-fetch-site'], origin=req.headers.origin;
+  if(!match||!nightArchive||req.method!=='GET'||req.headers.upgrade||
+    (site!==undefined&&site!=='same-origin')||(origin===undefined&&site!=='same-origin')||
+    ['host','origin','cookie','sec-fetch-site'].some(n=>names.filter(k=>k===n).length>1))return absent();
+  const [,partyId,matchId,frame]=match;
+  const actor=linkedRoomActor(req,partyPreviewKey,partyId!);
+  if(!actor)return absent();
+  try{
+    if(!partyApi.asyncParty(partyId!,actor)?.member)return absent();
+    if(!matchId){send(res,200,{matches:nightArchive.list(actor)});return true;}
+    const i=Number(frame),view=i<=120?nightArchive.getFrame(matchId,actor,i):null;
+    if(!view)return absent();
+    send(res,200,view);return true;
+  }catch{return absent();}
+}
 const server = createServer(async (req, res) => {
+  if(serveNightHistory(req,res))return;
   if(handleGuildforgeReplayPreview(guildforgeReplayPreview,req,res,code=>{const room=rooms.get(code);return room&&guildforgeReplayRoom(room);}))return;
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   if (url.pathname === '/api/previews/new-games') { send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:newGamesEnabled}:{error:'Method not allowed.'}); return; }
@@ -680,6 +753,10 @@ const server = createServer(async (req, res) => {
     res.setHeader('Cross-Origin-Resource-Policy','same-origin');
     res.setHeader('X-Content-Type-Options','nosniff');
     return send(res,404,{error:'Replay not found.'});
+  }
+  if(url.pathname==='/api/previews/night-transit-history'){
+    if(req.url!==url.pathname)return send(res,404,{error:'Replay not found.'});
+    return send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:!!nightArchive}:{error:'Method not allowed.'});
   }
   if(url.pathname==='/api/previews/mosaic-replay') {send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:!!mosaicArchive}:{error:'Method not allowed.'});return;}
   const replay=replayPath.exec(url.pathname);

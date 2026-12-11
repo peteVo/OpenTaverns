@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { build } from 'esbuild';
@@ -12,6 +12,8 @@ import { PartyStore } from './party-store';
 
 const origin = 'http://127.0.0.1:3107';
 const fixtureKey = Buffer.alloc(32, 63).toString('base64url');
+const historyKey=Buffer.alloc(32,71).toString('base64url');
+const capability='/api/previews/night-transit-history';
 
 test('one private party finishes Night Transit and Mosaic through restart, host transfer and flag rollback', async () => {
   const root = resolve('.test-data');
@@ -31,11 +33,12 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
     for (const socket of sockets) socket.terminate();
     sockets.clear();
   }
-  async function start(preview: boolean, launch: boolean) {
+  async function start(preview: boolean, launch: boolean, history=true, historyKeyInput=historyKey) {
     output = '';
     server = spawn(process.execPath, [bundle, '--development', '--port=3107'], {
       stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, OPENTAVERNS_DATA_DIR: directory,
         OPENTAVERNS_PARTY_LOCAL_PREVIEW: preview ? '1' : '', OPENTAVERNS_PARTY_LAUNCH_PREVIEW: launch ? '1' : '',
+        OPENTAVERNS_NIGHT_HISTORY_PREVIEW:history?'1':'',OPENTAVERNS_NIGHT_HISTORY_KEY:historyKeyInput,
         OPENTAVERNS_PARTY_IDENTITY_KEY: fixtureKey, OPENTAVERNS_ADMIN_KEY: 'synthetic-admin-fixture-abcdefghijklmnopqrstuvwxyz' },
     });
     server.stderr!.on('data', chunk => { output += chunk.toString(); });
@@ -46,11 +49,11 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
     }
     throw Error(`Local fixture failed to start. ${output}`);
   }
-  async function call(path: string, cookie = '', data?: object) {
+  async function call(path: string, cookie = '', data?: object, extra:Record<string,string>={}) {
     const response = await fetch(origin + path, { method: data ? 'POST' : 'GET', headers: {
-      origin, ...(cookie ? { cookie } : {}), ...(data ? { 'content-type': 'application/json' } : {}),
+      origin, ...(cookie ? { cookie } : {}), ...(data ? { 'content-type': 'application/json' } : {}),...extra,
     }, body: data ? JSON.stringify(data) : undefined });
-    return { status: response.status, cookie: response.headers.get('set-cookie')?.split(';')[0], data: await response.json() };
+    return { status: response.status, cookie: response.headers.get('set-cookie')?.split(';')[0], headers:response.headers, data: await response.json() };
   }
   async function connect(code: string, cookie: string) {
     const socket = new WebSocket(`${origin.replace('http', 'ws')}/ws?table=${code}`, { headers: { cookie, origin } });
@@ -86,10 +89,17 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
   try {
     await build({ entryPoints: ['apps/server/src/index.ts'], bundle: true, platform: 'node', format: 'esm', external: ['ws', 'zod', 'cookie'], outfile: bundle });
     await start(true, true);
+    expect(await call(capability)).toMatchObject({status:200,data:{enabled:true},cookie:undefined});
     const host = await call('/api/parties', '', { name: 'Host', role: 'spectator' });
     expect(host.status).toBe(201);
     const partyId = host.data.id;
     const path = `/api/parties/${partyId}`;
+    const nightUrl=path+'/night-transit-history';
+    const historyFile=join(directory,'night-transit-history','history.json');
+    const partyFile=join(directory,'parties',`${partyId}.json`);
+    const stranger=await call('/api/parties','',{name:'Elsewhere',role:'player'});
+    const outsider=()=>call(nightUrl,stranger.cookie);
+    const hidden={status:404,data:{error:'Replay not found.'}};
     const issued = await call(`${path}/invite`, host.cookie, {});
     const shadow = await call(`${path}/join`, '', { name: 'Shadow', role: 'player', invite: issued.data.invite });
     const detective = await call(`${path}/join`, '', { name: 'Detective', role: 'player', invite: issued.data.invite });
@@ -153,6 +163,10 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
     await connect(code, host.cookie!);
     const game = await call(`${tablePath}/start`, host.cookie, {});
     expect(game.status).toBe(200);
+    const firstFrame=nightUrl+'/'+game.data.matchId+'/0';
+    expect((await call(nightUrl,shadow.cookie)).data).toEqual({matches:[]});
+    expect(await call(firstFrame,shadow.cookie)).toMatchObject(hidden);
+    expect(existsSync(historyFile)).toBe(false);
     expect((await call(`${path}/cancel`,host.cookie,{epoch})).status).toBe(409);
     expect(game.data.game).toMatchObject({ self: null, team: null, truth: null, shadowLocation: null });
     const playerView = await call(tablePath, shadow.cookie);
@@ -171,17 +185,75 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
     await stop();
     await start(true, false);
     expect((await connect(code, detective.cookie!)).state).toMatchObject({ matchId: game.data.matchId, game: { team: { notes: { [detectiveView.data.self]: note } } } });
+    const beforeNightFinish=readFileSync(partyFile);
     const night=await finishMatch(code,[shadow.cookie!,detective.cookie!],nextNightMove);
-    const firstResult=(await call(path,host.cookie)).data;
+    let firstResult=(await call(path,host.cookie)).data;
     expect(firstResult).toMatchObject({ phase:'open',launch:null,history:[{gameId:'night-transit',result:{type:'team',winner:night.winner}}] });
     expect(firstResult.epoch).toBeGreaterThan(epoch);
     expect(firstResult.members.every((member:{ready:boolean})=>!member.ready)).toBe(true);
     expect(JSON.stringify(firstResult.history)).not.toContain(note);
     expect(JSON.stringify(firstResult.history)).not.toContain(launchId);
+    const listed=await call(nightUrl,shadow.cookie);
+    expect(listed).toMatchObject({status:200,data:{matches:[{matchId:game.data.matchId,completedAt:firstResult.history[0].completedAt,frames:night.revision}]}});
+    const {completedAt:oldTime,...first}=(await call(firstFrame,shadow.cookie)).data;
+    expect(oldTime).toBe(firstResult.history[0].completedAt);
+    expect(first).toMatchObject({phase:'SHADOW',frame:0,events:[]});
+    const finalUrl=nightUrl+'/'+game.data.matchId+'/'+night.revision;
+    const final=await call(finalUrl,detective.cookie);
+    expect(final).toMatchObject({status:200,data:{phase:'GAME_OVER',winner:night.winner,reason:night.reason}});
+    expect(final.headers.get('cache-control')).toBe('no-store');
+    expect(final.headers.get('cross-origin-resource-policy')).toBe('same-origin');
+    const transcript=JSON.stringify(final.data);
+    expect(transcript).not.toContain(note);
+    expect(transcript).not.toMatch(/"(?:seed|rng|actionLog|shadowLocation|self|truth|team|shadow|pings|notes|occupied)":/);
+    const stored=readFileSync(historyFile,'utf8');
+    expect(stored).not.toContain(note);
+    for(const person of [host,shadow,detective]) {
+      expect(transcript).not.toContain(person.data.self.id);
+      expect(stored).not.toContain(person.data.self.id);
+    }
+    expect((await call(nightUrl,host.cookie)).data).toEqual({matches:[]});
+    expect(await outsider()).toMatchObject(hidden);
+    for(const [url,cookie,headers] of [
+      [firstFrame,host.cookie,{}],[firstFrame,stranger.cookie,{}],[firstFrame,'',{}],
+      [firstFrame,shadow.cookie+'; '+shadow.cookie,{}],[firstFrame,shadow.cookie,{origin:'https://foreign.invalid'}],
+      [firstFrame,shadow.cookie,{'x-forwarded-host':'127.0.0.1:3107'}],[firstFrame,shadow.cookie,{'sec-fetch-site':'cross-site'}],
+      [firstFrame+'?unused=1',shadow.cookie,{}],[firstFrame+'0',shadow.cookie,{}],
+      [firstFrame.slice(0,-1)+'121',shadow.cookie,{}],
+      [firstFrame.replace(partyId,stranger.data.id),shadow.cookie,{}],
+    ] as [string,string,Record<string,string>][])expect(await call(url,cookie,undefined,headers)).toMatchObject(hidden);
 
     await stop();
-    await start(true,true);
+    await start(true,true,false);
+    expect((await call(capability)).data).toEqual({enabled:false});
+    expect(await call(firstFrame,shadow.cookie)).toMatchObject(hidden);
+    expect((await call(tablePath,shadow.cookie)).data.game.phase).toBe('GAME_OVER');
+    await stop();
+    await start(true,true,true,fixtureKey);
+    expect((await call(capability)).data).toEqual({enabled:false});
+    expect(await call(firstFrame,shadow.cookie)).toMatchObject(hidden);
     expect((await call(path,host.cookie)).data.history).toEqual(firstResult.history);
+
+    await stop();
+    // Wrong, but schema-valid winning side supplies no archival authority.
+    const committed=JSON.parse(readFileSync(partyFile,'utf8'));
+    committed.history[0].result.winner=night.winner==='SHADOW'?'DETECTIVES':'SHADOW';
+    writeFileSync(partyFile,JSON.stringify(committed));
+    rmSync(historyFile);
+    await start(true,true);
+    expect(await call(firstFrame,shadow.cookie)).toMatchObject(hidden);
+    expect(existsSync(historyFile)).toBe(false);
+    await stop();
+    // Retry from terminal room + original pending result; recreate receipt and archive in startup order.
+    writeFileSync(partyFile,beforeNightFinish);
+    await start(true,true);
+    firstResult=(await call(path,host.cookie)).data;
+    expect(firstResult).toMatchObject({phase:'open',history:[{gameId:'night-transit',result:{type:'team',winner:night.winner}}]});
+    const {completedAt,...recoveredFirst}=(await call(firstFrame,shadow.cookie)).data;
+    expect(completedAt).toBe(firstResult.history[0].completedAt);
+    expect(recoveredFirst).toEqual(first);
+    expect((await call(finalUrl,detective.cookie)).data).toEqual({...final.data,completedAt});
+    expect((await call(capability)).data).toEqual({enabled:true});
     expect((await call(tablePath,shadow.cookie)).data.game.phase).toBe('GAME_OVER');
     const transfer=await call(`${path}/command`,host.cookie,{type:'transfer-host',epoch:firstResult.epoch,memberId:shadow.data.self.id});
     expect(transfer.status).toBe(200);
@@ -198,7 +270,6 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
     await connect(second.data.roomCode,detective.cookie!);
     const mosaicTablePath=`/api/tables/${second.data.roomCode}`;
     expect((await call(`${mosaicTablePath}/start`,shadow.cookie,{})).status).toBe(200);
-    const partyFile=join(directory,'parties',`${partyId}.json`);
     const beforeMosaicFinish=readFileSync(partyFile);
     const mosaic=await finishMatch(second.data.roomCode,[shadow.cookie!,detective.cookie!],nextMosaicMove);
     const secondResult=(await call(path,host.cookie)).data;
@@ -211,6 +282,7 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
     await start(true,true);
     const recoveredResult=(await call(path,host.cookie)).data;
     expect(recoveredResult).toMatchObject({phase:'open',history:[...firstResult.history,{gameId:'mosaic',result:{type:'players',winners}}]});
+    expect((await call(firstFrame,shadow.cookie)).status).toBe(200);
     const thirdEpoch=recoveredResult.epoch;
     expect((await call(`${path}/command`,shadow.cookie,{type:'vote',epoch:thirdEpoch,version:0,gameId:'mosaic'})).status).toBe(200);
     for(const player of [shadow,detective]){
@@ -225,9 +297,30 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
     expect(canceled.data).toMatchObject({phase:'open',history:recoveredResult.history});
     expect(canceled.data.epoch).toBeGreaterThan(thirdEpoch);
     expect(readdirSync(directory)).not.toContain(`${third.data.roomCode}.party.json`);
+    const lateInvite=await call(path+'/invite',shadow.cookie,{});
+    const late=await call(path+'/join','',{name:'Late player',role:'player',invite:lateInvite.data.invite});
+    expect(late.status).toBe(200);
+    expect((await call(nightUrl,late.cookie)).data).toEqual({matches:[]});
+    expect(await call(firstFrame,late.cookie)).toMatchObject(hidden);
+    expect(await fetch(origin+path+'/command',{method:'POST',headers:{origin,cookie:detective.cookie!,'content-type':'application/json'},
+      body:JSON.stringify({type:'leave',epoch:late.data.epoch})})).toMatchObject({status:204});
+    expect(await call(firstFrame,detective.cookie)).toMatchObject(hidden);
+    expect(await call(firstFrame,shadow.cookie)).toMatchObject({status:200});
+
+    const ordinary=await call('/api/tables','',{name:'Ordinary Shadow',gameId:'night-transit'});
+    const ordinaryPath='/api/tables/'+ordinary.data.code;
+    expect(ordinary.status).toBe(201);
+    await connect(ordinary.data.code,ordinary.cookie!);
+    expect((await call(ordinaryPath+'/bots',ordinary.cookie,{})).status).toBe(200);
+    const ordinaryStart=await call(ordinaryPath+'/start',ordinary.cookie,{});
+    expect(ordinaryStart.status).toBe(200);
+    expect(JSON.parse(readFileSync(join(directory,ordinary.data.code+'.json'),'utf8')).table).not.toHaveProperty('nightHistory');
+    expect(await call(nightUrl+'/'+ordinaryStart.data.matchId+'/0',shadow.cookie)).toMatchObject(hidden);
 
     await stop();
     await start(false, true);
+    expect((await call(capability)).data).toEqual({enabled:false});
+    expect(await call(firstFrame,shadow.cookie)).toMatchObject(hidden);
     expect((await call(tablePath, shadow.cookie)).status).toBe(404);
     expect((await call(`${tablePath}/join`, host.cookie, { name: 'Host' })).status).toBe(404);
     expect((await call('/api/tables', '', { name: 'Ordinary host', gameId: 'mosaic' })).status).toBe(201);

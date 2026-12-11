@@ -9,6 +9,7 @@ import { gameNightText } from './game-night-text';
 import { partyInboxLabel, usePartyInboxAccess } from './party-inbox-preview';
 import { asyncMosaicLabel, useAsyncMosaicAccess } from './async-mosaic-preview';
 import { mosaicReplayLabel, useMosaicReplayAccess } from './mosaic-replay-preview';
+import { nightTransitHistoryLabel, useNightTransitHistoryAccess } from './night-transit-history-preview';
 import './game-night.css';
 
 type PartyView = ReturnType<typeof projectParty> & {
@@ -40,6 +41,7 @@ export default function GameNight() {
   const inboxAllowed=usePartyInboxAccess();
   const asyncAllowed=useAsyncMosaicAccess();
   const replayAllowed=useMosaicReplayAccess();
+  const nightHistoryAllowed=useNightTransitHistoryAccess();
   const preferences = useClubPreferences();
   const { locale, afterHours } = preferences;
   const text = gameNightText[locale];
@@ -246,6 +248,7 @@ export default function GameNight() {
           <h2 id="party-results-title">{text.results}</h2>
           <ul>{resultRows[0]}</ul>
           {replayAllowed && party.history?.some(entry=>entry.gameId==='mosaic') && <a className="club-button" href={`/mosaic-history/${party.id}`}>{mosaicReplayLabel[locale]}</a>}
+          {nightHistoryAllowed && party.history?.some(entry=>entry.gameId==='night-transit') && <a className="club-button" href={`/night-transit-history/${party.id}`}>{nightTransitHistoryLabel[locale]}</a>}
           {resultRows.length > 1 && <details><summary>{text.earlierResults}</summary><ul>{resultRows.slice(1)}</ul></details>}
         </section> : null}
         <fieldset className="night-party-layout" disabled={busy || disconnected} aria-busy={busy}>
