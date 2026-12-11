@@ -1,0 +1,9 @@
+.mosaic-history{max-width:48rem;margin:auto;padding:1rem;overflow-wrap:anywhere}
+.mosaic-history fieldset{margin:1rem 0;min-width:0}
+.mosaic-history fieldset div{display:flex;flex-wrap:wrap;gap:.5rem}
+.mosaic-history :is(button,input,select){min-height:44px;max-width:100%}
+.mosaic-history input[type=range],.mosaic-history table{width:100%}
+.mosaic-history table{table-layout:fixed;border-collapse:collapse}
+.mosaic-history td{border:1px solid currentColor;text-align:center;padding:.3rem .1rem}
+.mosaic-history td small{display:block}
+.mosaic-history :focus-visible{outline:3px solid currentColor;outline-offset:2px}

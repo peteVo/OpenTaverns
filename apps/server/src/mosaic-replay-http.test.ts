@@ -1,0 +1,188 @@
+import { spawn, type ChildProcess } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { build } from 'esbuild';
+import { expect, test } from 'vitest';
+import { WebSocket } from 'ws';
+import { nextBotAction as nextMosaicMove } from '@opentaverns/mosaic/simulate';
+import { createServer } from 'node:net';
+
+const fixtureKey = Buffer.alloc(32, 63).toString('base64url');
+
+test('Mosaic replay and async play bind to eligible party seats across process restart and rollback', async () => {
+  const reservation = createServer();
+  reservation.listen(0, '127.0.0.1');
+  await once(reservation, 'listening');
+  const address = reservation.address();
+  if (!address || typeof address === 'string') throw Error('Missing fixture port');
+  const port = address.port;
+  const origin = 'http://127.0.0.1:' + port;
+  await new Promise<void>((done, reject) => reservation.close(error => error ? reject(error) : done()));
+  const root = resolve('.test-data');
+  mkdirSync(root, { recursive: true });
+  const directory = mkdtempSync(join(root, 'mosaic-http-'));
+  const bundle = join(directory, 'server.mjs');
+  const sockets = new Set<WebSocket>();
+  let server: ChildProcess | undefined;
+  let output = '';
+
+  async function stop() {
+    if (server?.exitCode === null) {
+      const exited = once(server, 'exit');
+      server.kill();
+      await exited;
+    }
+    for (const socket of sockets) socket.terminate();
+    sockets.clear();
+  }
+  async function start(preview: boolean, replay: boolean, asynchronous = false) {
+    output = '';
+    server = spawn(process.execPath, [bundle, '--development', '--port=' + port], {
+      stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, OPENTAVERNS_DATA_DIR: directory,
+        OPENTAVERNS_PARTY_LOCAL_PREVIEW: preview ? '1' : '', OPENTAVERNS_PARTY_LAUNCH_PREVIEW: '1', OPENTAVERNS_MOSAIC_REPLAY_PREVIEW: replay ? '1' : '',
+        OPENTAVERNS_ASYNC_MOSAIC_PREVIEW:asynchronous?'1':'',OPENTAVERNS_PARTY_IDENTITY_KEY: fixtureKey, OPENTAVERNS_ADMIN_KEY: 'synthetic-admin-fixture-abcdefghijklmnopqrstuvwxyz' },
+    });
+    server.stderr!.on('data', chunk => { output += chunk.toString(); });
+    for (let attempt = 0; attempt < 100; attempt++) {
+      if (server.exitCode !== null) throw Error(output);
+      try { if ((await fetch(`${origin}/health`)).ok) return; } catch { /* Wait for the process to listen. */ }
+      await delay(50);
+    }
+    throw Error(`Local fixture failed to start. ${output}`);
+  }
+  async function call(path: string, cookie = '', data?: object) {
+    const response = await fetch(origin + path, { method: data ? 'POST' : 'GET', headers: {
+      origin, ...(cookie ? { cookie } : {}), ...(data ? { 'content-type': 'application/json' } : {}),
+    }, body: data ? JSON.stringify(data) : undefined });
+    return { status: response.status, cookie: response.headers.get('set-cookie')?.split(';')[0], data: await response.text().then(text => { try { return JSON.parse(text); } catch { return text; } }) };
+  }
+  async function connect(code: string, cookie: string) {
+    const socket = new WebSocket(`${origin.replace('http', 'ws')}/ws?table=${code}`, { headers: { cookie, origin } });
+    sockets.add(socket);
+    const [frame] = await once(socket, 'message');
+    return { socket, state: JSON.parse(frame.toString()).state };
+  }
+  async function finishMatch<View>(code: string, playerCookies: string[], choose: (view: View, actor: string) => object | null) {
+    const players=new Map<string,{cookie:string;socket:WebSocket}>();
+    for (const cookie of playerCookies) {
+      const { state, socket }=await connect(code,cookie);
+      players.set(state.self,{cookie,socket});
+    }
+    const roomUrl=`/api/tables/${code}`;
+    let view=(await call(roomUrl,playerCookies[0])).data;
+    for(let turn=0;turn<150;turn++){
+      if(view.game.phase==='GAME_OVER'||view.game.phase==='MATCH_OVER')return view.game;
+      const actor=view.game.active;
+      const player=players.get(actor);
+      if(!player)throw Error('The active seat is missing from the fixture.');
+      view=(await call(roomUrl,player.cookie)).data;
+      const revision=view.game.revision;
+      const move=choose(view.game,actor);
+      expect(move).toBeTruthy();
+      const accepted=expect.poll(async()=> (await call(roomUrl,player.cookie)).data.game.revision).toBeGreaterThan(revision);
+      player.socket.send(JSON.stringify({type:'GAME_ACTION',id:crypto.randomUUID(),matchId:view.matchId,expectedRevision:revision,action:move}));
+      await accepted;
+      view=(await call(roomUrl,player.cookie)).data;
+    }
+    throw Error('The linked fixture did not finish in 150 turns.');
+  }
+
+  try {
+    await build({ entryPoints: ['apps/server/src/index.ts'], bundle: true, platform: 'node', format: 'esm', external: ['ws', 'zod', 'cookie'], outfile: bundle });
+    await start(true, true);
+    const host = await call('/api/parties', '', { name: 'Host', role: 'spectator' });
+    expect(host.status).toBe(201);
+    const partyId = host.data.id;
+    const path = `/api/parties/${partyId}`;
+    const issued = await call(`${path}/invite`, host.cookie, {});
+    const shadow = await call(`${path}/join`, '', { name: 'Shadow', role: 'player', invite: issued.data.invite });
+    const detective = await call(`${path}/join`, '', { name: 'Detective', role: 'player', invite: issued.data.invite });
+    const epoch = detective.data.epoch;
+    const api = path + '/mosaic-history';
+    expect((await call(api,shadow.cookie)).data).toEqual({matches:[]});
+    expect((await call(path + '/command',shadow.cookie,{type:'vote',epoch,version:0,gameId:'mosaic'})).status).toBe(200);
+    for(const player of [shadow,detective])
+      expect((await call(path + '/command',player.cookie,{type:'ready',epoch,version:0,ready:true})).status).toBe(200);
+    const revision = (await call(path,host.cookie)).data.revision;
+    const launched = await call(path + '/launch',host.cookie,{epoch,revision,requestId:'replay-test'});
+    expect(launched.status).toBe(200);
+    const code = launched.data.roomCode;
+    for(const guest of [host,shadow,detective]) await connect(code,guest.cookie!);
+    const started = await call('/api/tables/'+code+'/start',host.cookie,{});
+    expect(started.status).toBe(200);
+    const matchId=started.data.matchId;
+    expect(typeof matchId).toBe('string');
+    const frame=api+'/'+matchId+'/0';
+    const missing=await call(frame,shadow.cookie);
+    expect(missing.status).toBe(404);
+    await finishMatch(code,[shadow.cookie!,detective.cookie!],nextMosaicMove);
+    const list=await call(api,shadow.cookie);
+    expect(list.status).toBe(200);
+    expect(list.data.matches).toHaveLength(1);
+    const [item]=list.data.matches;
+    expect(Object.keys(item).sort()).toEqual(['completedAt','frames','matchId']);
+    expect(item.matchId).toBe(matchId);
+    expect(item.frames).toBeGreaterThan(1);
+    const first=await call(frame,shadow.cookie);
+    expect(first.status).toBe(200);
+    const last=await call(api+'/'+matchId+'/'+item.frames,detective.cookie);
+    expect(last.status).toBe(200);
+    expect(last.data).toMatchObject({frame:item.frames,finished:true,matchId});
+    expect(first.data).toMatchObject({frame:0,finished:false,matchId});
+    expect(Object.keys(first.data).sort()).toEqual(['available','boards','commissions','completedAt','finished','frame','frames','matchId','round','rulesVersion']);
+    for(const board of last.data.boards) expect(Object.keys(board).sort()).toEqual(['board','name','score','seat','winner']);
+    for(const guest of [host,shadow,detective]) expect(JSON.stringify(last.data)).not.toContain(guest.cookie!.split('=')[1]);
+    expect((await call(api,host.cookie)).data).toEqual({matches:[]});
+    const outsider=await call('/api/parties','',{name:'Elsewhere',role:'player'});
+    for(const [url,cookie] of [[frame,''],[frame,host.cookie],[frame,outsider.cookie],
+      [frame,shadow.cookie+'; '+shadow.cookie],[frame.replace(partyId,outsider.data.id),shadow.cookie],
+      [frame.slice(0,-1)+'01',shadow.cookie],[frame.slice(0,-1)+'41',shadow.cookie]]) {
+      const denied=await call(url!,cookie);
+      expect([denied.status,denied.data]).toEqual([404,missing.data]);
+    }
+    await stop(); await start(true,true);
+    expect((await call(api,shadow.cookie)).data).toEqual(list.data);
+    expect((await call(frame,shadow.cookie)).data).toEqual(first.data);
+    await stop(); await start(true,false);
+    expect((await call(api,shadow.cookie)).status).toBe(404);
+    expect((await call(frame,shadow.cookie)).status).toBe(404);
+
+    const asyncPath=path+'/async-mosaic';
+    expect((await call(asyncPath,shadow.cookie)).status).toBe(404);
+    await stop();await start(true,true,true);
+    const beforeHandover=(await call(path,host.cookie)).data;
+    const handover=await call(path+'/command',host.cookie,{type:'transfer-host',epoch:beforeHandover.epoch,memberId:shadow.data.self.id});
+    expect(handover.status).toBe(200);
+    const open=handover.data.epoch;
+    expect((await call(path+'/command',shadow.cookie,{type:'vote',epoch:open,version:0,gameId:'mosaic'})).status).toBe(200);
+    for(const player of [shadow,detective])
+      expect((await call(path+'/command',player.cookie,{type:'ready',epoch:open,version:0,ready:true})).status).toBe(200);
+    expect((await call(asyncPath,shadow.cookie,{turnHours:24})).status).toBe(409);
+    expect((await call(asyncPath+'/consent',host.cookie,{enabled:true,epoch:open,turnHours:24})).status).toBe(404);
+    expect((await call(asyncPath+'/consent',shadow.cookie,{enabled:true,epoch:open,turnHours:24})).status).toBe(200);
+    expect((await call(asyncPath,shadow.cookie,{turnHours:24})).status).toBe(409);
+    expect((await call(asyncPath+'/consent',detective.cookie,{enabled:true,epoch:open,turnHours:24})).status).toBe(200);
+    expect((await call(asyncPath+'/consent',shadow.cookie)).data).toEqual({agreedHours:24,ownHours:24,approvals:2,players:2,epoch:open});
+    expect((await call(asyncPath,shadow.cookie,{turnHours:1})).status).toBe(409);
+    const newMatch=await call(asyncPath,shadow.cookie,{turnHours:24});
+    expect(newMatch.status).toBe(201);
+    expect(newMatch.data).toMatchObject({matchId:partyId,revision:0,turnHours:24});
+    expect((await call(asyncPath,host.cookie)).status).toBe(404);
+    expect((await call(asyncPath,outsider.cookie)).status).toBe(404);
+    const active=newMatch.data.selfSeat===newMatch.data.activeSeat?shadow:detective;
+    const palette=newMatch.data.market.find(Boolean);
+    const move={matchId:partyId,expectedRevision:0,actionId:'first-move',action:{type:'DRAFT_AND_PLACE',round:1,turn:1,revision:0,offer:palette.id,
+      placements:palette.tiles.map((tile:{id:string},col:number)=>({tile:tile.id,row:0,col}))}};
+    const moved=await call(asyncPath+'/move',active.cookie,move);
+    expect(moved.status).toBe(200);
+    expect(moved.data.revision).toBe(1);
+    await stop();await start(true,true,true);
+    const retry=await call(asyncPath+'/move',active.cookie,move);
+    expect(retry.status).toBe(200);
+    expect(retry.data).toEqual(moved.data);
+  } finally {
+    await stop(); rmSync(directory,{recursive:true,force:true});
+  }
+}, 60_000);

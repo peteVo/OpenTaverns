@@ -1,5 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { asyncMosaicBuild, useAsyncMosaicAccess } from './async-mosaic-preview';
+import { mosaicReplayBuild, useMosaicReplayAccess } from './mosaic-replay-preview';
 import { newGamesBuild, useNewGamesAccess } from './new-games-preview';
 import type { Action as CipherAction, View as CipherView } from '@opentaverns/cipher/client';
 import type { Action as GuildforgeAction, View as GuildforgeView } from '@opentaverns/guildforge/client';
@@ -38,6 +40,20 @@ const Wildways = lazy(() => import('./Wildways'));
 const Werewolf = lazy(() => import('./Werewolf'));
 const Tidecall = lazy(() => import('./Tidecall'));
 const ManageTables = lazy(() => import('./ManageTables'));
+const AsyncMosaic = asyncMosaicBuild ? lazy(() => import('./AsyncMosaic')) : null;
+function AsyncMosaicRoute({partyId}:{partyId:string}){
+  const allowed=useAsyncMosaicAccess();
+  const {locale}=useClubPreferences();
+  if(allowed&&AsyncMosaic)return <AsyncMosaic partyId={partyId}/>;
+  return <main className="club-surface" lang={locale}><p role="status">{allowed===null?lobbyText[locale].openingTable:{en:'Mosaic by turns is unavailable.',de:'Diese Mosaic-Vorschau ist nicht verfügbar.',vi:'Bản chơi Mosaic theo lượt không khả dụng.'}[locale]}</p><a href={`/game-night/${partyId}`}>{gameNightReturn[locale]}</a></main>;
+}
+const MosaicHistory = mosaicReplayBuild ? lazy(() => import('./MosaicHistory')) : null;
+function MosaicReplayRoute({partyId}:{partyId:string}){
+  const allowed=useMosaicReplayAccess();
+  const {locale}=useClubPreferences();
+  if(allowed&&MosaicHistory)return <MosaicHistory partyId={partyId}/>;
+  return <main className="club-surface" lang={locale}><p role="status">{allowed===null?lobbyText[locale].openingTable:{en:'Mosaic replay is unavailable.',de:'Die Mosaic-Wiederholung ist nicht verfügbar.',vi:'Không thể xem lại ván Mosaic.'}[locale]}</p><a href={`/game-night/${partyId}`}>{gameNightReturn[locale]}</a></main>;
+}
 const GameNight = gameNightEnabled ? lazy(() => import('./GameNight')) : null;
 const MosaicTutorial = mosaicTutorialEnabled ? lazy(() => import('./tutorials/MosaicTutorial')) : null;
 const ClockworkTutorial = clockworkTutorialEnabled ? lazy(() => import('./tutorials/ClockworkTutorial')) : null;
@@ -305,8 +321,12 @@ const lessonLanguage = new URLSearchParams(location.search).get('lang');
 const lessonLocale = lessonLanguage === 'de' || lessonLanguage === 'vi' ? lessonLanguage : 'en';
 const lessonOpening = { en: 'Opening the lesson…', de: 'Die Lektion wird geöffnet…', vi: 'Đang mở bài học…' };
 
+const asyncPartyId=location.pathname.match(/^\/async-mosaic\/([a-f0-9]{48})$/)?.[1];
+const replayPartyId=location.pathname.match(/^\/mosaic-history\/([a-f0-9]{48})$/)?.[1];
 createRoot(document.getElementById('root')!).render(
   location.pathname === '/manage' ? <Suspense fallback={<p className="ot-loading" role="status">Opening the host register…</p>}><ManageTables/></Suspense>
+    : AsyncMosaic && asyncPartyId ? <Suspense><AsyncMosaicRoute partyId={asyncPartyId}/></Suspense>
+    : MosaicHistory && replayPartyId ? <Suspense><MosaicReplayRoute partyId={replayPartyId}/></Suspense>
     : GameNight && /^\/game-night(?:\/[a-f0-9]{48})?$/.test(location.pathname) ? <Suspense><GameNight/></Suspense>
     : Lesson ? <Suspense fallback={<p className="ot-loading" role="status" lang={lessonLocale}>{lessonOpening[lessonLocale]}</p>}><Lesson initialLocale={lessonLocale}/></Suspense>
     : <App/>

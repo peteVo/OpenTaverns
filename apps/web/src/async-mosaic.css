@@ -1,0 +1,9 @@
+.async-mosaic{max-width:48rem;margin:auto;padding:1rem;overflow-wrap:anywhere}
+.async-mosaic fieldset{margin-block:1rem;min-width:0}
+.async-mosaic button,.async-mosaic select{min-height:44px;max-width:100%}
+.async-mosaic button[aria-disabled=true]{opacity:.75}
+.async-mosaic table{width:100%;table-layout:fixed;border-collapse:collapse}
+.async-mosaic td{border:1px solid currentColor;text-align:center;padding:.3rem}
+.async-mosaic .async-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+.async-mosaic .async-grid button{padding:2px;overflow-wrap:anywhere}
+.async-mosaic :focus-visible{outline:3px solid currentColor;outline-offset:2px}

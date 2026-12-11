@@ -6,6 +6,8 @@ import { ClubPreferenceControls, ClubWordmark, useClubPreferences } from './Club
 import { CopyInviteButton } from './InvitationCopy';
 import { useGameNightAccess } from './game-night-preview';
 import { gameNightText } from './game-night-text';
+import { asyncMosaicLabel, useAsyncMosaicAccess } from './async-mosaic-preview';
+import { mosaicReplayLabel, useMosaicReplayAccess } from './mosaic-replay-preview';
 import './game-night.css';
 
 type PartyView = ReturnType<typeof projectParty> & {
@@ -34,6 +36,8 @@ async function request<T>(path: string, body?: object, signal?: AbortSignal): Pr
 
 export default function GameNight() {
   const allowed = useGameNightAccess();
+  const asyncAllowed=useAsyncMosaicAccess();
+  const replayAllowed=useMosaicReplayAccess();
   const preferences = useClubPreferences();
   const { locale, afterHours } = preferences;
   const text = gameNightText[locale];
@@ -232,10 +236,12 @@ export default function GameNight() {
           </form>
         </section>
       </> : <>
+        {asyncAllowed && me.role==='player' && <a className="club-button" href={`/async-mosaic/${party.id}`}>{asyncMosaicLabel[locale]}</a>}
         {!launched && <p className="night-party-intro">{allowed.canLaunch ? text.matchScope : text.scope}</p>}
         {resultRows?.length ? <section className="night-party-results" aria-labelledby="party-results-title">
           <h2 id="party-results-title">{text.results}</h2>
           <ul>{resultRows[0]}</ul>
+          {replayAllowed && party.history?.some(entry=>entry.gameId==='mosaic') && <a className="club-button" href={`/mosaic-history/${party.id}`}>{mosaicReplayLabel[locale]}</a>}
           {resultRows.length > 1 && <details><summary>{text.earlierResults}</summary><ul>{resultRows.slice(1)}</ul></details>}
         </section> : null}
         <fieldset className="night-party-layout" disabled={busy || disconnected} aria-busy={busy}>

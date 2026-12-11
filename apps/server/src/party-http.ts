@@ -72,6 +72,7 @@ export type PartyRoomBridge={
   allowAdmission:(roomCode:string)=>void;
   hasCompletedRoom:(partyId:string,entry:PartyHistoryEntry)=>boolean;
   completedResult:(roomCode:string)=>{result:PartyResult;rosterDigest:string}|undefined;
+  archiveCompleted?:(partyId:string,entry:PartyHistoryEntry)=>void;
   hasStarted:(snapshot:PartySnapshot)=>boolean;
   removeUnstartedRoom:(snapshot:PartySnapshot)=>void;
 };
@@ -90,11 +91,18 @@ export function localPartyHandler(directory:string,key:Buffer|null,adminKey:stri
     else if(reservation.matchId!==matchId)return;
     rooms.allowAdmission(reservation.roomCode);
     const completed=rooms.completedResult(reservation.roomCode);
-    if(completed)store.recordResult(snapshot.party.id,{launchId:reservation.launchId,roomCode:reservation.roomCode,matchId},
-      completed.result,completed.rosterDigest,clock()*1000);
+    if(completed){
+      const recorded=store.recordResult(snapshot.party.id,{launchId:reservation.launchId,roomCode:reservation.roomCode,matchId},
+        completed.result,completed.rosterDigest,clock()*1000);
+      const entry=recorded.history?.find(item=>item.matchId===matchId);
+      if(entry)rooms.archiveCompleted?.(snapshot.party.id,entry);
+    }
   }
   if(store&&rooms)for(const snapshot of store.load()){
-    for(const entry of snapshot.history??[])if(rooms.hasCompletedRoom(snapshot.party.id,entry))rooms.allowAdmission(entry.roomCode);
+    for(const entry of snapshot.history??[])if(rooms.hasCompletedRoom(snapshot.party.id,entry)){
+      rooms.allowAdmission(entry.roomCode);
+      rooms.archiveCompleted?.(snapshot.party.id,entry);
+    }
     resolveRoom(snapshot);
   }
 
@@ -234,7 +242,16 @@ export function localPartyHandler(directory:string,key:Buffer|null,adminKey:stri
       return reply(res,200,view(snapshot,actor));
     }catch{return reply(res,404,errors.hidden);}
   };
-  return Object.assign(handle,{recordCompleted(partyId:string,matchId:string){
+  return Object.assign(handle,{asyncParty(partyId:string,actor:string){
+    try{
+      const snapshot=store?.read(partyId);
+      const party=snapshot?.party;
+      if(!party)return;
+      const view=party.members.some(m=>m.id===actor)?projectParty(party,actor):null;
+      return {actor,epoch:party.epoch,open:!!view&&party.phase==='open'&&view.winner==='mosaic',
+        host:!!view&&party.hostId===actor,players:party.members.filter(m=>m.role==='player').map(({id,name,ready})=>({id,name,ready}))};
+    }catch{return;}
+  },recordCompleted(partyId:string,matchId:string){
     const snapshot=store?.read(partyId);
     if(snapshot?.reservation?.status==='committed'&&snapshot.reservation.matchId===matchId)resolveRoom(snapshot);
   }});

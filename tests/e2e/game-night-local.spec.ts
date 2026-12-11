@@ -3,6 +3,7 @@ import {nextBotAction as nextMosaicMove} from '@opentaverns/mosaic/simulate';
 
 const preview=process.env.OPENTAVERNS_PARTY_LOCAL_PREVIEW==='1';
 const uiPreview=process.env.VITE_GAME_NIGHT_PREVIEW==='1';
+const replayPreview=process.env.VITE_MOSAIC_REPLAY_PREVIEW==='1'&&process.env.OPENTAVERNS_MOSAIC_REPLAY_PREVIEW==='1';
 const launchPreview=process.env.OPENTAVERNS_PARTY_LAUNCH_PREVIEW==='1';
 const endpoint='/api/parties';
 const call=(page:Page,path:string,body?:object)=>page.evaluate(async({path,body})=>{
@@ -215,6 +216,23 @@ test('Game Night opens Mosaic and returns the reserved browser guests to their r
     await expect(guest.getByRole('link',{name:'Go to the game table'})).toHaveCount(0);
     expect(await guest.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     await guest.screenshot({path:testInfo.outputPath('linked-result-phone.png'),fullPage:true});
+    const replay=guest.getByRole('link',{name:'Mosaic replays',exact:true});
+    if(replayPreview){
+      await replay.tap();
+      await expect(guest.getByRole('heading',{name:'Mosaic replay',exact:true})).toBeVisible();
+      const slider=guest.getByRole('slider',{name:'Move'});
+      await expect(slider).toHaveValue('0');
+      await guest.getByRole('button',{name:'Next move',exact:true}).tap();
+      await expect(slider).toHaveValue('1');
+      await slider.press('End');
+      await expect(slider).toHaveValue('20');
+      await expect(guest.getByRole('status')).toHaveText('Final board');
+      for(const name of winningNames)await expect(guest.getByRole('heading',{name,exact:true})).toBeVisible();
+      await expect(guest.getByRole('table')).toHaveCount(2);
+      expect(await guest.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+      await guest.getByRole('link',{name:'Back to Game Night'}).tap();
+      await expect(guest.getByRole('heading',{name:'Game Night',exact:true})).toBeVisible();
+    }else await expect(replay).toHaveCount(0);
 
     await host.getByRole('link',{name:'Back to Game Night'}).click();
     await host.getByRole('button',{name:/^Mosaic/}).click();

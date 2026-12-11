@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { gameCatalog, gameIds } from '@opentaverns/game-catalog';
+import { gameCatalog, releasedGameIds } from '@opentaverns/game-catalog';
 import { mkdirSync } from 'node:fs';
 
 test('home Rules keep readable controls from the entry panel and game shelf', async ({ page }) => {
@@ -7,7 +7,7 @@ test('home Rules keep readable controls from the entry panel and game shelf', as
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
     await page.getByPlaceholder('What should friends call you?').fill('Rules reader');
-    for (const game of gameIds) {
+    for (const game of releasedGameIds) {
       await page.getByLabel('Choose a game').selectOption(game);
       for (const trigger of [page.locator('.entry-game-note > button'), page.getByRole('button', { name: `How to play ${gameCatalog[game].name}`, exact: true })]) {
         await trigger.click();

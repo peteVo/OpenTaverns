@@ -10,6 +10,10 @@ import { z } from 'zod';
 import { gameCatalog, gameIds, isPreviewGame, type GameId } from '@opentaverns/game-catalog';
 import { applyAction, createGame, project, validateGame, type Action, type Game, type RandomState, type View } from '@opentaverns/hearthlands';
 import { TableStore } from './storage';
+import { AsyncMatchStore } from './async-match-store';
+import { asyncMosaicHandler } from './async-mosaic-http';
+import { captureMosaicArchive } from './mosaic-archive';
+import { MosaicArchiveStore, mosaicHistoryLifetimeMs } from './mosaic-archive-store';
 import { linkedRoomActor, localPartyHandler, readPartyPreviewKey, type PartyRoomBridge } from './party-http';
 import { matchesCompletedPartyRoom, matchesPartyRoom, partyLinkSchema, partyRosterDigest, partySeatId, type PartyLink } from './party-room';
 import { getPartyResult } from './party-result';
@@ -58,6 +62,16 @@ const port = Number(process.argv.find(arg => arg.startsWith('--port='))?.slice(7
 const partyPreviewKey = readPartyPreviewKey(development, process.env.OPENTAVERNS_PARTY_LOCAL_PREVIEW, process.env.OPENTAVERNS_PARTY_IDENTITY_KEY);
 const store = new TableStore<SavedRoom>(resolve(process.env.OPENTAVERNS_DATA_DIR || fileURLToPath(new URL('../../../data', import.meta.url))), process.env.OPENTAVERNS_ADMIN_KEY);
 process.once('exit', () => store.close());
+const mosaicArchive=(()=>{
+  if(!partyPreviewKey||process.env.OPENTAVERNS_MOSAIC_REPLAY_PREVIEW!=='1')return null;
+  try {
+    const archive=new MosaicArchiveStore(store.directory);
+    archive.prune();
+    return archive;
+  }catch{console.error('Local Mosaic replay storage is unavailable.');return null;}
+})();
+const replayPath=/^\/api\/parties\/([a-f0-9]{48})\/mosaic-history(?:\/([a-f0-9]{24})\/(0|[1-9]|[1-3][0-9]|40))?$/;
+
 for (const saved of store.load()) {
   if (isPreviewGame(saved.gameId)) {
     if (!newGamesEnabled || saved.partyLink) { sealedPreviewCodes.add(saved.code); continue; }
@@ -254,6 +268,16 @@ const partyRooms: PartyRoomBridge = {
   hasCompletedRoom(partyId, entry) {
     const room=rooms.get(entry.roomCode);
     return !!room?.game && (room.game.phase==='GAME_OVER'||room.game.phase==='MATCH_OVER') && matchesCompletedPartyRoom(partyId,entry,room);
+  },
+  archiveCompleted(partyId,entry) {
+    if(!mosaicArchive||entry.gameId!=='mosaic'||Date.now()-entry.completedAt>=mosaicHistoryLifetimeMs)return;
+    const room=rooms.get(entry.roomCode);
+    if(!room?.game||room.game.phase!=='GAME_OVER'||!matchesCompletedPartyRoom(partyId,entry,room))return;
+    const link=room.partyLink!;
+    const seats=room.seats.map(seat=>({seatId:seat.id,memberId:seat.token??''}));
+    if(room.seats.some(seat=>seat.bot)||seats.some(s=>!/^[-_A-Za-z0-9]{43}$/.test(s.memberId)||partySeatId(link.launchId,s.memberId)!==s.seatId))return;
+    try{mosaicArchive.save(captureMosaicArchive(entry.matchId,entry.completedAt,room.game as mosaic.Game,seats));}
+    catch{console.error('A local Mosaic replay could not be saved.');}
   },
   completedResult(roomCode) {
     const room=rooms.get(roomCode);
@@ -531,10 +555,81 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
 }
 const dist = resolve(fileURLToPath(new URL('../../web/dist', import.meta.url)));
 const partyApi = localPartyHandler(store.directory, partyPreviewKey, store.adminKey, undefined, partyRooms);
+const asyncStore=(()=>{
+  if(!partyPreviewKey||process.env.OPENTAVERNS_ASYNC_MOSAIC_PREVIEW!=='1')return null;
+  try{return new AsyncMatchStore(store.directory);}catch{console.error('Local async Mosaic storage is unavailable.');return null;}
+})();
+const asyncApprovals=new Map<string,{epoch:number;expiresAt:number;players:Map<string,1|24|72>}>();
+function scopedAsyncApprovals(partyId:string,epoch:number) {
+  const now=Date.now();
+  for(const [id,value] of asyncApprovals)if(value.expiresAt<=now||(id===partyId&&value.epoch!==epoch))asyncApprovals.delete(id);
+  return asyncApprovals.get(partyId);
+}
+const asyncApi=asyncStore&&asyncMosaicHandler(asyncStore,(req,partyId)=>{
+  const actor=linkedRoomActor(req,partyPreviewKey,partyId);
+  const scope=actor?partyApi.asyncParty(partyId,actor):undefined;
+  if(!scope)return;
+  const approvals=scopedAsyncApprovals(partyId,scope.epoch);
+  const agreedHours=approvals?.players.get(scope.players[0]?.id??'');
+  return {...scope,agreedHours,players:scope.players.map(player=>({...player,
+    ready:player.ready&&agreedHours!==undefined&&approvals?.players.get(player.id)===agreedHours}))};
+});
+const asyncConsentPath=/^\/api\/parties\/([a-f0-9]{48})\/async-mosaic\/consent$/;
+const asyncConsentInput=z.discriminatedUnion('enabled',[
+  z.object({enabled:z.literal(true),epoch:z.number().int().nonnegative(),turnHours:z.union([z.literal(1),z.literal(24),z.literal(72)])}).strict(),
+  z.object({enabled:z.literal(false),epoch:z.number().int().nonnegative()}).strict(),
+]);
+
 const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   if (url.pathname === '/api/previews/new-games') { send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:newGamesEnabled}:{error:'Method not allowed.'}); return; }
+  if(url.pathname==='/api/previews/mosaic-replay') {send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:!!mosaicArchive}:{error:'Method not allowed.'});return;}
+  const replay=replayPath.exec(url.pathname);
+  if(replay||/^\/api\/parties\/[a-f0-9]{48}\/mosaic-history(?:\/|$)/.test(url.pathname)) {
+    res.setHeader('Cross-Origin-Resource-Policy','same-origin');
+    res.setHeader('X-Content-Type-Options','nosniff');
+    const hidden={error:'Replay not found.'};
+    if(!replay||!mosaicArchive||req.method!=='GET'||req.url!==url.pathname)return send(res,404,hidden);
+    const actor=linkedRoomActor(req,partyPreviewKey,replay[1]!);
+    if(!actor)return send(res,404,hidden);
+    try {
+      if(!replay[2])return send(res,200,{matches:mosaicArchive.list(actor)});
+      const frame=mosaicArchive.getFrame(replay[2],actor,Number(replay[3]));
+      return frame?send(res,200,frame):send(res,404,hidden);
+    }catch{return send(res,404,hidden);}
+  }
+  if(url.pathname==='/api/previews/async-mosaic') {send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:!!asyncStore}:{error:'Method not allowed.'});return;}
+  const consent=asyncConsentPath.exec(url.pathname);
+  if(consent) {
+    const hidden={error:'Not found.'};
+    if(!asyncStore||(req.method!=='POST'&&req.method!=='GET')||req.url!==url.pathname)return send(res,404,hidden);
+    const partyId=consent[1]!, actor=linkedRoomActor(req,partyPreviewKey,partyId);
+    if(!actor)return send(res,404,hidden);
+    if(req.method==='GET'){
+      const scope=partyApi.asyncParty(partyId,actor);
+      if(!scope?.open||!scope.players.some(p=>p.id===actor))return send(res,404,hidden);
+      const values=scopedAsyncApprovals(partyId,scope.epoch)?.players;
+      const expected=values?.get(scope.players[0]?.id??'');
+      const agreedHours=expected!==undefined&&scope.players.every(p=>p.ready&&values?.get(p.id)===expected)?expected:null;
+      return send(res,200,{agreedHours,ownHours:values?.get(actor)??null,
+        approvals:scope.players.filter(p=>values?.has(p.id)).length,players:scope.players.length,epoch:scope.epoch});
+    }
+    if(!/^application\/json(?:;\s*charset=utf-8)?$/i.test(req.headers['content-type']??''))return send(res,415,{error:'Use JSON.'});
+    const input=asyncConsentInput.safeParse(await body(req).catch(()=>null));
+    if(!input.success)return send(res,400,{error:'Check the consent details.'});
+    const scope=partyApi.asyncParty(partyId,actor);
+    if(!scope?.open||scope.epoch!==input.data.epoch||!scope.players.some(p=>p.id===actor))return send(res,404,hidden);
+    let list=scopedAsyncApprovals(partyId,scope.epoch);
+    if(!list&&input.data.enabled) {
+      if(asyncApprovals.size>=64)return send(res,503,{error:'Try later.'});
+      list={epoch:scope.epoch,expiresAt:Date.now()+10*60*1000,players:new Map()};
+      asyncApprovals.set(partyId,list);
+    }
+    if(input.data.enabled)list?.players.set(actor,input.data.turnHours);else list?.players.delete(actor);
+    return send(res,200,{enabled:input.data.enabled});
+  }
+  if(asyncApi&&await asyncApi(req,res,url,body))return;
   if (url.pathname === '/health') { send(res, 200, { status: 'ok' }); return; }
   if (url.pathname.startsWith('/api/debug/')) {
     const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress || '') && ['localhost', '127.0.0.1'].includes(url.hostname);
