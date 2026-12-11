@@ -6,9 +6,9 @@ const script=new URL('/ot-offline-sw.js',location.origin).href;
 const shelf=()=>location.pathname==='/'&&!location.search;
 const ours=(r:ServiceWorkerRegistration)=>[r.active,r.waiting,r.installing].some(w=>w?.scriptURL===script);
 const langs={
- en:{install:'Install OpenTaverns',update:'Apply shelf update',tools:'App options'},
- de:{install:'OpenTaverns installieren',update:'Spieleregal aktualisieren',tools:'App-Optionen'},
- vi:{install:'Cài OpenTaverns',update:'Cập nhật kệ trò chơi',tools:'Tùy chọn ứng dụng'},
+ en:{install:'Install OpenTaverns',update:'Apply shelf update',tools:'App options',help:'How to install',instructions:'Look for Install or Add to Home Screen in your browser’s menu. If neither appears, keep using OpenTaverns in your browser.',online:'Live games need a connection.'},
+ de:{install:'OpenTaverns installieren',update:'Spieleregal aktualisieren',tools:'App-Optionen',help:'So installierst du die App',instructions:'Suche im Browsermenü nach „Installieren“ oder „Zum Startbildschirm hinzufügen“. Falls beides fehlt, kannst du OpenTaverns weiter im Browser nutzen.',online:'Für Live-Spiele brauchst du eine Internetverbindung.'},
+ vi:{install:'Cài OpenTaverns',update:'Cập nhật kệ trò chơi',tools:'Tùy chọn ứng dụng',help:'Cách cài đặt',instructions:'Tìm mục Cài đặt hoặc Thêm vào màn hình chính trong trình đơn của trình duyệt. Nếu không thấy, bạn vẫn có thể dùng OpenTaverns trong trình duyệt.',online:'Cần kết nối mạng để chơi trực tuyến.'},
 };
 function locale(){
  const lang=document.querySelector('main[lang]')?.getAttribute('lang')||document.documentElement.lang;
@@ -29,6 +29,8 @@ async function boot(){
  const manifest=document.querySelector<HTMLLinkElement>('link[rel=manifest]');
  if(manifest)manifest.href='/pwa/club.webmanifest';
  let prompt:InstallPrompt|undefined, waiting:ServiceWorker|undefined;
+ const standalone=window.matchMedia('(display-mode: standalone)');
+ let installed=false, helpOpen=false;
  const tray=document.createElement('aside');
  tray.className='pwa-shelf-tools';
  function render(){
@@ -37,12 +39,28 @@ async function boot(){
    function add(label:string,action:()=>void){
      const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;tray.append(b);
    }
-   if(prompt)add(t.install,()=>{const p=prompt;prompt=undefined;render();void p?.prompt().catch(()=>{});});
+   if(!installed&&!standalone.matches){
+     if(prompt)add(t.install,()=>{
+       const p=prompt;
+       prompt=undefined;helpOpen=true;render();tray.querySelector('summary')?.focus();
+       if(p){try{void p.prompt().catch(()=>{});}catch{/* Browser declined the prompt. */}}
+     });
+     else {
+       const details=document.createElement('details'), summary=document.createElement('summary');
+       details.open=helpOpen;summary.textContent=t.help;details.append(summary);
+       details.ontoggle=()=>{helpOpen=details.open;};
+       for(const text of [t.instructions,t.online]){
+         const p=document.createElement('p');p.textContent=text;details.append(p);
+       }
+       tray.append(details);
+     }
+   }
    if(waiting)add(t.update,()=>{const w=waiting;waiting=undefined;render();w?.postMessage('activate-neutral-shell');});
    if(tray.childElementCount)document.body.append(tray);else tray.remove();
  }
  window.addEventListener('beforeinstallprompt',event=>{if(!shelf())return;event.preventDefault();prompt=event as InstallPrompt;render();});
- window.addEventListener('appinstalled',()=>{prompt=undefined;render();});
+ window.addEventListener('appinstalled',()=>{installed=true;prompt=undefined;render();});
+ standalone.addEventListener('change',render);
  const registered=await navigator.serviceWorker.getRegistration('/');
  // Never replace another component's root-scope worker.
  if(registered&&!ours(registered))return;
@@ -52,6 +70,9 @@ async function boot(){
  reg.addEventListener('updatefound',()=>reg.installing?.addEventListener('statechange',update));
  navigator.serviceWorker.addEventListener('controllerchange',update);
  window.addEventListener('popstate',render);
- new MutationObserver(()=>{if(tray.isConnected&&(!shelf()||tray.lang!==locale()))render();}).observe(document.getElementById('root')!,{subtree:true,attributes:true,attributeFilter:['lang'],childList:true});
+ const sync=()=>{if((tray.isConnected&&!shelf())||tray.lang!==locale()||(!tray.isConnected&&shelf()&&!installed&&!standalone.matches))render();};
+ const observer=new MutationObserver(sync);
+ observer.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ observer.observe(document.getElementById('root')!,{subtree:true,childList:true});
 }
 void boot().catch(()=>{/* Optional install/offline support must never impair a table. */});

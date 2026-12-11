@@ -9,6 +9,7 @@ test('the ordinary build does not register the offline shell',async({page})=>{
   await expect(page.getByRole('button',{name:'Choose Mosaic'})).toBeVisible();
   expect(await page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration('/')))).toBe(false);
   await expect(page.locator('link[rel=manifest]')).toHaveAttribute('href','/manifest.webmanifest');
+  await expect(page.locator('.pwa-shelf-tools')).toHaveCount(0);
   // Simulate an existing device returning online after preview rollback.
   await page.evaluate(async()=>{
     await navigator.serviceWorker.register('/ot-offline-sw.js',{scope:'/'});
@@ -143,4 +144,41 @@ test('a new offline worker waits for the shelf update button and replaces only i
     await context.close();
     await new Promise<void>(r=>{fixture.close(()=>r());fixture.closeAllConnections();});
   }
+});
+
+test('the preview explains manual install, localizes it, and falls back after the one-time prompt', async ({page})=>{
+  test.skip(!active);
+  await page.setViewportSize({width:320,height:760});
+  // Suppress the real prompt so absence, then a rejected synthetic prompt, are deterministic.
+  await page.addInitScript(()=>window.addEventListener('beforeinstallprompt',event=>{
+    if(event.isTrusted){event.preventDefault();event.stopImmediatePropagation();}
+  }));
+  await page.goto('/');
+  const tray=page.locator('.pwa-shelf-tools');
+  const help=tray.locator('summary');
+  await expect(help).toHaveText('How to install');
+  await help.press('Enter');
+  await expect(tray.getByText('Live games need a connection.')).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.locator('select.club-language').selectOption('de');
+  await expect(help).toHaveText('So installierst du die App');
+  await expect(tray.getByText('Für Live-Spiele brauchst du eine Internetverbindung.')).toBeVisible();
+  await page.locator('select.club-language').selectOption('vi');
+  await expect(help).toHaveText('Cách cài đặt');
+  await expect(tray.getByText('Cần kết nối mạng để chơi trực tuyến.')).toBeVisible();
+  await page.evaluate(()=>{
+    let calls=0;
+    Object.defineProperty(window,'testInstallPromptCalls',{get:()=>calls});
+    const event=Object.assign(new Event('beforeinstallprompt',{cancelable:true}),{prompt:()=>{calls++;return Promise.reject(new Error('Browser declined'));}});
+    window.dispatchEvent(event);
+  });
+  const button=tray.getByRole('button',{name:'Cài OpenTaverns'});
+  await button.press('Enter');
+  await expect(help).toBeFocused();
+  await expect(tray.getByText('Cần kết nối mạng để chơi trực tuyến.')).toBeVisible();
+  expect(await page.evaluate(()=>Reflect.get(window,'testInstallPromptCalls'))).toBe(1);
+  await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));
+  await expect(tray).toHaveCount(0);
+  await page.goto('/?invite=synthetic');
+  await expect(page.locator('.pwa-shelf-tools')).toHaveCount(0);
 });
