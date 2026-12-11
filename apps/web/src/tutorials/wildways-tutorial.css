@@ -1,0 +1,55 @@
+.wildways-lesson {
+ --wlt-paper:#f0eddd;--wlt-ink:#283e31;--wlt-tint:#e5e9d8;--wlt-border:#687966;--wlt-cream:#faf7e9;--wlt-rust:#8a412b;
+ min-height:100svh;background:var(--wlt-paper);color:var(--wlt-ink);font:1rem/1.45 'DM Sans',system-ui,sans-serif;
+}
+.wildways-lesson * {box-sizing:border-box}
+.wildways-lesson :is(button,a,select,summary):focus-visible,.wlt-result h2:focus-visible {outline:3px solid var(--wlt-rust);outline-offset:3px}
+.wildways-lesson :is(button,a,select,summary) {touch-action:manipulation}
+.wildways-lesson :is(button,select) {color:inherit;font:inherit;border:1px solid var(--wlt-border);background:var(--wlt-cream)}
+.wildways-lesson button {cursor:pointer;min-height:44px;padding:5px 10px;border-radius:2px}
+.wildways-lesson button:disabled {background:var(--wlt-tint);color:#4b5c4c;cursor:default}
+.wlt-bar,.wlt-body {margin:auto;max-width:65rem;padding-inline:clamp(12px,4vw,36px)}
+.wlt-bar {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:64px;border-bottom:1px solid var(--wlt-border);font-weight:650;font-size:.875rem}
+.wlt-bar a {display:inline-flex;align-items:center;color:inherit;min-height:44px;text-underline-offset:.2em}
+.wlt-bar label {display:flex;align-items:center;gap:7px}
+.wlt-bar select {min-height:44px;padding:3px}
+.wlt-body {padding-block:clamp(17px,4vw,42px) 48px}
+.wlt-body :is(h1,h2) {font-family:Fraunces,Georgia,serif;color:inherit;font-weight:600;line-height:1.13;text-wrap:balance}
+.wlt-body h1 {font-size:clamp(2rem,4.8vw,3.8rem);letter-spacing:-.03em;margin:0}
+.wlt-body>p {max-width:60ch;margin:12px 0 20px}
+.wlt-work {display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:clamp(14px,4vw,40px);align-items:start}
+.wlt-market,.wlt-map,.wlt-result{border-top:3px solid var(--wlt-ink);padding-top:12px}
+.wlt-body h2{margin:0 0 6px;font-size:clamp(1.35rem,3vw,2rem)}
+.wlt-offers {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:9px 0}
+.wlt-offers button {display:grid;justify-items:center;align-content:start;line-height:1.15;padding:6px;gap:4px;overflow-wrap:anywhere}
+.wlt-offers button[aria-pressed=true],.wlt-grid button[aria-pressed=true] {outline:2px solid #536341;outline-offset:-3px;background:#d8e3c9}
+.wlt-offers button[aria-pressed=true]:focus-visible,.wlt-grid button[aria-pressed=true]:focus-visible {outline:3px solid var(--wlt-rust);outline-offset:2px}
+.wlt-offers button b {font-size:.875rem}
+.wlt-offers button>span {font-size:.75rem}
+.wlt-tile {width:38px;height:38px;display:block;border:1px solid #596955;border-radius:2px}
+.wlt-meadow {color:#465524;background:#dce7aa}
+.wlt-forest {color:#274234;background:#9fbaa1}
+.wlt-highland {color:#614333;background:#dac2a0}
+.wlt-trail,.wlt-stream {fill:none;stroke-width:2.5}
+.wlt-trail {stroke:#65402d;stroke-dasharray:3 1}.wlt-stream{stroke:#1d556f}
+.wlt-rotate {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 8px;padding:7px 0}
+.wlt-rotate p {margin:0}.wlt-rotate small {display:block}
+.wlt-rotate>div,.wlt-actions{display:flex;flex-wrap:wrap;gap:6px}
+.wlt-rotate>div {grid-column:1/-1}
+.wlt-map p {margin:5px 0 8px}
+.wlt-map [role=status] {font-weight:650}
+.wlt-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(55px,auto));gap:4px;width:min(100%,19rem);padding:4px;margin:5px 0;background:#dfe5d3;border:1px solid var(--wlt-border)}
+.wlt-grid :is(button,div) {display:grid;place-items:center;align-content:center;min-width:0;padding:3px;gap:1px;font-size:.72rem;text-align:center}
+.wlt-grid button {border-style:dashed;font-weight:650}
+.wlt-grid .wlt-origin {grid-area:2/2;min-height:56px;background:#e8efd3;border:1px solid var(--wlt-border)}
+.wlt-edge-0{grid-area:1/2}.wlt-edge-1{grid-area:2/3}.wlt-edge-2{grid-area:3/2}.wlt-edge-3{grid-area:2/1}
+.wlt-grid .wlt-tile {width:32px;height:32px}
+.wlt-actions {margin:9px 0}
+.wildways-lesson .wlt-primary:not(:disabled) {background:var(--wlt-ink);color:var(--wlt-cream);border-color:var(--wlt-ink);font-weight:650}
+.wlt-map details {border-top:1px solid var(--wlt-border)}
+.wlt-map summary,.wildways-lesson .wlt-link {min-height:44px;padding:9px 0;border:0;background:transparent;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media(max-width:620px){
+ .wlt-work {grid-template-columns:minmax(0,1fr);gap:10px}
+ .wlt-bar label {display:grid;gap:0;line-height:1.2;font-size:.75rem;padding-block:4px}
+ .wlt-grid {width:min(100%,17rem)}
+}

@@ -233,7 +233,7 @@ The implementation branch ships the illustrated catalogue, guest entry and share
 
 The remaining roadmap covers mobile gameplay, interactive tutorials and practice, Game Night parties, optional club accounts, match history and replays, achievements, PWA installation, asynchronous play and public matchmaking. It also adds Cipher and Guildforge.
 
-For local preview only, set `VITE_MOSAIC_TUTORIAL=1`, `VITE_CLOCKWORK_TUTORIAL=1`, or `VITE_STARLOOM_TUTORIAL=1` when running `npm run build`. Use the enabled title’s **Learn** link on the shelf. The default build leaves all three lessons off. They run in memory without joining a table or saving scores.
+For local preview only, set `VITE_MOSAIC_TUTORIAL=1`, `VITE_CLOCKWORK_TUTORIAL=1`, `VITE_STARLOOM_TUTORIAL=1`, or `VITE_WILDWAYS_TUTORIAL=1` when running `npm run build`. Use the enabled title’s **Learn** link on the shelf. The default build leaves the lessons off. They run in memory without joining a table or saving scores.
 
 Development references:
 - [Product goal](GOAL.md)
