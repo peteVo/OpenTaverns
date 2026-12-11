@@ -34,6 +34,10 @@ async function boot(){
  const tray=document.createElement('aside');
  tray.className='pwa-shelf-tools';
  function render(){
+   // The native toggle event is queued. A language render can replace the
+   // disclosure first, so preserve the current DOM state synchronously.
+   const previous=tray.querySelector('details');
+   if(previous)helpOpen=previous.open;
    const t=langs[locale()];tray.lang=locale();tray.setAttribute('aria-label',t.tools);tray.replaceChildren();
    if(!shelf()){tray.remove();return;}
    function add(label:string,action:()=>void){
@@ -48,7 +52,6 @@ async function boot(){
      else {
        const details=document.createElement('details'), summary=document.createElement('summary');
        details.open=helpOpen;summary.textContent=t.help;details.append(summary);
-       details.ontoggle=()=>{helpOpen=details.open;};
        for(const text of [t.instructions,t.online]){
          const p=document.createElement('p');p.textContent=text;details.append(p);
        }
