@@ -1,0 +1,7 @@
+{
+  "name":"@opentaverns/cipher",
+  "version":"0.1.0",
+  "type":"module",
+  "exports":{".":"./src/index.ts","./client":"./src/client.ts","./packs":"./src/packs.ts"},
+  "scripts":{"build":"tsc --noEmit -p ../../tsconfig.json"}
+}

@@ -1,0 +1,3 @@
+.pwa-shelf-tools{display:flex;justify-content:center;flex-wrap:wrap;gap:.5rem;padding:1rem;background:#242b27}
+.pwa-shelf-tools button{font:600 1rem/1.3 system-ui;min-height:44px;background:#f1eee3;color:#242b27;border:2px solid #e4b876;border-radius:4px;padding:.6rem 1rem}
+.pwa-shelf-tools button:focus-visible{outline:3px solid #e4b876;outline-offset:3px}

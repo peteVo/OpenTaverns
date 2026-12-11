@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "OpenTaverns Board Game Club",
+  "short_name": "OpenTaverns",
+  "description": "A multiplayer board game club. Live games need a connection.",
+  "lang": "en",
+  "scope": "/",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f1eee3",
+  "theme_color": "#242b27",
+  "icons": [
+    {"src": "/pwa/club-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/pwa/club-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}

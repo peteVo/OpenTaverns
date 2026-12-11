@@ -500,7 +500,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
 }
 const dist = resolve(fileURLToPath(new URL('../../web/dist', import.meta.url)));
 const partyApi = localPartyHandler(store.directory, partyPreviewKey, store.adminKey, undefined, partyRooms);
-const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   if (url.pathname === '/health') { send(res, 200, { status: 'ok' }); return; }
