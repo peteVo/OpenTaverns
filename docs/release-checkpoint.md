@@ -1,6 +1,6 @@
 # OpenTaverns 2.0 release checkpoint
 
-The target is the repository's GitHub default branch, `master`. Development is on `opentaverns-2.0/implementation`. A successful local preview does not authorize public enablement or a manual deployment. Base evidence and per-slice commands are in the [development ledger](development-progress.md); this is the release decision checklist, not a second plan.
+The target is the repository's GitHub default branch, `master`. Development is on `opentaverns-2.0/implementation`. The default-off baseline `a180c41da1be4cfe98db5401d4e9737a7a2a8955` was verified on `master` on December 11. The owner confirmed OpenTaverns was not hosted; no deployment took place. Later work on the development branch is not part of that merge. A successful local preview does not authorize public enablement or a manual deployment. Base evidence and per-slice commands are in the [development ledger](development-progress.md); this is the release decision checklist, not a second plan.
 
 | Milestone | Evidence so far | What still gates release |
 |---|---|---|
@@ -14,7 +14,7 @@ The target is the repository's GitHub default branch, `master`. Development is o
 | M10 · PWA and notices | Offline shelf waits for a verified Chromium update; private local inbox with opt-in, quiet hours and expiry. | Verify actual installation/update on supported physical devices. Keep push disabled absent approved delivery and subscription lifecycle evidence; document the in-app fallback. |
 | M11 · Async multiplayer | Both synthetic guest seats finished a real 20-turn match via HTTP, with an unattended restart timeout, a mid-match restart, and duplicate final receipt checked again after restart. | Backed-up durable hosting, bounded scheduling/monitoring and an authorized hosted pilot. |
 | M12 · Matchmaking and moderation | Private two-seat Mosaic completed 20 recorded turns across restarts through an isolated HTTP fixture and session-bound access. Adapter not mounted; no public queue. | Real multi-client room bridge and cancellation/resume checks. Keep public routes disabled until staff, policy, throughput, retention and hosting are ready. |
-| M13 · Release | Clean-install ordinary revision `66559c94054f78d9cfd9c1eaf8b00729285fa274`: 130 Chromium passed, 41 skipped, no failures (synthetic scenarios on, new capabilities off). Exact enabled revision `00f9d76`: six browser cases passed. A stopped, synthetic Cipher backup restored into a separate directory; no hosted rehearsal yet. | Final exact-revision validation, deployment/rollback rehearsal, acceptance evidence and a verified default-branch merge. |
+| M13 · Release | The merged exact revision `a180c41` passed a clean-install ordinary run: 136 Chromium passed, 46 skipped, zero failures (synthetic scenarios on, previews off). Its enabled Night Transit history run passed two focused cases. A stopped, synthetic Cipher backup restored into a separate directory; no hosted rehearsal yet. | Revalidate the exact next candidate. Hosted deployment/rollback and real-device acceptance are separate gates, not satisfied by the earlier merge. |
 
 ## Before the merge
 

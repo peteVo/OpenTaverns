@@ -1,0 +1,51 @@
+import { gameCatalog, type GameId } from '@opentaverns/game-catalog';
+import type { RulesLocale } from '../Rules';
+import * as flags from './preview-flags';
+
+const lessons: Record<GameId, boolean> = {
+  mosaic: flags.mosaicTutorialEnabled, wildways: flags.wildwaysTutorialEnabled,
+  'clockwork-couriers': flags.clockworkTutorialEnabled, starloom: flags.starloomTutorialEnabled,
+  tidecall: flags.tidecallTutorialEnabled, 'night-transit': flags.nightTransitTutorialEnabled,
+  hearthlands: flags.hearthlandsTutorialEnabled, 'saigon-grid': flags.saigonGridTutorialEnabled,
+  werewolf: flags.werewolfTutorialEnabled, blackout: flags.blackoutTutorialEnabled,
+  cipher: flags.cipherTutorialEnabled, guildforge: flags.guildforgeTutorialEnabled,
+};
+const practice: Partial<Record<GameId, boolean>> = {
+  mosaic: flags.mosaicPracticeEnabled, wildways: flags.wildwaysPracticeEnabled,
+  'clockwork-couriers': flags.clockworkPracticeEnabled, starloom: flags.starloomPracticeEnabled,
+  tidecall: flags.tidecallPracticeEnabled, guildforge: flags.guildforgePracticeEnabled,
+  'night-transit': flags.nightTransitPracticeEnabled,
+};
+const copy = {
+  en: {
+    learn: (name: string) => 'Learn ' + name, blackout: 'Blackout: Seal a response',
+    play: (name: string) => 'Practice ' + name + ' solo', short: 'Short guided lesson',
+    full: 'Full match against local bots', detective: 'Full pursuit as the Detectives',
+  },
+  de: {
+    learn: (name: string) => name + ' lernen', blackout: 'Blackout: Antwort versiegeln',
+    play: (name: string) => name + ' allein üben', short: 'Kurze geführte Lektion',
+    full: 'Ganze Partie gegen lokale Bots', detective: 'Ganze Verfolgung als Ermittlerteam',
+  },
+  vi: {
+    learn: (name: string) => 'Học chơi ' + name, blackout: 'Blackout: Niêm phong phản hồi',
+    play: (name: string) => 'Tập chơi ' + name + ' một mình', short: 'Bài học ngắn có hướng dẫn',
+    full: 'Chơi trọn ván với máy', detective: 'Chơi trọn ván với vai thám tử',
+  },
+};
+
+export function ShelfLearningLinks({ gameId, locale }: { gameId: GameId; locale: RulesLocale }) {
+  if (!lessons[gameId] && !practice[gameId]) return null;
+  const text = copy[locale], name = gameCatalog[gameId].name;
+  function link(route: 'learn' | 'practice', label: string, description: string) {
+    const id = 'shelf-' + route + '-' + gameId;
+    return <a className="edition-lesson" href={'/' + route + '/' + gameId + '?lang=' + locale}
+      aria-labelledby={id} aria-describedby={id + '-detail'}>
+      <span id={id}>{label}</span><small id={id + '-detail'}>{description}</small>
+    </a>;
+  }
+  return <>
+    {lessons[gameId] && link('learn', gameId === 'blackout' ? text.blackout : text.learn(name), text.short)}
+    {practice[gameId] && link('practice', text.play(name), gameId === 'night-transit' ? text.detective : text.full)}
+  </>;
+}

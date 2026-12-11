@@ -176,5 +176,12 @@
 }
 @media (prefers-reduced-motion: reduce) { .club-cover-art { transition: none; } }
 
-.club-cover-details > .edition-lesson { display: flex; align-items: center; min-height: 44px; width: fit-content; color: var(--club-ink); text-underline-offset: .22em; }
+/* Keep the explanation within the same touch target and expose it as the link description. */
+.club-cover-details > .edition-lesson {
+  display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  min-height: 44px; padding-block: 4px; max-width: 100%; width: fit-content;
+  overflow-wrap: anywhere; color: var(--club-ink); text-decoration: none;
+}
+.edition-lesson > span { text-decoration: underline; text-underline-offset: .22em; }
+.edition-lesson > small { color: var(--club-muted); font-size: .8rem; line-height: 1.3; }
 .club-cover-details > .edition-lesson:focus-visible { outline: 2px solid var(--club-ink); outline-offset: 3px; }

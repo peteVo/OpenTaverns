@@ -182,6 +182,12 @@
 .cc-score-table table { border-collapse:collapse; width:100%; font-size:.85rem; font-variant-numeric:tabular-nums; }
 .cc-score-table caption { text-align:left; margin-bottom:12px; }
 .cc-score-table th,.cc-score-table td { border-bottom:1px solid var(--cc-line); padding:10px; text-align:left; }
+@media (max-width: 600px) {
+  .cc-results .cc-winner, .cc-results .cc-delivered-list h3 { overflow-wrap:anywhere; }
+  .cc-score-table table { table-layout:fixed; }
+  .cc-score-table th,.cc-score-table td { padding:8px 4px; }
+  .cc-score-table th { overflow-wrap:anywhere; }
+}
 .cc-lobby { max-width:1120px; margin:60px auto; padding:0 32px; display:grid; grid-template-columns:1fr 1fr; gap:64px; align-items:start; }
 .cc-lobby h1 { font-size:clamp(2.6rem,5vw,4.5rem); line-height:1.07; letter-spacing:-.03em; max-width:9ch; margin-bottom:24px; }
 .cc-intro { font-size:1.125rem; max-width:36ch; color:var(--cc-muted); }

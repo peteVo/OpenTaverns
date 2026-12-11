@@ -6,30 +6,7 @@ import { catalogueGenres, catalogueText } from './catalogue-text';
 import { RulesButton } from './Rules';
 import { ClubPreferenceControls, ClubWordmark, type ClubPreferences } from './ClubPreferences';
 import './catalogue.css';
-import { starloomPracticeEnabled, tidecallPracticeEnabled, cipherTutorialEnabled, guildforgePracticeEnabled, guildforgeTutorialEnabled, hearthlandsTutorialEnabled, mosaicPracticeEnabled, saigonGridTutorialEnabled, werewolfTutorialEnabled, blackoutTutorialEnabled, clockworkPracticeEnabled, clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitPracticeEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysPracticeEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
-
-const starloomPracticeLabel = { en: 'Practice Starloom solo', de: 'Starloom allein üben', vi: 'Tập chơi Starloom một mình' };
-const tidecallPracticeLabel = { en: 'Practice Tidecall solo', de: 'Tidecall allein üben', vi: 'Tập chơi Tidecall một mình' };
-const mosaicPracticeLabel = { en: 'Practice Mosaic solo', de: 'Mosaic allein üben', vi: 'Tập chơi Mosaic một mình' };
-const wildwaysPracticeLabel = { en: 'Practice Wildways solo', de: 'Wildways allein üben', vi: 'Tập chơi Wildways một mình' };
-const clockworkPracticeLabel = { en: 'Practice Clockwork Couriers solo', de: 'Clockwork Couriers allein üben', vi: 'Tập chơi Clockwork Couriers một mình' };
-const cipherLessonLabel = { en: 'Learn Cipher', de: 'Cipher lernen', vi: 'Học chơi Cipher' };
-const guildforgeLessonLabel = { en: 'Learn Guildforge', de: 'Guildforge lernen', vi: 'Học chơi Guildforge' };
-const guildforgePracticeLabel = { en: 'Practice Guildforge solo', de: 'Guildforge allein üben', vi: 'Tập chơi Guildforge một mình' };
-const hearthlandsLessonLabel = { en: 'Learn Hearthlands', de: 'Hearthlands lernen', vi: 'Học chơi Hearthlands' };
-const mosaicLessonLabel = { en: 'Learn Mosaic', de: 'Mosaic lernen', vi: 'Học chơi Mosaic' };
-const clockworkLessonLabel = { en: 'Learn Clockwork Couriers', de: 'Clockwork Couriers lernen', vi: 'Học chơi Clockwork Couriers' };
-const starloomLessonLabel = { en: 'Learn Starloom', de: 'Starloom lernen', vi: 'Học chơi Starloom' };
-const wildwaysLessonLabel = { en: 'Learn Wildways', de: 'Wildways lernen', vi: 'Học chơi Wildways' };
-const nightTransitPracticeLabel = { en: 'Practice Night Transit solo', de: 'Night Transit allein üben', vi: 'Tập chơi Night Transit một mình' };
-const nightTransitLessonLabel = { en: 'Learn Night Transit', de: 'Night Transit lernen', vi: 'Học chơi Night Transit' };
-const tidecallLessonLabel = { en: 'Learn Tidecall', de: 'Tidecall lernen', vi: 'Học chơi Tidecall' };
-
-const saigonGridLessonLabel = { en: 'Learn Saigon Grid', de: 'Saigon Grid lernen', vi: 'Học chơi Saigon Grid' };
-
-const werewolfLessonLabel = { en: 'Learn Werewolf', de: 'Werewolf lernen', vi: 'Học chơi Werewolf' };
-
-const blackoutLessonLabel = { en: 'Blackout: Seal a response', de: 'Blackout: Antwort versiegeln', vi: 'Blackout: Niêm phong phản hồi' };
+import { ShelfLearningLinks } from './tutorials/ShelfLearningLinks';
 
 const groupSizes = Array.from({ length: 17 }, (_, index) => index + 2);
 const targetMinutes: Partial<Record<GameId, string>> = { mosaic: '15–25', 'clockwork-couriers': '20–30', 'night-transit': '25–45', starloom: '20–35' };
@@ -151,25 +128,7 @@ export default function Home(props: Props) {
               <p>{minPlayers}–{maxPlayers} {text.playerRange} <span aria-hidden="true">·</span> {catalogueGenres[id][locale]}</p>
               {targetMinutes[id] && <p>{targetMinutes[id]} {text.minutes}</p>}
               <RulesButton gameId={id} label={text.rules + ' ' + name} className="edition-rules" locale={locale}/>
-              {starloomPracticeEnabled && id === 'starloom' && <a className="edition-lesson" href={`/practice/starloom?lang=${locale}`}>{starloomPracticeLabel[locale]}</a>}
-              {tidecallPracticeEnabled && id === 'tidecall' && <a className="edition-lesson" href={`/practice/tidecall?lang=${locale}`}>{tidecallPracticeLabel[locale]}</a>}
-              {mosaicPracticeEnabled && id === 'mosaic' && <a className="edition-lesson" href={`/practice/mosaic?lang=${locale}`}>{mosaicPracticeLabel[locale]}</a>}
-              {wildwaysPracticeEnabled && id === 'wildways' && <a className="edition-lesson" href={`/practice/wildways?lang=${locale}`}>{wildwaysPracticeLabel[locale]}</a>}
-              {clockworkPracticeEnabled && id === 'clockwork-couriers' && <a className="edition-lesson" href={`/practice/clockwork-couriers?lang=${locale}`}>{clockworkPracticeLabel[locale]}</a>}
-              {hearthlandsTutorialEnabled && id === 'hearthlands' && <a className="edition-lesson" href={`/learn/hearthlands?lang=${locale}`}>{hearthlandsLessonLabel[locale]}</a>}
-              {mosaicTutorialEnabled && id === 'mosaic' && <a className="edition-lesson" href={`/learn/mosaic?lang=${locale}`}>{mosaicLessonLabel[locale]}</a>}
-              {clockworkTutorialEnabled && id === 'clockwork-couriers' && <a className="edition-lesson" href={`/learn/clockwork-couriers?lang=${locale}`}>{clockworkLessonLabel[locale]}</a>}
-              {starloomTutorialEnabled && id === 'starloom' && <a className="edition-lesson" href={`/learn/starloom?lang=${locale}`}>{starloomLessonLabel[locale]}</a>}
-              {wildwaysTutorialEnabled && id === 'wildways' && <a className="edition-lesson" href={`/learn/wildways?lang=${locale}`}>{wildwaysLessonLabel[locale]}</a>}
-              {nightTransitPracticeEnabled && id === 'night-transit' && <a className="edition-lesson" href={`/practice/night-transit?lang=${locale}`}>{nightTransitPracticeLabel[locale]}</a>}
-              {nightTransitTutorialEnabled && id === 'night-transit' && <a className="edition-lesson" href={`/learn/night-transit?lang=${locale}`}>{nightTransitLessonLabel[locale]}</a>}
-              {cipherTutorialEnabled && id === 'cipher' && <a className="edition-lesson" href={`/learn/cipher?lang=${locale}`}>{cipherLessonLabel[locale]}</a>}
-              {guildforgeTutorialEnabled && id === 'guildforge' && <a className="edition-lesson" href={`/learn/guildforge?lang=${locale}`}>{guildforgeLessonLabel[locale]}</a>}
-              {guildforgePracticeEnabled && id === 'guildforge' && <a className="edition-lesson" href={`/practice/guildforge?lang=${locale}`}>{guildforgePracticeLabel[locale]}</a>}
-              {tidecallTutorialEnabled && id === 'tidecall' && <a className="edition-lesson" href={`/learn/tidecall?lang=${locale}`}>{tidecallLessonLabel[locale]}</a>}
-              {saigonGridTutorialEnabled && id === 'saigon-grid' && <a className="edition-lesson" href={`/learn/saigon-grid?lang=${locale}`}>{saigonGridLessonLabel[locale]}</a>}
-              {werewolfTutorialEnabled && id === 'werewolf' && <a className="edition-lesson" href={`/learn/werewolf?lang=${locale}`}>{werewolfLessonLabel[locale]}</a>}
-              {blackoutTutorialEnabled && id === 'blackout' && <a className="edition-lesson" href={`/learn/blackout?lang=${locale}`}>{blackoutLessonLabel[locale]}</a>}
+              <ShelfLearningLinks gameId={id} locale={locale}/>
             </div>
           </article>;
         })}</div>

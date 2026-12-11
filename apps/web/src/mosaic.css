@@ -54,3 +54,6 @@
   .mx-board-frame{grid-column:1}
   .mx-placing{grid-column:2;align-self:start;padding-top:0}
 }
+
+.mx-result li > b { min-width: 0; }
+.mx-result li > span { white-space: nowrap; flex: none; }
