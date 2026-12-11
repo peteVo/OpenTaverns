@@ -3,7 +3,7 @@ import {closeSync,constants,fstatSync,fsyncSync,lstatSync,mkdirSync,openSync,ope
 import {join} from 'node:path';
 import {z} from 'zod';
 import {createGame} from '@opentaverns/mosaic';
-import {applyAsyncMosaicMove,expireAsyncMosaicTurn,startAsyncMosaic,type AsyncMosaic,type AsyncMove,type AsyncTurnFence} from './async-match';
+import {asyncDeadline,applyAsyncMosaicMove,expireAsyncMosaicTurn,startAsyncMosaic,type AsyncMosaic,type AsyncMove,type AsyncTurnFence} from './async-match';
 
 const id=z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 const instant=z.number().int().min(0).max(8_640_000_000_000_000);
@@ -66,6 +66,52 @@ export class AsyncMatchStore{
   }finally{closeSync(fd);}
  }
  read(key:string){const r=this.load(key);return r?game(r):null;}
+ private keys(){
+  this.check();
+  const keys:string[]=[],dir=opendirSync(this.directory);
+  try{let count=0;for(let e=dir.readSync();e;e=dir.readSync()){
+   need(++count<=272,'Async directory full.');
+   if(!e.isFile()||!/^([A-Za-z0-9_-]{1,64})\.json$/.test(e.name))continue;
+   const key=e.name.slice(0,-5);
+   keys.push(key);
+  }}finally{dir.closeSync();}
+  return keys.sort();
+ }
+ /** Return only minimal active-match summaries for a resolved, frozen seat. */
+ queue(resolveActor:(matchId:string)=>string|undefined,limit=20){
+  z.number().int().min(1).max(20).parse(limit);
+  const rows:{partyId:string;deadlineAt:number;ownTurn:boolean;round:number;phase:AsyncMosaic['game']['phase']}[]=[];
+  for(const key of this.keys()){
+   const actor=resolveActor(key);if(!actor)continue;
+   try{
+    const r=this.load(key);if(!r?.seats.some(seat=>seat.id===actor))continue;
+    const s=game(r),due=asyncDeadline(s);if(due===null)continue;
+    rows.push({partyId:key,deadlineAt:due,ownTurn:s.game.active===actor,round:s.game.round,phase:s.game.phase});
+   }catch{/* Corrupt private records are not a client-visible error channel. */}
+  }
+  return rows.sort((a,b)=>Number(b.ownTurn)-Number(a.ownTurn)||a.deadlineAt-b.deadlineAt||
+   (a.partyId<b.partyId?-1:a.partyId===b.partyId?0:1)).slice(0,limit);
+ }
+ /** Explicit worker step, never started by opening or reading a store. Cursor is
+  * exclusive and transient: restarting at the beginning is safe. */
+ sweep(nowMs:number,options:{after?:string|null;limit?:number;onAdvanced?:(snapshot:AsyncMosaic)=>void}={}){
+  instant.parse(nowMs);
+  const after=options.after==null?null:id.parse(options.after);
+  const limit=z.number().int().min(1).max(16).parse(options.limit===undefined?4:options.limit);
+  const keys=this.keys().filter(key=>after===null||key>after);
+  let checked=0,advanced=0,errors=0;
+  for(const key of keys.slice(0,limit)){
+   checked++;
+   try{
+    const before=this.read(key);if(!before)continue;
+    const due=asyncDeadline(before);if(due===null||due>nowMs)continue;
+    const revision=before.game.revision;
+    const next=this.expire({matchId:key,expectedRevision:revision},nowMs);
+    if(next.game.revision===revision+1){advanced++;options.onAdvanced?.(next);}
+   }catch{errors++;}
+  }
+  return {after:keys.length>limit?keys[limit-1]!:null,checked,advanced,errors};
+ }
  private save(r:RecordData){
   const dst=this.path(r.matchId),tmp=join(this.directory,'.stage-'+randomUUID()+'.tmp'),body=encode(r);
   need(Buffer.byteLength(body)<=maxBytes,'Full async record.');

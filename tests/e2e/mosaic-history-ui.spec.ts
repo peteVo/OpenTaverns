@@ -10,11 +10,13 @@ test.describe('participant Mosaic replay',()=>{
     await page.route('**'+base+'**',r=>{
       methods.push(r.request().method());
       const url=new URL(r.request().url());
+      if(url.pathname===base+'/stats')return r.fulfill({json:{played:1,won:1,sharedWins:0,firstMatch:1760000000000,completed:1760000000000}});
       if(url.pathname===base)return r.fulfill({json:{matches:[{matchId,completedAt:1760000000000,frames:2}]}});
       const frame=Number(url.pathname.split('/').pop());
       return r.fulfill({json:{matchId,frame,frames:2,round:frame+1,finished:frame===2,boards:[{name:'Ada',score:frame,winner:frame===2,board:Array(25).fill(frame?'Fern':null)}],available:[['Tide','Ochre'],null]}});
     });
     await page.goto('/mosaic-history/'+party);
+    await expect(page.getByRole('heading',{name:'My retained results',exact:true})).toBeVisible();
     const next=page.getByRole('button',{name:'Next move'});
     await next.focus();await page.keyboard.press('Enter');
     await expect(page.getByText('Round 2',{exact:true})).toBeVisible();

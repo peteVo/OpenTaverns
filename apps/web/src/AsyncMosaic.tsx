@@ -80,6 +80,7 @@ function Table({partyId}:{partyId:string}){
  return <main className="async-mosaic" lang={prefs.locale}>
   <a href={'/game-night/'+encodeURIComponent(partyId)}>{back}</a>
   <ClubPreferenceControls preferences={prefs}/><h1>{title}</h1>
+  <a href="/async-mosaic-queue">{{en:'My async turns',de:'Meine asynchronen Züge',vi:'Các lượt của tôi'}[prefs.locale]}</a>
   <p role="status">{message==='error'?error:message==='conflict'?conflict:message==='consent'?changedConsent:initial?loading:''}</p>
   <button type="button" disabled={busy} onClick={()=>{setMessage(null);reloadMatch(x=>x+1);}}>{refresh}</button>
   {!match&&party&&<section><p>{requirement}</p>

@@ -3,6 +3,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {afterEach,expect,test} from 'vitest';
 import {applyAction,createGame,fallbackAction} from '@opentaverns/mosaic';
+import {createScenario} from '../../../packages/mosaic/src/scenarios';
 import {captureMosaicArchive,readMosaicArchive} from './mosaic-archive';
 import {MosaicArchiveStore,mosaicHistoryLifetimeMs} from './mosaic-archive-store';
 const dirs:string[]=[];
@@ -39,6 +40,27 @@ test('no silently accepted extra fields, duplicate keys, oversize or corrupted e
   const s=new MosaicArchiveStore(root(),{now:()=>100});s.save(completed());const p=join(s.directory,'history.json'),b=readFileSync(p,'utf8');
   for(const bad of [b+' ',b.replace('"version":1','"version":1,"version":1'),b.replace('"kind":"saved"','"chat":"x","kind":"saved"'),
     b.replace('"actor":"p','"actor":"q'),' '.repeat(1024*1024+1)]){
-    writeFileSync(p,bad);expect(()=>s.list('member-p1')).toThrow();expect(readFileSync(p,'utf8')).toBe(bad);
+    writeFileSync(p,bad);expect(()=>s.list('member-p1')).toThrow();expect(()=>s.stats('member-p1')).toThrow();expect(readFileSync(p,'utf8')).toBe(bad);
   }
+});
+test('private statistics count only retained verified completions, with ties as a subset of wins',()=>{
+  let t=400;const r=root(), hooks={now:()=>t},s=new MosaicArchiveStore(r,hooks);
+  const a=completed('first',100);
+  expect(a.game.winners).toHaveLength(1);
+  const winner=a.game.winners[0]!,loser=winner==='p1'?'p2':'p1';
+  const players=[{id:'p1',name:'An'},{id:'p2',name:'Bé'}];
+  const tie=createScenario("TIED_GAME",players);
+  const seats=players.map(p=>({seatId:p.id,memberId:'member-'+p.id}));
+  s.save(a);s.save(captureMosaicArchive('tied',200,tie,seats));
+  s.save(captureMosaicArchive('unrelated',300,a.game,seats.map(x=>({...x,memberId:'other-'+x.memberId}))));
+  expect(()=>captureMosaicArchive('partial',400,createGame(players,3),seats)).toThrow();
+  const fresh=new MosaicArchiveStore(r,hooks);
+  expect(fresh.stats('member-'+winner)).toEqual({played:2,won:2,sharedWins:1,firstMatch:100,completed:200});
+  expect(fresh.stats('member-'+loser)).toEqual({played:2,won:1,sharedWins:1,firstMatch:100,completed:200});
+  const empty={played:0,won:0,sharedWins:0,firstMatch:null,completed:null};
+  expect(fresh.stats(winner)).toEqual(empty);expect(fresh.stats('outsider')).toEqual(empty);
+  expect(fresh.erase('tied')).toBe(true);
+  expect(fresh.stats('member-'+winner)).toEqual({played:1,won:1,sharedWins:0,firstMatch:100,completed:100});
+  t=100+mosaicHistoryLifetimeMs;
+  expect(fresh.stats('member-'+winner)).toEqual(empty);
 });

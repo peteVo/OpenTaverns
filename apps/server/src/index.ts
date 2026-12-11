@@ -609,18 +609,33 @@ const server = createServer(async (req, res) => {
   if (url.pathname === '/api/previews/new-games') { send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:newGamesEnabled}:{error:'Method not allowed.'}); return; }
   if(url.pathname==='/api/previews/mosaic-replay') {send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:!!mosaicArchive}:{error:'Method not allowed.'});return;}
   const replay=replayPath.exec(url.pathname);
+  const statsParty=url.pathname.match(/^\/api\/parties\/([a-f0-9]{48})\/mosaic-history\/stats$/)?.[1];
   if(replay||/^\/api\/parties\/[a-f0-9]{48}\/mosaic-history(?:\/|$)/.test(url.pathname)) {
     res.setHeader('Cross-Origin-Resource-Policy','same-origin');
     res.setHeader('X-Content-Type-Options','nosniff');
     const hidden={error:'Replay not found.'};
-    if(!replay||!mosaicArchive||req.method!=='GET'||req.url!==url.pathname)return send(res,404,hidden);
-    const actor=linkedRoomActor(req,partyPreviewKey,replay[1]!);
+    const partyId=statsParty??replay?.[1];
+    if(!partyId||!mosaicArchive||req.method!=='GET'||req.url!==url.pathname)return send(res,404,hidden);
+    const actor=linkedRoomActor(req,partyPreviewKey,partyId);
     if(!actor)return send(res,404,hidden);
     try {
-      if(!replay[2])return send(res,200,{matches:mosaicArchive.list(actor)});
+      if(statsParty)return send(res,200,mosaicArchive.stats(actor));
+      if(!replay?.[2])return send(res,200,{matches:mosaicArchive.list(actor)});
       const frame=mosaicArchive.getFrame(replay[2],actor,Number(replay[3]));
       return frame?send(res,200,frame):send(res,404,hidden);
     }catch{return send(res,404,hidden);}
+  }
+  if(url.pathname==='/api/async-mosaic/queue'){
+    res.setHeader('Cross-Origin-Resource-Policy','same-origin');
+    res.setHeader('X-Content-Type-Options','nosniff');
+    const hidden={error:'Queue not available.'};
+    // An ordinary guest cookie is sufficient to derive a candidate ID, but
+    // only the approved frozen seat may appear in an actual returned row.
+    const eligible=req.method==='GET'&&req.url===url.pathname&&linkedRoomActor(req,partyPreviewKey,'0'.repeat(48));
+    if(!asyncStore||!eligible)return send(res,404,hidden);
+    try{return send(res,200,{matches:asyncStore.queue(partyId=>
+      /^[a-f0-9]{48}$/.test(partyId)?linkedRoomActor(req,partyPreviewKey,partyId):undefined,20)});}
+    catch{return send(res,503,hidden);}
   }
   if(url.pathname==='/api/previews/async-mosaic') {send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:!!asyncStore}:{error:'Method not allowed.'});return;}
   const consent=asyncConsentPath.exec(url.pathname);
@@ -761,6 +776,16 @@ server.on('upgrade', (req, socket, head) => {
   });
 });
 server.listen(port, partyPreviewKey || newGamesEnabled ? '127.0.0.1' : '0.0.0.0', () => { console.log(`OpenTaverns server listening on http://localhost:${port}`); console.log(`Host management (private): http://localhost:${port}/manage#key=${encodeURIComponent(store.adminKey)}`); console.log(`Table storage: ${store.directory} (${rooms.size} restored)`); });
+if(asyncStore&&process.env.OPENTAVERNS_ASYNC_MOSAIC_TIMER_PREVIEW==='1'){
+  let after:string|null=null;
+  const sweep=()=>{
+    try {
+      after=asyncStore.sweep(Date.now(),{after,limit:16,onAdvanced:reconcileAsyncInbox}).after;
+    } catch {after=null;}
+  };
+  setTimeout(sweep,0).unref();
+  setInterval(sweep,10_000).unref();
+}
 const heartbeat = setInterval(() => {
   for (const ws of wss.clients) {
     if (ws.readyState !== WebSocket.OPEN) continue;

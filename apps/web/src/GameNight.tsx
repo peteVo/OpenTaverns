@@ -239,6 +239,7 @@ export default function GameNight() {
         </section>
       </> : <>
         {inboxAllowed && <a className="club-button" href={`/party-inbox/${party.id}`}>{partyInboxLabel[locale]}</a>}
+        {asyncAllowed && <a className="club-button" href="/async-mosaic-queue">{{en:'My async turns',de:'Meine asynchronen Züge',vi:'Các lượt của tôi'}[locale]}</a>}
         {asyncAllowed && me.role==='player' && <a className="club-button" href={`/async-mosaic/${party.id}`}>{asyncMosaicLabel[locale]}</a>}
         {!launched && <p className="night-party-intro">{allowed.canLaunch ? text.matchScope : text.scope}</p>}
         {resultRows?.length ? <section className="night-party-results" aria-labelledby="party-results-title">

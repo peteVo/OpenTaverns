@@ -61,6 +61,13 @@ test('two real guests agree to an async turn window, play, and reopen their save
     const after=await (await guest.request.get(party+'/async-mosaic')).json();
     expect(after.revision).toBe(1);
     expect(after.players.flatMap((p:{board:unknown[]})=>p.board).filter(Boolean)).toHaveLength(2);
+    await guestPage.getByRole('link',{name:'My async turns',exact:true}).tap();
+    await expect(guestPage.getByRole('heading',{name:'Mosaic turn queue',exact:true})).toBeVisible();
+    const returnLink=guestPage.getByRole('link',{name:'Open match 1',exact:true});
+    await expect(returnLink).toHaveAttribute('href','/async-mosaic/'+made.id);
+    await expect(guestPage.locator('time')).toHaveAttribute('datetime',new Date(after.deadlineAt).toISOString());
+    await returnLink.press('Enter');
+    await expect(guestPage.getByRole('heading',{name:'Async Mosaic',exact:true})).toBeVisible();
     expect(await guestPage.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     if(inboxOn) {
       const first=await (await host.request.get(party+'/inbox')).json();

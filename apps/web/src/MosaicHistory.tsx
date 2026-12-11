@@ -4,6 +4,7 @@ import { historyText } from './mosaic-history-text';
 import './mosaic-history.css';
 
 type Match = {matchId:string; completedAt:number; frames:number};
+type Stats = {played:number;won:number;sharedWins:number;firstMatch:number|null};
 type Frame = {matchId:string; frame:number; frames:number; round:number; finished:boolean; boards:{name:string; board:(string|null)[]; score:number; winner:boolean}[]; available:(string[]|null)[]};
 const families = ['Tide','Fern','Ember','Ochre','Orchid'];
 function useRead<T>(url:string, attempt:number) {
@@ -28,6 +29,8 @@ function History({partyId}:{partyId:string}) {
   const [attempt,retry]=useState(0), [selected,select]=useState(''), [step,seek]=useState(0);
   const list=useRead<{matches:Match[]}>(base,attempt);
   const matches=list?.data?.matches, match=matches?.find(m=>m.matchId===selected)??matches?.[0];
+  const stats=useRead<Stats>(matches?.length ? base+'/stats' : '',attempt)?.data;
+  const labels={en:['My retained results','Played','Won','Shared wins','First match completed'],de:['Meine gespeicherten Ergebnisse','Gespielt','Gewonnen','Geteilte Siege','Erste Partie beendet'],vi:['Kết quả đã lưu của tôi','Đã chơi','Đã thắng','Cùng thắng','Đã hoàn thành trận đầu tiên']}[preferences.locale]!;
   const index=Math.max(0,Math.min(step,match?.frames??0));
   const read=useRead<Frame>(match?base+'/'+encodeURIComponent(match.matchId)+'/'+index:'',attempt);
   const frame=read?.data, failed=list?.failed||read?.failed;
@@ -35,6 +38,9 @@ function History({partyId}:{partyId:string}) {
   return <main className="mosaic-history" lang={preferences.locale}>
     <a href={'/game-night/'+encodeURIComponent(partyId)}>{t.back}</a>
     <ClubPreferenceControls preferences={preferences}/><h1>{t.title}</h1>
+    {stats?.played ? <section aria-label={labels[0]}><h2>{labels[0]}</h2><dl>
+      <dt>{labels[1]}</dt><dd>{stats.played}</dd><dt>{labels[2]}</dt><dd>{stats.won}</dd><dt>{labels[3]}</dt><dd>{stats.sharedWins}</dd>
+    </dl>{stats.firstMatch!==null&&<p>{labels[4]}</p>}</section>:null}
     {matches?.length ? <label>{t.match} <select value={match?.matchId} onChange={e=>{select(e.target.value);seek(0);}}>
       {matches.map((m,i)=><option key={m.matchId} value={m.matchId}>{i+1} · {new Date(m.completedAt).toLocaleString(preferences.locale)}</option>)}
     </select></label>:null}

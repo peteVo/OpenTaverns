@@ -83,6 +83,24 @@ export class MosaicArchiveStore {
     const now=this.now();return this.read().entries.flatMap(r=>r.kind==='saved'&&this.live(r.completedAt,now)&&r.players.some(p=>p.memberId===memberId)
       ?[{matchId:r.matchId,completedAt:r.completedAt,frames:restore(r).game.actionLog.length}]:[]).sort((a,b)=>b.completedAt-a.completedAt);
   }
+  /** Bounded personal aggregates for the same verified retained records as history.
+   * Wins include ties; sharedWins is the subset with multiple winners.
+   * The timestamps mark earliest and latest retained completion, not lifetime milestones. */
+  stats(memberId:string) {
+    const now=this.now();
+    const result={played:0,won:0,sharedWins:0,firstMatch:null as number|null,completed:null as number|null};
+    for(const r of this.read().entries){
+      if(r.kind!=='saved'||!this.live(r.completedAt,now))continue;
+      const player=r.players.find(p=>p.memberId===memberId);
+      if(!player)continue;
+      const {game}=restore(r);
+      result.played++;
+      if(game.winners.includes(player.id)){result.won++;if(game.winners.length>1)result.sharedWins++;}
+      result.firstMatch=Math.min(result.firstMatch??r.completedAt,r.completedAt);
+      result.completed=Math.max(result.completed??r.completedAt,r.completedAt);
+    }
+    return result;
+  }
   getFrame(matchId:string,memberId:string,frame:number) {
     const now=this.now(),r=this.read().entries.find(e=>e.matchId===matchId);
     if(r?.kind!=='saved'||!this.live(r.completedAt,now)||!r.players.some(p=>p.memberId===memberId))return null;

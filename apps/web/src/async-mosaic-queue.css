@@ -1,0 +1,5 @@
+.mosaic-queue{box-sizing:border-box;max-width:44rem;margin:auto;padding:1rem;overflow-wrap:anywhere}
+.mosaic-queue button,.mosaic-queue ol a{min-height:44px;display:inline-flex;align-items:center}
+.mosaic-queue li{margin-block:1rem}.mosaic-queue li p{margin-block:.25rem}
+.mosaic-queue :focus-visible{outline:3px solid currentColor;outline-offset:2px}
+.mosaic-queue-night{background:#20282b;color:#f8eed8;color-scheme:dark}.mosaic-queue-night a{color:#a7e4dc}

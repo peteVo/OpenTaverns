@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { build } from 'esbuild';
@@ -37,12 +37,12 @@ test('Mosaic replay and async play bind to eligible party seats across process r
     for (const socket of sockets) socket.terminate();
     sockets.clear();
   }
-  async function start(preview: boolean, replay: boolean, asynchronous = false) {
+  async function start(preview: boolean, replay: boolean, asynchronous = false, timer = false) {
     output = '';
     server = spawn(process.execPath, [bundle, '--development', '--port=' + port], {
       stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, OPENTAVERNS_DATA_DIR: directory,
         OPENTAVERNS_PARTY_LOCAL_PREVIEW: preview ? '1' : '', OPENTAVERNS_PARTY_LAUNCH_PREVIEW: '1', OPENTAVERNS_MOSAIC_REPLAY_PREVIEW: replay ? '1' : '',
-        OPENTAVERNS_ASYNC_MOSAIC_PREVIEW:asynchronous?'1':'',OPENTAVERNS_PARTY_INBOX_PREVIEW:asynchronous?'1':'',OPENTAVERNS_PARTY_IDENTITY_KEY: fixtureKey, OPENTAVERNS_ADMIN_KEY: 'synthetic-admin-fixture-abcdefghijklmnopqrstuvwxyz' },
+        OPENTAVERNS_ASYNC_MOSAIC_PREVIEW:asynchronous?'1':'',OPENTAVERNS_ASYNC_MOSAIC_TIMER_PREVIEW:timer?'1':'',OPENTAVERNS_PARTY_INBOX_PREVIEW:asynchronous?'1':'',OPENTAVERNS_PARTY_IDENTITY_KEY: fixtureKey, OPENTAVERNS_ADMIN_KEY: 'synthetic-admin-fixture-abcdefghijklmnopqrstuvwxyz' },
     });
     server.stderr!.on('data', chunk => { output += chunk.toString(); });
     for (let attempt = 0; attempt < 100; attempt++) {
@@ -135,6 +135,10 @@ test('Mosaic replay and async play bind to eligible party seats across process r
     for(const board of last.data.boards) expect(Object.keys(board).sort()).toEqual(['board','name','score','seat','winner']);
     for(const guest of [host,shadow,detective]) expect(JSON.stringify(last.data)).not.toContain(guest.cookie!.split('=')[1]);
     expect((await call(api,host.cookie)).data).toEqual({matches:[]});
+    const stats=(await call(api+'/stats',shadow.cookie)).data;
+    expect(stats).toMatchObject({played:1,firstMatch:item.completedAt,completed:item.completedAt});
+    expect(stats.won).toBe(Number(last.data.boards.some((board:{name:string;winner:boolean})=>board.name==='Shadow'&&board.winner)));
+    expect((await call(api+'/stats',host.cookie)).data).toEqual({played:0,won:0,sharedWins:0,firstMatch:null,completed:null});
     const outsider=await call('/api/parties','',{name:'Elsewhere',role:'player'});
     for(const [url,cookie] of [[frame,''],[frame,host.cookie],[frame,outsider.cookie],
       [frame,shadow.cookie+'; '+shadow.cookie],[frame.replace(partyId,outsider.data.id),shadow.cookie],
@@ -197,6 +201,28 @@ test('Mosaic replay and async play bind to eligible party seats across process r
     expect(retry.data).toEqual(moved.data);
     expect((await call(inbox,next.cookie)).data.notices).toEqual([]);
     expect((await call(inbox,active.cookie)).data).toEqual(firstInbox.data);
+    const queue='/api/async-mosaic/queue';
+    const rows=(await call(queue,active.cookie)).data.matches;
+    expect(rows).toEqual([{partyId,deadlineAt:moved.data.deadlineAt,ownTurn:false,round:1,phase:'DRAFTING'}]);
+    expect((await call(queue,next.cookie)).data.matches[0].ownTurn).toBe(true);
+    expect((await call(queue,outsider.cookie)).data).toEqual({matches:[]});
+    expect((await call(queue)).status).toBe(404);
+
+    await stop();
+    // Age only the isolated fixture while the writer is stopped. Keep
+    // authoritative action-to-start intervals unchanged so replay stays valid.
+    const snapshot=join(directory,'async-mosaic',partyId+'.json');
+    const stored=JSON.parse(readFileSync(snapshot,'utf8'));
+    const offset=2*24*3600*1000;
+    stored.startedAt-=offset;
+    for(const move of stored.turns)move.at-=offset;
+    writeFileSync(snapshot,JSON.stringify(stored)+'\n');
+    await start(true,true,true,true);
+    const turns=()=>JSON.parse(readFileSync(snapshot,'utf8')).turns;
+    // Do not call a match GET: verify the timer persists a timeout on its own.
+    await expect.poll(()=>turns().length).toBe(2);
+    expect(turns().at(-1)?.type).toBe('timeout');
+    expect((await call(queue,next.cookie)).data.matches[0].deadlineAt).toBeGreaterThan(Date.now()+23*3600*1000);
   } finally {
     await stop(); rmSync(directory,{recursive:true,force:true});
   }

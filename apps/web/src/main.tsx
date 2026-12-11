@@ -48,6 +48,13 @@ function PartyInboxRoute({partyId}:{partyId:string}){
   if(allowed&&PartyInbox)return <PartyInbox partyId={partyId}/>;
   return <main className="club-surface" lang={locale}><p role="status">{allowed===null?lobbyText[locale].openingTable:{en:'The party inbox is unavailable.',de:'Das Postfach ist nicht verfügbar.',vi:'Hộp thư của nhóm không khả dụng.'}[locale]}</p><a href={`/game-night/${partyId}`}>{gameNightReturn[locale]}</a></main>;
 }
+const AsyncMosaicQueue = asyncMosaicBuild ? lazy(() => import('./AsyncMosaicQueue')) : null;
+function AsyncMosaicQueueRoute(){
+  const allowed=useAsyncMosaicAccess();
+  const {locale}=useClubPreferences();
+  if(allowed&&AsyncMosaicQueue)return <AsyncMosaicQueue/>;
+  return <main className="club-surface" lang={locale}><p role="status">{allowed===null?lobbyText[locale].openingTable:{en:'Async Mosaic is unavailable.',de:'Asynchrones Mosaic ist nicht verfügbar.',vi:'Không thể mở Mosaic theo lượt.'}[locale]}</p><a href="/">{lobbyText[locale].back}</a></main>;
+}
 const AsyncMosaic = asyncMosaicBuild ? lazy(() => import('./AsyncMosaic')) : null;
 function AsyncMosaicRoute({partyId}:{partyId:string}){
   const allowed=useAsyncMosaicAccess();
@@ -339,6 +346,7 @@ const replayPartyId=location.pathname.match(/^\/mosaic-history\/([a-f0-9]{48})$/
 createRoot(document.getElementById('root')!).render(
   location.pathname === '/manage' ? <Suspense fallback={<p className="ot-loading" role="status">Opening the host register…</p>}><ManageTables/></Suspense>
     : PartyInbox && inboxPartyId ? <Suspense><PartyInboxRoute partyId={inboxPartyId}/></Suspense>
+    : AsyncMosaicQueue && location.pathname==='/async-mosaic-queue' ? <Suspense><AsyncMosaicQueueRoute/></Suspense>
     : AsyncMosaic && asyncPartyId ? <Suspense><AsyncMosaicRoute partyId={asyncPartyId}/></Suspense>
     : MosaicHistory && replayPartyId ? <Suspense><MosaicReplayRoute partyId={replayPartyId}/></Suspense>
     : GameNight && /^\/game-night(?:\/[a-f0-9]{48})?$/.test(location.pathname) ? <Suspense><GameNight/></Suspense>
