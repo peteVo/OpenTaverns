@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { calculateStandings, type View as StarloomView } from '../../packages/starloom/src/index';
 
 test.skip(process.env.OPENTAVERNS_E2E_SCENARIOS !== '1', 'Uses isolated development-only terminal scenarios.');
 test.use({ viewport: { width: 320, height: 760 }, hasTouch: true, reducedMotion: 'reduce' });
@@ -196,4 +197,47 @@ test('Blackout opens the terminal review at a named keyboard focus target', asyn
       await viewer.screenshot({path:info.outputPath(`blackout-truth-${width}.png`),animations:'disabled'});
     }
   }finally{await spectator.close();}
+});
+
+test('Starloom closes all six rounds with readable scores in both palettes after refresh', async ({page},info)=>{
+  const response=await page.request.post('/api/tables',{data:{gameId:'starloom',name:'NguyễnNhấtThiênNhãHương',scenario:'FINAL_RESULTS',seed:42}});
+  expect(response.ok(),await response.text()).toBe(true);
+  const {code}=await response.json(),path='/api/tables/'+code;
+  const read=async()=>((await (await page.request.get(path)).json()).game as StarloomView);
+  const terminal=await read();
+  expect(terminal.phase).toBe('GAME_OVER');
+  expect(terminal.rounds).toHaveLength(6);
+  const standings=calculateStandings(terminal).map(p=>p.name);
+  await page.goto('/t/'+code);
+  const game=page.locator('.sl'),finale=page.locator('.sl-finale'),scores=page.locator('.sl-summary table');
+  const winner=await finale.getByRole('heading').innerText();
+  for(const [width,light] of [[320,true],[1440,false]] as const){
+    await page.setViewportSize({width,height:width===320?760:900});
+    const toggle=page.getByRole('button',{name:light?'Light':'Dark',exact:true});
+    const isLight=await game.evaluate(e=>e.classList.contains('sl-light'));
+    if(isLight!==light){if(width===320)await toggle.tap();else await toggle.press('Enter');}
+    await page.reload();
+    if(light)await expect(game).toHaveClass(/sl-light/);else await expect(game).not.toHaveClass(/sl-light/);
+    await expect(finale.getByRole('heading')).toHaveText(winner);
+    expect(calculateStandings(await read()).map(p=>p.name)).toEqual(standings);
+    const rows=scores.locator('tbody tr');
+    await expect(rows).toHaveCount(6);
+    for(const [i,r] of terminal.rounds.entries()){
+      await expect(rows.nth(i).getByRole('rowheader')).toHaveText(String(r.round));
+      expect(await rows.nth(i).getByRole('cell').allTextContents()).toEqual(terminal.players.map(p=>String(r.scores[p.id])));
+    }
+    const allColumnsVisible=await scores.evaluate(table=>{
+      const bounds=table.getBoundingClientRect();
+      return Array.from(table.querySelectorAll('th, td')).every(cell=>{
+        const cellBounds=cell.getBoundingClientRect();
+        return cellBounds.left>=bounds.left-1&&cellBounds.right<=bounds.right+1;
+      });
+    });
+    expect(allColumnsVisible).toBe(true);
+    const summary=page.locator('.sl-summary details summary').first();
+    if(width===320)await summary.tap();else await summary.press('Enter');
+    await expect(page.locator('.sl-summary details[open]')).toHaveCount(1);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.screenshot({path:info.outputPath(`starloom-final-${width}.png`),fullPage:true,animations:'disabled'});
+  }
 });

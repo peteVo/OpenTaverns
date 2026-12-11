@@ -1,0 +1,14 @@
+.nt-game.ntp{max-width:60rem;margin:auto;padding:1rem;color:#fff4d8;background:#182d38;overflow-wrap:anywhere;line-height:1.55}
+.ntp .nt-map svg[role=img]{width:100%;height:auto;max-height:28rem}
+.ntp .ntp-header,.ntp-options{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin-block:.6rem}
+.ntp .ntp-header{justify-content:space-between}
+.ntp .ntp-header a,.ntp select,.ntp button,.ntp summary{min-height:44px;min-width:44px}
+.ntp .ntp-header a{display:inline-flex;align-items:center;color:#ffdda0}
+.ntp select,.ntp button,.ntp summary{font:inherit;padding:.45rem}
+.ntp button:not(:disabled){color:#fff4d8;background:#253f4e;border:1px solid #acbabd}
+.ntp button[aria-pressed=true]:not(:disabled){color:#1d2528;background:#ffdda0;border-color:#ffdda0}
+.ntp button:disabled{color:#c7c9c7;background:#24343b;border:1px dashed #829196}
+.ntp button:focus-visible,.ntp select:focus-visible,.ntp summary:focus-visible,.ntp a:focus-visible{outline:3px solid #ffdda0;outline-offset:3px}
+.nt-game.ntp h1{margin-top:.65rem}
+.nt-game.ntp h2,.nt-game.ntp h3{margin-top:.75rem}
+.nt-game.ntp .nt-map{margin-top:.5rem}

@@ -21,3 +21,10 @@
 @media(max-width:740px){.sl-header{min-height:62px}.sl-turn-status{padding-bottom:12px}.sl-drafting .sl-dice-pool{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(0px,calc((100vw - 320px)*.05),4px);align-items:start}.sl-drafting button.sl-die{width:100%;min-width:44px;min-height:60px;padding:2px 0}.sl-die-art{width:100%;max-width:44px;height:auto;aspect-ratio:1}.sl-observatory{padding-top:18px}.sl-market:has(.sl-purchase-actions){margin-top:0;margin-bottom:28px;padding-top:14px}.sl-observatory{padding-bottom:68px}.sl-track-choice{scroll-margin-bottom:100px}}
 @media(max-width:740px){.sl-purchase-actions{position:fixed;left:16px;right:16px;bottom:10px;z-index:20;margin:0;padding:10px 12px;background:var(--sl-surface);border-radius:12px;box-shadow:0 6px 28px #070f2870}}
 @media(max-width:420px){.sl-header{gap:8px;padding:8px 12px;flex-wrap:nowrap}.sl-header h1{font-size:23px}.sl-header>a{font-size:18px}.sl-header nav{gap:3px}.sl-header button:not(:where(.ot-rules *)),.sl-header select{padding:5px;font-size:10px}.sl-observatory .sl-section-heading>h3{font-size:20px;flex:1;min-width:0}.sl-observatory .sl-section-heading>.sl-score{min-width:110px;max-width:120px}.sl-observatory .sl-section-heading>.sl-score summary span{font-size:9px}}
+
+/* Keep every player’s final score column visible on a narrow board. */
+@media(max-width:680px){
+ .sl-summary table{display:table;width:100%;table-layout:fixed}
+ .sl-summary :is(th,td){padding:8px 4px;vertical-align:top;overflow-wrap:anywhere}
+ .sl-summary thead th:first-child{width:3.1em}
+}
