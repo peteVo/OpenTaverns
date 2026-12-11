@@ -360,3 +360,5 @@ The read-only Luna review identified existing browser fixtures and untested inte
 - GitHub default remains `master`. A read-only audit found no GitHub deployment records and no checked-in Actions workflows. Render's actual deployed branch, auto-deploy policy, and persistent hosting configuration are external and unverified; the blueprint alone does not establish them. Real cross-device identity lifecycle, operational moderation, durable hosting and physical-device/assistive acceptance remain separate gates. Do not mark the roadmap finished or silently enable a preview for production.
 
 - Combined lint, typecheck, and 654 Vitest cases passed. Ordinary build omitted the inbox chunk. Both flagged Chromium cases passed, including genuine two-browser turn notices and saved read status; the focused backend integration also checked opt-in and old-notice deduplication.
+
+- M12 private moderation rules additionally passed three synthetic tests for verified shared-room eligibility, bounded intake, deduplication, seven-day retention and separately authorized moderator access. This is not a staffed queue, user report endpoint, or live enforcement.
