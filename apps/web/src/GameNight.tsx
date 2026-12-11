@@ -1,0 +1,263 @@
+import { useEffect, useRef, useState } from 'react';
+import { gameCatalog } from '@opentaverns/game-catalog';
+import type { PartyCommand, PartyRole, projectParty } from '../../server/src/party-model';
+import { ClubPreferenceControls, ClubWordmark, useClubPreferences } from './ClubPreferences';
+import { CopyInviteButton } from './InvitationCopy';
+import { useGameNightAccess } from './game-night-preview';
+import { gameNightText } from './game-night-text';
+import './game-night.css';
+
+type PartyView = ReturnType<typeof projectParty>;
+type RosterCommand = Exclude<PartyCommand, { type: 'join' | 'launch' }>;
+type Message = 'missing' | 'invalid' | 'conflict' | 'offline' | 'failure';
+const entryPath = '/game-night';
+const endpoint = '/api/parties';
+const invitationPattern = /^([a-f0-9]{48})\.([A-Za-z0-9_-]{64})$/;
+
+class PartyRequestError extends Error {
+  constructor(readonly status: number) { super('Game Night request failed.'); }
+}
+
+async function request<T>(path: string, body?: object, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(path, {
+    cache: 'no-store', signal,
+    ...(body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  });
+  if (!response.ok) throw new PartyRequestError(response.status);
+  return response.status === 204 ? undefined as T : response.json() as Promise<T>;
+}
+
+export default function GameNight() {
+  const allowed = useGameNightAccess();
+  const preferences = useClubPreferences();
+  const { locale, afterHours } = preferences;
+  const text = gameNightText[locale];
+  const [partyId, setPartyId] = useState(() => /^\/game-night\/([a-f0-9]{48})$/.exec(location.pathname)?.[1] ?? '');
+  const [party, setParty] = useState<PartyView | null>(null);
+  const [entry, setEntry] = useState<'host' | 'join'>(() => partyId ? 'join' : 'host');
+  const [name, setName] = useState('');
+  const [role, setRole] = useState<PartyRole>('player');
+  const [code, setCode] = useState('');
+  const [invite, setInvite] = useState('');
+  const [nextHost, setNextHost] = useState('');
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<Message | ''>('');
+  const [disconnected, setDisconnected] = useState(false);
+  const [reading, setReading] = useState(Boolean(partyId));
+  const writing = useRef(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const host = !!party && party.hostId === party.self.id;
+  const me = party?.members.find(member => member.id === party.self.id);
+
+  useEffect(() => { document.documentElement.lang = locale; }, [locale]);
+
+  function show(next: PartyView) {
+    setParty(prior => prior?.id === next.id && prior.revision >= next.revision ? prior : next);
+    if (next.hostId !== next.self.id) {
+      setInvite('');
+      setConfirmClose(false);
+      setNextHost('');
+    }
+  }
+
+  useEffect(() => {
+    if (!allowed || !partyId || busy) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    let refreshing = false;
+    const refresh = async () => {
+      if (refreshing) return;
+      clearTimeout(timer);
+      if (controller.signal.aborted || writing.current || document.hidden) return;
+      refreshing = true;
+      try {
+        const next = await request<PartyView>(`${endpoint}/${partyId}`, undefined, controller.signal);
+        if (controller.signal.aborted || writing.current) return;
+        show(next);
+        setDisconnected(false);
+      } catch (error) {
+        if (controller.signal.aborted || writing.current) return;
+        if (error instanceof PartyRequestError && error.status === 404) {
+          setParty(null);
+          setInvite('');
+          setConfirmClose(false);
+          setNextHost('');
+          setDisconnected(false);
+          setEntry('join');
+          setMessage('missing');
+          setPartyId('');
+          history.replaceState(null, '', entryPath);
+          return;
+        }
+        setDisconnected(true);
+      } finally {
+        refreshing = false;
+        if (!controller.signal.aborted && !writing.current) {
+          setReading(false);
+          timer = setTimeout(() => void refresh(), 2500);
+        }
+      }
+    };
+    const wake = () => { if (!document.hidden) void refresh(); };
+    void refresh();
+    document.addEventListener('visibilitychange', wake);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+      document.removeEventListener('visibilitychange', wake);
+    };
+  }, [allowed, partyId, busy]);
+
+  async function act(action: () => Promise<void>) {
+    if (writing.current) return;
+    writing.current = true;
+    setBusy(true);
+    setMessage('');
+    try { await action(); }
+    catch (error) {
+      const status = error instanceof PartyRequestError ? error.status : 0;
+      setMessage(status === 404 ? 'missing' : status === 409 ? 'conflict' : status === 400 ? 'invalid' : 'failure');
+    } finally {
+      writing.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function enter() {
+    const ticket = invitationPattern.exec(code.trim());
+    if (entry === 'join' && !ticket) { setMessage('invalid'); return; }
+    await act(async () => {
+      const next = await request<PartyView>(ticket && entry === 'join' ? `${endpoint}/${ticket[1]}/join` : endpoint,
+        { name, role, ...(entry === 'join' && ticket ? { invite: ticket[2] } : {}) });
+      setPartyId(next.id);
+      history.replaceState(null, '', `${entryPath}/${next.id}`);
+      setCode('');
+      show(next);
+      heading.current?.focus();
+    });
+  }
+
+  async function command(change: RosterCommand) {
+    await act(async () => {
+      const next = await request<PartyView | undefined>(`${endpoint}/${partyId}/command`, change);
+      if (next) show(next);
+      else {
+        setPartyId('');
+        setParty(null);
+        setInvite('');
+        setConfirmClose(false);
+        setNextHost('');
+        history.replaceState(null, '', entryPath);
+        heading.current?.focus();
+      }
+    });
+  }
+
+  async function makeInvite() {
+    await act(async () => {
+      setInvite('');
+      const issued = await request<{ invite: string }>(`${endpoint}/${partyId}/invite`, {});
+      setInvite(`${partyId}.${issued.invite}`);
+    });
+  }
+
+  const playerCount = party?.members.filter(member => member.role === 'player').length ?? 0;
+  return <main className="club-home night-party" data-theme={afterHours ? 'after-hours' : 'daylight'} lang={locale}>
+    <header className="club-masthead">
+      <div className="club-header-inner">
+        <ClubWordmark/>
+        <nav aria-label={text.title}><ClubPreferenceControls preferences={preferences}/></nav>
+      </div>
+    </header>
+    <div className="night-party-page">
+      <h1 ref={heading} tabIndex={-1}>{text.title}</h1>
+      {message && <p className="club-error night-party-notice" role="alert">{text[message]}</p>}
+      {disconnected && <p className="night-party-notice" role="status">{text.offline}</p>}
+      {allowed === null ? <p role="status">{text.loading}</p> : !allowed ? <p>{text.unavailable}</p> : reading ? <p role="status">{text.loading}</p> : !party || !me ? <>
+        <p className="night-party-intro">{text.welcome}</p>
+        <section className="club-entry night-party-entry" aria-label={text.title}>
+          <div className="club-entry-switch" role="group" aria-label={text.title}>
+            <button type="button" aria-pressed={entry === 'host'} onClick={() => { setEntry('host'); setCode(''); setMessage(''); }}>{text.host}</button>
+            <button type="button" aria-pressed={entry === 'join'} onClick={() => { setEntry('join'); setMessage(''); }}>{text.join}</button>
+          </div>
+          <form className="club-form" onSubmit={event => { event.preventDefault(); void enter(); }}>
+            <fieldset disabled={busy}>
+              <label>{text.name}<input name="name" value={name} onChange={event => setName(event.target.value)} maxLength={24} required autoComplete="nickname"/></label>
+              <label>{text.role}<select value={role} onChange={event => setRole(event.target.value as PartyRole)}>
+                <option value="player">{text.player}</option><option value="spectator">{text.spectator}</option>
+              </select></label>
+              {entry === 'join' && <div>
+                <label>{text.code}<input value={code} onChange={event => setCode(event.target.value)} maxLength={113}
+                  aria-describedby="party-code-help" required autoComplete="off" autoCapitalize="off" spellCheck={false}/></label>
+                <small id="party-code-help">{text.codeHelp}</small>
+              </div>}
+              <button type="submit" className="club-primary">{entry === 'join' ? text.join : text.host}</button>
+            </fieldset>
+          </form>
+        </section>
+      </> : <>
+        <p className="night-party-intro">{text.scope}</p>
+        <fieldset className="night-party-layout" disabled={busy || disconnected} aria-busy={busy}>
+          <section aria-labelledby="party-roster-title">
+            <h2 id="party-roster-title">{text.roster}</h2>
+            <p className="night-party-count">{playerCount} {text.players} · {party.members.length - playerCount} {text.spectators}</p>
+            <ul className="night-party-roster">
+              {party.members.map(member => <li key={member.id}>
+                <div><strong>{member.name}</strong> {member.id === party.self.id && <small>· {text.you}</small>}
+                  {member.id === party.hostId && <small> · {text.hostBadge}</small>}</div>
+                <span data-ready={member.ready}>{member.role === 'spectator' ? text.spectator : member.ready ? text.ready : text.waiting}</span>
+              </li>)}
+            </ul>
+            <div className="night-party-actions">
+              {me.role === 'player' && <button className="club-primary" type="button" onClick={() => void command({ type: 'ready', epoch: party.epoch, version: party.self.readyVersion, ready: !me.ready })}>
+                {me.ready ? text.markWaiting : text.markReady}
+              </button>}
+              <label>{text.changeRole}<select value={me.role} onChange={event => void command({ type: 'role', epoch: party.epoch, role: event.target.value as PartyRole })}>
+                <option value="player">{text.player}</option><option value="spectator">{text.spectator}</option>
+              </select></label>
+            </div>
+          </section>
+          <section aria-labelledby="party-ballot-title">
+            <h2 id="party-ballot-title">{text.ballot}</h2>
+            {party.tally.length ? <ul className="night-party-ballot">{party.tally.map(({ gameId, votes }) => <li key={gameId}>
+              <button type="button" aria-pressed={party.self.vote === gameId} onClick={() => void command({ type: 'vote', epoch: party.epoch, version: party.self.voteVersion, gameId })}>
+                <strong>{gameCatalog[gameId].name}</strong><span>{party.winner === gameId && <b>{text.leading} · </b>}{text.voteCount(votes)}</span>
+              </button>
+            </li>)}</ul> : <p>{text.noGames}</p>}
+            {party.self.vote && <button type="button" className="night-party-button" onClick={() => void command({ type: 'vote', epoch: party.epoch, version: party.self.voteVersion, gameId: null })}>{text.clearVote}</button>}
+          </section>
+          <section className="night-party-desk" aria-label={host ? text.invitation : text.leave}>
+            {host ? <>
+              <div>
+                <h2>{text.invitation}</h2>
+                <p>{text.inviteHelp}</p>
+                <div className="night-party-actions">
+                  <button type="button" className="night-party-button" onClick={() => void makeInvite()}>{invite ? text.rotate : text.issue}</button>
+                  {invite && <CopyInviteButton url={invite} label={text.copy} locale={locale} className="night-party-button" feedback={text}/>}
+                </div>
+              </div>
+              <div>
+                {party.members.length > 1 && <div className="night-party-actions">
+                  <label>{text.pickHost}<select value={nextHost} onChange={event => setNextHost(event.target.value)}>
+                    <option value="">{text.pickHost}</option>
+                    {party.members.filter(member => member.id !== party.self.id).map(member => <option key={member.id} value={member.id}>{member.name}</option>)}
+                  </select></label>
+                  <button type="button" className="night-party-button" disabled={!party.members.some(member => member.id === nextHost)}
+                    onClick={() => void command({ type: 'transfer-host', epoch: party.epoch, memberId: nextHost })}>{text.transfer}</button>
+                </div>}
+                {confirmClose ? <div role="group" aria-label={text.confirmClose} className="night-party-actions">
+                  <p>{text.confirmClose}</p>
+                  <button type="button" className="night-party-button" onClick={() => setConfirmClose(false)}>{text.cancel}</button>
+                  <button type="button" className="club-primary" onClick={() => void command({ type: 'dissolve', epoch: party.epoch })}>{text.close}</button>
+                </div> : <button type="button" className="night-party-button" onClick={() => setConfirmClose(true)}>{text.close}</button>}
+              </div>
+            </> : <button type="button" className="night-party-button" onClick={() => void command({ type: 'leave', epoch: party.epoch })}>{text.leave}</button>}
+          </section>
+        </fieldset>
+        <p className="night-party-note">{text.resets}</p>
+      </>}
+    </div>
+    <footer className="club-footer"><a href="/">{text.shelf}</a></footer>
+  </main>;
+}

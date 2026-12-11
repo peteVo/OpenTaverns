@@ -235,6 +235,14 @@ The remaining roadmap covers mobile gameplay, interactive tutorials and practice
 
 For local preview only, set `VITE_MOSAIC_TUTORIAL=1`, `VITE_CLOCKWORK_TUTORIAL=1`, `VITE_STARLOOM_TUTORIAL=1`, `VITE_WILDWAYS_TUTORIAL=1`, `VITE_NIGHT_TRANSIT_TUTORIAL=1`, or `VITE_TIDECALL_TUTORIAL=1` when running `npm run build`. Use the enabled title’s **Learn** link on the shelf. The default build leaves the lessons off. They run in memory without joining a table or saving scores.
 
+The local Game Night preview supports invitation codes, a shared roster, game voting, and passing the host role. It defaults off. Build with `VITE_GAME_NIGHT_PREVIEW=1 npm run build`, then start the built server with a separate development data directory and a dedicated, stable 32-byte base64url `OPENTAVERNS_PARTY_IDENTITY_KEY` supplied in the environment.
+
+```sh
+OPENTAVERNS_PARTY_LOCAL_PREVIEW=1 npm start -w @opentaverns/server -- --development
+```
+
+Open **Game Night** on the shelf at `http://127.0.0.1:3000`. To try an invitation, open a separate browser profile at the same address and enter the code under **Join a party**. For a match, open a table from the game shelf. Keep the preview on the local machine.
+
 Development references:
 - [Product goal](GOAL.md)
 - [Milestone roadmap](PLANS.md)

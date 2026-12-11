@@ -10,6 +10,8 @@ Wildways is a 2–5 player public-information tile game about shared habitats, r
 
 The homepage pairs an illustrated Game Shelf with guest Host and Join forms in English, German and Vietnamese. The shelf filters by group size and gives each game its own Rules link. After Hours is a persistent charcoal and amber theme for the collection. Fraunces and DM Sans are the shared typefaces. Games have their own visual and interaction systems.
 
+Game Night is an opt-in local preview. Guests can form a party by invitation code, choose a role, mark readiness and vote on games that fit the roster. Each guest sees their own vote and the shared counts. The host can replace an invitation, hand over hosting or close the party. Guests open matches separately from the Game Shelf.
+
 The Wildways renderer centers the map and draft, with legal-placement cues, network inspection and projected scores. Its nature-atlas surface has local light and dark themes and English, German and Vietnamese rules and controls. Patterns, silhouettes and player sigils accompany color.
 
 Clockwork Couriers is the eighth game: a competitive simultaneous programming delivery race for 2–5 players. Players secretly lock three absolute commands each round, then reveal and resolve them together across a 7×7 miniature mechanical city. Four public contracts offer parcel pickups and fixed delivery values; two Priority Passes per robot can break a destination contest but do not override blocked streets, occupied cells or direct swaps. Eight rounds give 24 ticks; only completed deliveries score. The 20–30 minute duration is a target, with human balance and playtime still requiring playtesting.

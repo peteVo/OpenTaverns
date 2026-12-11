@@ -497,6 +497,10 @@ The title combines the game's cover illustration with its genre and seating limi
 
 The invitation ticket shows the room code, Copy link, Rules and an optional QR disclosure. It sits beside the roster on wide screens and directly after the title on phones. A compact connection status keeps the current table visible while transport retries, and offers a retry action during backoff.
 
+### Game Night preview
+
+Game Night uses the shared club masthead, typography and palette. A ruled roster sits beside the ballot on wide screens and above it on phones. Each ballot button shows the shared count and marks the guest’s own vote. The host can create an invitation code and pass hosting below the roster. English, German and Vietnamese use the same layout in Daylight and After Hours.
+
 ### Rules document
 Rules open in a native `<dialog>` with section navigation, quick rules and focus return. The shelf, entry and lobby carry the selected club palette into the sheet. On narrow screens their section chooser uses a native select to give long labels room. In-game Rules use game accents and retain their horizontal section strip on phones.
 

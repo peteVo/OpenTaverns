@@ -1,6 +1,7 @@
 import {expect,test,type Page} from '@playwright/test';
 
 const preview=process.env.OPENTAVERNS_PARTY_LOCAL_PREVIEW==='1';
+const uiPreview=process.env.VITE_GAME_NIGHT_PREVIEW==='1';
 const endpoint='/api/parties';
 const call=(page:Page,path:string,body?:object)=>page.evaluate(async({path,body})=>{
   const response=await fetch(path,body===undefined?undefined:{
@@ -14,7 +15,79 @@ test('ordinary browsers cannot create a Game Night party',async({page,context})=
   await page.goto('/');
   const initial=await context.cookies();
   expect((await call(page,endpoint,{name:'Host',role:'player'})).status).toBe(404);
+  expect((await call(page,endpoint)).status).toBe(404);
+  await expect(page.getByRole('link',{name:'Game Night',exact:true})).toHaveCount(0);
+  await page.goto('/game-night');
+  if(uiPreview) await expect(page.getByText('Game Night is unavailable here.')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Host a party',exact:true})).toHaveCount(0);
   expect(await context.cookies()).toEqual(initial);
+});
+
+test('Game Night UI hosts, admits, and updates a private roster across browsers',async({browser,baseURL},testInfo)=>{
+  test.skip(!preview||!uiPreview,'Requires the local API and flagged front-end build.');
+  const hostBrowser=await browser.newContext({baseURL,viewport:{width:1440,height:1000}});
+  const guestBrowser=await browser.newContext({baseURL,viewport:{width:320,height:760},isMobile:true,hasTouch:true});
+  try {
+    const [host,guest]=await Promise.all([hostBrowser.newPage(),guestBrowser.newPage()]);
+    await host.addInitScript(() => Object.defineProperty(navigator,'clipboard',{value:undefined}));
+    await host.goto('/');
+    await host.getByRole('link',{name:'Game Night',exact:true}).click();
+    await host.getByLabel('Display name').fill('Host');
+    await host.getByRole('button',{name:'Host a party',exact:true}).last().click();
+    await expect(host.getByRole('heading',{name:'At the table'})).toBeVisible();
+    await host.getByRole('button',{name:'Make an invitation code'}).click();
+    await host.getByRole('button',{name:'Copy invitation code'}).click();
+    const invite=await host.getByLabel('Selected invitation code').inputValue();
+    expect(invite).toMatch(/^[a-f0-9]{48}\.[A-Za-z0-9_-]{64}$/);
+
+    await guest.goto('/game-night');
+    await guest.getByRole('button',{name:'Join a party',exact:true}).tap();
+    await guest.getByLabel('Display name').fill('Nguyễn Thu Hà');
+    await guest.getByLabel('Invitation code',{exact:true}).fill(invite);
+    await guest.getByRole('button',{name:'Join a party',exact:true}).last().tap();
+    await expect(guest.getByRole('heading',{name:'At the table'})).toBeVisible();
+    expect(new URL(guest.url())).toMatchObject({pathname:`/game-night/${invite.split('.')[0]}`,search:'',hash:''});
+    for (const page of [host,guest]) {
+      const saved=await page.evaluate(() => JSON.stringify([Object.entries(localStorage),Object.entries(sessionStorage)]));
+      expect(saved).not.toContain(invite.split('.')[1]);
+    }
+    await guest.getByRole('button',{name:/^Mosaic/}).tap();
+    await expect(guest.getByRole('button',{name:/^Mosaic/})).toHaveAttribute('aria-pressed','true');
+    await expect(host.getByRole('button',{name:/^Mosaic.*1 vote/})).toHaveAttribute('aria-pressed','false');
+    await guest.getByRole('button',{name:'Mark ready',exact:true}).tap();
+    await expect(host.locator('.night-party-roster li').filter({hasText:'Nguyễn Thu Hà'})).toContainText('Ready');
+    await guest.reload();
+    await expect(guest.getByRole('button',{name:/^Mosaic/})).toHaveAttribute('aria-pressed','true');
+    expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await guest.screenshot({path:testInfo.outputPath('party-phone.png'),fullPage:true});
+
+    await host.getByLabel('Choose the next host').selectOption({label:'Nguyễn Thu Hà'});
+    await host.getByRole('button',{name:'Hand over hosting'}).click();
+    await expect(host.getByRole('button',{name:'Copy invitation code'})).toHaveCount(0);
+    await expect(host.getByLabel('Selected invitation code')).toHaveCount(0);
+    await expect(guest.getByRole('button',{name:'Close party',exact:true})).toBeVisible();
+    await expect(guest.getByRole('button',{name:/^Mosaic/})).toHaveAttribute('aria-pressed','false');
+    expect(await host.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
+    await host.screenshot({path:testInfo.outputPath('party-desktop.png'),fullPage:true});
+    await guest.getByRole('button',{name:'After Hours',exact:true}).tap();
+    await guest.getByLabel('Language',{exact:true}).selectOption('de');
+    await expect(guest.locator('main')).toHaveAttribute('lang','de');
+    expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await guest.getByLabel('Sprache',{exact:true}).selectOption('vi');
+    await expect(guest.getByRole('heading',{name:'Đêm trò chơi'})).toBeVisible();
+    await expect(guest.locator('main')).toHaveAttribute('data-theme','after-hours');
+    expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await guest.screenshot({path:testInfo.outputPath('party-phone-after-hours-vi.png'),fullPage:true});
+    const rosterRequest=`**/api/parties/${invite.split('.')[0]}`;
+    await host.route(rosterRequest,route=>route.fulfill({status:503}));
+    await expect(host.getByRole('status')).toContainText('Could not reach the party');
+    await guest.getByRole('button',{name:'Đóng nhóm',exact:true}).tap();
+    await guest.getByRole('group',{name:'Đóng nhóm này với mọi người?'}).getByRole('button',{name:'Đóng nhóm',exact:true}).tap();
+    await host.unroute(rosterRequest);
+    await expect(host.getByRole('alert')).toContainText('This party is unavailable');
+    await expect(host.getByText('Could not reach the party.',{exact:false})).toHaveCount(0);
+    expect(new URL(guest.url()).pathname).toBe('/game-night');
+  }finally{await Promise.all([hostBrowser.close(),guestBrowser.close()]);}
 });
 
 test('three independent browser guests share a private local party without opening a game room',async({browser,baseURL})=>{

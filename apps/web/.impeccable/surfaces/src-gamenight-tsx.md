@@ -1,0 +1,14 @@
+---
+version: 1
+slug: "src-gamenight-tsx"
+primary_target: "src/GameNight.tsx"
+related_targets: ["src/game-night.css", "src/catalogue.css"]
+---
+
+# Game Night
+
+The party uses the club’s cream and rust Daylight palette and charcoal and amber After Hours palette. A ruled roster and a ballot anchor the page. Headings use Fraunces and controls use DM Sans.
+
+Hosting and joining share the narrow form. Once admitted, guests see who is present, who is ready, and which games fit. The roster comes first on phones. Invitation and host controls follow the ballot. The ballot marks the guest’s selection and displays the aggregate count in text.
+
+The preview uses the existing palette and typography with no new artwork. The rendered review covers 1440px Daylight and 320px Daylight and After Hours, with narrow checks for English, German and Vietnamese. Physical devices and screen readers remain open.

@@ -76,6 +76,8 @@
 .club-primary:disabled { opacity: .7; }
 .club-home :is(.entry-game-note, .club-cover-details) > button { min-height: 44px; color: var(--club-ink); border: 0; background: none; padding: 4px 0; text-align: left; text-decoration: underline; text-underline-offset: 4px; font: 650 .85rem/1.25 var(--ot-body); }
 .club-error { margin: 0; color: var(--club-accent); font-weight: 650; }
+.club-entry > .entry-game-note { margin: 14px 0 0; border-top: 1px solid var(--club-line); }
+.club-entry > .entry-game-note a { display: inline-flex; min-height: 44px; align-items: center; text-decoration: underline; text-underline-offset: 4px; font-weight: 650; }
 
 :is(.club-home, .club-lobby) .ot-rules {
   --rule-ink: var(--club-ink);

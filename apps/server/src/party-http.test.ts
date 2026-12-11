@@ -34,6 +34,7 @@ test('preview ignores production and defaults; disabled route does not create pe
     const response=await create(base);
     expect(response.status).toBe(404);
     expect(response.headers.has('set-cookie')).toBe(false);
+    expect((await fetch(base+'/api/parties')).status).toBe(404);
     expect(readdirSync(dir)).toEqual([]);
   }finally{await close(server);rmSync(dir,{recursive:true,force:true});}
 });
@@ -90,6 +91,12 @@ test('creation requires exact browser origin, direct loopback, and a narrow body
   const dir=mkdtempSync(join(tmpdir(),'ot-party-boundary-'));
   const {server,base}=await host(dir,key);
   try{
+    const available=await fetch(base+'/api/parties');
+    expect(available.status).toBe(204);
+    expect(available.headers.get('cache-control')).toBe('no-store');
+    expect(available.headers.has('set-cookie')).toBe(false);
+    expect(await available.text()).toBe('');
+    expect((await fetch(base+'/api/parties',{headers:{origin:'https://example.test'}})).status).toBe(404);
     expect((await fetch(base+'/api/parties',{method:'POST',headers:{'content-type':'application/json'},body:'{}'})).status).toBe(404);
     expect((await create(base,{origin:'https://example.test'})).status).toBe(404);
     expect((await create(base,{'x-forwarded-host':'127.0.0.1'})).status).toBe(404);

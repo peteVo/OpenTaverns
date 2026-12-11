@@ -58,15 +58,21 @@ export function localPartyHandler(directory:string,key:Buffer|null,adminKey:stri
   if(store&&key)requirePartyKey(directory,key,()=>store.load().length>0);
   return async (req:IncomingMessage,res:ServerResponse,url:URL,readBody:(req:IncomingMessage)=>Promise<unknown>)=>{
     const creating=url.pathname===prefix&&req.method==='POST';
+    const checking=url.pathname===prefix&&req.method==='GET';
     const match=partyPath.exec(url.pathname);
     const id=match?.[1], action=match?.[2];
     const reading=req.method==='GET'&&!!id&&!action;
     const issuing=req.method==='POST'&&!!id&&action==='invite';
     const joining=req.method==='POST'&&!!id&&action==='join';
     const changing=req.method==='POST'&&!!id&&action==='command';
-    if(!store||!key||(!creating&&!reading&&!issuing&&!joining&&!changing)||url.search||req.url!==url.pathname)return reply(res,404,errors.hidden);
+    if(!store||!key||(!checking&&!creating&&!reading&&!issuing&&!joining&&!changing)||url.search||req.url!==url.pathname)return reply(res,404,errors.hidden);
     const origin=localOrigin(req), requestOrigin=req.headers.origin;
-    if(!origin||((!reading||requestOrigin!==undefined)&&requestOrigin!==origin))return reply(res,404,errors.hidden);
+    if(!origin||((!(reading||checking)||requestOrigin!==undefined)&&requestOrigin!==origin))return reply(res,404,errors.hidden);
+    if(checking) {
+      res.writeHead(204,{'cache-control':'no-store','cross-origin-resource-policy':'same-origin'});
+      res.end();
+      return;
+    }
     let session:string|undefined;
     try{session=guest(req);}catch{return reply(res,creating||joining?400:404,creating||joining?errors.invalid:errors.hidden);}
     if(!reading&&!/^application\/json(?:;\s*charset=utf-8)?$/i.test(req.headers['content-type']??''))return reply(res,415,errors.invalid);

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { gameNightEnabled, gameNightLabel, useGameNightAccess } from './game-night-preview';
 import { gameCatalog, gameIds, type GameId } from '@opentaverns/game-catalog';
 import { CatalogueArt } from './CatalogueArt';
 import { catalogueGenres, catalogueText } from './catalogue-text';
@@ -119,6 +120,7 @@ export default function Home(props: Props) {
           </>}
           {error && <p className="club-error" id="entry-error" role="alert">{error}</p>}
         </form>
+        {gameNightEnabled && !code && <GameNightEntry locale={locale}/>}
       </section>
 
       {!code && <section className="club-shelf" id="collection" aria-labelledby="shelf-title">
@@ -158,4 +160,8 @@ export default function Home(props: Props) {
 
     <footer className="club-footer"><a href="/manage">{text.register}</a></footer>
   </main>;
+}
+
+function GameNightEntry({ locale }: { locale: keyof typeof gameNightLabel }) {
+  return useGameNightAccess() ? <p className="entry-game-note"><a href="/game-night">{gameNightLabel[locale]}</a></p> : null;
 }
