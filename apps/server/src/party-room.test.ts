@@ -1,6 +1,7 @@
+import { createHash } from 'node:crypto';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { build } from 'esbuild';
@@ -18,8 +19,19 @@ const capability='/api/previews/night-transit-history';
 test('one private party finishes Night Transit and Mosaic through restart, host transfer and flag rollback', async () => {
   const root = resolve('.test-data');
   mkdirSync(root, { recursive: true });
-  const directory = mkdtempSync(join(root, 'party-room-'));
-  const bundle = join(directory, 'server.mjs');
+  const workspace = mkdtempSync(join(root, 'party-room-'));
+  const directory = join(workspace, 'source');
+  const bundle = join(workspace, 'server.mjs');
+  mkdirSync(directory, { mode: 0o700 });
+  // Only for the disposable tree created here. Include filenames and bytes, not timestamps.
+  function fingerprint(dir: string): string[] {
+    return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+      const file = join(dir, entry.name);
+      if (entry.isDirectory()) return fingerprint(file).map(member => entry.name + '/' + member);
+      if (!entry.isFile()) throw Error('Unexpected nonregular fixture entry.');
+      return [entry.name + ':' + createHash('sha256').update(readFileSync(file)).digest('hex')];
+    }).sort();
+  }
   const sockets = new Set<WebSocket>();
   let server: ChildProcess | undefined;
   let output = '';
@@ -33,10 +45,10 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
     for (const socket of sockets) socket.terminate();
     sockets.clear();
   }
-  async function start(preview: boolean, launch: boolean, history=true, historyKeyInput=historyKey) {
+  async function start(preview: boolean, launch: boolean, history=true, historyKeyInput=historyKey, dataDirectory=directory) {
     output = '';
     server = spawn(process.execPath, [bundle, '--development', '--port=3107'], {
-      stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, OPENTAVERNS_DATA_DIR: directory,
+      stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, OPENTAVERNS_DATA_DIR: dataDirectory,
         OPENTAVERNS_PARTY_LOCAL_PREVIEW: preview ? '1' : '', OPENTAVERNS_PARTY_LAUNCH_PREVIEW: launch ? '1' : '',
         OPENTAVERNS_NIGHT_HISTORY_PREVIEW:history?'1':'',OPENTAVERNS_NIGHT_HISTORY_KEY:historyKeyInput,
         OPENTAVERNS_PARTY_IDENTITY_KEY: fixtureKey, OPENTAVERNS_ADMIN_KEY: 'synthetic-admin-fixture-abcdefghijklmnopqrstuvwxyz' },
@@ -283,6 +295,41 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
     const recoveredResult=(await call(path,host.cookie)).data;
     expect(recoveredResult).toMatchObject({phase:'open',history:[...firstResult.history,{gameId:'mosaic',result:{type:'players',winners}}]});
     expect((await call(firstFrame,shadow.cookie)).status).toBe(200);
+    // Rehearse a cold restore, not just another start against the same directory.
+    const expectedFrame = (await call(firstFrame, shadow.cookie)).data;
+    await stop();
+    const backup = join(workspace, 'cold-backup');
+    const restored = join(workspace, 'restored');
+    const sourceBefore = fingerprint(directory);
+    // A shutdown may leave a stale runtime lock. It is not game data or a transferable lease.
+    cpSync(directory, backup, { recursive: true, filter: file => file !== join(directory, 'server.lock') });
+    const backupBefore = fingerprint(backup);
+    expect(backupBefore).toEqual(sourceBefore.filter(entry => !entry.startsWith('server.lock:')));
+    cpSync(backup, restored, { recursive: true });
+    expect(fingerprint(restored)).toEqual(backupBefore);
+
+    // Reuse the same synthetic keys and browser identities at the same origin. A copy
+    // of a directory alone does not grant a player or transfer an identity.
+    await start(true, true, true, historyKey, restored);
+    expect((await call(path, host.cookie)).data).toMatchObject({phase:'open', history:recoveredResult.history});
+    const restoredGame = await call(mosaicTablePath, detective.cookie);
+    expect(mosaic.phase).toBe('GAME_OVER');
+    expect(restoredGame).toMatchObject({status:200,data:{game:{phase:mosaic.phase,revision:mosaic.revision,winners:mosaic.winners}}});
+    const replay = await call(firstFrame, shadow.cookie);
+    expect(replay.status).toBe(200);
+    expect(replay.data).toEqual(expectedFrame);
+    expect(await call(firstFrame, host.cookie)).toMatchObject(hidden); // spectator
+    expect(await call(firstFrame, stranger.cookie)).toMatchObject(hidden); // other party
+    expect((await call(mosaicTablePath)).status).toBe(404);
+    // A real write must reach only the restore. The new host rotates the party invite.
+    expect((await call(path + '/invite', shadow.cookie, {})).status).toBe(201);
+    await stop();
+    expect(readFileSync(join(restored, 'parties', partyId + '.json')))
+      .not.toEqual(readFileSync(join(backup, 'parties', partyId + '.json')));
+    expect(fingerprint(backup)).toEqual(backupBefore);
+    expect(fingerprint(directory)).toEqual(sourceBefore);
+
+    await start(true, true);
     const thirdEpoch=recoveredResult.epoch;
     expect((await call(`${path}/command`,shadow.cookie,{type:'vote',epoch:thirdEpoch,version:0,gameId:'mosaic'})).status).toBe(200);
     for(const player of [shadow,detective]){
@@ -326,6 +373,6 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
     expect((await call('/api/tables', '', { name: 'Ordinary host', gameId: 'mosaic' })).status).toBe(201);
   } finally {
     await stop();
-    rmSync(directory, { recursive: true, force: true });
+    rmSync(workspace, { recursive: true, force: true });
   }
 }, 40_000);
