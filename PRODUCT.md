@@ -14,6 +14,8 @@ Game Night is an opt-in local preview. Guests can form a party by invitation cod
 
 The Wildways renderer centers the map and draft, with legal-placement cues, network inspection and projected scores. Its nature-atlas surface has local light and dark themes and English, German and Vietnamese rules and controls. Patterns, silhouettes and player sigils accompany color.
 
+The opt-in Wildways practice match uses the same table controls against one local bot. It runs all eighteen rounds in the page and shows the engine’s final standings.
+
 Clockwork Couriers is the eighth game: a competitive simultaneous programming delivery race for 2–5 players. Players secretly lock three absolute commands each round, then reveal and resolve them together across a 7×7 miniature mechanical city. Four public contracts offer parcel pickups and fixed delivery values; two Priority Passes per robot can break a destination contest but do not override blocked streets, occupied cells or direct swaps. Eight rounds give 24 ticks; only completed deliveries score. The 20–30 minute duration is a target, with human balance and playtime still requiring playtesting.
 
 Its code-first renderer uses original React/CSS/SVG city blocks, twelve depot signs and five numbered robot silhouettes. The city leads the desktop and phone play area; a three-slot programmer, route preview, visible traffic explanations and public ledger support decisions. Local light/dark themes and English, German and Vietnamese controls and Rules follow the existing game-local pattern. It reuses the shared table, invitations, sessions, bots, reconnects, persistence and rematch lifecycle. No generated raster assets ship with this game. Physical phone interaction and screen-reader speech remain unverified.

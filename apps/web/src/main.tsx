@@ -18,7 +18,7 @@ import { ClubLobby, ConnectionNotice } from './ClubLobby';
 import { ClubWordmark, useClubPreferences } from './ClubPreferences';
 import { lobbyText } from './lobby-text';
 import { gameNightEnabled, gameNightLabel, gameNightReturn } from './game-night-preview';
-import { hearthlandsTutorialEnabled, mosaicPracticeEnabled, saigonGridTutorialEnabled, werewolfTutorialEnabled, blackoutTutorialEnabled, clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
+import { hearthlandsTutorialEnabled, mosaicPracticeEnabled, saigonGridTutorialEnabled, werewolfTutorialEnabled, blackoutTutorialEnabled, clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysPracticeEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
 
 const sharedLobbies = import.meta.env.VITE_LEGACY_LOBBIES !== '1';
 
@@ -44,6 +44,7 @@ const SaigonGridTutorial = saigonGridTutorialEnabled ? lazy(() => import('./tuto
 const WerewolfTutorial = werewolfTutorialEnabled ? lazy(() => import('./tutorials/WerewolfTutorial')) : null;
 const BlackoutTutorial = blackoutTutorialEnabled ? lazy(() => import('./tutorials/BlackoutTutorial')) : null;
 const MosaicPractice = mosaicPracticeEnabled ? lazy(() => import('./tutorials/MosaicPractice')) : null;
+const WildwaysPractice = wildwaysPracticeEnabled ? lazy(() => import('./tutorials/WildwaysPractice')) : null;
 const HearthlandsTutorial = hearthlandsTutorialEnabled ? lazy(() => import('./tutorials/HearthlandsTutorial')) : null;
 type RoomBase = { matchId: string; code: string; inviteUrl: string; partyId?: string; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean }[] };
 type HearthRoomView = RoomBase & { gameId: 'hearthlands'; game: View | null };
@@ -275,6 +276,7 @@ const Lesson = location.pathname === '/learn/mosaic' ? MosaicTutorial
   : location.pathname === '/learn/werewolf' ? WerewolfTutorial
   : location.pathname === '/learn/blackout' ? BlackoutTutorial
   : location.pathname === '/practice/mosaic' ? MosaicPractice
+  : location.pathname === '/practice/wildways' ? WildwaysPractice
   : location.pathname === '/learn/hearthlands' ? HearthlandsTutorial
   : null;
 const lessonLanguage = new URLSearchParams(location.search).get('lang');

@@ -528,6 +528,10 @@ The shift desk uses dark teal for private actions and light drafting paper for t
 
 Clockwork uses this same Rules component with local English, German and Vietnamese content and shared localized document labels. Its generic button, hover and focus selectors exclude `.ot-rules` descendants, preserving the document header's close contrast and Rules focus styling inside both local themes. Keep that containment when editing local controls.
 
+### Wildways solo practice
+
+Wildways solo practice uses the same map, market, legal coordinates and Survey Marker controls as the live table. When practice ends, focus moves to the result and the completed map remains available for inspection.
+
 ### Clockwork programmer and contracts
 The three-slot programmer is the signature control: choose a slot, choose North/East/South/West/Wait, inspect the numbered dashed route, optionally attach one Priority Pass, then lock. Reset and adjacent swap buttons support editing without dragging. Arrow keys and Space also work while the direction group is focused. Selected slots use a focus-colored border and city tint; pass attachment has a brass badge and pressed state. The primary lock is dark teal with pale text in light mode and brass with dark ink in dark mode. Locked programs become immutable and remain private until public reveal; revealed rows show commands and the current tick. A preview describes terrain legality and never promises an uncontested move.
 

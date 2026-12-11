@@ -233,7 +233,9 @@ The implementation branch ships the illustrated catalogue, guest entry and share
 
 The remaining roadmap covers mobile gameplay, interactive tutorials and practice, Game Night parties, optional club accounts, match history and replays, achievements, PWA installation, asynchronous play and public matchmaking. It also adds Cipher and Guildforge.
 
-For local preview only, set `VITE_MOSAIC_TUTORIAL=1`, `VITE_CLOCKWORK_TUTORIAL=1`, `VITE_STARLOOM_TUTORIAL=1`, `VITE_WILDWAYS_TUTORIAL=1`, `VITE_NIGHT_TRANSIT_TUTORIAL=1`, or `VITE_TIDECALL_TUTORIAL=1` when running `npm run build`. Use the enabled title’s **Learn** link on the shelf. The default build leaves the lessons off. They run in memory without joining a table or saving scores.
+First lessons run in memory and default off. Set the title’s [tutorial flag](apps/web/src/tutorials/preview-flags.ts) to `1` when running `npm run build`, then use its **Learn** link on the shelf.
+
+For a full solo practice match, set `VITE_MOSAIC_PRACTICE=1` or `VITE_WILDWAYS_PRACTICE=1` at build time and use the title’s **Practice** link. Both modes use the game’s rules and keep results in the current page. Wildways plays all eighteen rounds against the existing public-information bot.
 
 The local Game Night preview supports invitation codes, a shared roster, game voting, and passing the host role. It defaults off. Build with `VITE_GAME_NIGHT_PREVIEW=1 npm run build`, then start the built server with a separate development data directory and a dedicated, stable 32-byte base64url `OPENTAVERNS_PARTY_IDENTITY_KEY` supplied in the environment.
 

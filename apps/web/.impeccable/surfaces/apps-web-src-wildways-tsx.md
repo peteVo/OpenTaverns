@@ -25,6 +25,8 @@ The player scans the open market, chooses and rotates one tile, finds an edge pl
 ### FIRST VIEWPORT
 Give the growing map and three public offers immediate priority. Keep turn status, legal placements, marker choice, network inspection and score context close; stack these surfaces on narrow screens.
 
+Solo practice uses this same board at all widths. The turn bar identifies the practice session. Final standings replace the market as the main decision area and Play again opens a fresh map.
+
 ### FORM
 Use the shipped nature-atlas map, tile patterns, local light/dark palette, and English/German/Vietnamese game controls. Keep placement staged until confirmation. Shipping art is pure SVG; no provenance raster artwork is used, apart from actual captured screenshots documented in the repository. **seed not used: brief-pinned extension**
 
