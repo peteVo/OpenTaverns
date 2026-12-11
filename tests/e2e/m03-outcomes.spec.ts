@@ -45,3 +45,56 @@ test('Saigon Grid preserves the After Hours terminal result across a room reload
     await page.screenshot({ path: info.outputPath('after-hours-result-' + width + '.png') });
   }
 });
+
+test('Tidecall keeps the terminal scores usable in Daylight and After Hours after reconnect', async ({ page }, info) => {
+  const created = await page.request.post('/api/tables', {
+    data: { name: 'Nguyễn Thị Minh Châu', gameId: 'tidecall', scenario: 'MATCH_OVER', seed: 42 }
+  });
+  expect(created.ok()).toBe(true);
+  const { code } = await created.json();
+  await page.goto('/t/' + code);
+  const theme = page.getByRole('button', { name: 'After Hours', exact: true });
+  const result = page.locator('.tc-final');
+  const winner = page.getByRole('region', { name: 'Trick table' }).getByRole('heading', { level: 2 });
+  const round = result.locator('summary').filter({ hasText: /^Round 10 · / });
+  const readResult = async () => {
+    const response = await page.request.get('/api/tables/' + code);
+    expect(response.ok()).toBe(true);
+    const { game } = await response.json();
+    return { phase: game.phase, winners: game.winners, rounds: game.rounds,
+      scores: game.players.map((player: { score: number }) => player.score) };
+  };
+  const expected = await readResult();
+  expect(expected.phase).toBe('MATCH_OVER');
+  expect(expected.winners.length).toBeGreaterThan(0);
+  expect(expected.rounds).toHaveLength(10);
+  await expect(page.getByRole('heading', { name: 'The voyage, complete.' })).toBeVisible();
+  await expect(winner).toBeVisible();
+  const caption = await winner.innerText();
+  for (const [width, height] of [[320, 760], [1440, 900]] as const) {
+    await page.setViewportSize({ width, height });
+    for (const afterHours of [false, true]) {
+      if ((await theme.getAttribute('aria-pressed')) !== String(afterHours)) {
+        if (width === 320) await theme.tap();
+        else { await theme.focus(); await page.keyboard.press('Enter'); }
+      }
+      await expect(theme).toHaveAttribute('aria-pressed', String(afterHours));
+      await page.reload();
+      await expect(theme).toHaveAttribute('aria-pressed', String(afterHours));
+      await expect(winner).toHaveText(caption);
+      expect(await readResult()).toEqual(expected);
+      const scoreLines = await result.locator('.tc-match-details h3 strong').evaluateAll(scores => scores.map(score => {
+        const digits = document.createRange();
+        digits.selectNodeContents(score);
+        return new Set(Array.from(digits.getClientRects(), rect => rect.top)).size;
+      }));
+      expect(scoreLines).toEqual(expected.scores.map(() => 1));
+      await expect(result.locator('details[open]')).toHaveCount(0);
+      if (width === 320) await round.tap();
+      else { await round.focus(); await page.keyboard.press('Enter'); }
+      await expect(result.locator('details[open]')).toHaveCount(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await page.screenshot({ path: info.outputPath(`tidecall-${afterHours ? 'after-hours' : 'daylight'}-${width}.png`), fullPage: true });
+    }
+  }
+});

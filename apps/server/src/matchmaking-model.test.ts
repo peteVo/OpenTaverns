@@ -24,7 +24,7 @@ describe('private Mosaic matchmaking model', () => {
     const first = queueCommand(offered, A, accept, 3, open);
     expect(queueCommand(first, A, accept, 3, open)).toEqual(first);
     const done = queueCommand(JSON.parse(JSON.stringify(first)), B, accept, 4, open);
-    expect(done.intents).toEqual([{ id: R, pool, accounts: [A, B] }]);
+    expect(done.intents).toEqual([{ id: R, pool, accounts: [A, B], committedAt: 4 }]);
     expect(queueCommand(done, B, accept, 5, open).intents).toEqual(done.intents);
     const ack = acknowledgeIntent(done, 5, R);
     expect(queueCommand(ack, A, join(A), 6, open).queue).toEqual([]);

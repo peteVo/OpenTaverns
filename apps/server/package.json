@@ -14,6 +14,7 @@
     "@opentaverns/blackout": "*",
     "@opentaverns/tidecall": "*",
     "cookie": "^1.0.2",
+    "openid-client": "6.9.1",
     "ws": "^8.18.3",
     "zod": "^4.1.5",
     "@opentaverns/werewolf": "*",

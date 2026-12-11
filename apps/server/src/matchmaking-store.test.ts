@@ -23,7 +23,7 @@ test('restart between acceptances and after commit; repeated delivery/ack create
   open().command(a, { type: 'accept', reservation: res }, 3, yes);
   restart().command(b, { type: 'accept', reservation: res }, 4, yes);
   restart().command(b, { type: 'accept', reservation: res }, 4, yes);
-  expect(open().pending()).toEqual([{ id: res, accounts: [a,b], pool }]);
+  expect(open().pending()).toEqual([{ id: res, accounts: [a,b], pool, committedAt: 4 }]);
   expect(open().view(a, 4)).toEqual({ phase: 'committed' });
   open().acknowledge(5, res); restart().acknowledge(6, res);
   expect(open().pending()).toEqual([]); expect(lock.load()).toEqual([]);
@@ -50,7 +50,7 @@ test('damage is not silently discarded or normalized', () => {
   offer();
   const file = join(open().directory, 'state.json'), raw = readFileSync(file, 'utf8');
   const obj = JSON.parse(raw); obj.offers[0].pair[1].account = a;
-  for (const bad of [raw+' ', JSON.stringify(obj)+'\n', raw.replace('"version":1', '"version":2'), 'x'.repeat(100000)]) {
+  for (const bad of [raw+' ', JSON.stringify(obj)+'\n', raw.replace('"version":2', '"version":3'), 'x'.repeat(100000)]) {
     writeFileSync(file, bad);
     expect(() => open().pending()).toThrow();
     expect(() => open().acknowledge(4, res)).toThrow();

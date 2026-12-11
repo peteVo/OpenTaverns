@@ -3,10 +3,10 @@ import {expect,test,type Browser,type BrowserContext,type Page} from '@playwrigh
 const preview=process.env.OPENTAVERNS_NEW_GAMES_PREVIEW==='1'&&process.env.VITE_NEW_GAMES_PREVIEW==='1';
 const capability='/api/previews/new-games';
 type Title='cipher'|'guildforge';
-type Row={id:string;name:string;master?:boolean;team?:string;handCount?:number};
+type Row={id:string;name:string;master?:boolean;team?:string;handCount?:number;score?:number|null};
 type View={
   matchId:string;self:string|null;game:{
-    revision:number;phase:string;active:string;players:Row[];
+    revision:number;phase:string;active:string|null;players:Row[];winners?:string[];round?:number;
     self:{id:string;key?:Array<string>|null;hand?:string[]}|null;
     locale?:string;cells?:Array<{word:string;mark:string|null}>;
   };
@@ -101,19 +101,28 @@ test('Cipher previews the localized board, learner actions and role-separated te
   }finally{await end(contexts);}
 });
 
-test('Guildforge plays real turns from the phone and keeps other hands private',async({browser,baseURL,page})=>{
+for(const seats of [2,3,4])test(`Guildforge plays twelve rounds for ${seats} seats from the phone and keeps other hands private`,async({browser,baseURL,page})=>{
   test.skip(!preview);
   await page.goto('/');
   await expect(selectTitle(page,'Guildforge')).toBeVisible();
-  const {contexts,pages,code}=await setup(browser,baseURL,'guildforge',2);
+  const {contexts,pages,code}=await setup(browser,baseURL,'guildforge',seats);
   try{
     await pages[0]!.getByRole('button',{name:'Begin Guildforge',exact:true}).click();
     await Promise.all(pages.map(p=>expect(p.locator('main.gf')).toBeVisible()));
     const firstViews=await Promise.all(contexts.map(c=>getView(c,code)));
-    expect(firstViews[2]!.game.self).toBeNull();
-    expect(firstViews[2]!.game.players.every(p=>!('hand' in p))).toBe(true);
-    expect(firstViews[0]!.game.self?.hand).toHaveLength(5);
-    expect(firstViews[1]!.game.self?.hand).toHaveLength(5);
+    const watcher=contexts[seats]!,watchPage=pages[seats]!;
+    expect(firstViews[seats]!.game.self).toBeNull();
+    for(const view of firstViews){
+      expect(view.game.players).toHaveLength(seats);
+      for(const row of view.game.players){
+        expect(row.score).toBeNull();
+        for(const hidden of ['hand','deck','discard']) expect(row).not.toHaveProperty(hidden);
+      }
+    }
+    for(const view of firstViews.slice(0,seats)){
+      expect(view.game.self?.id).toBe(view.self);
+      expect(view.game.self?.hand).toHaveLength(5);
+    }
     const initialActive=firstViews.findIndex(v=>v.self===v.game.active);
     expect(initialActive).toBeGreaterThanOrEqual(0);
     const move=async(index:number,buy=false)=>{
@@ -121,16 +130,38 @@ test('Guildforge plays real turns from the phone and keeps other hands private',
       if(buy)await pages[index]!.getByRole('button',{name:'Buy: Bench Seal',exact:true}).click();
       await pages[index]!.getByRole('button',{name:'End turn',exact:true}).click();
     };
-    await move(initialActive,true);
-    await move(1-initialActive);
-    await pages[1]!.reload();
-    await expect(pages[1]!.locator('main.gf')).toBeVisible();
-    const views=await Promise.all(contexts.map(c=>getView(c,code)));
-    expect(views.every(v=>v.game.revision===5)).toBe(true);
-    expect(views[1]!.game.self?.hand).toHaveLength(5);
-    expect(views[2]!.game.self).toBeNull();
-    for(let turn=2;turn<24;turn++)await move(turn%2===0?initialActive:1-initialActive);
-    await expect.poll(async()=> (await getView(contexts[2]!,code)).game.phase).toBe('GAME_OVER');
+    const turns=Array<number>(seats).fill(0);
+    for(let turn=0;turn<12*seats;turn++){
+      const index=(initialActive+turn)%seats;
+      await move(index,turn===0);
+      turns[index]=turns[index]!+1;
+      if(turn===1){
+        // Wait for the acknowledged end before reloading the phone and checking its own hand.
+        await expect.poll(async()=> (await getView(watcher,code)).game.revision).toBe(5);
+        await pages[1]!.reload();
+        await expect(pages[1]!.locator('main.gf')).toBeVisible();
+        const views=await Promise.all(contexts.map(c=>getView(c,code)));
+        expect(views.every(v=>v.game.revision===5)).toBe(true);
+        expect(views[1]!.game.self?.id).toBe(firstViews[1]!.self);
+        expect(views[1]!.game.self?.hand).toHaveLength(5);
+        expect(views[seats]!.game.self).toBeNull();
+      }
+    }
+    expect(turns).toEqual(Array<number>(seats).fill(12));
+    await expect.poll(async()=> (await getView(watcher,code)).game.phase).toBe('GAME_OVER');
+    await watchPage.reload();
+    const standings=watchPage.locator('ol.gf-seats li');
+    await expect(standings).toHaveCount(seats);
+    const final=await getView(watcher,code);
+    expect(final.matchId).toBe(firstViews[0]!.matchId);
+    expect(final.game).toMatchObject({self:null,active:null,round:12,revision:24*seats+1,winners:[firstViews[initialActive]!.self]});
+    for(const [index,v] of firstViews.slice(0,seats).entries()){
+      const player=final.game.players.find(row=>row.id===v.self)!;
+      const score=index===initialActive?4:3;
+      expect(player.score).toBe(score);
+      expect(player).not.toHaveProperty('hand');
+      await expect(standings.filter({has:watchPage.getByText(player.name,{exact:true})}).locator('b')).toHaveText(String(score));
+    }
     expect(await pages[1]!.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }finally{await end(contexts);}
 });

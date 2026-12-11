@@ -4,7 +4,7 @@ type Id = string;
 export type Pool = { game: 'mosaic'; seats: 2; mode: 'live'; rules: 'standard' };
 type Entry = { account: Id; enrollment: Id; until: number };
 type Offer = { id: Id; pair: [Entry, Entry]; until: number; accepted: Id[] };
-export type MatchIntent = { id: Id; accounts: [Id, Id]; pool: Pool };
+export type MatchIntent = { id: Id; accounts: [Id, Id]; pool: Pool; committedAt?: number };
 export type Matchmaking = {
   clock: number;
   queue: Entry[];
@@ -30,7 +30,7 @@ const MAX_PENDING = 32;
 const MAX_RECEIPTS = 512;
 
 export const newMatchmaking = (): Matchmaking => ({ clock: 0, queue: [], offers: [], intents: [], receipts: [] });
-function advance(state: Matchmaking, now: number): Matchmaking {
+export function advanceMatchmaking(state: Matchmaking, now: number): Matchmaking {
   if (!Number.isSafeInteger(now) || now < state.clock || now > Number.MAX_SAFE_INTEGER - QUEUE_TTL) {
     throw new Error('Invalid matchmaking clock');
   }
@@ -38,7 +38,8 @@ function advance(state: Matchmaking, now: number): Matchmaking {
     clock: now,
     queue: state.queue.filter(e => now < e.until),
     offers: state.offers.filter(o => now < o.until),
-    intents: state.intents,
+    // Old private outbox records have no timestamp; only explicit cancellation may clear them.
+    intents: state.intents.filter(i => i.committedAt === undefined || now - i.committedAt < RESERVATION_TTL),
     receipts: state.receipts.filter(r => now < r.until),
   };
 }
@@ -48,7 +49,7 @@ const same = (a: Id, b: Id, permits: Permits) => permits(a, b) === true && permi
 // issuedAt is a trusted immutable server admission timestamp, not client time;
 // enrollment is a server-generated unique idempotency key for that opt-in.
 export function queueCommand(input: Matchmaking, actor: Id, command: Command, now: number, permits: Permits): Matchmaking {
-  const state = advance(input, now);
+  const state = advanceMatchmaking(input, now);
   if (!id(actor)) return state;
   switch (command.type) {
   case 'join': {
@@ -82,7 +83,7 @@ export function queueCommand(input: Matchmaking, actor: Id, command: Command, no
     if (!same(...accounts, permits)) return { ...state, offers: state.offers.filter(o => o !== offer) };
     return offer.accepted.length === 0
       ? { ...state, offers: state.offers.map(o => o === offer ? { ...o, accepted: [actor] } : o) }
-      : { ...state, offers: state.offers.filter(o => o !== offer), intents: [...state.intents, { id: offer.id, accounts, pool: { ...pool } }] };
+      : { ...state, offers: state.offers.filter(o => o !== offer), intents: [...state.intents, { id: offer.id, accounts, pool: { ...pool }, committedAt: now }] };
   }
   }
 }
@@ -90,7 +91,7 @@ export function queueCommand(input: Matchmaking, actor: Id, command: Command, no
 // One FIFO-compatible pair per reconciliation; a blocked head never stalls
 // unrelated pairs. Reservation ids are server-generated and must never be reused.
 export function reserveMatch(input: Matchmaking, now: number, reservation: Id, permits: Permits): Matchmaking {
-  const state = advance(input, now);
+  const state = advanceMatchmaking(input, now);
   if (state.offers.length + state.intents.length >= MAX_PENDING || !id(reservation) ||
       state.offers.some(o => o.id === reservation) || state.intents.some(i => i.id === reservation)) return state;
   for (const first of state.queue) {
@@ -108,12 +109,12 @@ export function reserveMatch(input: Matchmaking, now: number, reservation: Id, p
 // An adapter must create idempotently by intent id, ack only after durable
 // creation and enforce its own presence, blocking and moderation policies.
 export function acknowledgeIntent(input: Matchmaking, now: number, intent: Id): Matchmaking {
-  const state = advance(input, now);
+  const state = advanceMatchmaking(input, now);
   return { ...state, intents: state.intents.filter(i => i.id !== intent) };
 }
 
 export function matchmakingView(input: Matchmaking, actor: Id, now: number) {
-  const state = advance(input, now);
+  const state = advanceMatchmaking(input, now);
   const own = state.queue.find(e => e.account === actor);
   if (own) return { phase: 'waiting' as const, enrollment: own.enrollment, expiresAt: own.until };
   const offer = state.offers.find(o => o.pair.some(e => e.account === actor));
