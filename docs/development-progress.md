@@ -381,3 +381,9 @@ The read-only Luna review identified existing browser fixtures and untested inte
 - An unmounted OAuth transaction helper covers a one-shot browser-bound state/nonce and PKCE S256 against the exact configured HTTPS callback and issuer. It does not contact a provider or verify tokens. Production requires a maintained verifier with pinned endpoints, signature checks and a real approved issuer/client/HTTPS deployment, not hand-written JWT acceptance. No provider, real user, or production hosting was accessed.
 
 - Combined lint, typecheck, builds and 672 Vitest cases passed. Chromium passed seven enabled cases, and two final return-queue cases passed on repeat. Cipher synthetic privacy and real API fixture reruns also passed.
+
+## M11 Complete async Mosaic HTTP acceptance
+
+- Exact ordinary Chromium at `4de4bedf1069bdfb48ea0ff18eac86677bf82fd2` passed **129 cases, 36 skipped, zero failures** in 17.6 minutes; durable exit 0. No preview flags or physical-device conclusions from this run.
+- The accepted run uses the actual loopback server and canonical guest cookies. It finishes a full two-seat, 20-revision Mosaic game after a persisted automatic timeout, restarts in midgame and after completion, and retries the exact final move with no extra transition. Only an authorized seat's public board/market and legal-placement rules choose subsequent moves. Both guests receive one retained finish notice if opted in and leave the active queue; the spectator and unrelated guest still receive no view.
+- The [release checkpoint](release-checkpoint.md) separates local acceptance from deployment and lists exact outstanding gates, including the unknown Render linkage. No host configuration or production data was changed.

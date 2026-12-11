@@ -6,6 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { build } from 'esbuild';
 import { expect, test } from 'vitest';
 import { WebSocket } from 'ws';
+import { getLegalPlacementCells, stageTile, type Board, type Palette } from '@opentaverns/mosaic';
 import { nextBotAction as nextMosaicMove } from '@opentaverns/mosaic/simulate';
 import { createServer } from 'node:net';
 
@@ -172,7 +173,7 @@ test('Mosaic replay and async play bind to eligible party seats across process r
     expect((await call(asyncPath,shadow.cookie,{turnHours:1})).status).toBe(409);
     const inbox=path+'/inbox';
     expect((await call(inbox,shadow.cookie)).data).toEqual({preferences:{enabledKinds:[],quiet:null},notices:[]});
-    for(const player of [shadow,detective])expect((await call(inbox,player.cookie,{type:'preferences',enabledKinds:['turn'],quiet:null})).status).toBe(200);
+    for(const player of [shadow,detective])expect((await call(inbox,player.cookie,{type:'preferences',enabledKinds:['turn','match'],quiet:null})).status).toBe(200);
     expect((await call(inbox,outsider.cookie)).status).toBe(404);
     const newMatch=await call(asyncPath,shadow.cookie,{turnHours:24});
     expect(newMatch.status).toBe(201);
@@ -223,6 +224,55 @@ test('Mosaic replay and async play bind to eligible party seats across process r
     await expect.poll(()=>turns().length).toBe(2);
     expect(turns().at(-1)?.type).toBe('timeout');
     expect((await call(queue,next.cookie)).data.matches[0].deadlineAt).toBeGreaterThan(Date.now()+23*3600*1000);
+
+    const players = [shadow, detective];
+    let finalMove: { cookie: string; intent: object; result: unknown } | undefined;
+    for (let revision = 2; revision < 20; revision++) {
+      if (revision === 10) {
+        await stop();
+        await start(true, true, true, true);
+      }
+      const waiting = await call(asyncPath, shadow.cookie);
+      expect(waiting.status).toBe(200);
+      expect(waiting.data).toMatchObject({ revision, phase: 'DRAFTING' });
+      const actor = players[waiting.data.activeSeat as number]!;
+      const current = actor === shadow ? waiting : await call(asyncPath, actor.cookie);
+      expect(current.data.selfSeat).toBe(current.data.activeSeat);
+      const offer = (current.data.market as (Palette | null)[]).find(offer => offer !== null)!;
+      let board: Board = current.data.players[current.data.selfSeat].board;
+      const placements = offer.tiles.map(tile => {
+        const cell = getLegalPlacementCells(board)[0]!;
+        const row = Math.floor(cell / 5), col = cell % 5;
+        board = stageTile(board, tile, row, col);
+        return { tile: tile.id, row, col };
+      });
+      const intent = { matchId: partyId, expectedRevision: revision, actionId: 'live-' + revision,
+        action: { type: 'DRAFT_AND_PLACE', revision, turn: current.data.turn, round: current.data.round, offer: offer.id, placements } };
+      const response = await call(asyncPath + '/move', actor.cookie, intent);
+      expect(response.status).toBe(200);
+      expect(response.data.revision).toBe(revision + 1);
+      finalMove = { cookie: actor.cookie!, intent, result: response.data };
+    }
+    expect(finalMove).toBeDefined();
+    expect(finalMove!.result).toMatchObject({ phase: 'GAME_OVER', revision: 20, deadlineAt: null, activeSeat: null });
+    await stop();
+    await start(true, true, true, true);
+    expect(turns()).toHaveLength(20);
+    const repeatedFinal = await call(asyncPath + '/move', finalMove!.cookie, finalMove!.intent);
+    expect(repeatedFinal.status).toBe(200);
+    expect(repeatedFinal.data).toEqual(finalMove!.result);
+    for (const player of players) {
+      expect((await call(queue, player.cookie)).data).toEqual({ matches: [] });
+      const final = await call(asyncPath, player.cookie);
+      expect(final.data.winningSeats.length).toBeGreaterThan(0);
+      expect(final.data.players.every((seat: { board: Board }) => seat.board.filter(Boolean).length === 20)).toBe(true);
+      const notices = (await call(inbox, player.cookie)).data.notices as { kind: string }[];
+      expect(notices.filter(notice => notice.kind === 'match')).toHaveLength(1);
+    }
+    expect((await call(asyncPath, outsider.cookie)).status).toBe(404);
+    expect((await call(asyncPath, host.cookie)).status).toBe(404);
+    expect(turns()).toHaveLength(20);
+
   } finally {
     await stop(); rmSync(directory,{recursive:true,force:true});
   }
