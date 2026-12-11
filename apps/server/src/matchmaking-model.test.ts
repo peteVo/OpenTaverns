@@ -11,7 +11,7 @@ const accept = { type: 'accept' as const, reservation: R };
 describe('private Mosaic matchmaking model', () => {
   it('pairs FIFO without exposing identities or a global queue', () => {
     const state = reserveMatch(enqueue(A, C, B), 2, R, open);
-    expect(state.offers[0].pair.map(e => e.account)).toEqual([A, C]);
+    expect(state.offers[0]?.pair.map(e => e.account)).toEqual([A, C]);
     expect(matchmakingView(state, A, 2)).toEqual({
       phase: 'reserved', enrollment: A, reservation: R, expiresAt: 32, accepted: false,
     });
@@ -44,7 +44,7 @@ describe('private Mosaic matchmaking model', () => {
   it('requires bilateral compatibility and rechecks blocks before commitment', () => {
     const deny = (a: string, b: string) => !(a === B && b === A);
     const paired = reserveMatch(enqueue(A, B, C), 2, R, deny);
-    expect(paired.offers[0].pair.map(e => e.account)).toEqual([A, C]);
+    expect(paired.offers[0]?.pair.map(e => e.account)).toEqual([A, C]);
     const offered = reserveMatch(enqueue(A, B), 2, R, open);
     const first = queueCommand(offered, A, accept, 3, open);
     const blocked = queueCommand(first, B, accept, 4, deny);
