@@ -2,7 +2,7 @@ import {afterAll,beforeAll,expect,test} from 'vitest';
 import {build} from 'esbuild';
 import {spawn,type ChildProcess} from 'node:child_process';
 import {once} from 'node:events';
-import {mkdirSync,mkdtempSync,rmSync} from 'node:fs';
+import {mkdirSync,mkdtempSync,rmSync,unlinkSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createServer} from 'node:net';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -14,12 +14,12 @@ const root=resolve('.test-data');mkdirSync(root,{recursive:true});
 const directory=mkdtempSync(resolve(root,'new-games-'));
 let child:ChildProcess|undefined,base:string;
 const sockets=new Set<WebSocket>();
-async function start(development:boolean,enabled:boolean){
+async function start(development:boolean,enabled:boolean,replay=false){
   const lease=createServer();lease.listen(0,'127.0.0.1');await once(lease,'listening');
   const port=(lease.address() as {port:number}).port;await new Promise<void>(r=>lease.close(()=>r()));
   base='http://127.0.0.1:'+port;
   child=spawn(process.execPath,[resolve(directory,'server.mjs'),'--port='+port,...(development?['--development']:[])],{
-    env:{...process.env,OPENTAVERNS_DATA_DIR:directory,OPENTAVERNS_ADMIN_KEY:'synthetic-preview-test-only-000000000000',OPENTAVERNS_PARTY_LOCAL_PREVIEW:'',OPENTAVERNS_NEW_GAMES_PREVIEW:enabled?'1':'0'},stdio:'ignore'});
+    env:{...process.env,OPENTAVERNS_DATA_DIR:directory,OPENTAVERNS_ADMIN_KEY:'synthetic-preview-test-only-000000000000',OPENTAVERNS_PARTY_LOCAL_PREVIEW:'',OPENTAVERNS_NEW_GAMES_PREVIEW:enabled?'1':'0',OPENTAVERNS_CIPHER_REPLAY_PREVIEW:replay?'1':'0',OPENTAVERNS_CIPHER_REPLAY_KEY:Buffer.alloc(32,43).toString('base64url')},stdio:'ignore'});
   await expect.poll(async()=>{if(child?.exitCode!==null)throw Error('Server exited.');try{return(await fetch(base+'/health')).ok;}catch{return false;}},{timeout:10000}).toBe(true);
 }
 async function stop(){if(child?.exitCode===null){const exited=once(child,'exit');child.kill();await exited;}for(const ws of sockets)ws.terminate();sockets.clear();}
@@ -79,11 +79,78 @@ test.each(['cipher','guildforge'] as const)('%s requires explicit opt-in, fences
 
 test.each(['cipher','guildforge'] as const)('%s bots can finish and rematch without leaking host-only private state',async gameId=>{
  try{
-  await start(true,true);const owner=await api('/api/tables','',{name:'Director',gameId,hostOnly:true}),path='/api/tables/'+owner.data.code;
+  await start(true,true,gameId==='cipher');const owner=await api('/api/tables','',{name:'Director',gameId,hostOnly:true}),path='/api/tables/'+owner.data.code;
   for(let i=0;i<(gameId==='cipher'?4:2);i++)expect((await api(path+'/bots',owner.cookie,{})).response.ok).toBe(true);
   const started=await api(path+'/start',owner.cookie,{});expect(started.response.ok).toBe(true);
   let state=started.data;for(let i=0;i<800&&state.game.phase!=='GAME_OVER';i++){await delay(60);state=(await api(path,owner.cookie)).data;}
   expect(state.game.phase).toBe('GAME_OVER');expect(state.game.self).toBeNull();
+  if(gameId==='cipher'){
+    expect(state.cipherReplayAvailable).toBeUndefined();
+    expect((await api('/api/previews/cipher-replay/'+owner.data.code+'/'+started.data.matchId+'/0',owner.cookie)).response.status).toBe(404);
+  }
   const next=await api(path+'/rematch',owner.cookie,{});expect(next.response.ok).toBe(true);expect(next.data.matchId).not.toBe(started.data.matchId);expect(next.data.game.revision).toBe(0);
  }finally{await stop();}
 },60000);
+
+test('Cipher replay admits only frozen human roles after terminal save, restart and rollback',async()=>{
+  try{
+    await start(true,true,true);
+    const owner=await api('/api/tables','',{gameId:'cipher',name:'Host',cipherLocale:'de'});
+    const code=owner.data.code,path='/api/tables/'+code;
+    const guests=[owner.cookie];
+    for(let i=1;i<4;i++)guests.push((await api(path+'/join','',{name:'Player '+i})).cookie);
+    const watcher=(await api(path+'/join','',{name:'Watcher',spectator:true})).cookie;
+    const clients=[];
+    for(const c of guests)clients.push(await wire(code,c));
+    const started=await api(path+'/start',owner.cookie,{});
+    expect(started.response.status).toBe(200);
+    const match=started.data.matchId, replay='/api/previews/cipher-replay/'+code+'/'+match+'/';
+    const denied=await api(replay+'0',guests[0]);
+    expect(denied.response.status).toBe(404);
+    expect(started.data.cipherReplayAvailable).toBeUndefined();
+    const views=await Promise.all(guests.map(async c=>(await api(path,c)).data.game as cipher.View));
+    const master=views.findIndex(v=>v.self?.master&&v.self.team===v.active);
+    const guesser=views.findIndex(v=>v.self&&!v.self.master&&v.self.team===v.active);
+    expect(master).toBeGreaterThanOrEqual(0);
+    expect(guesser).toBeGreaterThanOrEqual(0);
+    const opening=views[master]!;
+    const clue=['Xylophon','Kaleidoskop','Walnuss'].find(word=>cipher.legalClue(opening.cells.map(c=>c.word),word))!;
+    expect((await act(clients[master]!,match,0,{type:'CLUE',revision:0,word:clue,count:1})).type).toBe('STATE');
+    const trap=opening.self!.key!.indexOf('trap');
+    expect((await act(clients[guesser]!,match,1,{type:'GUESS',revision:1,cell:trap})).type).toBe('STATE');
+    const first=await api(replay+'0',guests[master]);
+    expect(first.response.status).toBe(200);
+    expect((await api(path,guests[master])).data.cipherReplayAvailable).toBe(true);
+    expect((await api(path,watcher)).data.cipherReplayAvailable).toBeUndefined();
+    expect(first.response.headers.get('cache-control')).toBe('no-store');
+    expect(first.response.headers.get('cross-origin-resource-policy')).toBe('same-origin');
+    expect(first.data).toMatchObject({matchId:match,frame:0,frames:2,locale:'de',self:{master:true,key:opening.self!.key}});
+    const finish=await api(replay+'2',guests[guesser]);
+    expect(finish.response.status).toBe(200);
+    expect(finish.data).toMatchObject({frame:2,phase:'GAME_OVER',reason:'trap',self:{master:false,key:null}});
+    expect(finish.data.cells.filter((c:{mark:string|null})=>c.mark!==null)).toHaveLength(1);
+    expect(JSON.stringify(finish.data)).not.toMatch(/"log"|"seed"|"token"|"memberId"|"actor"/);
+    const late=(await api(path+'/join','',{name:'Late Guest'})).cookie;
+    for(const [suffix,token] of [['1',''],['1',watcher],['1',late],['00',guests[master]],['3',guests[master]],['1?role=master',guests[master]],['1',guests[master]+'; '+guests[master]]] as const){
+      const hidden=await api(replay+suffix,token);
+      expect([hidden.response.status,hidden.data]).toEqual([404,denied.data]);
+      expect(hidden.response.headers.get('set-cookie')).toBeNull();
+    }
+    const foreign=await fetch(base+replay+'1',{headers:{cookie:guests[master]!,origin:'https://example.invalid'}});
+    expect(foreign.status).toBe(404);
+    await stop();await start(true,true,false);
+    expect((await api(replay+'0',guests[master])).response.status).toBe(404);
+    expect((await api(path,guests[master])).data.cipherReplayAvailable).toBeUndefined();
+    await stop();
+    // Simulate process loss after table persistence but before archive creation.
+    unlinkSync(resolve(directory,'cipher-history','history.json'));
+    await start(true,true,true);
+    expect((await api(replay+'0',guests[master])).data).toEqual(first.data);
+    expect((await api(replay+'2',guests[guesser])).data).toEqual(finish.data);
+    for(const c of guests)await wire(code,c);
+    const rematch=await api(path+'/rematch',owner.cookie,{});
+    expect(rematch.response.status).toBe(200);
+    expect(rematch.data.matchId).not.toBe(match);
+    expect((await api(replay+'0',guests[master])).response.status).toBe(404);
+  }finally{await stop();}
+},35000);

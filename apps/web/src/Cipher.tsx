@@ -1,20 +1,22 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import type { Action, Mark, View } from '@opentaverns/cipher/client';
 import { ClubPreferenceControls, useClubPreferences } from './ClubPreferences';
 import { cipherText } from './cipher-text';
 import './cipher.css';
 
-type Props = { room:{game:View|null,self:string|null,matchId:string,partyId?:string,isHost:boolean}, send:(action:Action)=>void, rematch:()=>void,error:string };
+const Replay = import.meta.env.VITE_CIPHER_REPLAY_PREVIEW==='1' ? lazy(()=>import('./CipherReplay')) : null;
+
+type Props = { room:{code:string,cipherReplayAvailable?:boolean,game:View|null,self:string|null,matchId:string,partyId?:string,isHost:boolean}, send:(action:Action)=>void, rematch:()=>void,error:string };
 const stamp:Record<Mark,string> = { amber:'☀',indigo:'◆',neutral:'○',trap:'×' };
 export default function Cipher(props:Props) {
  const prefs=useClubPreferences(), t=cipherText[prefs.locale], v=props.room.game;
  return <main className={'cipher-sheet'+(prefs.afterHours?' after-hours':'')} lang={prefs.locale}>
   <header><div><small>{t.sub}</small><h1>{t.title}</h1></div><div className="cipher-prefs"><ClubPreferenceControls preferences={prefs}/></div></header>
   {props.error && <p role="alert">{props.error}</p>}
-  {v ? <Table {...props} v={v} t={t}/> : <p>{t.waiting}</p>}
+  {v ? <Table {...props} v={v} t={t} lang={prefs.locale}/> : <p>{t.waiting}</p>}
  </main>;
 }
-type TableProps=Props & { v:View,t:typeof cipherText[keyof typeof cipherText] };
+type TableProps=Props & { lang:keyof typeof cipherText, v:View,t:typeof cipherText[keyof typeof cipherText] };
 function Table(props:TableProps) {
  const {v,t,room,rematch}=props, s=v.self?.id===room.self?v.self:null;
  const teamName=(team:'amber'|'indigo')=>stamp[team]+' '+t[team];
@@ -27,6 +29,7 @@ function Table(props:TableProps) {
   {s?.master && s.key && <details key={room.matchId+':'+s.id} className="cipher-key"><summary>{t.key}</summary><ol>{v.cells.map((c,i)=>{const mark=s.key?.[i];return mark && <li key={i}><b lang={v.locale}>{c.word}</b>: {stamp[mark]} {t[mark]}</li>;})}</ol></details>}
   <Controls {...props} key={JSON.stringify([room.matchId,s?.id,v.revision])}/>
   <details><summary>{t.roster}</summary><ul>{v.players.map(p=><li key={p.id}>{p.name} · {teamName(p.team)} · {p.master?t.master:t.guesser}</li>)}</ul></details>
+  {Replay&&room.cipherReplayAvailable===true&&v.phase==='GAME_OVER'&&s&&!room.partyId&&<Suspense fallback={null}><Replay key={room.matchId+':'+s.id} terminal={v} code={room.code} match={room.matchId} lang={props.lang}/></Suspense>}
   {v.phase==='GAME_OVER'&&room.isHost&&!room.partyId && <button onClick={rematch}>{t.rematch}</button>}
  </>;
 }

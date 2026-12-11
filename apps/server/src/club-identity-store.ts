@@ -51,6 +51,10 @@ export class ClubIdentityStore{
   try{try{writeFileSync(fd,body);fsyncSync(fd);}finally{closeSync(fd);}renameSync(this.stage,this.file);}
   catch(e){unlinkSync(this.stage);throw e;}
  }
+ // Internal self-export projection. The caller derives account from a live session.
+ bindingCount(verifiedAccount:string){
+  const owner=this.load().accounts.find(a=>a.id===verifiedAccount);return owner?.bindings.length??null;
+ }
  lookup(proof:VerifiedClubSubject){const k=this.binding(proof);return this.load().accounts.find(a=>a.bindings.includes(k))?.id??null;}
  create(proof:VerifiedClubSubject){const k=this.binding(proof),r=this.load();
   const prior=r.accounts.find(a=>a.bindings.includes(k));if(prior)return prior.id;

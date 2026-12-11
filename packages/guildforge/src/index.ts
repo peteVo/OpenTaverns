@@ -3,16 +3,21 @@ export {cards,cardIds,spec,initialStock,type Card,type Effect} from './cards';
 type Seat={id:string;name:string};
 type Player=Seat & {connected:boolean;hand:Card[];deck:Card[];discard:Card[];played:Card[]};
 export type Action=({type:'PLAY'|'BUY';card:Card}|{type:'CHOOSE';card:Card|null}|{type:'MARKET'|'END'}) & {revision:number};
-export type Game={gameVersion:1;seed:number;rng:number;phase:'ACTION'|'MARKET'|'CHOICE'|'GAME_OVER';active:string|null;revision:number;turn:number;startingSeat:number;players:Player[];market:Partial<Record<Card,number>>;actions:number;buys:number;coins:number;pending:'barter'|'grant'|null;winners:string[]};
+export const maxReplaySteps=4096;
+export type GuildforgeTrace={version:1;matchId:string;steps:Action[]};
+export type Game={replay?:GuildforgeTrace;gameVersion:1;seed:number;rng:number;phase:'ACTION'|'MARKET'|'CHOICE'|'GAME_OVER';active:string|null;revision:number;turn:number;startingSeat:number;players:Player[];market:Partial<Record<Card,number>>;actions:number;buys:number;coins:number;pending:'barter'|'grant'|null;winners:string[]};
 function need(ok:unknown,msg:string):asserts ok {if(!ok)throw Error(msg);}
 function rand(g:Game){g.rng=(g.rng+0x6d2b79f5)>>>0;let n=g.rng;n=Math.imul(n^(n>>>15),n|1);n^=n+Math.imul(n^(n>>>7),n|61);return ((n^(n>>>14))>>>0)/4294967296;}
 function shuffle<T>(g:Game,list:T[]){for(let i=list.length-1;i>0;i--){const j=Math.floor(rand(g)*(i+1));[list[i],list[j]]=[list[j]!,list[i]!];}return list;}
 function draw(g:Game,p:Player,n:number){while(n-->0){if(!p.deck.length)p.deck=shuffle(g,p.discard.splice(0));const card=p.deck.pop();if(!card)break;p.hand.push(card);}}
 function score(p:Player){return [...p.deck,...p.hand,...p.discard,...p.played].reduce((n,c)=>n+(spec(c).renown??0),0);}
-export function createGame(seats:Seat[],seed:number):Game{
+// New games may opt in to a server-private versioned trace; missing older
+// actions are never synthesized. The public projection never copies the trace.
+export function createGame(seats:Seat[],seed:number,record?:{matchId:string}):Game{
  need(seats.length>=2&&seats.length<=4&&new Set(seats.map(p=>p.id)).size===seats.length&&seats.every(s=>s.id.length>0&&s.name.length>0),'Guildforge needs 2–4 unique seats.');
  need(Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff,'Invalid seed.');
  const g:Game={gameVersion:1,seed,rng:seed,phase:'ACTION',active:null,revision:0,turn:0,startingSeat:0,players:seats.map(({id,name})=>({id,name,connected:true,deck:[],hand:[],discard:[],played:[]})),market:{},actions:1,buys:1,coins:0,pending:null,winners:[]};
+ if(record){need(typeof record.matchId==='string'&&/^[A-Za-z0-9_-]{1,64}$/.test(record.matchId),'Invalid replay identity.');g.replay={version:1,matchId:record.matchId,steps:[]};}
  const guild=shuffle(g,cardIds.filter(c=>spec(c).kind==='guild')).slice(0,6);
  for(const c of cardIds.filter(c=>spec(c).kind!=='guild'||guild.includes(c)))g.market[c]=initialStock(c,seats.length);
  g.startingSeat=Math.floor(rand(g)*seats.length);g.active=g.players[g.startingSeat]!.id;
@@ -28,7 +33,7 @@ function legal(g:Game,p:Player):Action[]{
 }
 export function applyAction(original:Game,actor:string,a:Action):Game{
  const old=original.players.find(p=>p.id===actor);need(old&&original.active===actor&&a.revision===original.revision,'Stale or unavailable turn.');
- need(legal(original,old).some(l=>l.type===a.type&&(!('card' in l)||('card' in a&&a.card===l.card))),'Unavailable action.');
+ const accepted=legal(original,old).find(l=>l.type===a.type&&(!('card' in l)||('card' in a&&a.card===l.card)));need(accepted,'Unavailable action.');
  const g=structuredClone(original),p=g.players.find(s=>s.id===actor)!;
  const take=(arr:Card[],c:Card)=>arr.splice(arr.indexOf(c),1);
  const gain=(c:Card)=>{g.market[c]=g.market[c]!-1;p.discard.push(c);};
@@ -46,7 +51,11 @@ export function applyAction(original:Game,actor:string,a:Action):Game{
   if(g.turn===12*g.players.length){g.phase='GAME_OVER';g.active=null;const top=Math.max(...g.players.map(score));g.winners=g.players.filter(s=>score(s)===top).map(s=>s.id);}
   else {g.phase='ACTION';g.active=g.players[(g.startingSeat+g.turn)%g.players.length]!.id;}
  }
- g.revision++;validateGame(g);return g;
+ g.revision++;
+ // Keep only the engine's own canonical action, never request metadata. A
+ // full recorder must drop the trace, not block a match or mislabel a prefix.
+ if(g.replay){if(g.replay.steps.length<maxReplaySteps)g.replay.steps.push(accepted);else delete g.replay;}
+ validateGame(g);return g;
 }
 export function project(g:Game,viewer?:string|null){
  const own=g.players.find(p=>p.id===viewer);
@@ -60,6 +69,7 @@ export function validateGame(g:Game){
  need(g.gameVersion===1&&n>=2&&n<=4&&new Set(ids).size===n&&Number.isInteger(g.startingSeat)&&g.startingSeat>=0&&g.startingSeat<n,'Invalid seats.');
  need([g.seed,g.rng].every(x=>Number.isInteger(x)&&x>=0&&x<=0xffffffff)&&[g.revision,g.turn,g.actions,g.buys,g.coins].every(x=>Number.isSafeInteger(x)&&x>=0)&&g.turn<=12*n,'Invalid counters.');
  need(['ACTION','MARKET','CHOICE','GAME_OVER'].includes(g.phase)&&((g.phase==='CHOICE')?(g.pending==='barter'||g.pending==='grant'):g.pending===null),'Invalid phase.');
+ if(g.replay!==undefined)need(g.replay?.version===1&&typeof g.replay.matchId==='string'&&/^[A-Za-z0-9_-]{1,64}$/.test(g.replay.matchId)&&Array.isArray(g.replay.steps)&&g.replay.steps.length===g.revision&&g.revision<=maxReplaySteps,'Invalid replay trace.');
  const over=g.turn===12*n;need((g.phase==='GAME_OVER')===over&&g.active===(over?null:g.players[(g.turn+g.startingSeat)%n]!.id),'Invalid initiative.');
  need(Object.keys(g.market).length===12&&Object.keys(g.market).every(c=>cardIds.includes(c as Card))&&cardIds.filter(c=>spec(c).kind!=='guild').every(c=>Object.hasOwn(g.market,c)),'Invalid market.');
  const counts=new Map<Card,number>();for(const p of g.players){for(const c of [...p.hand,...p.played,...p.deck,...p.discard]){need(cardIds.includes(c),'Invalid card.');counts.set(c,(counts.get(c)??0)+1);}}

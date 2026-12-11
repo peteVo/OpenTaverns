@@ -53,8 +53,33 @@ export class ClubSessionStore {
   need(!r.sessions.some(x=>same(x.digest,hash)));r.sessions.push({account:verifiedAccount,digest:hash,expiresAt});
   this.save(r);return {token,expiresAt};
  }
- resolve(token:string){const hash=this.tokenDigest(token);if(!hash)return null;const now=this.now();
-  return this.load().sessions.find(x=>same(x.digest,hash)&&x.expiresAt>now&&x.expiresAt-CLUB_SESSION_TTL_MS<=now)?.account??null;
+ private active(expiresAt:number,now:number){return expiresAt>now&&expiresAt-CLUB_SESSION_TTL_MS<=now;}
+ private owner(token:string){
+  const hash=this.tokenDigest(token);if(!hash)return null;
+  const now=this.now(),registry=this.load();
+  const current=registry.sessions.find(x=>same(x.digest,hash)&&this.active(x.expiresAt,now));
+  return current?{registry,current,now}:null;
+ }
+ resolve(token:string){return this.owner(token)?.current.account??null;}
+ // No IP, device identifier, bearer, or digest is part of the self-export.
+ describeSelf(token:string){
+  const owner=this.owner(token);if(!owner)return null;
+  const {registry,current,now}=owner;
+  return {account:current.account,sessions:registry.sessions
+   .filter(s=>s.account===current.account&&this.active(s.expiresAt,now))
+   .map(s=>({current:s===current,expiresAt:s.expiresAt}))
+   .sort((a,b)=>Number(b.current)-Number(a.current)||a.expiresAt-b.expiresAt)};
+ }
+ // Check the bearer and independently verified account against the same snapshot
+ // that is renamed. Never use a requested account ID for authorized revocation.
+ revokeOwned(token:string,verifiedAccount:string,scope:'others'|'all'){
+  if(scope!=='others'&&scope!=='all')return null;
+  const owner=this.owner(token);if(!owner||owner.current.account!==verifiedAccount)return null;
+  const {registry,current}=owner,before=registry.sessions.length;
+  registry.sessions=registry.sessions.filter(s=>s.account!==current.account||(scope==='others'&&s===current));
+  const removed=before-registry.sessions.length;
+  if(removed)this.save(registry);
+  return {removed,currentSignedOut:scope==='all'};
  }
  revokeSelf(token:string){const hash=this.tokenDigest(token);if(!hash)return false;const r=this.load(),idx=r.sessions.findIndex(x=>same(x.digest,hash));
   if(idx===-1)return false;r.sessions.splice(idx,1);this.save(r);return true;
