@@ -17,7 +17,7 @@ import Home from './Home';
 import { ClubLobby, ConnectionNotice } from './ClubLobby';
 import { ClubWordmark, useClubPreferences } from './ClubPreferences';
 import { lobbyText } from './lobby-text';
-import { clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
+import { hearthlandsTutorialEnabled, mosaicPracticeEnabled, saigonGridTutorialEnabled, werewolfTutorialEnabled, blackoutTutorialEnabled, clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
 
 const sharedLobbies = import.meta.env.VITE_LEGACY_LOBBIES !== '1';
 
@@ -38,6 +38,11 @@ const StarloomTutorial = starloomTutorialEnabled ? lazy(() => import('./tutorial
 const WildwaysTutorial = wildwaysTutorialEnabled ? lazy(() => import('./tutorials/WildwaysTutorial')) : null;
 const NightTransitTutorial = nightTransitTutorialEnabled ? lazy(() => import('./tutorials/NightTransitTutorial')) : null;
 const TidecallTutorial = tidecallTutorialEnabled ? lazy(() => import('./tutorials/TidecallTutorial')) : null;
+const SaigonGridTutorial = saigonGridTutorialEnabled ? lazy(() => import('./tutorials/SaigonGridTutorial')) : null;
+const WerewolfTutorial = werewolfTutorialEnabled ? lazy(() => import('./tutorials/WerewolfTutorial')) : null;
+const BlackoutTutorial = blackoutTutorialEnabled ? lazy(() => import('./tutorials/BlackoutTutorial')) : null;
+const MosaicPractice = mosaicPracticeEnabled ? lazy(() => import('./tutorials/MosaicPractice')) : null;
+const HearthlandsTutorial = hearthlandsTutorialEnabled ? lazy(() => import('./tutorials/HearthlandsTutorial')) : null;
 type RoomBase = { matchId: string; code: string; inviteUrl: string; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean }[] };
 type HearthRoomView = RoomBase & { gameId: 'hearthlands'; game: View | null };
 type GridRoomView = RoomBase & { gameId: 'saigon-grid'; game: GridView | null };
@@ -256,6 +261,11 @@ const Lesson = location.pathname === '/learn/mosaic' ? MosaicTutorial
   : location.pathname === '/learn/wildways' ? WildwaysTutorial
   : location.pathname === '/learn/night-transit' ? NightTransitTutorial
   : location.pathname === '/learn/tidecall' ? TidecallTutorial
+  : location.pathname === '/learn/saigon-grid' ? SaigonGridTutorial
+  : location.pathname === '/learn/werewolf' ? WerewolfTutorial
+  : location.pathname === '/learn/blackout' ? BlackoutTutorial
+  : location.pathname === '/practice/mosaic' ? MosaicPractice
+  : location.pathname === '/learn/hearthlands' ? HearthlandsTutorial
   : null;
 const lessonLanguage = new URLSearchParams(location.search).get('lang');
 const lessonLocale = lessonLanguage === 'de' || lessonLanguage === 'vi' ? lessonLanguage : 'en';

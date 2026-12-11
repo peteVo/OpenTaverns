@@ -1,0 +1,12 @@
+.hl-lesson{box-sizing:border-box;min-height:100vh;padding:clamp(1rem,4vw,3rem);background:#eee3c5;color:#1c342a;font-family:var(--ot-font-body,system-ui),system-ui}
+.hl-lesson>header,.hl-lesson>footer,.hl-choices,.hl-atlas{max-width:40rem;margin-inline:auto}
+.hl-lesson a,.hl-lesson button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.45rem .8rem;border:1px solid #536a55;border-radius:.35rem;background:#fff8e6;color:#1c342a;font:inherit;font-weight:650}
+.hl-lesson :focus-visible{outline:3px solid #264d36;outline-offset:3px}
+.hl-lesson h1{font-family:Georgia,serif;font-size:clamp(2rem,7vw,3.8rem);margin:.35em 0;line-height:1}
+.hl-atlas{display:block;width:100%;height:auto;max-height:54vh;border:1px solid #536a55;border-radius:.5rem;background:#dfcfaa}
+.hl-atlas polygon{stroke:#eee3c5;stroke-width:.05}
+.hl-woodlands{fill:#4a7454}.hl-highlands{fill:#82867b}.hl-farmland{fill:#c89a49}.hl-meadows{fill:#a5ae66}.hl-ironlands{fill:#94777b}.hl-badlands{fill:#b58362}
+.hl-atlas circle{fill:#fff8e6;stroke:#1c342a;stroke-width:.05}.hl-atlas text{font:bold .26px system-ui;fill:#1c342a}.hl-atlas .hl-picked circle{fill:#1c342a;stroke:#fff8e6}.hl-atlas .hl-picked text{fill:#fff8e6}
+.hl-choices,.hl-lesson footer{display:flex;flex-wrap:wrap;gap:.45rem;margin-block:1rem}
+.hl-lesson .hl-confirm{display:flex;margin-inline:auto}
+.hl-lesson button[aria-pressed=true],.hl-lesson .hl-confirm:not(:disabled){background:#1c342a;color:#fff8e6}.hl-lesson button:disabled{opacity:.63}

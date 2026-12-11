@@ -4,3 +4,8 @@ export const starloomTutorialEnabled = import.meta.env.VITE_STARLOOM_TUTORIAL ==
 export const wildwaysTutorialEnabled = import.meta.env.VITE_WILDWAYS_TUTORIAL === '1';
 export const nightTransitTutorialEnabled = import.meta.env.VITE_NIGHT_TRANSIT_TUTORIAL === '1';
 export const tidecallTutorialEnabled = import.meta.env.VITE_TIDECALL_TUTORIAL === '1';
+export const saigonGridTutorialEnabled = import.meta.env.VITE_SAIGON_GRID_TUTORIAL === '1';
+export const werewolfTutorialEnabled = import.meta.env.VITE_WEREWOLF_TUTORIAL === '1';
+export const blackoutTutorialEnabled = import.meta.env.VITE_BLACKOUT_TUTORIAL === '1';
+export const mosaicPracticeEnabled = import.meta.env.VITE_MOSAIC_PRACTICE === '1';
+export const hearthlandsTutorialEnabled = import.meta.env.VITE_HEARTHLANDS_TUTORIAL === '1';

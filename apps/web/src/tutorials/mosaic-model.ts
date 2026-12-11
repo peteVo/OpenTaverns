@@ -10,6 +10,7 @@ const lessonSeed = 5;
 type Feedback = 'choose-palette' | 'invalid-cell' | 'place-two' | 'match-families';
 type Phase = 'playing' | 'complete' | 'skipped';
 type TutorialState = {
+  mode: 'lesson' | 'practice';
   game: Game;
   attempt: number;
   draftVersion: number;
@@ -27,9 +28,9 @@ export type MosaicTutorialCommand =
   | { type: 'retry' }
   | { type: 'skip' };
 
-export function createMosaicTutorial(attempt = 0): TutorialState {
+export function createMosaicTutorial(attempt = 0, mode: TutorialState['mode'] = 'lesson'): TutorialState {
   const game = createGame([{ id: learner, name: 'Learner' }, { id: guide, name: 'Guide' }], lessonSeed);
-  return { game, attempt, draftVersion: 0, phase: 'playing', offerId: null, placements: [], feedback: null };
+  return { game, mode, attempt, draftVersion: 0, phase: 'playing', offerId: null, placements: [], feedback: null };
 }
 
 export function mosaicTutorialView(state: TutorialState) {
@@ -55,12 +56,15 @@ export function mosaicTutorialView(state: TutorialState) {
     canConfirm: state.phase === 'playing' && state.placements.length === 2,
     connectionPoints: score.connections,
     guideBoard: guideView.board,
+    round: game.round, total: score.total, guideTotal: guideView.score.total,
+    commissions: game.commissions,
+    standings: game.standings.map(({player,total,winner}) => ({player,total,winner})),
     guideTurns: guideView.turns,
   };
 }
 
 export function mosaicTutorialReducer(state: TutorialState, command: MosaicTutorialCommand): TutorialState {
-  if (command.type === 'retry') return createMosaicTutorial(state.attempt + 1);
+  if (command.type === 'retry') return createMosaicTutorial(state.attempt + 1, state.mode);
   if (state.phase !== 'playing') return state;
   if (command.type === 'skip') return { ...state, phase: 'skipped', offerId: null, placements: [], feedback: null };
   if (command.type === 'select') {
@@ -99,6 +103,14 @@ export function mosaicTutorialReducer(state: TutorialState, command: MosaicTutor
     round: state.game.round, turn: state.game.turn, revision: state.game.revision,
     offer: offer.id, placements: [first, second],
   });
+  if (state.mode === 'practice') {
+    // At a two-seat round boundary the opponent can legitimately act twice.
+    let game = draft;
+    for (let i = 0; i < 2 && game.active === guide; i++) game = applyAction(game, guide, fallbackAction(game));
+    if (game.phase !== 'GAME_OVER' && game.active !== learner) throw Error('Unexpected two-seat Mosaic turn order.');
+    return { ...state, game, phase: game.phase === 'GAME_OVER' ? 'complete' : 'playing',
+      offerId: null, placements: [], draftVersion: state.draftVersion + 1, feedback: null };
+  }
   const before = calculateScore(board, state.game.commissions).connections;
   const after = calculateScore(draft.players[0]!.board, draft.commissions).connections;
   if (after <= before) return { ...state, feedback: 'match-families' };

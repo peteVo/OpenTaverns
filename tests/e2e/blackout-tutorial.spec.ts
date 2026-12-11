@@ -1,0 +1,48 @@
+import { expect, test } from '@playwright/test';
+const enabled = process.env.OPENTAVERNS_BLACKOUT_PREVIEW === '1';
+const route = '/learn/blackout', label = 'Blackout: Seal a response';
+test('Blackout training dispatch is absent by default', async ({page}) => {
+  test.skip(enabled, 'Checks the default-off build.');
+  await page.goto(route);
+  await expect(page.getByRole('link',{name:label})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Choose Blackout'})).toBeVisible();
+});
+test.describe('Blackout local training dispatch', () => {
+  test.skip(!enabled, 'Requires VITE_BLACKOUT_TUTORIAL=1 and OPENTAVERNS_BLACKOUT_PREVIEW=1.');
+  test.use({hasTouch:true,viewport:{width:320,height:760}});
+  test('private receipt and public tally remain separate across retry, skip and translations', async ({page,context}) => {
+    await page.goto('/');
+    const link = page.getByRole('link',{name:label});
+    await expect(link).toHaveAttribute('href',route+'?lang=en');
+    const net:string[] = [];
+    page.on('request',req=>{if (/^(fetch|xhr)$/.test(req.resourceType()) || new URL(req.url()).pathname.startsWith('/api/')) net.push(req.resourceType());});
+    page.on('websocket',()=>net.push('websocket'));
+    await page.addInitScript(() => {
+      if (location.pathname!=='/learn/blackout') return;
+      const calls:string[] = []; Reflect.set(window,'blackoutStorageCalls',calls);
+      for(const method of ['getItem','setItem','removeItem','clear'] as const){
+        const original=Storage.prototype[method] as (...args:string[])=>unknown;
+        Object.defineProperty(Storage.prototype,method,{configurable:true,value:function(this:Storage,...args:string[]){calls.push(method);return original.apply(this,args);}});
+      }
+    });
+    const cookies=await context.cookies(); await link.tap();
+    await expect(page.getByRole('heading',{name:'Seal a response'})).toBeVisible();
+    const board=page.getByRole('region',{name:'Public shift board'}), seal=page.getByRole('button',{name:'Seal selected response'});
+    await expect(seal).toBeDisabled(); await expect(board).toContainText('0 / 2');
+    await page.getByRole('button',{name:'Diagnose'}).tap(); await seal.tap();
+    await expect(page.getByRole('alert')).toContainText('Nothing was sealed.'); await expect(board).toContainText('0 / 2');
+    await page.getByRole('button',{name:'Stabilize'}).press('Enter'); await seal.tap();
+    await expect(page.getByRole('heading',{name:'Response sealed'})).toBeFocused();
+    await expect(page.getByRole('region',{name:'Your private dispatch'})).toContainText('Your sealed response: Stabilize.');
+    await expect(board).toContainText('1 / 2'); await expect(board).not.toContainText('Stabilize');
+    await page.getByRole('button',{name:'Start again'}).tap(); await expect(page.getByRole('button',{name:'Stabilize'})).toBeFocused();
+    await expect(board).toContainText('0 / 2'); await page.getByRole('button',{name:'Skip lesson'}).tap();
+    await expect(page.getByRole('heading',{name:'Lesson skipped'})).toBeFocused();
+    for(const [lang,title] of [['de','Eine Antwort versiegeln'],['vi','Niêm phong phản hồi']] as const){
+      await page.getByRole('combobox').selectOption(lang); await expect(page.getByRole('heading',{name:title})).toBeVisible();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    }
+    expect(await page.evaluate(()=>Reflect.get(window,'blackoutStorageCalls'))).toEqual([]);
+    expect(await context.cookies()).toEqual(cookies); expect(net).toEqual([]);
+  });
+});

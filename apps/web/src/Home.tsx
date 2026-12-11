@@ -5,14 +5,22 @@ import { catalogueGenres, catalogueText } from './catalogue-text';
 import { RulesButton } from './Rules';
 import { ClubPreferenceControls, ClubWordmark, type ClubPreferences } from './ClubPreferences';
 import './catalogue.css';
-import { clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
+import { hearthlandsTutorialEnabled, mosaicPracticeEnabled, saigonGridTutorialEnabled, werewolfTutorialEnabled, blackoutTutorialEnabled, clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
 
+const mosaicPracticeLabel = { en: 'Practice Mosaic solo', de: 'Mosaic allein üben', vi: 'Tập chơi Mosaic một mình' };
+const hearthlandsLessonLabel = { en: 'Learn Hearthlands', de: 'Hearthlands lernen', vi: 'Học chơi Hearthlands' };
 const mosaicLessonLabel = { en: 'Learn Mosaic', de: 'Mosaic lernen', vi: 'Học chơi Mosaic' };
 const clockworkLessonLabel = { en: 'Learn Clockwork Couriers', de: 'Clockwork Couriers lernen', vi: 'Học chơi Clockwork Couriers' };
 const starloomLessonLabel = { en: 'Learn Starloom', de: 'Starloom lernen', vi: 'Học chơi Starloom' };
 const wildwaysLessonLabel = { en: 'Learn Wildways', de: 'Wildways lernen', vi: 'Học chơi Wildways' };
 const nightTransitLessonLabel = { en: 'Learn Night Transit', de: 'Night Transit lernen', vi: 'Học chơi Night Transit' };
 const tidecallLessonLabel = { en: 'Learn Tidecall', de: 'Tidecall lernen', vi: 'Học chơi Tidecall' };
+
+const saigonGridLessonLabel = { en: 'Learn Saigon Grid', de: 'Saigon Grid lernen', vi: 'Học chơi Saigon Grid' };
+
+const werewolfLessonLabel = { en: 'Learn Werewolf', de: 'Werewolf lernen', vi: 'Học chơi Werewolf' };
+
+const blackoutLessonLabel = { en: 'Blackout: Seal a response', de: 'Blackout: Antwort versiegeln', vi: 'Blackout: Niêm phong phản hồi' };
 
 const groupSizes = Array.from({ length: 17 }, (_, index) => index + 2);
 const targetMinutes: Partial<Record<GameId, string>> = { mosaic: '15–25', 'clockwork-couriers': '20–30', 'night-transit': '25–45', starloom: '20–35' };
@@ -131,12 +139,17 @@ export default function Home(props: Props) {
               <p>{minPlayers}–{maxPlayers} {text.playerRange} <span aria-hidden="true">·</span> {catalogueGenres[id][locale]}</p>
               {targetMinutes[id] && <p>{targetMinutes[id]} {text.minutes}</p>}
               <RulesButton gameId={id} label={text.rules + ' ' + name} className="edition-rules" locale={locale}/>
+              {mosaicPracticeEnabled && id === 'mosaic' && <a className="edition-lesson" href={`/practice/mosaic?lang=${locale}`}>{mosaicPracticeLabel[locale]}</a>}
+              {hearthlandsTutorialEnabled && id === 'hearthlands' && <a className="edition-lesson" href={`/learn/hearthlands?lang=${locale}`}>{hearthlandsLessonLabel[locale]}</a>}
               {mosaicTutorialEnabled && id === 'mosaic' && <a className="edition-lesson" href={`/learn/mosaic?lang=${locale}`}>{mosaicLessonLabel[locale]}</a>}
               {clockworkTutorialEnabled && id === 'clockwork-couriers' && <a className="edition-lesson" href={`/learn/clockwork-couriers?lang=${locale}`}>{clockworkLessonLabel[locale]}</a>}
               {starloomTutorialEnabled && id === 'starloom' && <a className="edition-lesson" href={`/learn/starloom?lang=${locale}`}>{starloomLessonLabel[locale]}</a>}
               {wildwaysTutorialEnabled && id === 'wildways' && <a className="edition-lesson" href={`/learn/wildways?lang=${locale}`}>{wildwaysLessonLabel[locale]}</a>}
               {nightTransitTutorialEnabled && id === 'night-transit' && <a className="edition-lesson" href={`/learn/night-transit?lang=${locale}`}>{nightTransitLessonLabel[locale]}</a>}
               {tidecallTutorialEnabled && id === 'tidecall' && <a className="edition-lesson" href={`/learn/tidecall?lang=${locale}`}>{tidecallLessonLabel[locale]}</a>}
+              {saigonGridTutorialEnabled && id === 'saigon-grid' && <a className="edition-lesson" href={`/learn/saigon-grid?lang=${locale}`}>{saigonGridLessonLabel[locale]}</a>}
+              {werewolfTutorialEnabled && id === 'werewolf' && <a className="edition-lesson" href={`/learn/werewolf?lang=${locale}`}>{werewolfLessonLabel[locale]}</a>}
+              {blackoutTutorialEnabled && id === 'blackout' && <a className="edition-lesson" href={`/learn/blackout?lang=${locale}`}>{blackoutLessonLabel[locale]}</a>}
             </div>
           </article>;
         })}</div>

@@ -1,4 +1,6 @@
 import { createHmac } from 'node:crypto';
+import { canBuildLodge, link, neighbor, placeSetupLodge, site } from './setup.js';
+export { canBuildLodge } from './setup.js';
 import { costs, emptyInventory, exchangeRatio, materials, type Inventory, type Material } from './client.js';
 export { costs, emptyInventory, exchangeRatio, materials } from './client.js';
 export type { Inventory, Material } from './client.js';
@@ -110,11 +112,7 @@ export function createGame(names: { id: string; name: string }[], seed: number, 
 
 function event(game: Game, text: string) { game.events.push({ number: ++game.eventNumber, text }); if (game.events.length > 120) game.events.shift(); }
 const player = (game: Game, id: string) => { const p = game.players.find(p => p.id === id); if (!p) throw Error('You are not seated at this table.'); return p; };
-const site = (game: Pick<Game, 'sites'>, id: number) => { const s = game.sites[id]; if (!s || s.id !== id) throw Error('That Site does not exist.'); return s; };
-const link = (game: Pick<Game, 'links'>, id: number) => { const l = game.links[id]; if (!l || l.id !== id) throw Error('That Link does not exist.'); return l; };
 const region = (game: Game, id: number) => { const r = game.regions[id]; if (!r || r.id !== id) throw Error('That Region does not exist.'); return r; };
-const neighbor = (l: Link, id: number) => l.a === id ? l.b : l.a;
-const adjacent = (game: Pick<Game, 'sites' | 'links'>, s: Site) => s.links.map(id => site(game, neighbor(link(game, id), s.id)));
 const spend = (game: Game, p: Player, cost: Inventory) => { if (!canPay(p.inventory, cost)) throw Error('You do not have the Materials for that action.'); for (const m of materials) { p.inventory[m] -= cost[m]; game.supply[m] += cost[m]; } };
 const grant = (game: Game, p: Player, m: Material, quantity: number) => { const amount = Math.min(quantity, game.supply[m]); game.supply[m] -= amount; p.inventory[m] += amount; return amount; };
 const isActive = (game: Game, id: string) => { if (game.active !== id) throw Error('Wait for your turn.'); };
@@ -122,11 +120,6 @@ const phase = (game: Game, ...allowed: Phase[]) => { if (!allowed.includes(game.
 const noOffer = (game: Game) => { if (game.offer) throw Error('Resolve the open exchange first.'); };
 const atSite = (l: Link, id: number) => l.a === id || l.b === id;
 
-export function canBuildLodge(game: Pick<Game, 'sites' | 'links'>, id: string, siteId: number, setup = false): boolean {
-  const s = game.sites[siteId]; if (!s || s.owner || s.structure || adjacent(game, s).some(n => n.owner)) return false;
-  if (setup) return true;
-  return s.links.some(i => game.links[i]!.owner === id);
-}
 export function canBuildTrail(game: Pick<Game, 'sites' | 'links'>, id: string, linkId: number, setupSite?: number): boolean {
   const l = game.links[linkId]; if (!l || l.owner) return false;
   if (setupSite !== undefined) return atSite(l, setupSite);
@@ -199,10 +192,7 @@ export function applyAction(game: Game, actor: string, action: Action): Game {
   if (next.phase === 'GAME_OVER') throw Error('The match has ended.');
   const p = player(next, actor);
   if (action.type === 'SETUP_LODGE') {
-    phase(next, 'SETUP_FORWARD', 'SETUP_REVERSE'); isActive(next, actor);
-    if (next.setupSite !== null) throw Error('Place your connected Trail next.');
-    if (!p.lodgesLeft || !canBuildLodge(next, actor, action.site, true)) throw Error('Choose an open Site with no neighboring Lodge.');
-    const s = site(next, action.site); s.owner = actor; s.structure = 'Lodge'; p.lodgesLeft--; next.setupSite = s.id; event(next, `${p.name} placed a Lodge.`);
+    placeSetupLodge(next, actor, action.site); event(next, `${p.name} placed a Lodge.`);
   } else if (action.type === 'SETUP_TRAIL') {
     phase(next, 'SETUP_FORWARD', 'SETUP_REVERSE'); isActive(next, actor);
     if (next.setupSite === null) throw Error('Place your Lodge first.');
