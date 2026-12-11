@@ -20,6 +20,8 @@ Clockwork Couriers is the eighth game: a competitive simultaneous programming de
 
 Its code-first renderer uses original React/CSS/SVG city blocks, twelve depot signs and five numbered robot silhouettes. The city leads the desktop and phone play area; a three-slot programmer, route preview, visible traffic explanations and public ledger support decisions. Local light/dark themes and English, German and Vietnamese controls and Rules follow the existing game-local pattern. It reuses the shared table, invitations, sessions, bots, reconnects, persistence and rematch lifecycle. No generated raster assets ship with this game. Physical phone interaction and screen-reader speech remain unverified.
 
+Clockwork Couriers also offers an opt-in eight-round solo practice match. It keeps both programs hidden until the round locks, uses the same traffic and delivery rules, and shows all 24 ticks in the local ledger.
+
 OpenTaverns is for real-time play around one table, whether friends are together or joining remotely. The host computer must stay available for the match. Saved tables require the same persistent data directory after restart; an ephemeral host filesystem can lose them.
 
 ## Starloom

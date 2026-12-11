@@ -9,4 +9,5 @@ export const werewolfTutorialEnabled = import.meta.env.VITE_WEREWOLF_TUTORIAL ==
 export const blackoutTutorialEnabled = import.meta.env.VITE_BLACKOUT_TUTORIAL === '1';
 export const mosaicPracticeEnabled = import.meta.env.VITE_MOSAIC_PRACTICE === '1';
 export const wildwaysPracticeEnabled = import.meta.env.VITE_WILDWAYS_PRACTICE === '1';
+export const clockworkPracticeEnabled = import.meta.env.VITE_CLOCKWORK_PRACTICE === '1';
 export const hearthlandsTutorialEnabled = import.meta.env.VITE_HEARTHLANDS_TUTORIAL === '1';

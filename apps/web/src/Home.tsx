@@ -6,10 +6,11 @@ import { catalogueGenres, catalogueText } from './catalogue-text';
 import { RulesButton } from './Rules';
 import { ClubPreferenceControls, ClubWordmark, type ClubPreferences } from './ClubPreferences';
 import './catalogue.css';
-import { hearthlandsTutorialEnabled, mosaicPracticeEnabled, saigonGridTutorialEnabled, werewolfTutorialEnabled, blackoutTutorialEnabled, clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysPracticeEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
+import { hearthlandsTutorialEnabled, mosaicPracticeEnabled, saigonGridTutorialEnabled, werewolfTutorialEnabled, blackoutTutorialEnabled, clockworkPracticeEnabled, clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysPracticeEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
 
 const mosaicPracticeLabel = { en: 'Practice Mosaic solo', de: 'Mosaic allein üben', vi: 'Tập chơi Mosaic một mình' };
 const wildwaysPracticeLabel = { en: 'Practice Wildways solo', de: 'Wildways allein üben', vi: 'Tập chơi Wildways một mình' };
+const clockworkPracticeLabel = { en: 'Practice Clockwork Couriers solo', de: 'Clockwork Couriers allein üben', vi: 'Tập chơi Clockwork Couriers một mình' };
 const hearthlandsLessonLabel = { en: 'Learn Hearthlands', de: 'Hearthlands lernen', vi: 'Học chơi Hearthlands' };
 const mosaicLessonLabel = { en: 'Learn Mosaic', de: 'Mosaic lernen', vi: 'Học chơi Mosaic' };
 const clockworkLessonLabel = { en: 'Learn Clockwork Couriers', de: 'Clockwork Couriers lernen', vi: 'Học chơi Clockwork Couriers' };
@@ -144,6 +145,7 @@ export default function Home(props: Props) {
               <RulesButton gameId={id} label={text.rules + ' ' + name} className="edition-rules" locale={locale}/>
               {mosaicPracticeEnabled && id === 'mosaic' && <a className="edition-lesson" href={`/practice/mosaic?lang=${locale}`}>{mosaicPracticeLabel[locale]}</a>}
               {wildwaysPracticeEnabled && id === 'wildways' && <a className="edition-lesson" href={`/practice/wildways?lang=${locale}`}>{wildwaysPracticeLabel[locale]}</a>}
+              {clockworkPracticeEnabled && id === 'clockwork-couriers' && <a className="edition-lesson" href={`/practice/clockwork-couriers?lang=${locale}`}>{clockworkPracticeLabel[locale]}</a>}
               {hearthlandsTutorialEnabled && id === 'hearthlands' && <a className="edition-lesson" href={`/learn/hearthlands?lang=${locale}`}>{hearthlandsLessonLabel[locale]}</a>}
               {mosaicTutorialEnabled && id === 'mosaic' && <a className="edition-lesson" href={`/learn/mosaic?lang=${locale}`}>{mosaicLessonLabel[locale]}</a>}
               {clockworkTutorialEnabled && id === 'clockwork-couriers' && <a className="edition-lesson" href={`/learn/clockwork-couriers?lang=${locale}`}>{clockworkLessonLabel[locale]}</a>}
