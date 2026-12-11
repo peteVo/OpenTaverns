@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { gameCatalog, gameIds, type GameId } from '@opentaverns/game-catalog';
 import { applyAction, createGame, project, validateGame, type Action, type Game, type RandomState, type View } from '@opentaverns/hearthlands';
 import { TableStore } from './storage';
+import { localPartyHandler, readPartyPreviewKey } from './party-http';
 import { nextBotAction } from '@opentaverns/hearthlands/simulate';
 import * as grid from '@opentaverns/saigon-grid';
 import { nextBotAction as nextGridBotAction } from '@opentaverns/saigon-grid/simulate';
@@ -45,8 +46,10 @@ type SavedRoom = Omit<Room, 'sockets' | 'controllers' | 'botsRunning' | 'spectat
 const rooms = new Map<string, Room>();
 const development = process.argv.includes('--development');
 const port = Number(process.argv.find(arg => arg.startsWith('--port='))?.slice(7) || process.env.PORT || 3000);
+const partyPreviewKey = readPartyPreviewKey(development, process.env.OPENTAVERNS_PARTY_LOCAL_PREVIEW, process.env.OPENTAVERNS_PARTY_IDENTITY_KEY);
 const store = new TableStore<SavedRoom>(resolve(process.env.OPENTAVERNS_DATA_DIR || fileURLToPath(new URL('../../../data', import.meta.url))), process.env.OPENTAVERNS_ADMIN_KEY);
 process.once('exit', () => store.close());
+const partyApi = localPartyHandler(store.directory, partyPreviewKey, store.adminKey);
 for (const saved of store.load()) {
   if (!Object.hasOwn(gameCatalog, saved.gameId) || !(saved.hostOnly ? saved.hostOnly.id === saved.host && typeof saved.hostOnly.name === 'string' && typeof saved.hostOnly.token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(saved.hostOnly.token) && !saved.seats.some(s => s.id === saved.host || s.token === saved.hostOnly!.token) : saved.seats.some(s => s.id === saved.host)) || !Number.isFinite(saved.savedAt)) throw Error(`Invalid saved table ${saved.code}.`);
   if (saved.game) {
@@ -416,6 +419,7 @@ const server = createServer(async (req, res) => {
     send(res, 200, { code: room.code, host: room.host, seed: room.seed, seats: room.seats.map(({ id, name, connected, bot }) => ({ id, name, connected, bot })), connections: [...room.sockets.values()].reduce((n, sockets) => n + sockets.size, 0), game: room.game });
     return;
   }
+  if (url.pathname === '/api/parties' || url.pathname.startsWith('/api/parties/')) return partyApi(req, res, url, body);
   if (url.pathname.startsWith('/api/')) return api(req, res, url);
   const requested = resolve(dist, '.' + decodeURIComponent(url.pathname));
   const path = requested === dist || requested.startsWith(dist + sep) ? requested : dist;
@@ -491,7 +495,7 @@ server.on('upgrade', (req, socket, head) => {
     ws.on('close', () => { sockets.delete(ws); if (room.controllers.get(sessionToken) === ws) { const next = [...sockets].at(-1); if (next) room.controllers.set(sessionToken, next); else room.controllers.delete(sessionToken); } if (!sockets.size) { room.sockets.delete(sessionToken); reconnect(room, sessionToken, false); } });
   });
 });
-server.listen(port, '0.0.0.0', () => { console.log(`OpenTaverns server listening on http://localhost:${port}`); console.log(`Host management (private): http://localhost:${port}/manage#key=${encodeURIComponent(store.adminKey)}`); console.log(`Table storage: ${store.directory} (${rooms.size} restored)`); });
+server.listen(port, partyPreviewKey ? '127.0.0.1' : '0.0.0.0', () => { console.log(`OpenTaverns server listening on http://localhost:${port}`); console.log(`Host management (private): http://localhost:${port}/manage#key=${encodeURIComponent(store.adminKey)}`); console.log(`Table storage: ${store.directory} (${rooms.size} restored)`); });
 const heartbeat = setInterval(() => {
   for (const ws of wss.clients) {
     if (ws.readyState !== WebSocket.OPEN) continue;
