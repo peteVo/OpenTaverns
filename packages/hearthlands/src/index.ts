@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
-import { canBuildLodge, link, neighbor, placeSetupLodge, site } from './setup.js';
-export { canBuildLodge } from './setup.js';
+import { canBuildLodge, canBuildTrail, link, neighbor, placeSetupLodge, placeSetupTrail, site } from './setup.js';
+export { canBuildLodge, canBuildTrail } from './setup.js';
 import { costs, emptyInventory, exchangeRatio, materials, type Inventory, type Material } from './client.js';
 export { costs, emptyInventory, exchangeRatio, materials } from './client.js';
 export type { Inventory, Material } from './client.js';
@@ -120,11 +120,6 @@ const phase = (game: Game, ...allowed: Phase[]) => { if (!allowed.includes(game.
 const noOffer = (game: Game) => { if (game.offer) throw Error('Resolve the open exchange first.'); };
 const atSite = (l: Link, id: number) => l.a === id || l.b === id;
 
-export function canBuildTrail(game: Pick<Game, 'sites' | 'links'>, id: string, linkId: number, setupSite?: number): boolean {
-  const l = game.links[linkId]; if (!l || l.owner) return false;
-  if (setupSite !== undefined) return atSite(l, setupSite);
-  return [l.a, l.b].some(sid => { const s = game.sites[sid]!; return s.owner === id || (!s.owner && s.links.some(i => game.links[i]!.owner === id)); });
-}
 export function longestRoute(game: Game, id: string): number {
   const owned = game.links.filter(l => l.owner === id);
   let best = 0;
@@ -194,12 +189,10 @@ export function applyAction(game: Game, actor: string, action: Action): Game {
   if (action.type === 'SETUP_LODGE') {
     placeSetupLodge(next, actor, action.site); event(next, `${p.name} placed a Lodge.`);
   } else if (action.type === 'SETUP_TRAIL') {
-    phase(next, 'SETUP_FORWARD', 'SETUP_REVERSE'); isActive(next, actor);
-    if (next.setupSite === null) throw Error('Place your Lodge first.');
-    if (!p.trailsLeft || !canBuildTrail(next, actor, action.link, next.setupSite)) throw Error('Choose an open Link connected to your new Lodge.');
-    const l = link(next, action.link); l.owner = actor; p.trailsLeft--; event(next, `${p.name} placed a Trail.`);
+    const newLodge = placeSetupTrail(next, actor, action.link);
+    event(next, `${p.name} placed a Trail.`);
     if (next.setupIndex >= next.players.length) {
-      for (const rid of site(next, next.setupSite).regions) { const m = materialFor(region(next, rid).terrain); if (m) grant(next, p, m, 1); }
+      for (const rid of site(next, newLodge).regions) { const m = materialFor(region(next, rid).terrain); if (m) grant(next, p, m, 1); }
     }
     next.setupSite = null; next.setupIndex++;
     if (next.setupIndex === next.players.length) next.phase = 'SETUP_REVERSE';

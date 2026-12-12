@@ -10,3 +10,10 @@
 .hl-choices,.hl-lesson footer{display:flex;flex-wrap:wrap;gap:.45rem;margin-block:1rem}
 .hl-lesson .hl-confirm{display:flex;margin-inline:auto}
 .hl-lesson button[aria-pressed=true],.hl-lesson .hl-confirm:not(:disabled){background:#1c342a;color:#fff8e6}.hl-lesson button:disabled{opacity:.63}
+.hl-trail line{stroke:#31483a;stroke-width:.075;stroke-linecap:round;stroke-dasharray:.11 .08}
+.hl-atlas .hl-trail text{font-size:.25px}
+.hl-draft-trail line,.hl-built-trail line{stroke:#163b28;stroke-width:.15}
+.hl-draft-trail circle{fill:#1c342a;stroke:#fff8e6}.hl-draft-trail text{fill:#fff8e6}
+.hl-built-trail line{stroke-dasharray:none}
+/* Keep text and background contrast in sync when a choice is selected. */
+.hl-lesson button{transition:none}

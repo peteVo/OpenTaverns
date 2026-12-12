@@ -10,44 +10,63 @@ test('Hearthlands lesson is absent from the default build',async({page})=>{
   await expect(page.getByRole('button',{name:'Choose Hearthlands'})).toBeVisible();
 });
 
-test.describe('Hearthlands opt-in lodge lesson',()=>{
- test.skip(!preview,'Requires VITE_HEARTHLANDS_TUTORIAL=1 and OPENTAVERNS_HEARTHLANDS_PREVIEW=1.');
- test.use({hasTouch:true,isMobile:true,viewport:{width:320,height:760}});
- test('stages and confirms a real lodge, retries and skips without touching live state',async({page,context})=>{
-   const access:string[]=[];
-   await page.goto('/');
-   await expect(page.getByRole('link',{name:'Learn Hearthlands'})).toHaveAttribute('href',route+'?lang=en');
-   const cookies=await context.cookies();
-   page.on('request',req=>{if(['fetch','xhr'].includes(req.resourceType())||new URL(req.url()).pathname.startsWith('/api/'))access.push(req.url());});
-   page.on('websocket',socket=>access.push(socket.url()));
-   await page.addInitScript(()=>{
+const cases=[
+ {locale:'en',width:1440,title:'Raise your first Lodge',site:'Site 1',lodge:'Place Lodge',trailTitle:'Connect your new Lodge',link:'Link A',trail:'Place Trail',done:'Lodge and Trail placed',retry:'Start over',skip:'Skip lesson',skipped:'Lesson skipped'},
+ {locale:'de',width:320,title:'Baue deine erste Hütte',site:'Bauplatz 1',lodge:'Hütte bauen',trailTitle:'Verbinde deine neue Hütte',link:'Kante A',trail:'Weg bauen',done:'Hütte und Weg gebaut',retry:'Neu beginnen',skip:'Lektion überspringen',skipped:'Lektion übersprungen'},
+ {locale:'vi',width:320,title:'Dựng nhà đầu tiên',site:'Địa điểm 1',lodge:'Dựng nhà',trailTitle:'Nối đường với ngôi nhà mới',link:'Cạnh A',trail:'Đặt đường mòn',done:'Đã dựng nhà và đặt đường mòn',retry:'Làm lại',skip:'Bỏ qua bài học',skipped:'Đã bỏ qua bài học'},
+] as const;
+
+for(const c of cases){
+ test(`Hearthlands places a real Lodge and Trail in ${c.locale} at ${c.width}px`,async({browser,baseURL},info)=>{
+   test.skip(!preview,'Requires VITE_HEARTHLANDS_TUTORIAL=1 and OPENTAVERNS_HEARTHLANDS_PREVIEW=1.');
+   const touch=c.width===320;
+   const context=await browser.newContext({baseURL,hasTouch:touch,isMobile:touch,viewport:{width:c.width,height:840}});
+   try{
+    const page=await context.newPage(),access:string[]=[],failures:string[]=[];
+    const activate=async(button:ReturnType<typeof page.getByRole>)=>{if(touch)await button.tap();else{await button.focus();await page.keyboard.press('Enter');}};
+    await page.goto('/');
+    await expect(page.getByRole('link',{name:'Learn Hearthlands'})).toHaveAttribute('href',route+'?lang=en');
+    const cookies=await context.cookies();
+    page.on('request',req=>{if(['fetch','xhr'].includes(req.resourceType())||new URL(req.url()).pathname.startsWith('/api/'))access.push(req.url());});
+    page.on('websocket',socket=>access.push(socket.url()));
+    page.on('pageerror',err=>failures.push(err.message));
+    await page.addInitScript(()=>{
      if(location.pathname!=='/learn/hearthlands')return;
      for(const key of ['getItem','setItem','removeItem','clear'] as const)Object.defineProperty(Storage.prototype,key,{value(){throw Error('Lesson touched storage');}});
-   });
-   const failures:string[]=[];
-   page.on('pageerror',err=>failures.push(err.message));
-   await page.goto(route+'?lang=vi');
-   await expect(page.getByRole('heading',{name:'Dựng nhà đầu tiên'})).toBeVisible();
-   const site=page.getByRole('button',{name:'Địa điểm 1'});
-   const confirm=page.getByRole('button',{name:'Dựng nhà',exact:true});
-   await expect(confirm).toBeDisabled();
-   expect((await site.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-   await site.focus();
-   await page.keyboard.press('Space');
-   await expect(site).toHaveAttribute('aria-pressed','true');
-   await expect(confirm).toBeEnabled();
-   await confirm.tap();
-   await expect(page.getByRole('heading',{name:'Đã dựng nhà'})).toBeFocused();
-   await expect(page.getByText('Trong ván chơi đầy đủ',{exact:false})).toBeVisible();
-   await expect(page.locator('.hl-atlas .hl-picked')).toHaveCount(1);
-   await page.getByRole('button',{name:'Làm lại'}).tap();
-   await expect(confirm).toBeDisabled();
-   await expect(page.locator('.hl-atlas .hl-picked')).toHaveCount(0);
-   await page.getByRole('button',{name:'Bỏ qua bài học'}).tap();
-   await expect(page.getByRole('heading',{name:'Đã bỏ qua bài học'})).toBeFocused();
-   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-   expect(await context.cookies()).toEqual(cookies);
-   expect(access).toEqual([]);
-   expect(failures).toEqual([]);
+    });
+    await page.goto(route+'?lang='+c.locale);
+    await expect(page.getByRole('heading',{name:c.title})).toBeVisible();
+    const site=page.getByRole('button',{name:c.site,exact:true}),lodge=page.getByRole('button',{name:c.lodge,exact:true});
+    const link=page.getByRole('button',{name:c.link,exact:true}),trail=page.getByRole('button',{name:c.trail,exact:true});
+    await expect(lodge).toBeDisabled();
+    expect((await site.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await activate(site);
+    await expect(site).toHaveAttribute('aria-pressed','true');
+    await activate(lodge);
+    await expect(page.getByRole('heading',{name:c.trailTitle})).toBeFocused();
+    await expect(trail).toBeDisabled();
+    await expect(page.locator('.hl-atlas .hl-picked')).toHaveCount(1);
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await activate(link);
+    await expect(link).toHaveAttribute('aria-pressed','true');
+    await expect(link).toHaveCSS('transition-duration','0s');
+    await expect(link).toHaveCSS('background-color','rgb(28, 52, 42)');
+    await expect(link).toHaveCSS('color','rgb(255, 248, 230)');
+    await expect(page.locator('.hl-atlas .hl-draft-trail')).toHaveCount(1);
+    await page.screenshot({path:info.outputPath('trail-choice.png'),fullPage:true});
+    await activate(trail);
+    await expect(page.getByRole('heading',{name:c.done})).toBeFocused();
+    await expect(page.locator('.hl-atlas .hl-built-trail')).toHaveCount(1);
+    await expect(trail).toHaveCount(0);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(c.width);
+    await activate(page.getByRole('button',{name:c.retry}));
+    await expect(lodge).toBeDisabled();
+    await expect(page.locator('.hl-atlas .hl-picked, .hl-atlas .hl-built-trail')).toHaveCount(0);
+    await activate(page.getByRole('button',{name:c.skip}));
+    await expect(page.getByRole('heading',{name:c.skipped})).toBeFocused();
+    expect(await context.cookies()).toEqual(cookies);
+    expect(access).toEqual([]);
+    expect(failures).toEqual([]);
+   }finally{await context.close();}
  });
-});
+}

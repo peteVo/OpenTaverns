@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'vitest';
 import {applyAction,canBuildLodge,createGame,project} from './index';
-import {placeSetupLodge,type LodgeSetup} from './setup';
+import {placeSetupLodge,placeSetupTrail,type LodgeSetup} from './setup';
 
 const seats=['learner','guide','mate'].map(id=>({id,name:id}));
 const makePublic=(game:ReturnType<typeof createGame>):LodgeSetup=>{
@@ -10,7 +10,7 @@ const makePublic=(game:ReturnType<typeof createGame>):LodgeSetup=>{
     players:players.map(({id,lodgesLeft})=>({id,lodgesLeft})),sites,links});
 };
 
-test('shared browser-safe setup move exactly matches the authoritative forward and reverse lodge transitions',()=>{
+test('shared browser-safe setup move exactly matches the authoritative forward and reverse lodge and trail placements',()=>{
   let game=createGame(seats,42);
   for (let turn=0;turn<6;turn++) {
     const choices=game.sites.filter(({id})=>canBuildLodge(game,game.active,id,true));
@@ -26,7 +26,23 @@ test('shared browser-safe setup move exactly matches the authoritative forward a
     }
     game=applyAction(game,game.active,{type:'SETUP_LODGE',site:choices[0]!.id});
     const trail=game.links.find(item=>!item.owner&&(item.a===game.setupSite||item.b===game.setupSite))!;
-    game=applyAction(game,game.active,{type:'SETUP_TRAIL',link:trail.id});
+    const before=makePublic(game);
+    const placement={...before,players:game.players.map(({id,trailsLeft})=>({id,trailsLeft}))};
+    const invalid=placement.links.find(l=>l.a!==placement.setupSite&&l.b!==placement.setupSite)!;
+    const unchanged=structuredClone(placement);
+    assert.throws(()=>placeSetupTrail(placement,'outsider',trail.id),/not seated/);
+    assert.throws(()=>placeSetupTrail(placement,game.active,invalid.id),/open Link connected/);
+    assert.deepEqual(placement,unchanged);
+    assert.equal(placeSetupTrail(placement,game.active,trail.id),game.setupSite);
+    const full=applyAction(game,game.active,{type:'SETUP_TRAIL',link:trail.id});
+    assert.deepEqual(placement.links,full.links);
+    assert.deepEqual(placement.players,full.players.map(({id,trailsLeft})=>({id,trailsLeft})));
+    assert.deepEqual(full.rng,game.rng);
+    assert.equal(full.rngCounter,game.rngCounter);
+    assert.equal(full.setupIndex,game.setupIndex+1);
+    assert.deepEqual(full.actionHistory.at(-1),{actor:game.active,action:{type:'SETUP_TRAIL',link:trail.id}});
+    assert.ok(full.events.some(e=>e.number>game.eventNumber&&e.text===`${game.active} placed a Trail.`));
+    game=full;
   }
   assert.equal(game.phase,'PRODUCTION_REQUIRED');
 });

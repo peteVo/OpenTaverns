@@ -44,3 +44,27 @@ export function placeSetupLodge(game: LodgeSetup, actor: string, siteId: number)
   p.lodgesLeft--;
   game.setupSite = s.id;
 }
+
+
+export type TrailSetup = MapState & Pick<LodgeSetup,'phase'|'active'|'setupSite'> & {players:{id:string;trailsLeft:number}[]};
+
+export function canBuildTrail(game: MapState, id: string, linkId: number, setupSite?: number): boolean {
+  const l = game.links[linkId]; if (!l || l.owner) return false;
+  if (setupSite !== undefined) return l.a === setupSite || l.b === setupSite;
+  return [l.a, l.b].some(sid => { const s = game.sites[sid]!; return s.owner === id || (!s.owner && s.links.some(i => game.links[i]!.owner === id)); });
+}
+
+/** Place the connected piece. The full engine owns events, setup turn order,
+ * reverse-placement resource grants, achievements and the action log. */
+export function placeSetupTrail(game: TrailSetup, actor: string, linkId: number): number {
+  if (game.phase === 'GAME_OVER') throw Error('The match has ended.');
+  const p = game.players.find(member=>member.id===actor);
+  if (!p) throw Error('You are not seated at this table.');
+  if (game.phase !== 'SETUP_FORWARD' && game.phase !== 'SETUP_REVERSE') throw Error('That action is unavailable in the current phase.');
+  if (game.active !== actor) throw Error('Wait for your turn.');
+  if (game.setupSite === null) throw Error('Place your Lodge first.');
+  if (!p.trailsLeft || !canBuildTrail(game,actor,linkId,game.setupSite)) throw Error('Choose an open Link connected to your new Lodge.');
+  link(game,linkId).owner=actor;
+  p.trailsLeft--;
+  return game.setupSite;
+}

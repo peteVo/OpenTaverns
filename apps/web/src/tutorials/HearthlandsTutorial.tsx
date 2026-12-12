@@ -1,32 +1,56 @@
 import {useEffect,useRef,useState} from 'react';
 import type {RulesLocale} from '../Rules';
-import {atlasSites,buildAtlasLodge,createAtlas} from './hearthlands-model';
+import {atlasCompletedTrail,atlasSites,atlasTrailChoices,buildAtlasLodge,buildAtlasTrail,createAtlas} from './hearthlands-model';
 import './hearthlands-tutorial.css';
 
 const text={
- en:{back:'Back to the shelf',title:'Raise your first Lodge',label:'Hearthlands · Field lesson',tip:'Choose one marked Site. Confirm it to place a Lodge on the practice map.',confirm:'Place Lodge',site:'Site',retry:'Start over',skip:'Skip lesson',done:'Lodge placed',next:'In a full game, your next move is placing a Trail that touches your new Lodge.',skipped:'Lesson skipped',map:'Opening atlas',choices:'Marked Sites'},
- de:{back:'Zurück zum Regal',title:'Baue deine erste Hütte',label:'Hearthlands · Feldlektion',tip:'Wähle einen markierten Bauplatz und bestätige ihn, um auf der Übungskarte eine Hütte zu bauen.',confirm:'Hütte bauen',site:'Bauplatz',retry:'Neu beginnen',skip:'Lektion überspringen',done:'Hütte gebaut',next:'In einer vollen Partie legst du als Nächstes einen Weg an deine neue Hütte.',skipped:'Lektion übersprungen',map:'Startkarte',choices:'Markierte Bauplätze'},
- vi:{back:'Về kệ trò chơi',title:'Dựng nhà đầu tiên',label:'Hearthlands · Bài thực hành',tip:'Chọn một địa điểm được đánh dấu rồi xác nhận để dựng nhà trên bản đồ thực hành.',confirm:'Dựng nhà',site:'Địa điểm',retry:'Làm lại',skip:'Bỏ qua bài học',done:'Đã dựng nhà',next:'Trong ván chơi đầy đủ, bước tiếp theo là đặt một đường mòn nối với ngôi nhà mới.',skipped:'Đã bỏ qua bài học',map:'Bản đồ khởi đầu',choices:'Địa điểm được đánh dấu'},
+ en:{back:'Back to the shelf',title:'Raise your first Lodge',label:'Hearthlands · Field lesson',tip:'Choose one marked Site. Confirm it to place a Lodge on the practice map.',confirm:'Place Lodge',site:'Site',retry:'Start over',skip:'Skip lesson',trailTitle:'Connect your new Lodge',trailTip:'Choose a marked Link that touches your Lodge. Confirm it to place your first Trail.',trail:'Link',trailChoices:'Links beside your Lodge',trailConfirm:'Place Trail',done:'Lodge and Trail placed',next:'You’ve completed your first two setup moves. In a full game, the next player sets up.',skipped:'Lesson skipped',map:'Opening atlas',choices:'Marked Sites'},
+ de:{back:'Zurück zum Regal',title:'Baue deine erste Hütte',label:'Hearthlands · Feldlektion',tip:'Wähle einen markierten Bauplatz und bestätige ihn, um auf der Übungskarte eine Hütte zu bauen.',confirm:'Hütte bauen',site:'Bauplatz',retry:'Neu beginnen',skip:'Lektion überspringen',trailTitle:'Verbinde deine neue Hütte',trailTip:'Wähle eine markierte Kante an deiner Hütte. Bestätige sie, um deinen ersten Weg zu bauen.',trail:'Kante',trailChoices:'Kanten an deiner Hütte',trailConfirm:'Weg bauen',done:'Hütte und Weg gebaut',next:'Du hast deine ersten beiden Aufbauzüge gemacht. In einer vollen Partie ist nun die nächste Person dran.',skipped:'Lektion übersprungen',map:'Startkarte',choices:'Markierte Bauplätze'},
+ vi:{back:'Về kệ trò chơi',title:'Dựng nhà đầu tiên',label:'Hearthlands · Bài thực hành',tip:'Chọn một địa điểm được đánh dấu rồi xác nhận để dựng nhà trên bản đồ thực hành.',confirm:'Dựng nhà',site:'Địa điểm',retry:'Làm lại',skip:'Bỏ qua bài học',trailTitle:'Nối đường với ngôi nhà mới',trailTip:'Chọn một cạnh được đánh dấu nối với nhà của bạn, rồi xác nhận để đặt đường mòn đầu tiên.',trail:'Cạnh',trailChoices:'Các cạnh nối với nhà',trailConfirm:'Đặt đường mòn',done:'Đã dựng nhà và đặt đường mòn',next:'Bạn đã hoàn thành hai bước chuẩn bị đầu tiên. Trong ván đầy đủ, người chơi kế tiếp sẽ đến lượt chuẩn bị.',skipped:'Đã bỏ qua bài học',map:'Bản đồ khởi đầu',choices:'Địa điểm được đánh dấu'},
 };
+const letters=['A','B','C'];
 export default function HearthlandsTutorial({initialLocale='en'}:{initialLocale?:RulesLocale}) {
  const t=text[initialLocale];
  const [state,setState]=useState(()=>({world:createAtlas(),draft:null as number|null,skipped:false}));
  const heading=useRef<HTMLHeadingElement>(null);
- const ended=state.skipped||state.world.setupSite!==null;
  const {world}=state;
- useEffect(()=>{if(ended) heading.current?.focus();},[ended]);
+ const built=atlasCompletedTrail(world);
+ const stage=state.skipped?'skipped':built!==null?'done':world.setupSite!==null?'trail':'lodge';
+ const ended=stage==='skipped'||stage==='done';
+ const trails=stage==='trail'?atlasTrailChoices(world):built===null?[]:[built];
+ useEffect(()=>{if(stage!=='lodge')heading.current?.focus();},[stage]);
  const xs=world.sites.map(s=>s.x),ys=world.sites.map(s=>s.y);
  const minX=Math.min(...xs), maxX=Math.max(...xs), minY=Math.min(...ys), maxY=Math.max(...ys);
  const reset=()=>{setState({world:createAtlas(),draft:null,skipped:false});heading.current?.focus();};
+ const choose=(id:number)=>setState(old=>({...old,draft:old.draft===id?null:id}));
+ const confirm=()=>setState(old=>{
+  if(old.draft===null||old.skipped||atlasCompletedTrail(old.world)!==null)return old;
+  const next=old.world.setupSite===null?buildAtlasLodge(old.world,old.draft):buildAtlasTrail(old.world,old.draft);
+  return {...old,world:next,draft:null};
+ });
  return <main className="hl-lesson" lang={initialLocale}>
-  <header><a href="/">{t.back}</a><p>{t.label}</p><h1 ref={heading} tabIndex={-1}>{state.skipped?t.skipped:ended?t.done:t.title}</h1>
-   <p>{!state.skipped&&(ended?t.next:t.tip)}</p></header>
+  <header><a href="/">{t.back}</a><p>{t.label}</p><h1 ref={heading} tabIndex={-1}>{stage==='skipped'?t.skipped:stage==='done'?t.done:stage==='trail'?t.trailTitle:t.title}</h1>
+   <p>{!state.skipped&&(stage==='done'?t.next:stage==='trail'?t.trailTip:t.tip)}</p></header>
   {!state.skipped&&<svg className="hl-atlas" role="img" aria-label={t.map} viewBox={`${minX-.55} ${minY-.55} ${maxX-minX+1.1} ${maxY-minY+1.1}`}>
    {world.regions.map(r=><polygon key={r.id} className={`hl-${r.terrain.toLowerCase()}`} points={r.sites.map(id=>`${world.sites[id]!.x},${world.sites[id]!.y}`).join(' ')}/>)}
-   {atlasSites.map((id,i)=>{const s=world.sites[id]!;return <g className={world.setupSite===id||state.draft===id?'hl-picked':undefined} key={id} transform={`translate(${s.x} ${s.y})`}><circle r=".24"/><text dominantBaseline="central" textAnchor="middle">{i+1}</text></g>;})}
+   {trails.map((id,i)=>{
+    const link=world.links[id]!,a=world.sites[link.a]!,b=world.sites[link.b]!;
+    return <g className={built===id?'hl-trail hl-built-trail':state.draft===id?'hl-trail hl-draft-trail':'hl-trail'} key={id}>
+     <line x1={a.x} y1={a.y} x2={b.x} y2={b.y}/>
+     {built===null&&<g transform={`translate(${(a.x+b.x)/2} ${(a.y+b.y)/2})`}><circle r=".20"/><text dominantBaseline="central" textAnchor="middle">{letters[i]}</text></g>}
+    </g>;
+   })}
+   {atlasSites.map((id,i)=>{
+    if(stage!=='lodge'&&world.setupSite!==id)return null;
+    const s=world.sites[id]!;
+    return <g className={world.setupSite===id||state.draft===id?'hl-picked':undefined} key={id} transform={`translate(${s.x} ${s.y})`}><circle r=".24"/><text dominantBaseline="central" textAnchor="middle">{i+1}</text></g>;
+   })}
   </svg>}
-  {!ended&&<><div className="hl-choices" role="group" aria-label={t.choices}>{atlasSites.map((id,i)=><button type="button" key={id} aria-pressed={state.draft===id} onClick={()=>setState(old=>({...old,draft:old.draft===id?null:id}))}>{t.site} {i+1}</button>)}</div>
-  <button type="button" className="hl-confirm" disabled={state.draft===null} onClick={()=>setState(old=>old.draft===null||old.skipped||old.world.setupSite!==null?old:{...old,world:buildAtlasLodge(old.world,old.draft),draft:null})}>{t.confirm}</button></>}
+  {!ended&&<><div className="hl-choices" role="group" aria-label={stage==='trail'?t.trailChoices:t.choices}>
+   {stage==='trail'?trails.map((id,i)=><button type="button" key={'link:'+id} aria-pressed={state.draft===id} onClick={()=>choose(id)}>{t.trail} {letters[i]}</button>)
+    :atlasSites.map((id,i)=><button type="button" key={'site:'+id} aria-pressed={state.draft===id} onClick={()=>choose(id)}>{t.site} {i+1}</button>)}
+  </div>
+  <button type="button" className="hl-confirm" disabled={state.draft===null} onClick={confirm}>{stage==='trail'?t.trailConfirm:t.confirm}</button></>}
   <footer><button type="button" onClick={reset}>{t.retry}</button>{!ended&&<button type="button" onClick={()=>setState(old=>({...old,skipped:true,draft:null}))}>{t.skip}</button>}</footer>
  </main>;
 }
