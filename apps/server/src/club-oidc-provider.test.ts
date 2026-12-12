@@ -4,6 +4,8 @@ import {mkdtempSync,readFileSync,readdirSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {expect,it,vi} from 'vitest';
+import {createClubAccountData} from './club-account-data.js';
+import {TableStore} from './storage.js';
 import {createClubAccountHttp} from './club-account-http.js';
 import {ClubIdentityStore} from './club-identity-store.js';
 import {createClubOidcProvider} from './club-oidc-provider.js';
@@ -48,18 +50,19 @@ function fixture(options:{claims?:Record<string,unknown>;wrongKey?:boolean;token
  const begin=()=>{const r=provider.begin()!;return start(r.location,r.setCookie);};
  return {provider,calls,start,begin};
 }
+async function accountRequest(handle:NonNullable<ReturnType<typeof createClubAccountHttp>>,url:string,method:string,headers:Record<string,string>={},encrypted=true,rawHeaders:string[]=[]){
+ const out:Record<string,string|string[]>={};
+ const res={statusCode:0,setHeader:(k:string,v:string|string[])=>{out[k]=v;},end:vi.fn()};
+ await handle({url,method,headers:{host:'club.example',...headers},rawHeaders,socket:{encrypted}} as unknown as IncomingMessage,res as unknown as ServerResponse);
+ return {status:res.statusCode,out,body:res.end.mock.calls[0]?.[0]};
+}
 it('uses exact synthetic endpoints and real RS256, nonce, S256 and state checks through the account entry point',async()=>{
  const root=mkdtempSync(join(tmpdir(),'ot-oidc-'));
  try{
   const {provider,calls,start}=fixture();
   const keyBytes=Buffer.alloc(32,5);
   const handle=createClubAccountHttp({origin,provider,identities:new ClubIdentityStore(root,keyBytes),sessions:new ClubSessionStore(root,keyBytes)})!;
-  async function req(url:string,method:string,headers:Record<string,string>={},encrypted=true,rawHeaders:string[]=[]){
-   const out:Record<string,string|string[]>={};
-   const res={statusCode:0,setHeader:(k:string,v:string|string[])=>{out[k]=v;},end:vi.fn()};
-   await handle({url,method,headers:{host:'club.example',...headers},rawHeaders,socket:{encrypted}} as unknown as IncomingMessage,res as unknown as ServerResponse);
-   return {status:res.statusCode,out,body:res.end.mock.calls[0]?.[0]};
-  }
+  const req=accountRequest.bind(null,handle);
   expect((await req(base+'/start','GET',{origin})).status).toBe(404);
   expect((await req(base+'/start','POST')).status).toBe(403);
   expect((await req(base+'/start','POST',{origin},false)).status).toBe(403);
@@ -81,6 +84,67 @@ it('uses exact synthetic endpoints and real RS256, nonce, S256 and state checks 
   expect(calls).toEqual(['POST '+pins.tokenEndpoint,'GET '+pins.jwksUri]);
   for(const name of readdirSync(root))expect(readFileSync(join(root,name),'utf8')).not.toMatch(/synthetic-private-sub|not-for-storage|issuer\.example|test-code/);
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+it('reopens authenticated exports and preserves independent sign-ins through verified session revocation',async()=>{
+ const root=mkdtempSync(join(tmpdir(),'ot-oidc-lifecycle-'));
+ let writer:TableStore<{code:string}>|undefined;
+ try{
+  const open=()=>{
+   writer=new TableStore(root,'synthetic-lock-admin-key-not-for-production');
+   const identities=new ClubIdentityStore(root,Buffer.alloc(32,5)),sessions=new ClubSessionStore(root,Buffer.alloc(32,6));
+   const alice=fixture(),bob=fixture({claims:{sub:'synthetic-other-sub'}});
+   const req=(f:typeof alice,path:string,method:string,headers:Record<string,string>)=>
+    accountRequest(createClubAccountHttp({origin,provider:f.provider,identities,sessions})!,path,method,headers);
+   const signIn=async(f:typeof alice)=>{
+    const started=await req(f,base+'/start','POST',{origin});
+    expect(started.status).toBe(303);
+    const flow=f.start(started.out.Location as string,(started.out['Set-Cookie'] as string[])[0]!);
+    const completed=await req(f,flow.target,'GET',{cookie:flow.cookie});
+    expect(completed.status).toBe(303);
+    return (completed.out['Set-Cookie'] as string[]).find(value=>value.startsWith('__Host-opentaverns-club='))!.split(';')[0]!;
+   };
+   return {alice,bob,signIn,exportAs:(cookie:string)=>req(alice,base+'/export','POST',{origin,cookie}),
+    accountData:createClubAccountData(identities,sessions)};
+  };
+  let local=open();
+  writer!.save({code:'ABC123'});
+  const guestBefore=readFileSync(join(root,'ABC123.json'));
+  const current=await local.signIn(local.alice),other=await local.signIn(local.alice),unrelated=await local.signIn(local.bob);
+  expect(current).not.toBe(other);
+  writer!.close();
+  local=open();
+  const currentExport=await local.exportAs(current),unrelatedExport=await local.exportAs(unrelated);
+  expect(currentExport.status).toBe(200);expect(unrelatedExport.status).toBe(200);
+  expect(currentExport.out['Cache-Control']).toBe('no-store');
+  const self=JSON.parse(currentExport.body),independent=JSON.parse(unrelatedExport.body);
+  expect(self).toMatchObject({scope:'club-identity-and-active-sessions',linkedSignIns:1,
+   sessions:[{current:true,expiresAt:expect.any(Number)},{current:false,expiresAt:expect.any(Number)}]});
+  expect(independent.account).not.toBe(self.account);
+  for(const value of [current,other,unrelated])expect(currentExport.body).not.toContain(value.split('=')[1]);
+  expect(currentExport.body).not.toContain(independent.account);
+  const proof=async(f:typeof local.alice)=>{
+   const flow=f.begin(),checked=await f.provider.complete(flow.target,flow.cookie);
+   expect(checked.proof).not.toBeNull();
+   expect(await f.provider.complete(flow.target,flow.cookie)).toEqual({proof:null});
+   return checked.proof!;
+  };
+  // Exercise the trusted service only. No reauthentication/revocation route is mounted.
+  const token=current.split('=')[1]!;
+  expect(local.accountData.revokeSessions(token,await proof(local.bob),'all')).toBeNull();
+  expect((await local.exportAs(other)).status).toBe(200);
+  expect(local.accountData.revokeSessions(token,await proof(local.alice),'others')).toEqual({removed:1,currentSignedOut:false});
+  writer!.close();local=open();
+  expect((await local.exportAs(other)).status).toBe(401);
+  expect(JSON.parse((await local.exportAs(current)).body)).toEqual({...self,sessions:self.sessions.slice(0,1)});
+  expect(local.accountData.revokeSessions(token,await proof(local.alice),'all')).toEqual({removed:1,currentSignedOut:true});
+  writer!.close();local=open();
+  expect((await local.exportAs(current)).status).toBe(401);
+  expect((await local.exportAs(other)).status).toBe(401);
+  expect(JSON.parse((await local.exportAs(unrelated)).body)).toEqual(independent);
+  expect(readFileSync(join(root,'ABC123.json'))).toEqual(guestBefore);
+  const newSignIn=await local.signIn(local.alice);
+  expect(JSON.parse((await local.exportAs(newSignIn)).body).account).toBe(self.account);
+ }finally{writer?.close();rmSync(root,{recursive:true,force:true});}
 });
 it.each([
  ['signature',{wrongKey:true}],['issuer',{claims:{iss:'https://different.example'}}],['audience',{claims:{aud:'other'}}],
