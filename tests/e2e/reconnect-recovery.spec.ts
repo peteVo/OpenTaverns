@@ -108,7 +108,7 @@ for (const [theme, width] of [['daylight', 1440], ['after-hours', 320]] as const
       await page.addInitScript(() => {
         const sockets = new Set<WebSocket>();
         let holdOpen = false;
-        let held: WebSocket | undefined;
+        let releaseHeld: (() => void) | undefined;
         window.WebSocket = class extends window.WebSocket {
           constructor(...args: ConstructorParameters<typeof WebSocket>) {
             super(...args);
@@ -117,7 +117,7 @@ for (const [theme, width] of [['daylight', 1440], ['after-hours', 320]] as const
             this.addEventListener('open', event => {
               if (holdOpen) {
                 event.stopImmediatePropagation();
-                held = this;
+                releaseHeld = () => this.dispatchEvent(new Event('open'));
               }
             }, true);
           }
@@ -127,11 +127,11 @@ for (const [theme, width] of [['daylight', 1440], ['after-hours', 320]] as const
             holdOpen = true;
             for (const socket of sockets) socket.close(4001, 'Synthetic socket loss');
           },
-          hasHeldSocket: () => !!held,
+          hasHeldSocket: () => !!releaseHeld,
           releaseTestSocket() {
             holdOpen = false;
-            held?.dispatchEvent(new Event('open'));
-            held = undefined;
+            releaseHeld?.();
+            releaseHeld = undefined;
           },
         });
       });
