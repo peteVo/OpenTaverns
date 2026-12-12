@@ -10,7 +10,7 @@ test('Blackout training dispatch is absent by default', async ({page}) => {
 test.describe('Blackout local training dispatch', () => {
   test.skip(!enabled, 'Requires VITE_BLACKOUT_TUTORIAL=1 and OPENTAVERNS_BLACKOUT_PREVIEW=1.');
   test.use({hasTouch:true,viewport:{width:320,height:760}});
-  test('private receipt and public tally remain separate across retry, skip and translations', async ({page,context}) => {
+  test('private receipt and public tally remain separate across retry, skip and translations', async ({page,context}, info) => {
     await page.goto('/');
     const link = page.getByRole('link',{name:label});
     await expect(link).toHaveAttribute('href',route+'?lang=en');
@@ -35,6 +35,23 @@ test.describe('Blackout local training dispatch', () => {
     await expect(page.getByRole('heading',{name:'Response sealed'})).toBeFocused();
     await expect(page.getByRole('region',{name:'Your private dispatch'})).toContainText('Your sealed response: Stabilize.');
     await expect(board).toContainText('1 / 2'); await expect(board).not.toContainText('Stabilize');
+    await expect(board.getByRole('heading',{name:'Work order resolved'})).toHaveCount(0);
+    const resolve=page.getByRole('button',{name:'Close the practice response window'});
+    expect((await resolve.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await resolve.press('Enter');
+    await expect(board.getByRole('heading',{name:'Work order resolved'})).toBeFocused();
+    await expect(board.getByRole('heading',{name:'Work order resolved'})).toHaveCSS('outline-color','rgb(243, 232, 179)');
+    await expect(board).toContainText('Public progress: 2 / 1');
+    await expect(board).toContainText('Target met');
+    await expect(board).not.toContainText('Stabilize');
+    await expect(page.getByRole('region',{name:'Your private dispatch'})).toContainText('Your sealed response: Stabilize.');
+    await page.getByRole('combobox').selectOption('de');
+    await expect(page.getByRole('region',{name:'Öffentliche Schichttafel'})).toContainText('Öffentlicher Fortschritt: 2 / 1');
+    await page.getByRole('combobox').selectOption('vi');
+    await expect(page.getByRole('region',{name:'Bảng ca trực công khai'})).toContainText('Tiến độ công khai: 2 / 1');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await page.screenshot({path:info.outputPath('blackout-resolution-vi.png'),fullPage:true});
+    await page.getByRole('combobox').selectOption('en');
     await page.getByRole('button',{name:'Start again'}).tap(); await expect(page.getByRole('button',{name:'Stabilize'})).toBeFocused();
     await expect(board).toContainText('0 / 2'); await page.getByRole('button',{name:'Skip lesson'}).tap();
     await expect(page.getByRole('heading',{name:'Lesson skipped'})).toBeFocused();

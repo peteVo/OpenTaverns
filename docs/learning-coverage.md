@@ -13,7 +13,7 @@ All learning routes are opt-in local previews. A guided lesson is a short, real 
 | Guildforge | Enter the market and buy a real Guild Seal. | Yes; twelve rounds against a local opponent when the new title preview is enabled. |
 | Hearthlands | Place the first lodge according to the real setup rules. | Not offered. The lesson does not teach the full resource trade or hidden-card game. A future practice mode needs a browser-safe engine path beyond setup and opponents using only their own projections. |
 | Saigon Grid | Roll and buy a real holding, end your turn, then collect a usage fee when the guide lands on it. City upkeep, purchase and income are shown separately. | Not offered. The two-turn exercise does not teach negotiation, auctions, or a full city-economy outcome. |
-| Blackout | Seal a real simultaneous response from one private brief. | Not offered. A full solo variant must preserve separate roles and knowledge; it would not replace a human teamwork playtest. |
+| Blackout | Seal an Operator response and close the practice window to compare the private receipt with the public progress and result. | Not offered. The exercise covers one work order, not a full shift or a human teamwork playtest. |
 | Werewolf | Use the Seer’s actual night action, then compare the private notebook with the village’s public dawn. | Not offered. The guided night and dawn do not reproduce human discussion or persuasion. |
 | Cipher | Play a guarded first clue-and-guess exercise. | Not offered. Seeded bot matches verify rules and turn-taking, not human clue quality. The new title is still a preview. |
 

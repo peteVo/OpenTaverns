@@ -485,3 +485,8 @@ The read-only Luna review identified existing browser fixtures and untested inte
 
 - The opt-in Seer exercise now progresses from the real private inspection through the engine's remaining night windows to public dawn. The village shows only the day and number of players still in the game; the selected name and role stay in a separately labeled private note. The scripted fixture teaches the information boundary, not a full social deduction match.
 - Three model checks passed, including original viewer versus public projections and stale/duplicate actions. The enabled and ordinary route-off Chromium cases passed, with EN/DE/VI, keyboard/touch, focus, no room traffic or storage writes, and a visually checked 320px Vietnamese capture. Lint, typecheck and both builds passed. No physical device or live room was used.
+
+## 2026-12-12 — M04 Blackout public work-order result
+
+- The opt-in dispatch lesson now closes the real engine response window after the learner seals Stabilize. The public board moves from sealed headcount to aggregate progress and success, while the learner retains a private receipt. No individual choice is shown on the public board; this is one work order, not a full shift or teamwork session.
+- Four model tests passed, including absence of public individual responses and rejection of stale completion. Enabled and default-off Chromium cases passed. The enabled phone-sized flow checked EN/DE/VI, keyboard/touch, focus, no app network/storage/cookies, and the lighter outline after visual inspection found low contrast on the dark board. Both builds, typecheck and lint passed. No live room or physical device was used.
