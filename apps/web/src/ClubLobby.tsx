@@ -36,11 +36,12 @@ const startLabels: Partial<Record<GameId, string>> = {
   'clockwork-couriers': 'Begin deliveries', starloom: 'Start observing', 'night-transit': 'Begin pursuit',
 };
 
-export function ConnectionNotice({ preferences, retry }: Pick<LobbyOptions, 'preferences' | 'retry'>) {
+export function ConnectionNotice({ preferences, retry, retrying = false }: Pick<LobbyOptions, 'preferences' | 'retry'> & { retrying?: boolean }) {
   const text = lobbyText[preferences.locale];
   return <div className="club-connection club-surface" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.locale}>
     <span role="status">{text.reconnecting}</span>
-    {retry && <button type="button" className="club-button" onClick={retry}>{text.retry}</button>}
+    {retry && <button type="button" className="club-button" aria-disabled={retrying || undefined}
+      onClick={() => { if (!retrying) retry(); }}>{text.retry}</button>}
   </div>;
 }
 

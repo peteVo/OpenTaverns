@@ -136,6 +136,7 @@ function App() {
   const previewAccess = useNewGamesAccess();
   const [checkingInvitation, setCheckingInvitation] = useState(() => !!roomFromPath());
   const [waitingRetry, setWaitingRetry] = useState(false);
+  const [recoveringInvitation, setRecoveringInvitation] = useState(false);
   const retryConnection = useRef<() => void>(() => {});
   const [room, setRoom] = useState<RoomView | null>(null);
   function receiveRoom(incoming: RoomView) {
@@ -172,6 +173,7 @@ function App() {
     if (!code) return;
     setConnected(false);
     setWaitingRetry(false);
+    setRecoveringInvitation(false);
     let stopped = false;
     let retry: ReturnType<typeof setTimeout> | undefined;
     let nextAttempt: (() => void) | undefined;
@@ -241,14 +243,20 @@ function App() {
         const data = await api<RoomView>(`/api/tables/${code}`);
         if (stopped) return;
         setCheckingInvitation(false);
+        setRecoveringInvitation(false);
         receiveRoom(data);
         // A newly restored viewer gets a fresh effect before opening the socket.
         if (room?.self === data.self && room?.spectator === data.spectator) connect();
       } catch (error) {
         // An HTTP client error includes the normal case of an invitation with no seat yet.
         if (stopped) return;
-        if (!(error instanceof ApiResponseError) || error.status >= 500) retryLater(restoreRoom);
-        else setCheckingInvitation(false);
+        if (!(error instanceof ApiResponseError) || error.status >= 500) {
+          if (!room) setRecoveringInvitation(true);
+          retryLater(restoreRoom);
+        } else {
+          setCheckingInvitation(false);
+          setRecoveringInvitation(false);
+        }
       }
     }
 
@@ -316,13 +324,14 @@ function App() {
   if (deleted || (code && checkingInvitation)) {
     const text = lobbyText[preferences.locale];
     return <main className="club-surface club-table-status" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.locale}>
-      {!deleted && waitingRetry && recover}
+      {!deleted && recoveringInvitation && <ConnectionNotice preferences={preferences}
+        retry={() => retryConnection.current()} retrying={!waitingRetry}/>}
       <header className="club-masthead"><div className="club-header-inner"><ClubWordmark/></div></header>
       {deleted ? <section className="club-opening">
         <h1>{text.closed}</h1>
         <p>{text.removed}</p>
         <button type="button" className="club-button" onClick={() => { setDeleted(false); setError(''); }}>{text.back}</button>
-      </section> : !waitingRetry && <p className="club-opening" role="status">{text.openingTable}</p>}
+      </section> : !recoveringInvitation && <p className="club-opening" role="status">{text.openingTable}</p>}
     </main>;
   }
   return <Home previewAccess={previewAccess === true} preferences={preferences} gameId={gameId} setGameId={setGameId} pacing={pacing} setPacing={setPacing} name={name} setName={setName} code={code || ''} codeInput={codeInput} setCodeInput={setCodeInput} spectator={spectator} setSpectator={setSpectator} hostOnly={hostOnly} setHostOnly={setHostOnly} loading={loading} error={error} create={create} join={join}/>;
