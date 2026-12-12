@@ -89,3 +89,102 @@ for (const theme of ['daylight', 'after-hours'] as const) {
     });
   }
 }
+
+for (const [theme, width] of [['daylight', 1440], ['after-hours', 320]] as const) {
+  test(`an active Mosaic table keeps its reconnect control in ${theme} at ${width}px`, async ({browser, baseURL}, info) => {
+    const touch = width === 320;
+    const owner = await browser.newContext({baseURL, viewport:{width, height:844}, hasTouch:touch, isMobile:touch});
+    const friend = await browser.newContext({baseURL});
+    const [page, guest] = await Promise.all([owner.newPage(), friend.newPage()]);
+    try {
+      await page.addInitScript(palette => localStorage.setItem('opentaverns.club.theme', palette), theme);
+      const created = await owner.request.post('/api/tables', {data:{name:'Mosaic host', gameId:'mosaic'}});
+      expect(created.ok()).toBe(true);
+      const {code, self, matchId} = await created.json();
+      const path = `/api/tables/${code}`;
+      const joined = await friend.request.post(path+'/join', {data:{name:'Mosaic guest'}});
+      expect(joined.ok()).toBe(true);
+      const read = async () => (await friend.request.get(path)).json();
+      await page.addInitScript(() => {
+        const sockets = new Set<WebSocket>();
+        let holdOpen = false;
+        let held: WebSocket | undefined;
+        window.WebSocket = class extends window.WebSocket {
+          constructor(...args: ConstructorParameters<typeof WebSocket>) {
+            super(...args);
+            sockets.add(this);
+            this.addEventListener('close', () => sockets.delete(this), {once:true});
+            this.addEventListener('open', event => {
+              if (holdOpen) {
+                event.stopImmediatePropagation();
+                held = this;
+              }
+            }, true);
+          }
+        };
+        Object.assign(window, {
+          cutTestSockets() {
+            holdOpen = true;
+            for (const socket of sockets) socket.close(4001, 'Synthetic socket loss');
+          },
+          hasHeldSocket: () => !!held,
+          releaseTestSocket() {
+            holdOpen = false;
+            held?.dispatchEvent(new Event('open'));
+            held = undefined;
+          },
+        });
+      });
+      await page.goto('/t/'+code);
+      await expect(page.locator('.club-connection')).toBeHidden();
+      await guest.goto('/t/'+code);
+      await expect(guest.locator('.club-connection')).toBeHidden();
+      await expect.poll(async () => (await read()).seats.every((seat:{connected:boolean}) => seat.connected)).toBe(true);
+      const started = await owner.request.post(path+'/start',{data:{}});
+      expect(started.ok(),await started.text()).toBe(true);
+      const notice = page.locator('.club-connection');
+      const retry = notice.getByRole('button', {name:'Try again', exact:true});
+      const board = page.locator('.mx-board-frame');
+      await expect(board).toBeVisible();
+      await expect(notice).toBeHidden();
+      const opening = await read();
+      const active = opening.game.active === self ? page : guest;
+      await active.getByRole('button',{name:/^Palette 1:/}).click();
+      await active.getByRole('button',{name:/^Row 3, column 3:/}).click();
+      await active.getByRole('button',{name:/^Row 3, column 4:/}).click();
+      await active.getByRole('button',{name:/Confirm two tiles/}).click();
+      await expect.poll(async () => (await read()).game.revision).toBe(1);
+      const initial = await read();
+      expect(initial.matchId).toBe(matchId);
+      await page.clock.install({time:new Date('2026-01-01T10:00:00Z')});
+      await page.clock.pauseAt(new Date('2026-01-01T10:01:00Z'));
+      await page.evaluate(() => (window as Window & {cutTestSockets?:()=>void}).cutTestSockets?.());
+      await expect(notice).toHaveAttribute('data-theme',theme);
+      await expect(notice.getByRole('status')).toHaveText('Reconnecting to the table…');
+      await expect.poll(async () => (await read()).seats.find((seat:{id:string}) => seat.id===self)?.connected).toBe(false);
+      if (touch) await retry.tap();
+      else {
+        await retry.focus();
+        await page.keyboard.press('Enter');
+      }
+      await expect.poll(() => page.evaluate(() => (window as Window & {hasHeldSocket?:()=>boolean}).hasHeldSocket?.())).toBe(true);
+      await expect(retry).toBeDisabled({timeout:1500});
+      if (!touch) await expect(retry).toBeFocused();
+      await expect(board).toBeVisible();
+      await expect(notice.getByRole('status')).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await notice.screenshot({path:info.outputPath('active-retry.png'),timeout:3000});
+      await page.evaluate(() => (window as Window & {releaseTestSocket?:()=>void}).releaseTestSocket?.());
+      await expect(notice).toBeHidden();
+      await expect.poll(async () => (await read()).seats.find((seat:{id:string}) => seat.id===self)?.connected).toBe(true);
+      const resumed = await read();
+      expect(resumed.matchId).toBe(matchId);
+      expect(resumed.game.revision).toBe(initial.game.revision);
+      expect(resumed.game.players.map((player:{board:unknown}) => player.board))
+        .toEqual(initial.game.players.map((player:{board:unknown}) => player.board));
+      expect((await (await owner.request.get(path)).json()).self).toBe(self);
+    } finally {
+      await Promise.all([owner.close(),friend.close()]);
+    }
+  });
+}

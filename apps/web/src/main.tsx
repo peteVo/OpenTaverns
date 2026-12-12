@@ -137,6 +137,7 @@ function App() {
   const [checkingInvitation, setCheckingInvitation] = useState(() => !!roomFromPath());
   const [waitingRetry, setWaitingRetry] = useState(false);
   const [recoveringInvitation, setRecoveringInvitation] = useState(false);
+  const [reconnectingSocket, setReconnectingSocket] = useState(false);
   const retryConnection = useRef<() => void>(() => {});
   const [room, setRoom] = useState<RoomView | null>(null);
   function receiveRoom(incoming: RoomView) {
@@ -174,6 +175,7 @@ function App() {
     setConnected(false);
     setWaitingRetry(false);
     setRecoveringInvitation(false);
+    setReconnectingSocket(false);
     let stopped = false;
     let retry: ReturnType<typeof setTimeout> | undefined;
     let nextAttempt: (() => void) | undefined;
@@ -209,6 +211,7 @@ function App() {
           break;
         }
         setConnected(true);
+        setReconnectingSocket(false);
         setError('');
       };
       ws.onmessage = event => {
@@ -233,6 +236,7 @@ function App() {
         if (stopped) return;
         socket.current = null;
         setConnected(false);
+        setReconnectingSocket(true);
         retryLater(connect);
       };
       ws.onerror = () => ws.close();
@@ -290,7 +294,9 @@ function App() {
 
   const retry = waitingRetry ? () => retryConnection.current() : undefined;
   const lobby = room && !room.game && (sharedLobbies || room.partyId || isPreviewGame(room.gameId)) ? { preferences, connected, retry } : undefined;
-  const recover = !connected && <ConnectionNotice preferences={preferences} retry={retry}/>;
+  const activeRetry = !!room?.game && reconnectingSocket;
+  const recover = !connected && <ConnectionNotice preferences={preferences}
+    retry={activeRetry ? () => retryConnection.current() : retry} retrying={activeRetry && !waitingRetry}/>;
   if (room) {
     if (isPreviewGame(room.gameId) && !previewAccess) return <main className="club-surface" lang={preferences.locale}><p role="status">{previewAccess === null ? lobbyText[preferences.locale].openingTable : {en:'This preview is unavailable.',de:'Diese Vorschau ist nicht verfügbar.',vi:'Bản xem trước này không khả dụng.'}[preferences.locale]}</p><a href="/">{lobbyText[preferences.locale].back}</a></main>;
     const actions = { send, start, rematch, manageBot, error };

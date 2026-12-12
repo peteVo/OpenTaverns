@@ -470,3 +470,8 @@ The read-only Luna review identified existing browser fixtures and untested inte
 
 - Synthetic Chromium reproduced the dropped banner/button during an in-flight initial HTTP room retry in all four cases on `21dd149`. The client now keeps the status and keyboard focus while the retry is pending, without reopening the join form or repeating the request. The server and active-match transport are unchanged.
 - `npm run test:e2e -- reconnect-recovery.spec.ts table.spec.ts --output=.test-data/m03-reconnect-after` passed **11/11** on Omarchy, including the 320px touch and 1440px keyboard matrix in both palettes. Production build/typecheck and lint passed. Before/after browser captures are disposable local evidence. No physical devices, screen readers, hosted deployment or Tailscale changes in this slice.
+
+## 2026-12-12 — M03 active-match reconnect and roadmap execution
+
+- A two-client Mosaic match reproduced the disappearing active-match retry button in Daylight desktop and After Hours at 320px. The active button stays focusable but inactive during an attempt, then clears on successful reconnect. Verified the same match, board, committed revision and seat. No server/game rules change.
+- `npm run test:e2e -- reconnect-recovery.spec.ts table.spec.ts --output=.test-data/m03-active-reconnect-after` passed **13/13** on Omarchy, plus lint, typecheck and a production build. Visually inspected the narrow pending state. No physical devices, hosted network or screen readers used. The [roadmap execution checklist](roadmap-execution.md) distinguishes local work from real pilot and release gates.

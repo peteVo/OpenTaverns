@@ -2,6 +2,8 @@
 
 This is the proposed release scope; actual status is **unverified** until repository inspection. Do not treat old conversations as proof of implementation. Merge with the existing roadmap rather than deleting unfinished commitments. Use `GOAL.md`, `ORCHESTRATOR.md`, `docs/design-system.md` and `docs/new-games.md` together. All milestones initially pending unless actual evidence supports a different status.
 
+See [the remaining execution checklist](docs/roadmap-execution.md) for recent evidence, the next development slices and the live acceptance gates.
+
 ## Sequencing and release slices
 M00 → M01 → M02 → M03 → M04 → M05 form the stable foundation. M06–M07 (new games) may run in independent scopes once shared contracts are stable. M08–M12 extend the platform on tested identity/event interfaces. M13 validates the complete release. Roll out feature-flagged vertical slices; do not make all features wait for one enormous merge. Existing games must remain usable between milestones.
 
