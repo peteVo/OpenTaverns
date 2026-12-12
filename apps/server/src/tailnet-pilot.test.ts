@@ -1,8 +1,9 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { request, type IncomingHttpHeaders } from 'node:http';
 import { createConnection } from 'node:net';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { build } from 'esbuild';
@@ -23,8 +24,7 @@ const dir = resolve('.test-data');
 
 test('pilot configuration is inert by default and rejects unsafe state or options', () => {
   expect(readTailnetPilot({}, false)).toBeNull();
-  mkdirSync(dir, {recursive:true});
-  const root = mkdtempSync(join(dir, 'tailcfg-'));
+  const root = mkdtempSync(join(realpathSync(tmpdir()), 'ot-tailcfg-'));
   const env = {...fixtureEnv, OPENTAVERNS_TAILNET_DIR:root};
   try {
     expect(() => readTailnetPilot(env, true)).toThrow();
@@ -44,9 +44,11 @@ test('pilot configuration is inert by default and rejects unsafe state or option
 test('the private Unix listener serves only admitted Game Night clients and preserves seats on restart', async () => {
   mkdirSync(dir,{recursive:true});
   const workspace = mkdtempSync(join(dir,'tailnet-'));
-  const root = join(workspace,'pilot'), socketPath = join(root, 'serve.sock');
+  // Linux limits Unix socket paths. Keep only the bundle in the checkout so
+  // it can resolve dependencies, and put the synthetic pilot data in a short path.
+  const root = mkdtempSync(join(realpathSync(tmpdir()),'ot-tailnet-'));
+  const socketPath = join(root, 'serve.sock');
   const bundle = join(workspace, 'server.mjs');
-  mkdirSync(root,{mode:0o700});
   let child:ChildProcess|undefined;
   const sockets = new Set<WebSocket>();
   const login = {host:'host@example.test',guest:'guest@example.test',other:'other@example.test'};
@@ -143,5 +145,6 @@ test('the private Unix listener serves only admitted Game Night clients and pres
   } finally {
     await stop();
     rmSync(workspace,{recursive:true,force:true});
+    rmSync(root,{recursive:true,force:true});
   }
 }, 30_000);
