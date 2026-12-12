@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { build } from 'esbuild';
@@ -10,6 +10,7 @@ import { WebSocket } from 'ws';
 import { nextBotAction as nextMosaicMove } from '@opentaverns/mosaic/simulate';
 import { nextBotAction as nextNightMove } from '@opentaverns/night-transit/simulate';
 import { PartyStore } from './party-store';
+import { nightHistoryLifetimeMs } from './night-transit-archive-store';
 
 const origin = 'http://127.0.0.1:3107';
 const fixtureKey = Buffer.alloc(32, 63).toString('base64url');
@@ -23,6 +24,12 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
   const directory = join(workspace, 'source');
   const bundle = join(workspace, 'server.mjs');
   mkdirSync(directory, { mode: 0o700 });
+  const testClock=join(workspace,'retention-clock.mjs'),testTime=join(workspace,'retention-time');
+  writeFileSync(testClock, "import {readFileSync} from 'node:fs'; Date.now = () => Number(readFileSync(process.env.PARTY_FIXTURE_CLOCK, 'utf8'));\n");
+  function time(value:number) {
+    writeFileSync(testTime+'.next',String(value));
+    renameSync(testTime+'.next',testTime);
+  }
   // Only for the disposable tree created here. Include filenames and bytes, not timestamps.
   function fingerprint(dir: string): string[] {
     return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -45,10 +52,10 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
     for (const socket of sockets) socket.terminate();
     sockets.clear();
   }
-  async function start(preview: boolean, launch: boolean, history=true, historyKeyInput=historyKey, dataDirectory=directory) {
+  async function start(preview: boolean, launch: boolean, history=true, historyKeyInput=historyKey, dataDirectory=directory, clock=false) {
     output = '';
-    server = spawn(process.execPath, [bundle, '--development', '--port=3107', '--loopback'], {
-      stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, OPENTAVERNS_DATA_DIR: dataDirectory,
+    server = spawn(process.execPath, [...(clock?['--import',testClock]:[]),bundle, '--development', '--port=3107', '--loopback'], {
+      stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, PARTY_FIXTURE_CLOCK: testTime, OPENTAVERNS_DATA_DIR: dataDirectory,
         OPENTAVERNS_PARTY_LOCAL_PREVIEW: preview ? '1' : '', OPENTAVERNS_PARTY_LAUNCH_PREVIEW: launch ? '1' : '',
         OPENTAVERNS_NIGHT_HISTORY_PREVIEW:history?'1':'',OPENTAVERNS_NIGHT_HISTORY_KEY:historyKeyInput,
         OPENTAVERNS_PARTY_IDENTITY_KEY: fixtureKey, OPENTAVERNS_ADMIN_KEY: 'synthetic-admin-fixture-abcdefghijklmnopqrstuvwxyz' },
@@ -326,6 +333,33 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
     await stop();
     expect(readFileSync(join(restored, 'parties', partyId + '.json')))
       .not.toEqual(readFileSync(join(backup, 'parties', partyId + '.json')));
+    expect(fingerprint(backup)).toEqual(backupBefore);
+    expect(fingerprint(directory)).toEqual(sourceBefore);
+
+    // Advance only a disposable restored server's clock. Archive retention is
+    // seconds-based, while ordinary party results are independent of replay.
+    const retention=join(workspace,'retention');
+    cpSync(backup,retention,{recursive:true});
+    const expires=expectedFrame.completedAt+nightHistoryLifetimeMs;
+    const retainedFile=join(retention,'night-transit-history','history.json');
+    const beforeExpiry=readFileSync(retainedFile,'utf8');
+    time(expires-1000);
+    await start(true,true,true,historyKey,retention,true);
+    expect(await call(firstFrame,shadow.cookie)).toMatchObject({status:200,data:expectedFrame});
+    time(expires);
+    expect(await call(firstFrame,shadow.cookie)).toMatchObject(hidden);
+    expect(await call(nightUrl,shadow.cookie)).toMatchObject({status:200,data:{matches:[]}});
+    expect(readFileSync(retainedFile,'utf8')===beforeExpiry).toBe(true);
+    time(expires+5*60_000);
+    // No read or write request is needed to trigger the running server's sweep.
+    await expect.poll(()=>JSON.parse(readFileSync(retainedFile,'utf8')).manifest.items.length,{timeout:4000}).toBe(0);
+    await stop();
+    await start(true,true,true,historyKey,retention,true);
+    expect(await call(path,shadow.cookie)).toMatchObject({status:200,data:{history:recoveredResult.history}});
+    expect(await call(firstFrame,shadow.cookie)).toMatchObject(hidden);
+    expect(await call(nightUrl,shadow.cookie)).toMatchObject({status:200,data:{matches:[]}});
+    expect(JSON.parse(readFileSync(retainedFile,'utf8')).manifest.items).toHaveLength(0);
+    await stop();
     expect(fingerprint(backup)).toEqual(backupBefore);
     expect(fingerprint(directory)).toEqual(sourceBefore);
 

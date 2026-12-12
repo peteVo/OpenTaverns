@@ -967,7 +967,20 @@ const heartbeat = setInterval(() => {
     alive.delete(ws); ws.ping();
   }
 }, 30000);
+// Access expires at the retention boundary even between sweeps. Remove the
+// private archive recipe on quiet long-running servers too, under the same
+// writer lock used for startup pruning and terminal saves.
+const nightArchiveSweepMs = 5 * 60_000;
+let nextNightArchiveSweep = nightArchive ? Date.now() + nightArchiveSweepMs : Infinity;
 const blackoutClock = setInterval(() => {
+  if (nightArchive) {
+    const now = Date.now();
+    if (now >= nextNightArchiveSweep) {
+      nextNightArchiveSweep = now + nightArchiveSweepMs;
+      try { nightArchive.prune(); }
+      catch { console.error('Local Night Transit history pruning failed.'); }
+    }
+  }
   for (const room of rooms.values()) {
     if (room.paused) continue;
     if(room.gameId==='cipher'&&room.deadlineAt&&Date.now()>=room.deadlineAt&&room.game&&room.game.phase!=='GAME_OVER'){
