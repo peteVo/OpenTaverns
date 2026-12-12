@@ -52,4 +52,4 @@ Use an isolated staging build **only after the gates above pass**. Begin at the 
 | Recovery | Before/after result counts and winner correspondence, denied/allowed roles, restore duration, unchanged source/backup yes/no |
 | Decision | Blocker, severity, owner, sanitized evidence reference, rerun needed, approve / hold |
 
-**Hold** for any role leakage, duplicated/lost result, missing restore evidence, or inaccessible critical control. Keep the affected capability off. Current scope is same-computer rehearsal only. Staging, remote access and inviting testers are deferred; the human session above has not been run. Do not request keys or tester credentials in chat.
+**Hold** for any role leakage, duplicated/lost result, missing restore evidence, or inaccessible critical control. Keep the affected capability off. Same-computer rehearsal remains supported. An independently gated [Omarchy and Tailscale pilot](tailscale-game-night.md) is in development; the real tailnet and human session above have not been verified. Do not request keys or tester credentials in chat.

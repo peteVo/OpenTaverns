@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { gameCatalog, gameIds, isPreviewGame, type GameId } from '@opentaverns/game-catalog';
 import { applyAction, createGame, project, validateGame, type Action, type Game, type RandomState, type View } from '@opentaverns/hearthlands';
 import { TableStore } from './storage';
+import { readTailnetPilot } from './tailnet-pilot';
 import { AsyncMatchStore } from './async-match-store';
 import { asyncMosaicHandler } from './async-mosaic-http';
 import type { AsyncMosaic } from './async-match';
@@ -62,12 +63,15 @@ const rooms = new Map<string, Room>();
 const admittedPartyRooms = new WeakSet<Room>();
 const finishedPartyRooms = new WeakSet<Room>();
 const development = process.argv.includes('--development');
+const tailnetPilot = readTailnetPilot(process.env, development);
+const pilotOrigin = tailnetPilot ? (req: IncomingMessage) =>
+  tailnetPilot.accepts(req, req.headers.upgrade !== undefined) ? tailnetPilot.origin : undefined : undefined;
 const loopbackOnly = process.argv.includes('--loopback');
 const newGamesEnabled = development && process.env.OPENTAVERNS_NEW_GAMES_PREVIEW === '1';
 const sealedPreviewCodes = new Set<string>();
 const port = Number(process.argv.find(arg => arg.startsWith('--port='))?.slice(7) || process.env.PORT || 3000);
-const partyPreviewKey = readPartyPreviewKey(development, process.env.OPENTAVERNS_PARTY_LOCAL_PREVIEW, process.env.OPENTAVERNS_PARTY_IDENTITY_KEY);
-const store = new TableStore<SavedRoom>(resolve(process.env.OPENTAVERNS_DATA_DIR || fileURLToPath(new URL('../../../data', import.meta.url))), process.env.OPENTAVERNS_ADMIN_KEY);
+const partyPreviewKey = readPartyPreviewKey(development || !!tailnetPilot, tailnetPilot ? '1' : process.env.OPENTAVERNS_PARTY_LOCAL_PREVIEW, process.env.OPENTAVERNS_PARTY_IDENTITY_KEY);
+const store = new TableStore<SavedRoom>(resolve(tailnetPilot?.dataPath || process.env.OPENTAVERNS_DATA_DIR || fileURLToPath(new URL('../../../data', import.meta.url))), process.env.OPENTAVERNS_ADMIN_KEY);
 process.once('exit', () => store.close());
 const mosaicArchive=(()=>{
   if(!partyPreviewKey||process.env.OPENTAVERNS_MOSAIC_REPLAY_PREVIEW!=='1')return null;
@@ -277,6 +281,7 @@ const werewolfActionSchema=z.discriminatedUnion('type',[
 ]);
 const send = (res: ServerResponse, status: number, data: unknown) => { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(data)); };
 function sameOrigin(req: IncomingMessage) {
+  if (tailnetPilot) return tailnetPilot.accepts(req, req.headers.upgrade !== undefined);
   const origin = req.headers.origin;
   if (!origin) return true;
   try {
@@ -304,7 +309,7 @@ function viewer(room: Room, sessionToken: string) { return room.seats.find(s => 
 function isHost(room: Room, sessionToken: string) { return room.hostOnly ? room.hostOnly.token === sessionToken : viewer(room, sessionToken)?.id === room.host; }
 function partyRoomSession(req: IncomingMessage, room: Room) {
   if (!room.partyLink || !admittedPartyRooms.has(room)) return;
-  const actor = linkedRoomActor(req, partyPreviewKey, room.partyLink.partyId);
+  const actor = linkedRoomActor(req, partyPreviewKey, room.partyLink.partyId, pilotOrigin);
   if (actor && (viewer(room, actor) || room.spectators.has(actor))) return actor;
 }
 function makeRoom(config: Pick<Room, 'code' | 'inviteUrl' | 'gameId' | 'host' | 'seats' | 'spectators' | 'seed' | 'debugSeed' | 'pacing'> &
@@ -327,7 +332,7 @@ function armNightHistory(room:Room) {
   catch{/* An ineligible opening simply plays without retained history. */}
 }
 const partyRooms: PartyRoomBridge = {
-  allowLaunch: process.env.OPENTAVERNS_PARTY_LAUNCH_PREVIEW === '1',
+  allowLaunch: !!tailnetPilot || process.env.OPENTAVERNS_PARTY_LAUNCH_PREVIEW === '1',
   allocateCode(reserved) {
     let roomCode = code();
     while (sealedPreviewCodes.has(roomCode) || rooms.has(roomCode) || reserved.has(roomCode)) roomCode = code();
@@ -344,7 +349,7 @@ const partyRooms: PartyRoomBridge = {
     const spectators = new Map(launch.lineup.filter(member => member.role === 'spectator').map(member => [member.id,member.name]));
     const captain = launch.lineup.find(member => member.id === launch.hostId)!;
     const host = partySeatId(partyLink.launchId,captain.id);
-    const room = makeRoom({code:reservation.roomCode,inviteUrl:`http://127.0.0.1:${port}/t/${reservation.roomCode}`,gameId:launch.gameId,
+    const room = makeRoom({code:reservation.roomCode,inviteUrl:`${tailnetPilot?.origin ?? `http://127.0.0.1:${port}`}/t/${reservation.roomCode}`,gameId:launch.gameId,
       partyLink,host,seats,spectators,hostOnly:captain.role==='spectator'?{id:host,name:captain.name,token:captain.id}:undefined,
       seed:randomInt(0,0x100000000),debugSeed:false,pacing:'RELAXED',
       nightTransitSettings:launch.gameId==='night-transit'?{...night.defaultSettings}:undefined,
@@ -672,7 +677,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
   } catch (error) { send(res, 400, { error: error instanceof z.ZodError ? 'Check the details you entered.' : error instanceof Error ? error.message : 'Request failed.' }); }
 }
 const dist = resolve(fileURLToPath(new URL('../../web/dist', import.meta.url)));
-const partyApi = localPartyHandler(store.directory, partyPreviewKey, store.adminKey, undefined, partyRooms);
+const partyApi = localPartyHandler(store.directory, partyPreviewKey, store.adminKey, undefined, partyRooms, pilotOrigin);
 const asyncStore=(()=>{
   if(!partyPreviewKey||process.env.OPENTAVERNS_ASYNC_MOSAIC_PREVIEW!=='1')return null;
   try{return new AsyncMatchStore(store.directory);}catch{console.error('Local async Mosaic storage is unavailable.');return null;}
@@ -743,6 +748,20 @@ function serveNightHistory(req:IncomingMessage,res:ServerResponse) {
   }catch{return absent();}
 }
 const server = createServer(async (req, res) => {
+  if (tailnetPilot) {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    if (!tailnetPilot.accepts(req)) return send(res, 404, { error: 'Not found.' });
+    const path = req.url!.split('?', 1)[0]!;
+    const table = /^\/api\/tables\/([A-Z0-9]{6})(?:\/(?:start|setup))?$/.exec(path);
+    const isParty = path === '/api/parties' || path.startsWith('/api/parties/');
+    const isPage = req.method !== 'POST' && /^(?:\/|\/game-night(?:\/[a-f0-9]{48})?|\/t\/[A-Z0-9]{6}|\/assets\/[A-Za-z0-9_.-]+|\/favicon\.svg)$/.test(path);
+    if (!isPage && !isParty && !(table && rooms.get(table[1]!)?.partyLink)) {
+      return send(res, 404, { error: 'Not found.' });
+    }
+  }
   if(serveNightHistory(req,res))return;
   if(handleGuildforgeReplayPreview(guildforgeReplayPreview,req,res,code=>{const room=rooms.get(code);return room&&guildforgeReplayRoom(room);}))return;
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
@@ -854,9 +873,11 @@ const server = createServer(async (req, res) => {
 });
 const wss = new WebSocketServer({ noServer: true, maxPayload: 16000 });
 server.on('upgrade', (req, socket, head) => {
+  if (tailnetPilot && !tailnetPilot.accepts(req, true)) { socket.destroy(); return; }
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   if (url.pathname !== '/ws' || !sameOrigin(req)) { socket.destroy(); return; }
   const room = rooms.get((url.searchParams.get('table') || '').toUpperCase());
+  if (tailnetPilot && !room?.partyLink) { socket.destroy(); return; }
   const sessionToken = room?.partyLink ? partyRoomSession(req, room) : parse(req.headers.cookie || '').ot_session;
   if (!room || !sessionToken || (!viewer(room, sessionToken) && !room.spectators.has(sessionToken))) { socket.destroy(); return; }
   wss.handleUpgrade(req, socket, head, ws => {
@@ -927,7 +948,8 @@ server.on('upgrade', (req, socket, head) => {
     ws.on('close', () => { sockets.delete(ws); if (room.controllers.get(sessionToken) === ws) { const next = [...sockets].at(-1); if (next) room.controllers.set(sessionToken, next); else room.controllers.delete(sessionToken); } if (!sockets.size) { room.sockets.delete(sessionToken); reconnect(room, sessionToken, false); } });
   });
 });
-server.listen(port, loopbackOnly || partyPreviewKey || newGamesEnabled ? '127.0.0.1' : '0.0.0.0', () => { console.log(`OpenTaverns server listening on http://localhost:${port}`); console.log(`Host management (private): http://localhost:${port}/manage#key=${encodeURIComponent(store.adminKey)}`); console.log(`Table storage: ${store.directory} (${rooms.size} restored)`); });
+if (tailnetPilot) server.listen(tailnetPilot.socketPath, () => { console.log('Private Game Night pilot listening on its Unix socket.'); });
+else server.listen(port, loopbackOnly || partyPreviewKey || newGamesEnabled ? '127.0.0.1' : '0.0.0.0', () => { console.log(`OpenTaverns server listening on http://localhost:${port}`); console.log(`Host management (private): http://localhost:${port}/manage#key=${encodeURIComponent(store.adminKey)}`); console.log(`Table storage: ${store.directory} (${rooms.size} restored)`); });
 if(asyncStore&&process.env.OPENTAVERNS_ASYNC_MOSAIC_TIMER_PREVIEW==='1'){
   let after:string|null=null;
   const sweep=()=>{

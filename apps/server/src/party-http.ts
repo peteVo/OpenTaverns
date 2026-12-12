@@ -49,9 +49,9 @@ function localOrigin(req:IncomingMessage) {
   const host='127.0.0.1:'+req.socket.localPort;
   if(req.headers.host===host)return 'http://'+host;
 }
-export function linkedRoomActor(req:IncomingMessage,key:Buffer|null,partyId:string) {
+export function linkedRoomActor(req:IncomingMessage,key:Buffer|null,partyId:string, requestOrigin=localOrigin) {
   if(!key)return;
-  const origin=localOrigin(req);
+  const origin=requestOrigin(req);
   if(!origin||((req.method!=='GET'||req.headers.upgrade||req.headers.origin!==undefined)&&req.headers.origin!==origin))return;
   try{
     const cookie=guest(req);
@@ -77,7 +77,7 @@ export type PartyRoomBridge={
   removeUnstartedRoom:(snapshot:PartySnapshot)=>void;
 };
 
-export function localPartyHandler(directory:string,key:Buffer|null,adminKey:string,clock=()=>Math.floor(Date.now()/1000),rooms?:PartyRoomBridge) {
+export function localPartyHandler(directory:string,key:Buffer|null,adminKey:string,clock=()=>Math.floor(Date.now()/1000),rooms?:PartyRoomBridge, requestTransport=localOrigin) {
   if(key&&Buffer.byteLength(adminKey)===43&&cookieBytes(adminKey)&&timingSafeEqual(key,Buffer.from(adminKey,'base64url')))throw Error('The local party preview requires its own identity key.');
   const store=key?new PartyStore(directory):null;
   if(store&&key)requirePartyKey(directory,key,()=>store.load().length>0);
@@ -127,11 +127,12 @@ export function localPartyHandler(directory:string,key:Buffer|null,adminKey:stri
     const launching=req.method==='POST'&&!!id&&action==='launch'&&rooms?.allowLaunch;
     const canceling=req.method==='POST'&&!!id&&action==='cancel'&&!!rooms;
     if(!store||!key||(!checking&&!creating&&!reading&&!issuing&&!joining&&!changing&&!launching&&!canceling)||url.search||req.url!==url.pathname)return reply(res,404,errors.hidden);
-    const origin=localOrigin(req), requestOrigin=req.headers.origin;
+    const origin=requestTransport(req), requestOrigin=req.headers.origin;
     if(!origin||((!(reading||checking)||requestOrigin!==undefined)&&requestOrigin!==origin))return reply(res,404,errors.hidden);
     if(checking) {
       res.writeHead(204,{'cache-control':'no-store','cross-origin-resource-policy':'same-origin',
-        ...(rooms?.allowLaunch?{'x-opentaverns-party-launch':'1'}:{})});
+        ...(rooms?.allowLaunch?{'x-opentaverns-party-launch':'1'}:{}),
+        ...(origin.startsWith('https:')?{'x-opentaverns-party-tailnet':'1'}:{})});
       res.end();
       return;
     }
@@ -139,7 +140,7 @@ export function localPartyHandler(directory:string,key:Buffer|null,adminKey:stri
     try{session=guest(req);}catch{return reply(res,creating||joining?400:404,creating||joining?errors.invalid:errors.hidden);}
     if(!reading&&!/^application\/json(?:;\s*charset=utf-8)?$/i.test(req.headers['content-type']??''))return reply(res,415,errors.invalid);
     const fresh=!session;
-    const publishCookie=(value:string)=>{if(fresh)res.setHeader('set-cookie',serialize('ot_session',value,{httpOnly:true,sameSite:'lax',path:'/',maxAge:60*60*24*90}));};
+    const publishCookie=(value:string)=>{if(fresh)res.setHeader('set-cookie',serialize('ot_session',value,{httpOnly:true,sameSite:'lax',path:'/',secure:origin.startsWith('https:'),maxAge:60*60*24*90}));};
     if(creating) {
       let party:ReturnType<typeof createParty>;
       try{
