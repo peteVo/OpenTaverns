@@ -11,7 +11,7 @@ const scenarios = process.argv.includes('--development');
 const dataRoot = resolve(root, '.test-data');
 mkdirSync(dataRoot, { recursive: true });
 const dataDirectory = mkdtempSync(resolve(dataRoot, 'e2e-'));
-const server = spawn(process.execPath, [resolve(root, 'apps/server/dist/index.js'), '--port=3102', ...(scenarios ? ['--development'] : [])], { cwd: root, stdio: ['ignore','pipe','inherit'], env: { ...process.env, OPENTAVERNS_DATA_DIR: dataDirectory, OPENTAVERNS_ADMIN_KEY: 'e2e-only-key-abcdefghijklmnopqrstuvwxyz0123456789' } });
+const server = spawn(process.execPath, [resolve(root, 'apps/server/dist/index.js'), '--port=3102', '--loopback', ...(scenarios ? ['--development'] : [])], { cwd: root, stdio: ['ignore','pipe','inherit'], env: { ...process.env, OPENTAVERNS_DATA_DIR: dataDirectory, OPENTAVERNS_ADMIN_KEY: 'e2e-only-key-abcdefghijklmnopqrstuvwxyz0123456789' } });
 server.stdout.on('data', data => process.stdout.write(data.toString().split('\n').filter(line => !line.includes('Host management (private)')).join('\n')));
 let tests;
 const stop = () => { tests?.kill(); server.kill(); };

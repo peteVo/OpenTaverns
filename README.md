@@ -81,10 +81,10 @@ For a production-style local run:
 
 ```sh
 npm run build
-npm start -w @opentaverns/server
+npm start -w @opentaverns/server -- --loopback
 ```
 
-Open `http://localhost:3000`. The server serves the built client and WebSockets from one origin.
+Open `http://127.0.0.1:3000`. The server serves the built client and WebSockets from one origin on this computer only. For LAN play, use the separate Wi-Fi instructions below.
 
 The three new games also support nonplaying hosts. See the [ten-game synchronization record](docs/integration-publish-validation.md) for the integration checks and current publication scope.
 

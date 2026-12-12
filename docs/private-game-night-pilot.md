@@ -4,7 +4,7 @@
 
 ## Run the local rehearsal
 
-Use a disposable checkout on a trusted, network-isolated development machine with this repo's supported Node/npm, not a server with live rooms. Stop if TCP port 3107 is already in use; never terminate an unknown listener. Keep this port off the LAN: the fixture's final party-disabled check exercises the ordinary server's broader bind. The party transport itself requires direct IPv4 loopback; a tunnel, reverse proxy, LAN IP or forwarded-header exception is **not** a supported substitute. No cloud account, device, invite or real user data is needed.
+Use a disposable checkout on a trusted, network-isolated development machine with this repo's supported Node/npm, not a server with live rooms. Stop if TCP port 3107 is already in use; never terminate an unknown listener. The fixture uses the server's `--loopback` option, including when the party preview is switched off. Browser rehearsals use loopback as well. The party transport itself requires direct IPv4 loopback; a tunnel, reverse proxy, LAN IP or forwarded-header exception is **not** a supported substitute. No cloud account, device, invite or real user data is needed.
 
 From the checkout root:
 
@@ -52,4 +52,4 @@ Use an isolated staging build **only after the gates above pass**. Begin at the 
 | Recovery | Before/after result counts and winner correspondence, denied/allowed roles, restore duration, unchanged source/backup yes/no |
 | Decision | Blocker, severity, owner, sanitized evidence reference, rerun needed, approve / hold |
 
-**Hold** for any role leakage, duplicated/lost result, missing restore evidence, or inaccessible critical control. Keep the affected capability off. The remaining owner decisions are whether to authorize a staging destination and its operating/retention arrangements, and when people with the agreed devices can participate. Do not request keys or tester credentials in chat.
+**Hold** for any role leakage, duplicated/lost result, missing restore evidence, or inaccessible critical control. Keep the affected capability off. Current scope is same-computer rehearsal only. Staging, remote access and inviting testers are deferred; the human session above has not been run. Do not request keys or tester credentials in chat.

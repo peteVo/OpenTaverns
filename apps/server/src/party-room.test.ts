@@ -47,7 +47,7 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
   }
   async function start(preview: boolean, launch: boolean, history=true, historyKeyInput=historyKey, dataDirectory=directory) {
     output = '';
-    server = spawn(process.execPath, [bundle, '--development', '--port=3107'], {
+    server = spawn(process.execPath, [bundle, '--development', '--port=3107', '--loopback'], {
       stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, OPENTAVERNS_DATA_DIR: dataDirectory,
         OPENTAVERNS_PARTY_LOCAL_PREVIEW: preview ? '1' : '', OPENTAVERNS_PARTY_LAUNCH_PREVIEW: launch ? '1' : '',
         OPENTAVERNS_NIGHT_HISTORY_PREVIEW:history?'1':'',OPENTAVERNS_NIGHT_HISTORY_KEY:historyKeyInput,
