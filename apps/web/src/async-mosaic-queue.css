@@ -3,3 +3,4 @@
 .mosaic-queue li{margin-block:1rem}.mosaic-queue li p{margin-block:.25rem}
 .mosaic-queue :focus-visible{outline:3px solid currentColor;outline-offset:2px}
 .mosaic-queue-night{background:#20282b;color:#f8eed8;color-scheme:dark}.mosaic-queue-night a{color:#a7e4dc}
+.mosaic-queue-round{white-space:nowrap}

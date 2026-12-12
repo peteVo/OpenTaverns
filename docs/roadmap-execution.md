@@ -12,14 +12,14 @@ Updated December 12, 2026. [PLANS.md](../PLANS.md) defines acceptance; this page
 | M08 · Identity and friends | [Club design](club-identity-design.md) documents the provider, account, profile and consent foundations. | Complete a synthetic end-to-end account lifecycle on an isolated local adapter, including erasure/revocation. Use no real provider or migration until the data and consent boundaries are agreed. |
 | M09 · History and replay | Authorized Mosaic and Night Transit Game Night history, plus scoped Cipher/Guildforge replay previews. | Expand only after testing per-role projection and retention. Add account-linked history/stats only after M08 authorizes the correct source records. |
 | M10 · PWA and inbox | Default-off install help, neutral offline shell and private in-app inbox. | Verify real-device installation and expiry/cache behavior; keep push off pending consent, subscription cleanup and delivery testing. |
-| M11 · Async | Mosaic completes 20 browser turns; server fixtures exercise restart and deadline races. | Combine returning-player, timeout, and restart into one operator rehearsal. Validate actual inbox delivery before claiming reminders. |
+| M11 · Async | Mosaic completes 20 browser turns. A separate local browser rehearsal verifies the returning-player queue across restart and exact timeout. | Run these checks on an approved private host and verify actual inbox delivery before claiming hosted reminders. |
 | M12 · Matchmaking | Private Mosaic matcher and moderation rules have local tests. | Exercise private queue admission and cancellation at the app boundary. Public queues require private-pilot evidence, staffed moderation, retention and hosting decisions. Keep public queues off. |
 | M13 · Release | [Release checkpoint](release-checkpoint.md) records the last exact browser matrices and rollback notes. | Run clean exact default/preview suites after the next integration checkpoint. Then close human/device/assistive technology and live recovery gates, and record the approved merge candidate. |
 
 ## Development order from here
 
 1. Close the next concrete M03 gap using a real two-client or projected-role browser test rather than re-running an earlier fixture unchanged.
-2. After the Saigon Grid, Werewolf and Blackout expansions, advance the next local M08–M11 gate: combine the existing returning-player queue, timeout, and restart checks into a single M11 rehearsal, or cover M08 account lifecycle if it is ready. Do not build placeholders to mark a milestone complete.
+2. After the Saigon Grid, Werewolf and Blackout expansions, the combined M11 rehearsal is now recorded. Next, exercise the M08 synthetic account lifecycle across re-open, authenticated export, and revocation without mounting a live provider. Do not build placeholders to mark a milestone complete.
 3. Keep evaluating remaining M04 starter-only titles against the actual engine and existing learning coverage. Use real legal sequences, localized keyboard/touch checks, and no live room data.
 4. Batch the remaining operator decisions: owner-only Serve setup, narrow tailnet rules before anyone is invited, second-device/accessibility rehearsal, real provider/data policy, and public operations. These are not blockers for continuing local work.
 

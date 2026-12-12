@@ -32,7 +32,7 @@ export default function AsyncMosaicQueue(){
   <p role="status">{!current?t.loading:'failed' in current?t.failure:current.matches.length?t.updated:t.empty}</p>
   <button type="button" disabled={!current} onClick={()=>setAttempt(a=>a+1)}>{t.refresh}</button>
   {current&&'matches' in current&&current.matches.length>0&&<ol>{current.matches.map((m,i)=><li key={m.partyId}>
-   <a href={'/async-mosaic/'+m.partyId}>{t.open} {i+1}</a><p>{m.ownTurn?t.ready:t.waiting} · {t.round} {m.round}</p>
+   <a href={'/async-mosaic/'+m.partyId}>{t.open} {i+1}</a><p>{m.ownTurn?t.ready:t.waiting} · <span className="mosaic-queue-round">{t.round} {m.round}</span></p>
    <time dateTime={new Date(m.deadlineAt).toISOString()}>{time.format(m.deadlineAt)}</time>
   </li>)}</ol>}
  </main>;
