@@ -475,3 +475,8 @@ The read-only Luna review identified existing browser fixtures and untested inte
 
 - A two-client Mosaic match reproduced the disappearing active-match retry button in Daylight desktop and After Hours at 320px. The active button stays focusable but inactive during an attempt, then clears on successful reconnect. Verified the same match, board, committed revision and seat. No server/game rules change.
 - `npm run test:e2e -- reconnect-recovery.spec.ts table.spec.ts --output=.test-data/m03-active-reconnect-after` passed **13/13** on Omarchy, plus lint, typecheck and a production build. Visually inspected the narrow pending state. No physical devices, hosted network or screen readers used. The [roadmap execution checklist](roadmap-execution.md) distinguishes local work from real pilot and release gates.
+
+## 2026-12-12 — M04 Saigon Grid fee lesson
+
+- The opt-in lesson now uses four real engine actions: the learner rolls, buys Võ Văn Tần, ends the turn, and the guide rolls onto the same holding to pay a 22-Credit usage fee. The ledger distinguishes the 38-Credit upkeep, 220-Credit purchase and fee; the learner ends with 664 Credits. The deterministic exercise is not a full match and neither connects to nor changes live tables.
+- Three model checks passed. Chromium completed the preview in English, German and Vietnamese at 320px using keyboard/touch, with correct focus and no app API, WebSocket, cookie or storage access. The ordinary-build route-off case, typecheck, lint and build passed. Before/after Vietnamese captures showed the dice values now remain on one line beside the longer label. Physical devices and screen readers remain unverified.
