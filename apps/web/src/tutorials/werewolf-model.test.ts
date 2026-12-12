@@ -18,7 +18,7 @@ test('only the local Seer sees the genuine inspection; public night reveals no r
   const publicView = project(end.game, null);
   expect(publicView.self).toBeNull(); expect(publicView.players.every(p => p.role === null)).toBe(true);
   expect(publicView.history).toEqual(initialPublic.history);
-  expect(Object.keys(view(end)).sort()).toEqual(['attempt','day','note','phase','publicNight','selected','targets','version'].sort());
+  expect(Object.keys(view(end)).sort()).toEqual(['attempt','day','note','phase','publicNight','selected','survivors','targets','version'].sort());
   expect(confirm(end)).toBe(end);
 });
 test('alternate legal target resolves their own role; rejecting stale and invalid actions never advances time', () => {
@@ -31,4 +31,24 @@ test('alternate legal target resolves their own role; rejecting stale and invali
   const retry = stage(act(skip,{type:'retry'}),'guide-2');
   expect(act(retry,{type:'confirm',attempt:a.attempt,version:a.version})).toBe(retry);
   expect(retry.game).toEqual(s.game);
+});
+
+test('dawn is a real public transition and does not reveal the private note', () => {
+  const opening = create();
+  const discovery = confirm(stage(opening, 'guide-2'));
+  const dawn = {type:'dawn', attempt:discovery.attempt, version:discovery.version} as const;
+  expect(view(discovery)).toMatchObject({phase:'discovery', publicNight:true, survivors:null});
+  expect(act(opening, dawn)).toBe(opening);
+  expect(act(discovery, {...dawn, attempt:1})).toBe(discovery);
+  expect(act(discovery, {...dawn, version:0})).toBe(discovery);
+  const completed = act(discovery, dawn);
+  expect(completed.game.actionLog.slice(-2).map(entry => [entry.actor,entry.action.type])).toEqual([['@system','TIMEOUT'],['@system','TIMEOUT']]);
+  expect(view(completed)).toMatchObject({phase:'complete', publicNight:false, survivors:8, day:1, note:view(discovery).note});
+  const village = project(completed.game, null);
+  expect(village.phase).toBe('DAWN');
+  expect(village.players.every(p => p.role === null)).toBe(true);
+  expect(village.self).toBeNull();
+  expect(village.truth).toBeNull();
+  expect(project(completed.game, 'guide-2').self?.knowledge).toEqual([]);
+  expect(act(completed, dawn)).toBe(completed);
 });

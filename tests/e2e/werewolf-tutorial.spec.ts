@@ -11,7 +11,7 @@ test('Werewolf tutorial is absent by default', async ({page}) => {
 test.describe('private Werewolf preview', () => {
   test.skip(!preview,'Requires VITE_WEREWOLF_TUTORIAL=1');
   test.use({hasTouch:true,viewport:{width:320,height:760}});
-  test('private note, language switches, retry and skip without room traffic or storage', async ({page,context}) => {
+  test('private note, language switches, retry and skip without room traffic or storage', async ({page,context}, info) => {
     await page.goto('/');
     const entry = page.getByRole('link',{name:'Learn Werewolf'});
     await expect(entry).toHaveAttribute('href',route+'?lang=en');
@@ -36,11 +36,27 @@ test.describe('private Werewolf preview', () => {
     await expect(page.getByRole('heading',{name:'Private discovery'})).toBeFocused();
     await expect(page.getByRole('status')).toHaveText('Night 1 · Bela: Werewolf');
     await expect(page.getByRole('region',{name:'Village square'})).not.toContainText(/Bela|Werewolf/);
+    const dawn = page.getByRole('button',{name:'See the village at dawn'});
+    expect((await dawn.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await dawn.press('Enter');
+    await expect(page.getByRole('heading',{name:'Private discovery'})).toBeFocused();
+    await expect(page.getByRole('region',{name:'Village square'})).toContainText('Dawn 1');
+    await expect(page.getByRole('region',{name:'Village square'})).not.toContainText(/Bela|Werewolf/);
+    await expect(page.getByRole('status')).toHaveText('Night 1 · Bela: Werewolf');
     await page.getByRole('combobox').selectOption('de');
     await expect(page.getByRole('status')).toHaveText('Nacht 1 · Bela: Werwolf');
+    await expect(page.getByRole('region',{name:'Dorfplatz'})).toContainText('Morgengrauen 1');
     await page.getByRole('button',{name:'Erneut versuchen'}).tap();
     await expect(page.getByRole('button',{name:'Bela',exact:true})).toBeFocused();
     await page.getByRole('combobox').selectOption('vi');
+    await page.getByRole('button',{name:'Bela',exact:true}).tap();
+    await page.getByRole('button',{name:'Xem vai người này'}).tap();
+    await page.getByRole('button',{name:'Xem làng lúc bình minh'}).tap();
+    await expect(page.getByRole('region',{name:'Quảng trường làng'})).toContainText('Bình minh 1');
+    await expect(page.getByRole('region',{name:'Quảng trường làng'})).not.toContainText(/Bela|Ma sói/);
+    await expect(page.getByRole('status')).toHaveText('Đêm 1 · Bela: Ma sói');
+    await page.screenshot({path:info.outputPath('dawn-phone-vi.png'),fullPage:true});
+    await page.getByRole('button',{name:'Thử lại'}).tap();
     await page.getByRole('button',{name:'Bỏ qua bài học'}).tap();
     await expect(page.getByRole('heading',{name:'Đã bỏ qua bài học'})).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

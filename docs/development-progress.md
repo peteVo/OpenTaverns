@@ -480,3 +480,8 @@ The read-only Luna review identified existing browser fixtures and untested inte
 
 - The opt-in lesson now uses four real engine actions: the learner rolls, buys Võ Văn Tần, ends the turn, and the guide rolls onto the same holding to pay a 22-Credit usage fee. The ledger distinguishes the 38-Credit upkeep, 220-Credit purchase and fee; the learner ends with 664 Credits. The deterministic exercise is not a full match and neither connects to nor changes live tables.
 - Three model checks passed. Chromium completed the preview in English, German and Vietnamese at 320px using keyboard/touch, with correct focus and no app API, WebSocket, cookie or storage access. The ordinary-build route-off case, typecheck, lint and build passed. Before/after Vietnamese captures showed the dice values now remain on one line beside the longer label. Physical devices and screen readers remain unverified.
+
+## 2026-12-12 — M04 Werewolf public dawn lesson
+
+- The opt-in Seer exercise now progresses from the real private inspection through the engine's remaining night windows to public dawn. The village shows only the day and number of players still in the game; the selected name and role stay in a separately labeled private note. The scripted fixture teaches the information boundary, not a full social deduction match.
+- Three model checks passed, including original viewer versus public projections and stale/duplicate actions. The enabled and ordinary route-off Chromium cases passed, with EN/DE/VI, keyboard/touch, focus, no room traffic or storage writes, and a visually checked 320px Vietnamese capture. Lint, typecheck and both builds passed. No physical device or live room was used.
