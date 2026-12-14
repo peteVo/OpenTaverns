@@ -107,3 +107,5 @@ Per-viewer projections expose only the viewer's own locked program during planni
 ## Night Transit: role projections and public-knowledge deduction
 
 `packages/night-transit` owns the original transit graph, secret Shadow state, five assigned agents, tickets, atomic Double Moves, exact sightings, outcome timing, public history and deduction. Public events are separate from private route truth. The server projects each authenticated seat; spectators and the Shadow never receive Detective notes/pings, and Detectives never receive live Shadow locations. Coordination uses private revisions without resetting the movement deadline. The lazy renderer operates an original SVG map and shared Rules. Bots receive role-authorized views. See [the engine guide](night-transit-engine.md).
+
+The optional loopback-only Tidecall Game Night scorecard verifies exact authoritative terminal reconstruction. The durable projection stores ten rounds of Forecast and scoring arithmetic with numbered seats, no hands, raw moves, cards, or names. Only original playing members still seated as players can open it.

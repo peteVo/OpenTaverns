@@ -94,3 +94,8 @@
   .blackout-recap-controls label{grid-column:1/-1}
   .blackout-recap-controls button{white-space:normal;overflow-wrap:anywhere}
 }
+.tidecall-scorecard ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.5rem;padding:0;list-style:none}
+.tidecall-scorecard li{display:block;min-width:0;padding:.65rem;border:1px solid var(--club-line)}
+.tidecall-scorecard dl{margin:.5rem 0 0}
+.tidecall-scorecard dl div{display:flex;justify-content:space-between;gap:.45rem;line-height:1.55}
+.tidecall-scorecard dd{margin:0;font-variant-numeric:tabular-nums;font-weight:700}

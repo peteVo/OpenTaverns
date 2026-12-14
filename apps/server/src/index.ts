@@ -17,6 +17,7 @@ import type { AsyncMosaic } from './async-match';
 import { PartyInboxStore, partyInboxHandler } from './party-inbox';
 import { captureMosaicArchive } from './mosaic-archive';
 import { MosaicArchiveStore, mosaicHistoryLifetimeMs } from './mosaic-archive-store';
+import { TidecallScorecardStore,tidecallScorecardLifetimeMs } from './tidecall-scorecard-store';
 import { BlackoutRecapStore, blackoutRecapLifetimeMs } from './blackout-recap-store';
 import { StarloomArchiveStore } from './starloom-archive-store';
 import { starloomHistoryLifetimeMs } from './starloom-archive';
@@ -120,6 +121,18 @@ const blackoutRecap=(()=>{
     recap.prune();
     return recap;
   }catch{console.error('Local Blackout recap storage is unavailable.');return null;}
+})();
+const tidecallScorecards=(()=>{
+  if(!partyPreviewKey||tailnetPilot||process.env.OPENTAVERNS_TIDECALL_SCORECARD_PREVIEW!=='1')return null;
+  try{
+    const raw=process.env.OPENTAVERNS_TIDECALL_SCORECARD_KEY,key=readPartyPreviewKey(true,'1',raw);
+    if(!key||[store.adminKey,process.env.OPENTAVERNS_PARTY_IDENTITY_KEY,process.env.OPENTAVERNS_NIGHT_HISTORY_KEY,
+      process.env.OPENTAVERNS_BLACKOUT_RECAP_KEY,process.env.OPENTAVERNS_STARLOOM_HISTORY_KEY,
+      process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY].includes(raw))throw Error('Separate key required.');
+    const cards=new TidecallScorecardStore(store.directory,key);
+    cards.prune();
+    return cards;
+  }catch{console.error('Local Tidecall scorecard storage is unavailable.');return null;}
 })();
 const nightArchive=(()=>{
   if(!partyPreviewKey||process.env.OPENTAVERNS_NIGHT_HISTORY_PREVIEW!=='1')return null;
@@ -411,6 +424,20 @@ const partyRooms: PartyRoomBridge = {
     return !!room?.game && (room.game.phase==='GAME_OVER'||room.game.phase==='MATCH_OVER') && matchesCompletedPartyRoom(partyId,entry,room);
   },
   archiveCompleted(partyId,entry) {
+    if(entry.gameId==='tidecall'){
+      if(!tidecallScorecards||Date.now()-entry.completedAt>=tidecallScorecardLifetimeMs)return;
+      const room=rooms.get(entry.roomCode),game=room?.game as tidecall.Game|null|undefined;
+      if(!room?.partyLink||room.debugSeed||game?.phase!=='MATCH_OVER'||!matchesCompletedPartyRoom(partyId,entry,room))return;
+      const {launchId}=room.partyLink;
+      if(room.seats.some(s=>s.bot||!s.token||!/^[-_A-Za-z0-9]{43}$/.test(s.token)||
+        Buffer.from(s.token,'base64url').toString('base64url')!==s.token||partySeatId(launchId,s.token)!==s.id))return;
+      try{
+        if(JSON.stringify(getPartyResult('tidecall',game))!==JSON.stringify(entry.result))return;
+        tidecallScorecards.save(partyId,entry.matchId,entry.completedAt,game,room.seats.map(s=>({seatId:s.id,memberId:s.token!})));
+      }catch{/* Scorecards never interrupt a finished party or startup. */}
+      return;
+    }
+
     if(entry.gameId==='blackout'){
       if(!blackoutRecap||Date.now()-entry.completedAt>=blackoutRecapLifetimeMs)return;
       const room=rooms.get(entry.roomCode),game=room?.game as blackout.Game|null|undefined;
@@ -860,6 +887,29 @@ function serveBlackoutRecap(req:IncomingMessage,res:ServerResponse){
     send(res,200,result);return true;
   }catch{return absent();}
 }
+const tidecallScorecardPath=/^\/api\/parties\/([a-f0-9]{48})\/tidecall-scorecard(?:\/([a-f0-9]{24}))?$/;
+function serveTidecallScorecard(req:IncomingMessage,res:ServerResponse){
+  const raw=req.url??'';
+  if(!/^\/api\/parties\/[a-f0-9]{48}\/tidecall-scorecard(?:[/?]|$)/.test(raw))return false;
+  res.setHeader('Cross-Origin-Resource-Policy','same-origin');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  const absent=()=>{send(res,404,{error:'Scorecard not found.'});return true;};
+  const match=tidecallScorecardPath.exec(raw),names=req.rawHeaders.filter((_,i)=>!(i%2)).map(k=>k.toLowerCase());
+  const site=req.headers['sec-fetch-site'], origin=req.headers.origin;
+  if(!match||!tidecallScorecards||req.method!=='GET'||req.headers.upgrade||
+    (site!==undefined&&site!=='same-origin')||(origin===undefined&&site!=='same-origin')||
+    ['host','origin','cookie','sec-fetch-site'].some(n=>names.filter(k=>k===n).length>1))return absent();
+  const [,partyId,matchId]=match;
+  const actor=linkedRoomActor(req,partyPreviewKey,partyId!);
+  if(!actor)return absent();
+  try{
+    const party=partyApi.asyncParty(partyId!,actor);
+    if(!party?.member||!party.players.some(p=>p.id===actor))return absent();
+    const result=matchId?tidecallScorecards.scorecard(partyId!,matchId,actor):{matches:tidecallScorecards.list(partyId!,actor)};
+    if(!result)return absent();
+    send(res,200,result);return true;
+  }catch{return absent();}
+}
 const server = createServer(async (req, res) => {
   if (tailnetPilot) {
     res.setHeader('Cache-Control', 'no-store');
@@ -875,7 +925,7 @@ const server = createServer(async (req, res) => {
       return send(res, 404, { error: 'Not found.' });
     }
   }
-  if(serveNightHistory(req,res)||serveStarloomHistory(req,res)||serveBlackoutRecap(req,res))return;
+  if(serveNightHistory(req,res)||serveStarloomHistory(req,res)||serveBlackoutRecap(req,res)||serveTidecallScorecard(req,res))return;
   if(handleGuildforgeReplayPreview(guildforgeReplayPreview,req,res,code=>{const room=rooms.get(code);return room&&guildforgeReplayRoom(room);}))return;
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   if (url.pathname === '/api/previews/new-games') { send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:newGamesEnabled}:{error:'Method not allowed.'}); return; }
@@ -886,6 +936,10 @@ const server = createServer(async (req, res) => {
     res.setHeader('Cross-Origin-Resource-Policy','same-origin');
     res.setHeader('X-Content-Type-Options','nosniff');
     return send(res,404,{error:'Replay not found.'});
+  }
+  if(url.pathname==='/api/previews/tidecall-scorecard'){
+    if(req.url!==url.pathname)return send(res,404,{error:'Scorecard not found.'});
+    return send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:!!tidecallScorecards}:{error:'Method not allowed.'});
   }
   if(url.pathname==='/api/previews/blackout-recap'){
     if(req.url!==url.pathname)return send(res,404,{error:'Recap not found.'});
@@ -1096,6 +1150,7 @@ const replayArchives = [
   {archive:nightArchive,label:'Night Transit'},
   {archive:starloomArchive,label:'Starloom'},
   {archive:blackoutRecap,label:'Blackout'},
+  {archive:tidecallScorecards,label:'Tidecall'},
   {archive:cipherReplayPreview,label:'Cipher'},
   {archive:guildforgeReplayPreview,label:'Guildforge'},
 ].filter(entry=>entry.archive!=null);
