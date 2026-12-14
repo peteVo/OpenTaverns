@@ -155,6 +155,14 @@ test('a new offline worker waits for the shelf update button and replaces only i
     await update.press('Enter');
     await page.waitForFunction(old=>!!navigator.serviceWorker.controller&&navigator.serviceWorker.controller!==old,previous);
     await previous.dispose();
+    const status=page.locator('.pwa-shelf-tools').getByRole('status');
+    await expect(status).toHaveText('Offline shelf updated.');
+    await expect(status).toBeFocused();
+    await page.locator('select.club-language').focus();
+    await page.locator('select.club-language').selectOption('de');
+    await expect(status).toHaveText('Das Offline-Spieleregal wurde aktualisiert.');
+    await expect(page.locator('select.club-language')).toBeFocused();
+    await page.locator('select.club-language').selectOption('en');
     await expect.poll(()=>page.evaluate(async()=>(await caches.keys()).sort())).toEqual(['another-feature','opentaverns:neutral-shell:2']);
     await expect(update).toHaveCount(0);
     expect(await page.evaluate(async()=>{

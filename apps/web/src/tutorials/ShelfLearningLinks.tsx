@@ -14,7 +14,7 @@ const practice: Partial<Record<GameId, boolean>> = {
   mosaic: flags.mosaicPracticeEnabled, wildways: flags.wildwaysPracticeEnabled,
   'clockwork-couriers': flags.clockworkPracticeEnabled, starloom: flags.starloomPracticeEnabled,
   tidecall: flags.tidecallPracticeEnabled, guildforge: flags.guildforgePracticeEnabled,
-  'night-transit': flags.nightTransitPracticeEnabled,
+  'night-transit': flags.nightTransitPracticeEnabled, 'saigon-grid': flags.saigonGridPracticeEnabled,
 };
 const copy = {
   en: {

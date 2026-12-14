@@ -26,7 +26,7 @@ import { ClubLobby, ConnectionNotice } from './ClubLobby';
 import { ClubWordmark, useClubPreferences } from './ClubPreferences';
 import { lobbyText } from './lobby-text';
 import { gameNightEnabled, gameNightLabel, gameNightReturn } from './game-night-preview';
-import { starloomPracticeEnabled, tidecallPracticeEnabled, cipherTutorialEnabled, guildforgePracticeEnabled, guildforgeTutorialEnabled, hearthlandsTutorialEnabled, mosaicPracticeEnabled, saigonGridTutorialEnabled, werewolfTutorialEnabled, blackoutTutorialEnabled, clockworkPracticeEnabled, clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitPracticeEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysPracticeEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
+import { starloomPracticeEnabled, tidecallPracticeEnabled, cipherTutorialEnabled, guildforgePracticeEnabled, guildforgeTutorialEnabled, hearthlandsTutorialEnabled, mosaicPracticeEnabled, saigonGridTutorialEnabled, saigonGridPracticeEnabled, werewolfTutorialEnabled, blackoutTutorialEnabled, clockworkPracticeEnabled, clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitPracticeEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysPracticeEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
 
 const sharedLobbies = import.meta.env.VITE_LEGACY_LOBBIES !== '1';
 
@@ -97,6 +97,7 @@ const CipherTutorial = cipherTutorialEnabled ? lazy(() => import('./tutorials/Ci
 const GuildforgeTutorial = guildforgeTutorialEnabled ? lazy(() => import('./tutorials/GuildforgeTutorial')) : null;
 const GuildforgePractice = guildforgePracticeEnabled ? lazy(() => import('./tutorials/GuildforgePractice')) : null;
 const TidecallTutorial = tidecallTutorialEnabled ? lazy(() => import('./tutorials/TidecallTutorial')) : null;
+const SaigonGridPractice = saigonGridPracticeEnabled ? lazy(() => import('./tutorials/SaigonGridPractice')) : null;
 const SaigonGridTutorial = saigonGridTutorialEnabled ? lazy(() => import('./tutorials/SaigonGridTutorial')) : null;
 const WerewolfTutorial = werewolfTutorialEnabled ? lazy(() => import('./tutorials/WerewolfTutorial')) : null;
 const BlackoutTutorial = blackoutTutorialEnabled ? lazy(() => import('./tutorials/BlackoutTutorial')) : null;
@@ -331,7 +332,7 @@ function App() {
           : room.gameId === 'werewolf' ? <Werewolf room={room} connected={connected} {...actions} configure={configureWerewolf} clubLobby={lobby}/>
           : room.gameId === 'tidecall' ? <Tidecall room={room} connected={connected} {...actions}/>
           : room.gameId === 'blackout' ? <Blackout room={room} {...actions}/>
-          : room.gameId === 'saigon-grid' ? <SaigonGrid room={room} {...actions}/>
+          : room.gameId === 'saigon-grid' ? <SaigonGrid room={room} connected={connected} {...actions}/>
           : <Hearthlands room={room} {...actions}/>}
       </Suspense>
     </>;
@@ -359,6 +360,7 @@ const Lesson = location.pathname === '/learn/mosaic' ? MosaicTutorial
   : location.pathname === '/learn/night-transit' ? NightTransitTutorial
   : location.pathname === '/practice/night-transit' ? NightTransitPractice
   : location.pathname === '/learn/tidecall' ? TidecallTutorial
+  : location.pathname === '/practice/saigon-grid' ? SaigonGridPractice
   : location.pathname === '/learn/saigon-grid' ? SaigonGridTutorial
   : location.pathname === '/learn/werewolf' ? WerewolfTutorial
   : location.pathname === '/learn/blackout' ? BlackoutTutorial

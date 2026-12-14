@@ -5,3 +5,5 @@
 .pwa-shelf-tools summary{box-sizing:border-box;cursor:pointer;min-height:44px;padding:.6rem 1rem;border:2px solid #e4b876;border-radius:4px;font:600 1rem/1.3 system-ui}
 .pwa-shelf-tools summary:focus-visible{outline:3px solid #e4b876;outline-offset:3px}
 .pwa-shelf-tools details p{margin:.65rem 0 0;font:1rem/1.45 system-ui}
+.pwa-shelf-status{color:#f1eee3;width:min(100%,36rem);margin:.35rem 0;font:1rem/1.45 system-ui}
+.pwa-shelf-status:focus{outline:2px solid #e4b876;outline-offset:3px}

@@ -2,3 +2,15 @@
 .sg-lesson *{box-sizing:border-box}.sg-lesson header,.sg-lesson article{max-width:44rem;margin:auto}.sg-lesson header,.sgl-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6rem}.sg-lesson header label,.sg-lesson a{display:inline-flex;align-items:center;gap:.4rem;min-height:44px}.sg-lesson a{color:#743322}.sg-lesson select,.sg-lesson button{min-height:44px;font:inherit}
 .sg-lesson article{background:#fffaf0;border:1px solid #65513d;border-top:7px double #793e2a;padding:clamp(.85rem,4vw,2.2rem);margin-top:1rem}.sgl-kicker,.sg-lesson footer{font:600 .85rem/1.6 system-ui,sans-serif;color:#65402d}.sg-lesson h1,.sg-lesson h2{font-family:Fraunces,Georgia,serif;line-height:1.13;margin:.5rem 0;overflow-wrap:anywhere}.sg-lesson h1{font-size:clamp(2rem,7vw,3.8rem)}.sgl-map{color:#8e5335;background:repeating-linear-gradient(90deg,transparent 0 30px,#eadcc6 30px 31px);border-block:1px solid #9a8065;margin:1.1rem 0}.sgl-map svg{display:block;width:100%;height:54px;fill:#673624}
 .sg-lesson dl{margin:1rem 0;border-top:1px dashed #84684e}.sg-lesson dl div{display:flex;justify-content:space-between;border-bottom:1px dashed #84684e;padding:.35rem 0;gap:1rem}.sg-lesson dd{font-weight:bold;font-variant-numeric:tabular-nums;margin:0;white-space:nowrap;flex-shrink:0}.sg-lesson button{background:#234e40;color:#fff;border:1px solid #183f32;padding:.5rem 1rem;font-weight:bold;cursor:pointer}.sgl-actions{justify-content:flex-start}.sgl-actions button+button{background:transparent;color:#4f3927;border-color:#785d42}.sg-lesson :focus-visible{outline:3px solid #125daf;outline-offset:3px}.sg-lesson footer{margin-top:1.4rem}
+
+.sgp-standings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin-block:1.2rem}
+.sgp-standings div{display:grid;gap:.2rem;align-content:start;min-width:0;padding:.6rem;border-top:1px solid #84684e;background:#f4ede0;overflow-wrap:anywhere}
+.sgp-decision{border:1px solid #84684e;padding:clamp(.65rem,2.4vw,1.3rem);margin-bottom:1rem}
+.sgp-form{display:flex;align-items:end;flex-wrap:wrap;gap:.65rem;margin-block:.6rem}
+.sgp-form label{display:grid;gap:.2rem;min-width:0;max-width:100%}
+.sgp-form input,.sgp-form select{min-height:44px;width:100%;max-width:100%;font:inherit}
+.sg-practice details{border-bottom:1px dashed #84684e}
+.sg-practice summary{display:list-item;min-height:44px;padding:.6rem 0;color:#743322;font-weight:700;cursor:pointer}
+.sg-practice ul{padding-inline-start:1.3rem;overflow-wrap:anywhere}
+.sg-practice li{margin-block:.35rem}
+.sg-practice li .sgl-actions{margin-top:.35rem}

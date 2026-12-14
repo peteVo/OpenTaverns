@@ -146,3 +146,8 @@
 @media(min-width:1001px){
   .grid-game[data-theme=after-hours] .grid-center-map{mask-image:linear-gradient(90deg,transparent 4%,#000 38%)}
 }
+.grid-auction-controls button{min-height:44px}
+.grid-auction-controls button[aria-disabled=true]{opacity:.64;cursor:not-allowed}
+.grid-auction-controls button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.grid-auction-controls{display:grid;gap:11px;min-width:0}
+.grid-auction-controls .grid-error{color:#ffd2b8;margin:0}
