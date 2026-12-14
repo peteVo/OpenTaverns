@@ -158,3 +158,18 @@
 .bo-game[data-theme=after-hours] .bo-primary:hover:not(:disabled){background:#ffd8a4;border-color:#ffd8a4}
 .bo-game[data-theme=after-hours] .bo-invite{background:var(--bo-paper);color:var(--bo-ink)}
 .bo-game[data-theme=after-hours] .bo-role-head button{min-width:44px;min-height:44px}
+.bo-game .bo-response-control > .bo-response-error {
+  margin: .55rem 0 0;
+  padding: .5rem .65rem;
+  border-inline-start: 3px solid currentColor;
+  background: #faebdb;
+  color: #63281e;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.bo-game[data-theme=after-hours] .bo-response-control > .bo-response-error {
+  background: #362925;
+  color: #ffd2be;
+}
+
+.bo-response-control { scroll-margin-block: .5rem; }
