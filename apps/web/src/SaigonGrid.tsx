@@ -7,10 +7,11 @@ import type { RulesLocale } from './Rules';
 import { RulesButton } from './Rules';
 import './saigon-grid.css';
 
-type Room = { partyId?: string; code: string; inviteUrl: string; gameId: 'saigon-grid'; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean }[]; game: View | null };
+type Room = { partyId?: string; matchId:string; code: string; inviteUrl: string; gameId: 'saigon-grid'; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean }[]; game: View | null };
 type Props = { room: Room; connected: boolean; send: (action: Action) => void; start: () => void; manageBot: (replaceSeatId?: string) => Promise<void>; error: string };
 const money = (n: number) => `${n.toLocaleString()} Cr`;
 const emptySide = (): TradeSide => ({ credits: 0, assets: [] });
+const sameSide = (a:TradeSide,b:TradeSide) => a.credits===b.credits && a.assets.length===b.assets.length && a.assets.every((asset,i)=>asset===b.assets[i]);
 const sideName = (side: TradeSide) => [side.credits ? money(side.credits) : '', ...side.assets.map(id => board[id]!.name)].filter(Boolean).join(' · ') || 'Nothing';
 const symbol: Record<string, string> = { start: '↗', hub: '⇆', company: '◈', city: '✳', civic: '✧', fee: '−', review: '⌂', called: '!', neutral: '○', street: '▥' };
 function place(index: number) { if (index <= 7) return { gridRow: 8, gridColumn: index + 1 }; if (index <= 14) return { gridRow: 15 - index, gridColumn: 8 }; if (index <= 21) return { gridRow: 1, gridColumn: 22 - index }; return { gridRow: index - 20, gridColumn: 1 }; }
@@ -76,6 +77,14 @@ function GridAuctionControls({ auction, self, connected, error, locale, send }: 
   </div>;
 }
 
+const tradeRecovery = {
+  en:{failure:'The trade was not accepted. Review the current offer and your draft, then try again.',
+    expired:'The offer you were countering changed or is gone. Your draft was kept.', reuse:'Use draft as a new proposal', counter:'Send counteroffer'},
+  de:{failure:'Der Handel wurde nicht angenommen. Prüfe das aktuelle Angebot und deinen Entwurf und versuche es erneut.',
+    expired:'Das ursprüngliche Angebot hat sich geändert oder ist nicht mehr verfügbar. Dein Entwurf bleibt erhalten.', reuse:'Entwurf als neues Angebot verwenden', counter:'Gegenangebot senden'},
+  vi:{failure:'Giao dịch chưa được chấp nhận. Hãy xem đề nghị hiện tại và bản nháp rồi thử lại.',
+    expired:'Đề nghị ban đầu đã thay đổi hoặc không còn. Bản nháp vẫn được giữ lại.', reuse:'Dùng bản nháp làm đề nghị mới', counter:'Gửi đề nghị đối ứng'},
+};
 export default function SaigonGrid({ room, connected, send, start, manageBot, error }: Props) {
   const game = room.game;
   const { afterHours, toggleTheme, locale } = useClubPreferences();
@@ -83,6 +92,10 @@ export default function SaigonGrid({ room, connected, send, start, manageBot, er
   const [to, setTo] = useState('');
   const [give, setGive] = useState<TradeSide>(emptySide());
   const [receive, setReceive] = useState<TradeSide>(emptySide());
+  const [counter, setCounter] = useState<number|null>(null);
+  const [tradePending, setTradePending] = useState<number|null>(null);
+  const tradeAlert = useRef<HTMLParagraphElement>(null);
+  const submittedDraft = useRef<{revision:number;to:string;give:TradeSide;receive:TradeSide;counter:number|null}|null>(null);
   const [help, setHelp] = useState(() => localStorage.getItem('grid_help_seen') !== 'yes');
   const [selected, setSelected] = useState<number | null>(null);
   const [invite, setInvite] = useState(false);
@@ -113,6 +126,24 @@ export default function SaigonGrid({ room, connected, send, start, manageBot, er
     window.addEventListener('resize', updateLayout);
     return () => window.removeEventListener('resize', updateLayout);
   }, []);
+  useEffect(()=>{
+    submittedDraft.current=null;setTo('');setGive(emptySide());setReceive(emptySide());setCounter(null);setTradePending(null);
+  },[room.code,room.matchId]);
+  useEffect(()=>{
+    if(tradePending!==null&&(error||!connected||game?.revision!==tradePending))setTradePending(null);
+    if(error&&tab==='trade')tradeAlert.current?.scrollIntoView({block:'nearest'});
+  },[error,connected,tab,game?.revision,tradePending]);
+  useEffect(()=>{
+    const draft=submittedDraft.current;
+    if(!draft||!game||(!error&&connected&&game.revision===draft.revision))return;
+    submittedDraft.current=null;
+    const offer=game.trade;
+    if(offer?.revision===draft.revision+1&&offer.from===room.self&&offer.to===draft.to&&
+      sameSide(offer.give,draft.give)&&sameSide(offer.receive,draft.receive)&&
+      to===draft.to&&counter===draft.counter&&give===draft.give&&receive===draft.receive){
+      setGive(emptySide());setReceive(emptySide());setCounter(null);
+    }
+  },[game,error,connected,room.self,to,give,receive,counter]);
   const isHost = room.isHost;
   const minimum = 2;
   if (!game) return <main className="grid-lobby"><header className="grid-lobby-head"><a href="/" className="brand">OPEN<span>TAVERNS</span></a><span>SAIGON GRID / TABLE {room.code}</span><RulesButton gameId="saigon-grid"/></header><div className="grid-lobby-intro"><div><span className="grid-kicker">A CITY AT THE TABLE</span><h1>The city is yours<br/>to negotiate.</h1><p>Gather 2–6 players, add Couriers, or keep a seat for spectators. Every street has a price. Every deal has a story.</p></div><div className="grid-lobby-route" aria-hidden="true"><span>01</span><i/><span>07</span><i/><span>14</span><i/><span>21</span></div></div><section className="grid-invitation"><div><small>INVITATION / {room.code}</small><strong>{room.inviteUrl}</strong><CopyInviteButton url={room.inviteUrl} label="Copy link ↗"/></div><QRCodeSVG value={room.inviteUrl} size={130} level="M" marginSize={3} title="Scan to join Saigon Grid"/></section><section className="grid-lobby-bottom"><div><h2>At this table <span>{room.seats.length} / 6</span></h2><div className="grid-seat-list">{room.seats.map((seat,i) => <div key={seat.id}><span>{String(i+1).padStart(2,'0')}</span><strong>{seat.name}</strong><small>{seat.bot ? 'Courier bot' : seat.id === room.host ? 'Host' : seat.connected ? 'Here' : 'Away'}</small>{isHost && !seat.bot && !seat.connected && seat.id !== room.self && <button onClick={() => void manageBot(seat.id)}>Replace with bot</button>}</div>)}</div></div><aside><p className="grid-lobby-readiness" aria-live="polite">{room.seats.some(s => !s.bot && !s.connected) ? "Reconnect every player who is Away before the table can begin." : room.seats.length < minimum ? `Invite ${minimum - room.seats.length} more ${minimum - room.seats.length === 1 ? "player" : "players"}, or add Couriers, to open the city.` : "The table is ready. Start when everyone has joined."}</p><p>One roll starts a journey. Unclaimed streets can be bought or sent to auction. The last solvent player owns the city.</p>{isHost && <><button className="grid-secondary" disabled={room.seats.length >= 6} onClick={() => void manageBot()}>Add a Courier bot +</button><button className="grid-primary" disabled={room.seats.length < minimum || room.seats.some(s => !s.bot && !s.connected)} onClick={start}>Begin Saigon Grid <span>↗</span></button></>}{room.spectator && <p>You are watching this table.</p>}{error && <p role="alert" className="grid-error">{error}</p>}</aside></section></main>;
@@ -124,6 +155,26 @@ export default function SaigonGrid({ room, connected, send, start, manageBot, er
   const debt = game.debt;
   const other = game.players.filter(p => p.id !== room.self && !p.eliminated);
   const offer = game.trade;
+  const tradeText=tradeRecovery[locale];
+  const tradeBusy=tradePending!==null||!connected;
+  const tradePhase=game.phase==='MAIN_ACTION'||game.phase==='DEBT_RESOLUTION';
+  const counterExpired=counter!==null&&(offer?.id!==counter||offer.to!==room.self||offer.from!==to);
+  const recipient=other.find(p=>p.id===to);
+  const sideAvailable=(side:TradeSide,player:Player|undefined)=>!!player&&Number.isSafeInteger(side.credits)&&
+    side.credits<=player.credits&&side.assets.every(id=>game.holdings.some(h=>h.space===id&&h.owner===player.id&&!h.development));
+  const canSend=!!self&&!self.eliminated&&tradePhase&&!counterExpired&&sideAvailable(give,self)&&sideAvailable(receive,recipient)&&
+    !!(give.credits||receive.credits||give.assets.length||receive.assets.length);
+  function tradeSend(action:Action){
+    if(tradeBusy||!game)return;
+    setTradePending(game.revision);
+    send(action);
+  }
+  function submitDraft(){
+    if(!canSend||!game||tradeBusy)return;
+    submittedDraft.current={revision:game.revision,to,give,receive,counter};
+    tradeSend(counter===null?{type:'PROPOSE_TRADE',to,give,receive}:{type:'COUNTER_TRADE',trade:counter,give,receive});
+  }
+
   const canAct = active && !self?.eliminated;
   const showMobileRollAction = compactLayout && game.phase === 'ROLL_REQUIRED' && canAct;
   const auctionMine = auction?.active.includes(room.self || '') && auction.leader !== room.self;
@@ -147,8 +198,42 @@ export default function SaigonGrid({ room, connected, send, start, manageBot, er
     {debt && <div className="grid-decision grid-debt"><small>DEBT RESOLUTION</small><h2>{debt.debtor === room.self ? 'You can raise Credits.' : `${game.players.find(p => p.id === debt.debtor)?.name} is resolving debt.`}</h2><dl><div><dt>You owe</dt><dd>{money(debt.amount)}</dd></div><div><dt>Available</dt><dd>{money(self?.credits || 0)}</dd></div><div><dt>Shortfall</dt><dd>{money(Math.max(0,debt.amount - (self?.credits || 0)))}</dd></div></dl>{debt.debtor === room.self && <><p>Sell Developments, take a Secured Loan, or negotiate a trade. Your assets are never sold automatically.</p><button className="grid-secondary" onClick={() => setTab('portfolio')}>Inspect recovery options</button><button className="grid-withdraw" onClick={() => send({ type: 'DECLARE_INSOLVENT' })}>Declare Insolvency</button></>}</div>}
     {game.phase === 'MAIN_ACTION' && canAct && <div className="grid-decision"><h2>Make your next move.</h2><p>Develop a complete District, negotiate a trade, or finish your turn.</p><div className="grid-actions"><button onClick={() => setTab('portfolio')}>Your portfolio ↗</button><button onClick={() => setTab('trade')}>Negotiate ↗</button></div><button className="grid-primary" onClick={() => send({ type: 'END_TURN' })}>{game.extraRoll ? 'Take your extra roll' : 'Finish your turn'} ↗</button></div>}
     {game.phase === 'GAME_OVER' && <div className="grid-decision"><h2>{game.players.find(p => p.id === game.winner)?.name} is the last solvent player.</h2><p>The city circuit is complete. Explore the final portfolios and financial ledger.</p></div>}{error && !auctionMine && <p className="grid-error" role="alert">{error}</p>}</div>}
-    {tab === 'portfolio' && <div className="grid-panel-body"><h2>Holdings</h2><p>Choose a street to inspect its fee and development status. Complete Districts can be developed evenly.</p>{game.players.map(person => <section key={person.id} className="grid-portfolio-person"><h3>{person.name} <span>{money(person.credits)} · {person.eliminated ? 'Insolvent' : 'Active'}</span></h3>{game.holdings.filter(h => h.owner === person.id).map(h => { const space = board[h.space]!; const fee = calculateUsageFee(game, h.space); const complete = space.district && ownsDistrict(game, person.id, space.district); return <div key={h.space} className="grid-holding"><div><strong>{space.name}</strong><small>{space.district || space.kind} · {money(fee.amount)} Usage Fee</small><small>{h.loan ? 'Secured Loan · fee inactive' : h.development === 4 ? 'Landmark' : `${h.development} Developments`}{complete ? ' · complete District' : ''}</small></div>{person.id === room.self && <div className="grid-holding-actions">{!h.loan && space.kind === 'street' && complete && game.phase === 'MAIN_ACTION' && canAct && <button onClick={() => send({ type: 'DEVELOP', asset: h.space })}>Develop</button>}{canAct && h.development > 0 && ['MAIN_ACTION','DEBT_RESOLUTION'].includes(game.phase) && <button onClick={() => send({ type: 'SELL_DEVELOPMENT', asset: h.space })}>Sell</button>}{canAct && !h.loan && !h.development && ['MAIN_ACTION','DEBT_RESOLUTION'].includes(game.phase) && <button onClick={() => send({ type: 'TAKE_LOAN', asset: h.space })}>Loan +{money(Math.floor(space.price! / 2))}</button>}{canAct && h.loan && game.phase === 'MAIN_ACTION' && <button onClick={() => send({ type: 'REPAY_LOAN', asset: h.space })}>Repay</button>}</div>}</div>; })}{!game.holdings.some(h => h.owner === person.id) && <p>No Holdings yet.</p>}</section>)}</div>}
-    {tab === 'trade' && <div className="grid-panel-body"><h2>Across the city</h2><p>Offers are public at the table. Both sides are checked again when accepted.</p>{offer && <div className="grid-trade-offer"><small>PROPOSAL {offer.id}</small><p>{game.players.find(p => p.id === offer.from)?.name} gives <strong>{sideName(offer.give)}</strong> for <strong>{sideName(offer.receive)}</strong> from {game.players.find(p => p.id === offer.to)?.name}.</p>{offer.to === room.self && <><button className="grid-primary" disabled={game.phase === 'AUCTION'} onClick={() => send({ type: 'ACCEPT_TRADE', trade: offer.id, revision: offer.revision })}>Accept proposal</button><button className="grid-secondary" onClick={() => { setTo(offer.from); setGive(emptySide()); setReceive(emptySide()); }}>Prepare counter</button><button className="grid-withdraw" onClick={() => send({ type: 'REJECT_TRADE', trade: offer.id })}>Decline</button></>}{offer.from === room.self && <button className="grid-withdraw" onClick={() => send({ type: 'CANCEL_TRADE', trade: offer.id })}>Cancel proposal</button>}</div>}<label className="grid-field">Negotiate with<select value={to} onChange={e => { setTo(e.target.value); setReceive(emptySide()); }}><option value="">Choose player</option>{other.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label><div className="grid-trade-sides"><div><h3>I give</h3><label>Credits<input type="number" min="0" max={self?.credits || 0} value={give.credits} onChange={e => setGive({ ...give, credits: Math.max(0, Number(e.target.value) || 0) })}/></label>{tradeAssets(room.self, give, setGive)}</div><div><h3>You give</h3><label>Credits<input type="number" min="0" max={game.players.find(p => p.id === to)?.credits || 0} value={receive.credits} onChange={e => setReceive({ ...receive, credits: Math.max(0, Number(e.target.value) || 0) })}/></label>{tradeAssets(to, receive, setReceive)}</div></div><button className="grid-primary" disabled={!room.self || !to || !['MAIN_ACTION','DEBT_RESOLUTION'].includes(game.phase) || !give.credits && !receive.credits && !give.assets.length && !receive.assets.length} onClick={() => { if (offer?.to === room.self && offer.from === to) send({ type: 'COUNTER_TRADE', trade: offer.id, give, receive }); else send({ type: 'PROPOSE_TRADE', to, give, receive }); setGive(emptySide()); setReceive(emptySide()); }}>Send proposal ↗</button></div>}
+    {tab === 'portfolio' && <div className="grid-panel-body"><h2>Holdings</h2>{error&&<p className="grid-error" role="alert">{error}</p>}<p>Choose a street to inspect its fee and development status. Complete Districts can be developed evenly.</p>{game.players.map(person => <section key={person.id} className="grid-portfolio-person"><h3>{person.name} <span>{money(person.credits)} · {person.eliminated ? 'Insolvent' : 'Active'}</span></h3>{game.holdings.filter(h => h.owner === person.id).map(h => { const space = board[h.space]!; const fee = calculateUsageFee(game, h.space); const complete = space.district && ownsDistrict(game, person.id, space.district); return <div key={h.space} className="grid-holding"><div><strong>{space.name}</strong><small>{space.district || space.kind} · {money(fee.amount)} Usage Fee</small><small>{h.loan ? 'Secured Loan · fee inactive' : h.development === 4 ? 'Landmark' : `${h.development} Developments`}{complete ? ' · complete District' : ''}</small></div>{person.id === room.self && <div className="grid-holding-actions">{!h.loan && space.kind === 'street' && complete && game.phase === 'MAIN_ACTION' && canAct && <button onClick={() => send({ type: 'DEVELOP', asset: h.space })}>Develop</button>}{canAct && h.development > 0 && ['MAIN_ACTION','DEBT_RESOLUTION'].includes(game.phase) && <button onClick={() => send({ type: 'SELL_DEVELOPMENT', asset: h.space })}>Sell</button>}{canAct && !h.loan && !h.development && ['MAIN_ACTION','DEBT_RESOLUTION'].includes(game.phase) && <button onClick={() => send({ type: 'TAKE_LOAN', asset: h.space })}>Loan +{money(Math.floor(space.price! / 2))}</button>}{canAct && h.loan && game.phase === 'MAIN_ACTION' && <button onClick={() => send({ type: 'REPAY_LOAN', asset: h.space })}>Repay</button>}</div>}</div>; })}{!game.holdings.some(h => h.owner === person.id) && <p>No Holdings yet.</p>}</section>)}</div>}
+    {tab === 'trade' && <div className="grid-panel-body grid-trade-panel">
+      <h2>Across the city</h2><p>Offers are public at the table. Both sides are checked again when accepted.</p>
+      {offer && <div className="grid-trade-offer">
+        <small>PROPOSAL {offer.id}</small>
+        <p>{game.players.find(p => p.id === offer.from)?.name} gives <strong>{sideName(offer.give)}</strong> for <strong>{sideName(offer.receive)}</strong> from {game.players.find(p => p.id === offer.to)?.name}.</p>
+        {offer.to===room.self&&<>
+          <button className="grid-primary" aria-disabled={tradeBusy||game.phase==='AUCTION'||undefined}
+            onClick={()=>{if(game.phase!=='AUCTION')tradeSend({type:'ACCEPT_TRADE',trade:offer.id,revision:offer.revision});}}>Accept proposal</button>
+          <button className="grid-secondary" onClick={()=>{setTo(offer.from);setCounter(offer.id);setGive(emptySide());setReceive(emptySide());}}>Prepare counter</button>
+          <button className="grid-withdraw" aria-disabled={tradeBusy||undefined} onClick={()=>tradeSend({type:'REJECT_TRADE',trade:offer.id})}>Decline</button>
+        </>}
+        {offer.from===room.self&&<button className="grid-withdraw" aria-disabled={tradeBusy||undefined}
+          onClick={()=>tradeSend({type:'CANCEL_TRADE',trade:offer.id})}>Cancel proposal</button>}
+      </div>}
+      {self&&!self.eliminated&&<>
+        <label className="grid-field">Negotiate with<select value={to} onChange={event=>{setTo(event.target.value);setReceive(emptySide());setCounter(null);}}>
+          <option value="">Choose player</option>{other.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
+        </select></label>
+        <div className="grid-trade-sides">
+          <div><h3>I give</h3><label>Credits<input type="number" min="0" max={self.credits} value={give.credits}
+            onChange={event=>setGive({...give,credits:Math.max(0,Number(event.target.value)||0)})}/></label>
+            {tradeAssets(room.self,give,setGive)}</div>
+          <div><h3>You give</h3><label>Credits<input type="number" min="0" max={recipient?.credits??0} value={receive.credits}
+            onChange={event=>setReceive({...receive,credits:Math.max(0,Number(event.target.value)||0)})}/></label>
+            {tradeAssets(to,receive,setReceive)}</div>
+        </div>
+      </>}
+      {error&&<p ref={tradeAlert} className="grid-error" role="alert" lang={locale}>{tradeText.failure}</p>}
+      {self&&!self.eliminated&&<>
+        {counterExpired&&<div lang={locale}><p role="status">{tradeText.expired}</p>
+          <button className="grid-secondary" onClick={()=>setCounter(null)}>{tradeText.reuse}</button></div>}
+        <button className="grid-primary" aria-disabled={tradeBusy||!canSend||undefined} onClick={submitDraft}>
+          {counter===null?'Send proposal ↗':tradeText.counter}</button>
+      </>}
+    </div>}
     {tab === 'ledger' && <div className="grid-panel-body"><h2>City ledger</h2><p>Every Credit movement is recorded by the table.</p><ol className="grid-ledger">{[...game.ledger].reverse().slice(0,60).map(entry => <li key={entry.id}><span>{String(entry.id).padStart(3,'0')}</span><div><strong>{entry.reason.replaceAll('_',' ')}</strong><small>{entry.payer ? game.players.find(p => p.id === entry.payer)?.name : 'Treasury'} → {entry.recipient ? game.players.find(p => p.id === entry.recipient)?.name : 'Treasury'}</small></div><b>{money(entry.amount)}</b></li>)}</ol><h3>At the table</h3><ol className="grid-events">{[...game.events].reverse().slice(0,25).map(item => <li key={item.id}>{item.text}</li>)}</ol></div>}
   </aside></div><div className="grid-player-rail">{game.players.map((p,i) => <div key={p.id} className={`${game.active === p.id ? 'active' : ''} ${p.eliminated ? 'out' : ''}`}><span>{String(i+1).padStart(2,'0')}</span><strong>{p.name}{p.id === room.self ? ' / you' : ''}</strong><small>{money(p.credits)} · stop {String(p.position).padStart(2,'0')}</small></div>)}</div>{isHost && !room.partyId && room.seats.some(s => !s.bot && !s.connected && s.id !== room.self) && <div className="grid-recovery">An Away player can be replaced without resetting their city state. {room.seats.filter(s => !s.bot && !s.connected && s.id !== room.self).map(s => <button key={s.id} onClick={() => void manageBot(s.id)}>Replace {s.name} with bot</button>)}</div>}{invite && <GridInvitation code={room.code} url={room.inviteUrl} onClose={() => setInvite(false)}/>}{game.phase === 'GAME_OVER' && showResult && <GridResult game={game} onClose={() => setShowResult(false)}/>}</main>;
 }

@@ -151,3 +151,6 @@
 .grid-auction-controls button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .grid-auction-controls{display:grid;gap:11px;min-width:0}
 .grid-auction-controls .grid-error{color:#ffd2b8;margin:0}
+.grid-trade-panel :is(button,input,select){min-height:44px}
+.grid-trade-panel button[aria-disabled=true]{opacity:.64;cursor:not-allowed}
+.grid-trade-panel button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
