@@ -126,6 +126,7 @@ export function createGuildforgeReplayPreview(directory:string,settings:Settings
         archived.set(room,room.matchId);return true;
       }catch{return false;}
     },
+    prune(){return store.prune();},
     available(room:Room,token:string){return !!currentMember(room,token);},
     frame(req:IncomingMessage,res:ServerResponse,find:(code:string)=>Room|undefined){
       const target=req.url??'';

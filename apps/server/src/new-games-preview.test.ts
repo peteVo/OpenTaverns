@@ -2,24 +2,32 @@ import {afterAll,beforeAll,expect,test} from 'vitest';
 import {build} from 'esbuild';
 import {spawn,type ChildProcess} from 'node:child_process';
 import {once} from 'node:events';
-import {cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,unlinkSync} from 'node:fs';
+import {cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,unlinkSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createServer} from 'node:net';
 import {setTimeout as delay} from 'node:timers/promises';
 import {WebSocket} from 'ws';
 import * as cipher from '@opentaverns/cipher';
 import * as guild from '@opentaverns/guildforge';
+import {cipherHistoryLifetimeMs} from './cipher-archive-store';
+import {guildforgeHistoryLifetimeMs} from './guildforge-archive-store';
 
 const root=resolve('.test-data');mkdirSync(root,{recursive:true});
 const directory=mkdtempSync(resolve(root,'new-games-'));
+const clockModule=resolve(directory,'fixture-clock.mjs'),clockFile=resolve(directory,'fixture-clock');
+writeFileSync(clockModule,"import {readFileSync} from 'node:fs'; Date.now=()=>Number(readFileSync(process.env.REPLAY_FIXTURE_CLOCK,'utf8'));\n");
+function fixtureTime(ms:number){
+  writeFileSync(clockFile+'.next',String(ms));
+  renameSync(clockFile+'.next',clockFile);
+}
 let child:ChildProcess|undefined,base:string;
 const sockets=new Set<WebSocket>();
-async function start(development:boolean,enabled:boolean,replay=false,dataDir=directory,replayKey=Buffer.alloc(32,43).toString('base64url'),guildReplay=false){
+async function start(development:boolean,enabled:boolean,replay=false,dataDir=directory,replayKey=Buffer.alloc(32,43).toString('base64url'),guildReplay=false,useClock=false){
   const lease=createServer();lease.listen(0,'127.0.0.1');await once(lease,'listening');
   const port=(lease.address() as {port:number}).port;await new Promise<void>(r=>lease.close(()=>r()));
   base='http://127.0.0.1:'+port;
-  child=spawn(process.execPath,[resolve(directory,'server.mjs'),'--port='+port,...(development?['--development']:[])],{
-    env:{...process.env,OPENTAVERNS_DATA_DIR:dataDir,OPENTAVERNS_ADMIN_KEY:'synthetic-preview-test-only-000000000000',OPENTAVERNS_PARTY_LOCAL_PREVIEW:'',OPENTAVERNS_NEW_GAMES_PREVIEW:enabled?'1':'0',OPENTAVERNS_CIPHER_REPLAY_PREVIEW:replay?'1':'0',OPENTAVERNS_CIPHER_REPLAY_KEY:replayKey,OPENTAVERNS_GUILDFORGE_REPLAY_PREVIEW:guildReplay?'1':'0',OPENTAVERNS_GUILDFORGE_REPLAY_KEY:Buffer.alloc(32,45).toString('base64url')},stdio:'ignore'});
+  child=spawn(process.execPath,[...(useClock?['--import',clockModule]:[]),resolve(directory,'server.mjs'),'--port='+port,...(development?['--development']:[])],{
+    env:{...process.env,REPLAY_FIXTURE_CLOCK:clockFile,OPENTAVERNS_DATA_DIR:dataDir,OPENTAVERNS_ADMIN_KEY:'synthetic-preview-test-only-000000000000',OPENTAVERNS_PARTY_LOCAL_PREVIEW:'',OPENTAVERNS_NEW_GAMES_PREVIEW:enabled?'1':'0',OPENTAVERNS_CIPHER_REPLAY_PREVIEW:replay?'1':'0',OPENTAVERNS_CIPHER_REPLAY_KEY:replayKey,OPENTAVERNS_GUILDFORGE_REPLAY_PREVIEW:guildReplay?'1':'0',OPENTAVERNS_GUILDFORGE_REPLAY_KEY:Buffer.alloc(32,45).toString('base64url')},stdio:'ignore'});
   await expect.poll(async()=>{if(child?.exitCode!==null)throw Error('Server exited.');try{return(await fetch(base+'/health')).ok;}catch{return false;}},{timeout:10000}).toBe(true);
 }
 async function stop(){if(child?.exitCode===null){const exited=once(child,'exit');child.kill();await exited;}for(const ws of sockets)ws.terminate();sockets.clear();}
@@ -37,6 +45,43 @@ async function act(ws:WebSocket,matchId:string,expectedRevision:number,action:ob
    ws.on('message',receive);
  });ws.send(JSON.stringify({type:'GAME_ACTION',id,matchId,expectedRevision,action}));return next;
 }
+// Copy only the stopped synthetic table and its authenticated private archive.
+async function verifyIdleRetention(game:'cipher'|'guildforge',code:string,matchId:string,cookie:string){
+  const copy=mkdtempSync(resolve(root,'new-games-retention-'));
+  const table=code+'.preview.json',archive=game+'-history';
+  const originalTable=readFileSync(resolve(directory,table));
+  const originalArchive=readFileSync(resolve(directory,archive,'history.json'));
+  try{
+    cpSync(resolve(directory,table),resolve(copy,table));
+    cpSync(resolve(directory,archive),resolve(copy,archive),{recursive:true});
+    const file=resolve(copy,archive,'history.json');
+    const entries=()=>JSON.parse(readFileSync(file,'utf8')).index.entries as Array<{matchId:string;completedAt:number}>;
+    const record=()=>entries().find(e=>e.matchId===matchId);
+    const expiry=record()!.completedAt+(game==='cipher'?cipherHistoryLifetimeMs:guildforgeHistoryLifetimeMs);
+    const url='/api/previews/'+game+'-replay/'+code+'/'+matchId+'/0';
+    const frame=()=>fetch(base+url,{headers:{cookie,origin:base}});
+    const enabled=()=>start(true,true,game==='cipher',copy,undefined,game==='guildforge',true);
+    fixtureTime(expiry-1);
+    await enabled();
+    expect((await frame()).status).toBe(200);
+    fixtureTime(expiry);
+    expect((await frame()).status).toBe(404);
+    expect(record()).toBeDefined();
+    fixtureTime(expiry+5*60_000);
+    // Read the file, not the browser-facing API, while the process sweeps.
+    await expect.poll(()=>!!record(),{timeout:4000}).toBe(false);
+    await stop();
+    expect(readFileSync(resolve(copy,table))).toEqual(originalTable);
+    await enabled();
+    expect((await frame()).status).toBe(404);
+    expect((await api('/api/tables/'+code,cookie)).data.game.phase).toBe('GAME_OVER');
+    expect(record()).toBeUndefined();
+    await stop();
+    expect(readFileSync(resolve(directory,table))).toEqual(originalTable);
+    expect(readFileSync(resolve(directory,archive,'history.json'))).toEqual(originalArchive);
+  }finally{await stop();rmSync(copy,{recursive:true,force:true});}
+}
+
 beforeAll(async()=>{await build({entryPoints:['apps/server/src/index.ts'],bundle:true,platform:'node',format:'esm',external:['ws','zod','cookie'],outfile:resolve(directory,'server.mjs')});});
 afterAll(async()=>{await stop();rmSync(directory,{recursive:true,force:true});});
 
@@ -172,6 +217,7 @@ test('Cipher replay admits only frozen human roles after terminal save, backup r
     expect((await api(replay+'0',guests[master])).response.status).toBe(404);
     expect(readFileSync(resolve(directory,regular))).toEqual(originalTable);
     expect(readFileSync(resolve(directory,archive,'history.json'))).toEqual(originalHistory);
+    await stop();await verifyIdleRetention('cipher',code,match,guests[master]!);
   }finally{await stop();rmSync(restore,{recursive:true,force:true});}
 },35000);
 
@@ -218,6 +264,8 @@ test('Guildforge replay restores each original seat’s own hand and stays seale
     await stop();await ready(true);
     expect(await frame(replay+'0',seats[0]!)).toEqual(first);
     expect(await frame(replay+'0',seats[1]!)).toEqual(second);
+    await stop();await verifyIdleRetention('guildforge',code,match,seats[0]!);
+    await ready(true);
     for(const c of seats)await wire(code,c);
     expect((await api(path+'/rematch',host.cookie,{})).response.ok).toBe(true);
     expect((await frame(replay+'0',host.cookie)).status).toBe(404);

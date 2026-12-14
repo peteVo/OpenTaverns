@@ -53,6 +53,7 @@ export function createCipherReplayPreview(directory:string,keyInput:string|undef
     return roster.find(s=>s.seatId===seat.id)?.memberId;
   }
   return {
+    prune(){return store.prune();},
     available(room:Room,token:string){return !!currentMember(room,token);},
     arm(room:Room){
       if(room.game?.revision!==0)return undefined;

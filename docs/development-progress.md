@@ -550,3 +550,9 @@ The read-only Luna review identified existing browser fixtures and untested inte
 
 - Started immediately after publishing the Mosaic retention change. Restored a still-legal card after server rejection without moving the keyboard focus or exposing it to spectators. Retry status uses three locale strings for the stale-revision response. Pending state prevents a repeated send without changing server rules.
 - Build, strict typecheck, lint and four Chromium checks (retry, layout and theme) passed. Before/fix tests reproduce desktop blur and an untranslated phone alert; inspected the narrow After Hours capture. No physical-device or screen-reader claim.
+
+## 2026-12-14 · Omarchy · M09 quiet Cipher and Guildforge replay retention
+
+- Started after publishing Tidecall’s retry fix. Cipher and Guildforge now share the background replay cleanup under the table writer lock when their private previews are enabled. Both games deny access at 30 days regardless of when the sweep runs. The cleanup removes only archive entries; ordinary completed game snapshots and backups are unchanged.
+- The controlled-clock local server fixtures reproduced both idle archives staying on disk before the change. They verify access one millisecond before cutoff, denial at cutoff, unprompted removal after the interval, continued terminal game access, and no reconstruction on restart. The two original synthetic source directories' table and archive contents were unchanged.
+- Lint, strict typecheck, default build and all 777 unit/integration tests in 70 files passed after the three consecutive changes. Preview feature flags and release configuration were not changed.

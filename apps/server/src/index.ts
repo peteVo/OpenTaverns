@@ -973,7 +973,9 @@ const replaySweepMs = 5 * 60_000;
 const replayArchives = [
   {archive:mosaicArchive,label:'Mosaic'},
   {archive:nightArchive,label:'Night Transit'},
-].filter(entry=>entry.archive!==null);
+  {archive:cipherReplayPreview,label:'Cipher'},
+  {archive:guildforgeReplayPreview,label:'Guildforge'},
+].filter(entry=>entry.archive!=null);
 let nextReplaySweep = replayArchives.length ? Date.now() + replaySweepMs : Infinity;
 const blackoutClock = setInterval(() => {
   const now=Date.now();
