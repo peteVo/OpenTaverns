@@ -1,19 +1,23 @@
 import type {IncomingMessage,ServerResponse} from 'node:http';
 import type {TLSSocket} from 'node:tls';
 import type {ClubIdentityStore} from './club-identity-store.js';
-import type {ClubProvider} from './club-oidc-provider.js';
+import type {ClubProvider,createClubOidcRevocationProvider} from './club-oidc-provider.js';
+import {CLUB_REVOCATION_CONFIRM_MS,createClubSessionReauth} from './club-session-reauth.js';
 import {CLUB_SESSION_TTL_MS,type ClubSessionStore} from './club-session-store.js';
 import {createClubAccountData} from './club-account-data.js';
 
 const cookie='__Host-opentaverns-club';
 const prefix='/api/club/account';
-type Options={origin:string;identities:ClubIdentityStore;sessions:ClubSessionStore;provider:ClubProvider};
+const confirmationCookieName='__Host-opentaverns-club-revoke-confirm';
+const revocationPath=/^\/api\/club\/account\/revoke\/(others|all)\/(start|confirm)$/;
+type Options={origin:string;identities:ClubIdentityStore;sessions:ClubSessionStore;provider:ClubProvider;revocation?:ReturnType<typeof createClubOidcRevocationProvider>};
 // Deliberately unmounted. This adapter supports only direct, verified HTTPS
 // ingress; accepting proxy metadata would require a separately trusted boundary.
 export function createClubAccountHttp(config?:Options){
  if(!config?.provider)return undefined;
  const origin=new URL(config.origin);
- if(origin.protocol!=='https:'||origin.origin!==config.origin||config.provider.origin!==origin.origin)
+ if(origin.protocol!=='https:'||origin.origin!==config.origin||config.provider.origin!==origin.origin||
+    config.revocation&&config.revocation.origin!==origin.origin)
   throw Error('Invalid club account origin.');
  function send(res:ServerResponse,status:number,body:unknown,cookies:string[]=[],location?:string){
   res.statusCode=status;res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Cache-Control','no-store');
@@ -23,6 +27,8 @@ export function createClubAccountHttp(config?:Options){
   res.end(JSON.stringify(body));
  }
  const data=createClubAccountData(config.identities,config.sessions);
+ const reauth=config.revocation?createClubSessionReauth(config.identities,config.sessions,config.revocation):undefined;
+ const confirmCookie=(value:string)=>`${confirmationCookieName}=${value}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${value?CLUB_REVOCATION_CONFIRM_MS/1000:0}`;
  const sessionCookie=(value:string)=>`${cookie}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${value?CLUB_SESSION_TTL_MS/1000:0}`;
  return async(req:IncomingMessage,res:ServerResponse)=>{
   if(!req.url?.startsWith(prefix+'/'))return false;
@@ -37,6 +43,45 @@ export function createClubAccountHttp(config?:Options){
   }
   const cookies:string[]=[];
   try{
+   if(reauth&&path?.startsWith(prefix+'/revoke/')){
+    res.setHeader('Cross-Origin-Resource-Policy','same-origin');
+    res.setHeader('X-Content-Type-Options','nosniff');
+    const order=revocationPath.exec(req.url),tickets=(headers.cookie??'').split(';').map(x=>x.trim())
+      .filter(x=>x.startsWith(confirmationCookieName+'='));
+    if(tickets.length>1){send(res,403,{});return true;}
+    const session=token[0]?.slice(cookie.length+1);
+    if(order&&req.method==='POST'){
+     if(headers.origin!==origin.origin||(headers['sec-fetch-site']!==undefined&&headers['sec-fetch-site']!=='same-origin')||
+        names.filter(k=>k==='sec-fetch-site').length>1){
+      send(res,403,{});return true;
+     }
+     if(headers['transfer-encoding']!==undefined||(headers['content-length']!==undefined&&headers['content-length']!=='0')||
+        names.filter(k=>k==='content-length').length>1){
+      send(res,400,{});return true;
+     }
+     if(!session){send(res,401,{});return true;}
+     const scope=order[1]==='all'?'all':'others';
+     if(order[2]==='start'){
+      const flow=reauth.begin(session,scope);
+      if(!flow){send(res,401,{});return true;}
+      send(res,303,{},[flow.setCookie,confirmCookie('')],flow.location);return true;
+     }
+     const ticket=tickets[0]?.slice(confirmationCookieName.length+1);
+     const result=ticket?reauth.confirm(session,ticket,scope):null;
+     if(!result){send(res,401,{});return true;}
+     cookies.push(confirmCookie(''));
+     if(result.currentSignedOut)cookies.push(sessionCookie(''));
+     send(res,200,result,cookies);return true;
+    }
+    if(path===prefix+'/revoke/callback'&&req.method==='GET'){
+     const completed=session?await reauth.complete(session,req.url,headers.cookie??''):null;
+     if(completed?.clearCookie)cookies.push(completed.clearCookie);
+     if(!completed?.confirmation){send(res,401,{},[...cookies,confirmCookie('')]);return true;}
+     cookies.push(confirmCookie(completed.confirmation.ticket));
+     send(res,200,{scope:completed.confirmation.scope,confirmationRequired:true},cookies);return true;
+    }
+    send(res,404,{});return true;
+   }
    if(req.url===prefix+'/start'&&req.method==='POST'){
     if(headers.origin!==origin.origin){send(res,403,{});return true;}
     const flow=config.provider.begin();

@@ -150,6 +150,7 @@ export function createClubOidcProvider(settings:Pins,transport:Transport):ClubPr
 export function createClubOidcRevocationProvider(settings:Pins,transport:Transport){
  const provider=createOidc(settings,transport,true);
  return {
+  origin:provider.origin,
   begin(binding:string,scope:ClubRevocationScope){
    if(typeof binding!=='string'||!/^[a-f0-9]{64}$/.test(binding)||(scope!=='others'&&scope!=='all'))return null;
    return provider.begin({binding,scope});

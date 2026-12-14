@@ -318,11 +318,70 @@ it('does not expose revocation through the existing account adapter',async()=>{
  try{
   const handle=createClubAccountHttp({origin,provider:x.f.provider,identities:x.identities,sessions:x.sessions})!;
   const cookie='__Host-opentaverns-club='+x.session;
-  for(const [suffix,method] of [['/revoke/start','POST'],['/revoke/callback?code=unused','GET'],['/revoke/confirm','POST']]){
+  for(const [suffix,method] of [['/revoke/others/start','POST'],['/revoke/callback?code=unused','GET'],['/revoke/all/confirm','POST']]){
    const res=await accountRequest(handle,base+suffix,method!,{origin,cookie});
    expect(res.status).toBe(404);
   }
   expect(x.f.calls).toHaveLength(0);
   expect(x.sessions.resolve(x.other)).not.toBeNull();
+ }finally{x.close();}
+});
+
+
+it('prepares HTTPS revocation without changing sessions and requires an explicit scoped POST',async()=>{
+ const x=revocationFixture();
+ try{
+  const {f,identities,sessions,session,other,unrelated}=x;
+  const handle=createClubAccountHttp({origin,provider:f.provider,revocation:f.revocation,identities,sessions})!;
+  const root=base+'/revoke';
+  const user='__Host-opentaverns-club='+session, different='__Host-opentaverns-club='+other;
+  const cookiePrefix='__Host-opentaverns-club-revoke-confirm=';
+  const action=(path:string,cookie=user,headers:Record<string,string>={},encrypted=true)=>
+   accountRequest(handle,root+path,'POST',{origin,cookie,...headers},encrypted);
+  const begin=async(scope:'others'|'all')=>{
+   const opened=await action('/'+scope+'/start');
+   expect(opened.status).toBe(303);
+   expect(opened.out['Set-Cookie']?.[1]).toContain(cookiePrefix+';');
+   const flow=f.start(String(opened.out.Location),opened.out['Set-Cookie']![0]!);
+   const completed=await accountRequest(handle,flow.target,'GET',{cookie:user+'; '+flow.cookie});
+   expect(completed.status).toBe(200);
+   expect(completed.out).toMatchObject({'Cache-Control':'no-store','Referrer-Policy':'no-referrer',
+    'Cross-Origin-Resource-Policy':'same-origin','X-Content-Type-Options':'nosniff'});
+   expect(completed.out.Location).toBeUndefined();
+   expect(JSON.parse(completed.body)).toEqual({scope,confirmationRequired:true});
+   const proof=(completed.out['Set-Cookie'] as string[]).find(c=>c.startsWith(cookiePrefix))!;
+   expect(proof).toMatch(/^[^=]+=[A-Za-z0-9_-]{43}; Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=60$/);
+   const value=proof.split(';')[0]!;
+   expect(completed.body).not.toContain(value.slice(cookiePrefix.length));
+   expect(sessions.resolve(session)).not.toBeNull();
+   return value;
+  };
+  expect((await action('/others/start',user,{origin:'https://other.invalid'})).status).toBe(403);
+  expect((await action('/others/start',user,{},false)).status).toBe(403);
+  expect((await action('/others/start','guest=active')).status).toBe(401);
+  expect(f.calls).toHaveLength(0);
+  const others=await begin('others'), both=user+'; '+others;
+  expect(sessions.resolve(other)).not.toBeNull();
+  expect((await accountRequest(handle,root+'/others/confirm','GET',{cookie:both})).status).toBe(404);
+  expect((await action('/others/confirm',both,{origin:'https://other.invalid'})).status).toBe(403);
+  expect((await action('/others/confirm',both,{'sec-fetch-site':'same-site'})).status).toBe(403);
+  expect((await action('/others/confirm',both,{'content-length':'1'})).status).toBe(400);
+  expect((await action('/others/confirm',both+'; '+others)).status).toBe(403);
+  expect((await action('/others/confirm',different+'; '+others)).status).toBe(401);
+  expect((await action('/all/confirm',both)).status).toBe(401);
+  expect(sessions.resolve(other)).not.toBeNull();
+
+  const revoked=await action('/others/confirm',both);
+  expect(JSON.parse(revoked.body)).toEqual({removed:1,currentSignedOut:false});
+  expect(revoked.out['Set-Cookie']).toEqual([cookiePrefix+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0']);
+  expect(sessions.resolve(other)).toBeNull();
+  expect(sessions.resolve(unrelated)).not.toBeNull();
+  expect((await action('/others/confirm',both)).status).toBe(401);
+  const all=await begin('all');
+  const loggedOut=await action('/all/confirm',user+'; '+all);
+  expect(JSON.parse(loggedOut.body)).toEqual({removed:1,currentSignedOut:true});
+  expect(loggedOut.out['Set-Cookie']?.[1]).toMatch(/^__Host-opentaverns-club=;.*Max-Age=0$/);
+  expect(sessions.resolve(session)).toBeNull();
+  expect(sessions.resolve(unrelated)).not.toBeNull();
  }finally{x.close();}
 });
