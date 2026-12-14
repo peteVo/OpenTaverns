@@ -35,3 +35,7 @@ The cross-game matrix in `tests/e2e/m03-visual-matrix.spec.ts` exercises represe
 ### Starloom draft and instrument purchase retry
 
 Local Chromium on Omarchy reproduced two gaps: pending draft confirmation lost keyboard focus at 1440px, and the 320px fixed action bar could not show the server's rejection beside the retry control. Confirmation now remains focusable while guarding against duplicate submissions, and the translated alert appears in the relevant action bar. Three development-scenario checks (English desktop draft, Vietnamese 320px draft, German 320px purchase) exercise the ordinary server revision refusal, unchanged projections before retry, retained selections, one committed action and no spectator alert. The existing touch draft and purchase checks also passed. Physical device and assistive-technology checks are separate.
+
+### Clockwork Couriers private lock retry
+
+Three ordinary-build Chromium scenarios covered actual revision refusal (EN desktop keyboard at 1440px and DE/VI touch at 320px). The pending Lock stays in place and retains keyboard focus; the action bar scrolls the localized alert and the retry button into view. The draft and priority pass stay selected without spending anything or revealing a command to a peer or spectator. An unchanged retry locks exactly once and only the owner receives the program while planning remains open. Existing phone editing, reorder, refresh, Rules and atomic lock still pass. No physical-device or screen-reader acceptance claimed.

@@ -230,3 +230,7 @@
 }
 
 @media(max-width:360px) { .cc-five-couriers small { display:none; } }
+
+.cc-commit-row { scroll-margin-block:12px; }
+.cc-commit-row>.cc-error { grid-column:1/-1; margin:0 0 8px; }
+.cc .cc-lock[aria-disabled=true] { opacity:.64; cursor:wait; }
