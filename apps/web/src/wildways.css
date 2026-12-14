@@ -16,3 +16,9 @@
 .wy-dark .wy-turnbar.is-yours h1{color:var(--w-copper)}
 @media(max-width:620px){.wy-title{display:block;padding-left:0;border:0;font-size:.58rem;letter-spacing:.06em}.wy-map-top{align-items:stretch;flex-direction:column;gap:8px}.wy-map-tools{width:100%;display:flex;flex-wrap:wrap;justify-content:flex-start;gap:5px}.wy-map-tools button{min-height:44px;padding:7px 9px;font-size:14px}.wy-map-tools output{min-width:38px;align-self:center;font-size:.68rem}.wy.has-staged-placement{padding-bottom:178px}.wy.has-staged-placement .wy-confirm-panel{position:fixed;z-index:20;left:0;right:0;bottom:0;max-height:178px;overflow:auto;padding:8px 12px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -8px 22px #15251e35}.wy.has-staged-placement .wy-confirm-top{display:none}.wy.has-staged-placement .wy-marker-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 6px;gap:5px}.wy.has-staged-placement .wy-marker-options button{min-width:0;min-height:52px;padding:5px 7px;font-size:.68rem}.wy.has-staged-placement .wy-marker-options small{font-size:.57rem}.wy.has-staged-placement .wy-marker-explainer,.wy.has-staged-placement .wy-locked-note{display:none}.wy.has-staged-placement .wy-confirm-actions{justify-content:space-between;gap:5px}.wy.has-staged-placement .wy-confirm-actions button{min-height:44px}.wy.has-staged-placement .wy-confirm-actions .wy-primary{flex:1;justify-content:center}.wy.has-staged-placement button:focus-visible{scroll-margin-bottom:190px}}
 .wy-icon{display:inline-block;width:20px;height:20px;flex:none;vertical-align:middle}.wy-layer-glyph .wy-icon{width:18px;height:18px}.wy-milestone-stamp .wy-icon{width:19px;height:19px}
+.wy-confirm-footer .wy-error{margin:0 0 6px}
+.wy-confirm-actions .wy-primary{min-height:44px}
+.wy-confirm-actions .wy-primary[aria-disabled=true]{cursor:wait}
+@media(max-width:620px){
+  .wy.has-staged-placement .wy-confirm-footer{position:sticky;bottom:0;background:inherit}
+}
