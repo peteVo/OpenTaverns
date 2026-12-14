@@ -80,3 +80,8 @@ html:has(.tc),body:has(.tc){overflow-x:clip}
   .tc .tc-header button{min-width:44px}
   .tc-theme span{display:none}
 }
+
+.tc-play-control{display:grid;gap:.45rem;min-width:0;scroll-margin-block:.5rem}
+.tc-play-control .tc-primary[aria-disabled=true]{opacity:.75;cursor:default}
+.tc-decision .tc-play-error{padding:.5rem .65rem;border-inline-start:3px solid currentColor;background:#f9e9d8;color:#652722;font-weight:700;overflow-wrap:anywhere}
+.tc-after-hours .tc-decision .tc-play-error{background:#392927;color:#ffd2be}

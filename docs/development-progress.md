@@ -545,3 +545,8 @@ The read-only Luna review identified existing browser fixtures and untested inte
 - Mosaic’s Game Night replay and replay-derived stats now share the existing five-minute background retention sweep with Night Transit; both remain opt-in. Access was already denied at 30 days; previously the expired Mosaic recipe stayed on disk on a quiet server until restart or the next save.
 - The real loopback fixture and controlled clock verify participant access one millisecond before cutoff, denial and zero retained stats at cutoff, physical recipe removal without a request or restart, and no reconstruction on restart. Party receipts and source/backup hashes stay intact. This is not deletion of source match snapshots or old backups.
 - Lint, strict typecheck/default build, and all nine focused archive and party tests passed. Next local slice: Tidecall’s staged-card recovery after a rejected play.
+
+## 2026-12-14 · Omarchy · M03 Tidecall rejected-play recovery
+
+- Started immediately after publishing the Mosaic retention change. Restored a still-legal card after server rejection without moving the keyboard focus or exposing it to spectators. Retry status uses three locale strings for the stale-revision response. Pending state prevents a repeated send without changing server rules.
+- Build, strict typecheck, lint and four Chromium checks (retry, layout and theme) passed. Before/fix tests reproduce desktop blur and an untranslated phone alert; inspected the narrow After Hours capture. No physical-device or screen-reader claim.
