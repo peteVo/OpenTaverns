@@ -724,7 +724,7 @@ const asyncConsentInput=z.discriminatedUnion('enabled',[
   z.object({enabled:z.literal(false),epoch:z.number().int().nonnegative()}).strict(),
 ]);
 
-const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
 function serveNightHistory(req:IncomingMessage,res:ServerResponse) {
   const raw=req.url??'';
   if(!nightHistoryPrefix.test(raw))return false;

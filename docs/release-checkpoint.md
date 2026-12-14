@@ -40,7 +40,7 @@ The local development checksum is not a pilot approval or a release. The owner p
 
 The shelf covers live as source illustrations in [CatalogueArt.tsx](../apps/web/src/CatalogueArt.tsx). The tracked browser icon is [icon.svg](../apps/web/public/icon.svg); the [opt-in PWA manifest](../apps/web/public/pwa/club.webmanifest) refers to two tracked PNG app icons. Documentation screenshots stay under `docs/images`, outside the web asset directory. These locations make the assets auditable but do not by themselves establish rights or clear distribution. The repository has no tracked top-level license or notice file at this checkpoint.
 
-The default [stylesheet](../apps/web/src/style.css) requests the DM Sans and Fraunces font stylesheet from Google Fonts when reachable. Do not claim a fully local-only network footprint or guaranteed custom fonts offline. Before public distribution, explicitly choose and document the font delivery and privacy policy, verify upstream notices if bundling fonts, and verify any replacements across EN/DE/VI with fonts offline. Preserve provider and dependency notices separately from the project’s own distribution decision.
+The default build now serves DM Sans and Fraunces from its own origin rather than contacting Google Fonts. See [asset provenance and included license notices](font-provenance.md). This removes the runtime font connection without adding those assets to the neutral offline cache, and does not clear other project assets or dependencies for public distribution.
 
 ## Before the merge
 
