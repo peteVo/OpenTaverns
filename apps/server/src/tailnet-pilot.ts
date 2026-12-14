@@ -12,7 +12,7 @@ function privateDirectory(path: string) {
   if (!stat.isDirectory() || stat.uid !== process.getuid?.() || (stat.mode & 0o777) !== 0o700 ||
       realpathSync(path) !== path) throw Error('The pilot needs a canonical, owner-only directory.');
 }
-export function readTailnetPilot(env: NodeJS.ProcessEnv, development: boolean) {
+export function readTailnetPilot(env: NodeJS.ProcessEnv, development: boolean, mode: 'start' | 'check' = 'start') {
   if (env.OPENTAVERNS_TAILNET_PILOT !== '1') return null;
   if (process.platform !== 'linux' || !process.getuid?.() || development ||
       env.OPENTAVERNS_PARTY_LOCAL_PREVIEW === '1' || env.OPENTAVERNS_PARTY_LAUNCH_PREVIEW === '1' ||
@@ -40,19 +40,32 @@ export function readTailnetPilot(env: NodeJS.ProcessEnv, development: boolean) {
   const markerPath = join(root, 'pilot-format');
   const dataPath = join(root, 'state');
   const contents = readdirSync(root);
-  if (!contents.length) writeFileSync(markerPath, marker, { flag: 'wx', mode: 0o600 });
-  const stat = lstatSync(markerPath);
-  if (!stat.isFile() || stat.uid !== process.getuid() || (stat.mode & 0o777) !== 0o600 ||
-      stat.nlink !== 1 || stat.size !== Buffer.byteLength(marker) ||
-      readFileSync(markerPath, 'utf8') !== marker) throw Error('This directory is not dedicated pilot storage.');
   if (contents.some(entry => entry !== 'pilot-format' && entry !== 'state')) {
     throw Error('The pilot directory contains an existing socket or unexpected files.');
   }
-  if (!contents.includes('state')) {
+  if (contents.length) {
+    if (!contents.includes('pilot-format')) throw Error('This directory is not dedicated pilot storage.');
+    const stat = lstatSync(markerPath);
+    if (!stat.isFile() || stat.uid !== process.getuid() || (stat.mode & 0o777) !== 0o600 ||
+        stat.nlink !== 1 || stat.size !== Buffer.byteLength(marker) ||
+        readFileSync(markerPath, 'utf8') !== marker) throw Error('This directory is not dedicated pilot storage.');
+  } else if (mode === 'start') writeFileSync(markerPath, marker, { flag: 'wx', mode: 0o600 });
+  if (contents.includes('state')) {
+    privateDirectory(dataPath);
+    // Inspect only the lock path. A check must never touch a lock or inspect live match state.
+    if (mode === 'check') {
+      try {
+        lstatSync(join(dataPath, 'server.lock'));
+        throw Error('Pilot state has a server lock. Verify the pilot is stopped before reuse.');
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      }
+    }
+  } else if (mode === 'start') {
     try { mkdirSync(dataPath, { mode: 0o700 }); }
     catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error; }
+    privateDirectory(dataPath);
   }
-  privateDirectory(dataPath);
   const origin = 'https://' + host;
 
   function accepts(req: IncomingMessage, upgrade = false) {

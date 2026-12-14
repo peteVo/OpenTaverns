@@ -63,6 +63,18 @@ const rooms = new Map<string, Room>();
 const admittedPartyRooms = new WeakSet<Room>();
 const finishedPartyRooms = new WeakSet<Room>();
 const development = process.argv.includes('--development');
+if (process.argv.includes('--check-tailnet-pilot')) {
+  try {
+    if (!readTailnetPilot(process.env, development, 'check')) throw Error('Set OPENTAVERNS_TAILNET_PILOT=1 for the check.');
+    console.log('Pilot configuration and directories passed. Nothing was started or written. Tailnet policy, HTTPS and device access were not checked.');
+    process.exit(0);
+  } catch (error) {
+    // Config validation errors are static. Hide path-bearing filesystem diagnostics here.
+    const reason = error instanceof Error && !('code' in error) ? error.message : 'Pilot storage could not be inspected.';
+    console.error('Pilot setup check failed: ' + reason);
+    process.exit(1);
+  }
+}
 const tailnetPilot = readTailnetPilot(process.env, development);
 const pilotOrigin = tailnetPilot ? (req: IncomingMessage) =>
   tailnetPilot.accepts(req, req.headers.upgrade !== undefined) ? tailnetPilot.origin : undefined : undefined;

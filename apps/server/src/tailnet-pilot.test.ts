@@ -1,6 +1,6 @@
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { request, type IncomingHttpHeaders } from 'node:http';
 import { createConnection } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -38,6 +38,25 @@ test('pilot configuration is inert by default and rejects unsafe state or option
     writeFileSync(join(root, 'unrelated'), 'leave untouched', {mode:0o600});
     expect(() => readTailnetPilot(env,false)).toThrow();
     expect(existsSync(join(root, 'state'))).toBe(false);
+  } finally { rmSync(root,{recursive:true,force:true}); }
+});
+
+test('read-only pilot configuration checks leave empty and stopped directories unchanged', () => {
+  const root = mkdtempSync(join(realpathSync(tmpdir()), 'ot-tailcheck-'));
+  const env = {...fixtureEnv, OPENTAVERNS_TAILNET_DIR:root};
+  try {
+    expect(readTailnetPilot(env,false,'check')?.dataPath).toBe(join(root,'state'));
+    expect(readdirSync(root)).toEqual([]);
+    const current=readTailnetPilot(env,false)!;
+    const saved=join(current.dataPath,'sample.json');
+    writeFileSync(saved,'sample state');
+    expect(readTailnetPilot(env,false,'check')).not.toBeNull();
+    expect(readdirSync(current.dataPath)).toEqual(['sample.json']);
+    const lock=join(current.dataPath,'server.lock');
+    writeFileSync(lock,'do not remove');
+    expect(()=>readTailnetPilot(env,false,'check')).toThrow('server lock');
+    expect(readFileSync(lock,'utf8')).toBe('do not remove');
+    expect(readFileSync(saved,'utf8')).toBe('sample state');
   } finally { rmSync(root,{recursive:true,force:true}); }
 });
 
@@ -101,6 +120,20 @@ test('the private Unix listener serves only admitted Game Night clients and pres
   try {
     await build({entryPoints:['apps/server/src/index.ts'],bundle:true,platform:'node',format:'esm',
       external:['ws','zod','cookie'],outfile:bundle});
+    const check = (env:NodeJS.ProcessEnv, extra:string[]=[]) =>
+      spawnSync(process.execPath,[bundle,'--check-tailnet-pilot',...extra],{env,encoding:'utf8',timeout:5000});
+    const clean = Object.fromEntries(Object.entries(process.env).filter(([name])=>!name.startsWith('OPENTAVERNS_')));
+    const checkEnv = {...clean,...fixtureEnv,OPENTAVERNS_TAILNET_DIR:root};
+    const passed = check(checkEnv);
+    expect(passed.status,passed.stderr).toBe(0);
+    expect(passed.stdout).toContain('Nothing was started or written');
+    for(const secret of [pilotKey,fixtureEnv.OPENTAVERNS_TAILNET_LOGINS,root,host])expect(passed.stdout+passed.stderr).not.toContain(secret);
+    const ordinaryDir=join(workspace,'ordinary-data');
+    expect(check({...clean,OPENTAVERNS_DATA_DIR:ordinaryDir},['--loopback','--port=0']).status).toBe(1);
+    expect(existsSync(ordinaryDir)).toBe(false);
+    expect(check(checkEnv,['--development']).status).toBe(1);
+    expect(check({...checkEnv,OPENTAVERNS_PARTY_IDENTITY_KEY:'wrong'}).status).toBe(1);
+    expect(readdirSync(root)).toEqual([]);
     await start();
     expect(await call('/api/parties')).toMatchObject({status:204,headers:{'x-opentaverns-party-tailnet':'1'}});
     for(const [identity,extra] of [

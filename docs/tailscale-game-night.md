@@ -17,7 +17,8 @@ This is an experimental, opt-in mode for an invited group, not a public release 
    - `OPENTAVERNS_TAILNET_HOST` to the exact lower-case device name from Tailscale, in the form `machine.network.ts.net` with no scheme, port or trailing dot.
    - `OPENTAVERNS_TAILNET_LOGINS` to one to six allowed login names, comma-separated without spaces; start with only the operator.
    - `OPENTAVERNS_TAILNET_DIR` to the empty dedicated directory and `OPENTAVERNS_PARTY_IDENTITY_KEY` to the persistent key.
-4. Start `npm start -w @opentaverns/server` as that unprivileged account. Do not set other feature previews, `OPENTAVERNS_DATA_DIR`, or `OPENTAVERNS_ADMIN_KEY` for the pilot. Verify it prints a Unix-socket startup message and opens no TCP port. In a separate terminal, after confirming the tailnet rules and no conflicting mounts, run the following in the foreground with the actual absolute socket path:
+4. **Check the prepared environment without opening it.** Run `npm start -w @opentaverns/server -- --check-tailnet-pilot`. This validates the production-only flags, exact hostname and login list, key format, and owner-only pilot directories. It does not initialize storage, remove a lock, start a listener, or print setting values. If a socket or lock already exists, verify that the previous pilot stopped; the check will not clear it. A pass is not proof of tailnet policy, identity, HTTPS, a valid backup, or device access.
+5. Start `npm start -w @opentaverns/server` as that unprivileged account. Do not set other feature previews, `OPENTAVERNS_DATA_DIR`, or `OPENTAVERNS_ADMIN_KEY` for the pilot. Verify it prints a Unix-socket startup message and opens no TCP port. In a separate terminal, after confirming the tailnet rules and no conflicting mounts, run the following in the foreground with the actual absolute socket path:
 
    ```sh
    sudo tailscale serve --https=443 unix:/absolute/pilot/serve.sock
