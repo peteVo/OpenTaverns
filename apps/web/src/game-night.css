@@ -81,3 +81,16 @@
   .night-party .club-theme { min-width: 44px; }
   .night-party-entry { padding: 14px; }
 }
+.blackout-recap{margin-block:1rem;padding:1rem;border:1px solid var(--club-line);min-width:0}
+.blackout-recap h3{margin:.25rem 0 .65rem}
+.blackout-recap-match,.blackout-recap-controls label{display:grid;min-width:0;gap:.3rem}
+.blackout-recap-match{margin-block:.65rem}
+.blackout-recap-match select,.blackout-recap-controls input{min-height:44px;max-width:100%;font:inherit}
+.blackout-recap-controls{display:flex;flex-wrap:wrap;gap:.45rem;align-items:end}
+.blackout-recap-controls label{flex:1 1 11rem}
+.blackout-recap-board ul{padding-inline-start:1.3rem}
+@media(max-width:520px){
+  .blackout-recap-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+  .blackout-recap-controls label{grid-column:1/-1}
+  .blackout-recap-controls button{white-space:normal;overflow-wrap:anywhere}
+}

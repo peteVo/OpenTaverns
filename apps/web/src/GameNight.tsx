@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { gameCatalog } from '@opentaverns/game-catalog';
 import type { PartyCommand, PartyRole, projectParty } from '../../server/src/party-model';
 import type { PartyResult } from '../../server/src/party-result';
@@ -10,8 +10,11 @@ import { partyInboxLabel, usePartyInboxAccess } from './party-inbox-preview';
 import { asyncMosaicLabel, useAsyncMosaicAccess } from './async-mosaic-preview';
 import { mosaicReplayLabel, useMosaicReplayAccess } from './mosaic-replay-preview';
 import { starloomHistoryLabel, useStarloomHistoryAccess } from './starloom-history-preview';
+import { blackoutRecapBuild, useBlackoutRecapAccess } from './blackout-recap-preview';
 import { nightTransitHistoryLabel, useNightTransitHistoryAccess } from './night-transit-history-preview';
 import './game-night.css';
+
+const BlackoutRecap=blackoutRecapBuild?lazy(()=>import('./BlackoutRecap')):null;
 
 type PartyView = ReturnType<typeof projectParty> & {
   roomCode?: string | null;
@@ -39,6 +42,7 @@ async function request<T>(path: string, body?: object, signal?: AbortSignal): Pr
 
 export default function GameNight() {
   const allowed = useGameNightAccess();
+  const blackoutRecapAllowed=useBlackoutRecapAccess();
   const inboxAllowed=usePartyInboxAccess();
   const asyncAllowed=useAsyncMosaicAccess();
   const replayAllowed=useMosaicReplayAccess();
@@ -250,6 +254,7 @@ export default function GameNight() {
           <h2 id="party-results-title">{text.results}</h2>
           <ul>{resultRows[0]}</ul>
           {replayAllowed && party.history?.some(entry=>entry.gameId==='mosaic') && <a className="club-button" href={`/mosaic-history/${party.id}`}>{mosaicReplayLabel[locale]}</a>}
+          {BlackoutRecap && blackoutRecapAllowed && me.role==='player' && party.history?.some(entry=>entry.gameId==='blackout') && <Suspense><BlackoutRecap key={party.id} partyId={party.id} locale={locale}/></Suspense>}
           {starloomHistoryAllowed && me.role==='player' && party.history?.some(entry=>entry.gameId==='starloom') && <a className="club-button" href={`/starloom-history/${party.id}`}>{starloomHistoryLabel[locale]}</a>}
           {nightHistoryAllowed && party.history?.some(entry=>entry.gameId==='night-transit') && <a className="club-button" href={`/night-transit-history/${party.id}`}>{nightTransitHistoryLabel[locale]}</a>}
           {resultRows.length > 1 && <details><summary>{text.earlierResults}</summary><ul>{resultRows.slice(1)}</ul></details>}
