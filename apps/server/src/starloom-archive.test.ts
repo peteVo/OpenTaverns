@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { applyAction, calculateScore, createGame, project, type Action, type Game } from '@opentaverns/starloom';
 import { nextBotAction } from '@opentaverns/starloom/simulate';
+import { TableStore } from './storage';
 import { captureStarloomArchive, readStarloomArchive, starloomHistoryLifetimeMs } from './starloom-archive';
 
 const original=Array.from({length:5},(_,i)=>({id:'seat-opaque-'+i,name:'Astronomer '+i}));
@@ -65,4 +66,67 @@ test('only the original roster can read an unexpired genuine handle, and returne
   copy.board.market.length=0;
   expect(readStarloomArchive(archive,owner,0,endAt)!.board.market).toHaveLength(5);
   expect(readStarloomArchive(archive,owner,0,endAt+starloomHistoryLifetimeMs)).toBeNull();
+});
+
+test('durable storage preserves frames across reopen and refuses wrong keys or noncanonical bytes', async()=>{
+  const {mkdtempSync,readFileSync,rmSync,writeFileSync}=await import('node:fs');
+  const {tmpdir}=await import('node:os');
+  const {join}=await import('node:path');
+  const {StarloomArchiveStore}=await import('./starloom-archive-store');
+  const root=mkdtempSync(join(tmpdir(),'ot-starloom-'));
+  const keys=Buffer.alloc(32,27), options={now:()=>endAt};
+  let lock = new TableStore(root,'fixture-admin-key-not-for-production');
+  const terminal=complete(2).at(-1)!, seats=membership.slice(0,2);
+  try{
+    const writer=new StarloomArchiveStore(root,keys,options);
+    expect(writer.save('sample',endAt,terminal,seats)).toBe('saved');
+    const before=writer.getFrame('sample',seats[0]!.memberId,terminal.revision);
+    lock.close();
+    lock=new TableStore(root,'fixture-admin-key-not-for-production');
+    const restarted=new StarloomArchiveStore(root,keys,options);
+    expect(restarted.save('sample',endAt,terminal,seats)).toBe('unchanged');
+    expect(restarted.getFrame('sample',seats[0]!.memberId,terminal.revision)).toEqual(before);
+    expect(restarted.getFrame('sample','not-a-member',terminal.revision)).toBeNull();
+    expect(()=>restarted.save('sample',endAt,terminal,seats.map(s=>({...s,memberId:s.memberId+'-replacement'})))).toThrow();
+    expect(()=>new StarloomArchiveStore(root,Buffer.alloc(32,2),options).getFrame('sample',seats[0]!.memberId,0)).toThrow();
+    const file=join(writer.directory,'history.json'), originalBytes=readFileSync(file,'utf8');
+    writeFileSync(file,originalBytes.replace('sample','tampered'));
+    expect(()=>restarted.getFrame('tampered',seats[0]!.memberId,0)).toThrow();
+    writeFileSync(file,originalBytes+' ');
+    expect(()=>restarted.getFrame('sample',seats[0]!.memberId,0)).toThrow();
+  }finally{lock.close();rmSync(root,{recursive:true,force:true});}
+});
+
+test('failed staging preserves old history, forgetting prevents resurrection, and expiry precedes cleanup',async()=>{
+  const {mkdtempSync,readFileSync,rmSync}=await import('node:fs');
+  const {tmpdir}=await import('node:os');
+  const {join}=await import('node:path');
+  const {StarloomArchiveStore}=await import('./starloom-archive-store');
+  const root=mkdtempSync(join(tmpdir(),'ot-starloom-'));
+  let now=endAt, fail=false;
+  const keys=Buffer.alloc(32,33), options={now:()=>now,beforeRename:()=>{if(fail)throw Error('interrupted');}};
+  const lock = new TableStore(root,'fixture-admin-key-not-for-production');
+  const terminal=complete(2).at(-1)!, seats=membership.slice(0,2), member=seats[0]!.memberId;
+  try{
+    const store=new StarloomArchiveStore(root,keys,options);
+    store.save('archive-one',endAt,terminal,seats);
+    const file=join(store.directory,'history.json'), committed=readFileSync(file,'utf8');
+    fail=true;
+    expect(()=>store.save('archive-two',endAt,terminal,seats)).toThrow('interrupted');
+    expect(readFileSync(file,'utf8')).toBe(committed);
+    fail=false;
+    store.save('archive-two',endAt,terminal,seats);
+    expect(store.forget('archive-one')).toBe(true);
+    expect(store.getFrame('archive-one',member,0)).toBeNull();
+    expect(()=>store.save('archive-one',endAt,terminal,seats)).toThrow();
+    now=endAt+starloomHistoryLifetimeMs-1;
+    expect(store.getFrame('archive-two',member,0)).not.toBeNull();
+    expect(store.prune()).toBe(0);
+    now++;
+    expect(store.getFrame('archive-two',member,0)).toBeNull();
+    expect(readFileSync(file,'utf8')).toContain('archive-two');
+    expect(store.prune()).toBe(2);
+    expect(readFileSync(file,'utf8')).not.toContain('archive-two');
+    expect(()=>store.save('archive-two',endAt,terminal,seats)).toThrow();
+  }finally{lock.close();rmSync(root,{recursive:true,force:true});}
 });
