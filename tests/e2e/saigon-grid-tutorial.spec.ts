@@ -75,3 +75,38 @@ test.describe('Saigon Grid practice deed', () => {
     expect(accesses).toEqual([]);
   });
 });
+
+const auctionCases = [
+  {locale:'en', width:1440, labels:['Roll the dice','Start an auction instead','Place a bid','Let the guide bid','Raise your bid','Let the guide withdraw','You won the auction'], balance:832},
+  {locale:'de', width:320, labels:['Würfeln','Stattdessen versteigern','Gebot abgeben','Begleitung bieten lassen','Aussteigen','Die Begleitung hat die Auktion gewonnen'], balance:862},
+  {locale:'vi', width:320, labels:['Gieo xúc xắc','Mở đấu giá thay vì mua','Đặt giá','Để người hướng dẫn trả giá','Nâng giá','Để người hướng dẫn rút lui','Bạn đã thắng đấu giá'], balance:832},
+] as const;
+for(const {locale,width,labels,balance} of auctionCases){
+  test.describe(`auction ${locale}`,()=>{
+    test.use({hasTouch:width===320,isMobile:width===320,viewport:{width,height:760}});
+    test('a real bid is charged only if it wins, without joining a room',async({page,context},info)=>{
+      test.skip(!preview);
+      const calls:string[]=[];
+      const cookies=await context.cookies();
+      page.on('request',r=>{if(['fetch','xhr'].includes(r.resourceType()))calls.push(r.resourceType());});
+      page.on('websocket',()=>calls.push('websocket'));
+      await page.goto(route+'?lang='+locale);
+      for(const [index,label] of labels.slice(0,-1).entries()){
+        const button=page.getByRole('button',{name:label,exact:true});
+        await expect(button).toBeVisible();
+        const box=await button.boundingBox();
+        expect(box?.height).toBeGreaterThanOrEqual(44);
+        if(index===2||index===3)await expect(button).toBeFocused();
+        if(index>=1)await expect(page.getByText('862',{exact:true})).toBeVisible();
+        if(width===320)await button.tap();else await button.press('Enter');
+      }
+      await expect(page.getByRole('heading',{name:labels.at(-1),exact:true})).toBeFocused();
+      await expect(page.getByText(String(balance),{exact:true})).toBeVisible();
+      await expect(page.getByText(balance===832?'30':'20',{exact:true})).toBeVisible();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await page.screenshot({path:info.outputPath('auction-receipt.png'),fullPage:true});
+      expect(calls).toEqual([]);
+      expect(await context.cookies()).toEqual(cookies);
+    });
+  });
+}

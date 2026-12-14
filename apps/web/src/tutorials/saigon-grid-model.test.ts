@@ -29,7 +29,29 @@ describe('Saigon Grid practice deed', () => {
     expect(saigonReducer(retry, roll)).toBe(retry);
     expect(saigonView(retry)).toMatchObject({ step: 'roll', balance: 900, attempt: 1 });
   });
+  it('charges only the winner after a real auction; the learner can raise or withdraw', () => {
+    const play = (state: ReturnType<typeof createSaigonTutorial>, type:'auction'|'bid'|'guideBid'|'raise'|'withdraw'|'guideWithdraw') =>
+      saigonReducer(state, {type,attempt:state.attempt,revision:state.game.revision});
+    const opened = play(saigonReducer(start, roll), 'auction');
+    expect(saigonView(opened)).toMatchObject({step:'bid',balance:862,auction:{minimum:10,bid:0,leader:null}});
+    expect(saigonReducer(opened, purchase)).toBe(opened);
+    const leading = play(opened, 'bid');
+    expect(saigonView(leading)).toMatchObject({step:'guideBid',balance:862,auction:{minimum:20,bid:10,leader:'you'}});
+    expect(play(leading, 'withdraw')).toBe(leading);
+    const decision = play(leading, 'guideBid');
+    expect(saigonView(decision)).toMatchObject({step:'raise',balance:862,auction:{minimum:30,bid:20,leader:'guide'}});
+    const loss = play(decision,'withdraw'), raised = play(decision,'raise');
+    expect(saigonView(raised)).toMatchObject({step:'guideWithdraw',balance:862,auction:{bid:30,leader:'you'}});
+    const win = play(raised,'guideWithdraw');
+    expect(saigonView(loss)).toMatchObject({step:'auctionComplete',balance:862,auction:null,auctionResult:{won:false,amount:20}});
+    expect(saigonView(win)).toMatchObject({step:'auctionComplete',balance:832,auction:null,auctionResult:{won:true,amount:30}});
+    expect(loss.game.holdings.find(h=>h.space===10)).toMatchObject({owner:'guide',acquired:'auction'});
+    expect(win.game.holdings.find(h=>h.space===10)).toMatchObject({owner:'learner',acquired:'auction'});
+    for (const [result,payer] of [[win,'learner'],[loss,'guide']] as const)
+      expect(result.game.ledger.filter(e=>e.reason==='AUCTION_PURCHASE')).toEqual([expect.objectContaining({payer, asset:10})]);
+    expect(play(win,'guideWithdraw')).toBe(win);
+  });
   it('only exposes lesson facts, never hidden supplies or raw event history', () => {
-    expect(Object.keys(saigonView(start)).sort()).toEqual(['attempt','balance','dice','fee','guideDice','paid','price','revision','step','street','upkeep'].sort());
+    expect(Object.keys(saigonView(start)).sort()).toEqual(['attempt','auction','auctionResult','balance','dice','fee','guideDice','paid','price','revision','step','street','upkeep'].sort());
   });
 });
