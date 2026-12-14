@@ -3,11 +3,12 @@ import { execFileSync,spawn,type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync } from 'node:fs';
-import { request } from 'node:http';
+import { request,type IncomingMessage } from 'node:http';
 import { createServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fallbackAction,type View } from '@opentaverns/mosaic';
 
 const enabled=process.env.OPENTAVERNS_TAILNET_BROWSER_FIXTURE==='1'&&
   process.env.VITE_GAME_NIGHT_PREVIEW==='1'&&process.env.VITE_GAME_NIGHT_TAILNET==='1';
@@ -17,9 +18,9 @@ const call=(page:Page,path:string,body?:object)=>page.evaluate(async({path,body}
   return {code:r.status,data:r.status===204?null:await r.json()};
 },{path,body});
 
-test('synthetic private Game Night HTTPS browser rehearsal keeps access narrow and restores the same party',async()=>{
+test('synthetic private Game Night HTTPS and WebSocket rehearsal finishes and restores a real Mosaic match',async()=>{
   test.skip(!enabled||process.platform!=='linux','Needs a separately built private preview, Linux, and openssl.');
-  test.setTimeout(45000);
+  test.setTimeout(65000);
   const root=mkdtempSync(join(tmpdir(),'ot-tail-'));
   const pilot=join(root,'pilot'),socket=join(pilot,'serve.sock'),tlsKey=join(root,'key'),cert=join(root,'cert');
   mkdirSync(pilot,{mode:0o700});
@@ -29,6 +30,20 @@ test('synthetic private Game Night HTTPS browser rehearsal keeps access narrow a
   let child:ChildProcess|undefined;
   let proxy:ReturnType<typeof createServer>|undefined;
   let browser:Awaited<ReturnType<typeof chromium.launch>>|undefined;
+  // The fake edge never trusts identity headers supplied by the app. It
+  // assigns fixed synthetic identities for these browser contexts only.
+  const logins:{[id:string]:string}={owner:'host@example.test',player:'player@example.test'};
+  const knownSessions=new Map<string,string>();
+  function backendHeaders(req:IncomingMessage){
+    const fixtureId=req.headers['x-fixture-person'];
+    const session=(req.headers.cookie??'').match(/(?:^|; *)ot_session=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1];
+    const declared=typeof fixtureId==='string'&&Object.hasOwn(logins,fixtureId)?logins[fixtureId]:undefined;
+    if(declared&&session)knownSessions.set(session,declared);
+    const login=declared??(fixtureId===undefined&&session?knownSessions.get(session):undefined)??'unknown@example.test';
+    const headers=Object.fromEntries(Object.entries(req.headers).filter(([name])=>name!=='forwarded'&&
+      name!=='x-fixture-person'&&!name.startsWith('tailscale-')&&!name.startsWith('x-forwarded-')));
+    return {...headers,host:'localhost','x-forwarded-host':host,'x-forwarded-proto':'https','tailscale-user-login':login};
+  }
   const start=async()=>{
     child=spawn(process.execPath,['apps/server/dist/index.js'],{env:environment,stdio:['ignore','pipe','inherit']});
     await expect.poll(()=>existsSync(socket),{timeout:5000}).toBe(true);
@@ -48,15 +63,30 @@ test('synthetic private Game Night HTTPS browser rehearsal keeps access narrow a
     await start();
     proxy=createServer({key:readFileSync(tlsKey),cert:readFileSync(cert)},(req,res)=>{
       if(req.headers.host!==host){res.writeHead(404).end();return;}
-      const identity=req.headers['x-fixture-person'];
-      const headers=Object.fromEntries(Object.entries(req.headers).filter(([name])=>name!=='forwarded'&&
-        name!=='x-fixture-person'&&!name.startsWith('tailscale-')&&!name.startsWith('x-forwarded-')));
-      const call=request({socketPath:socket,method:req.method,path:req.url,headers:{
-        ...headers,host:'localhost','x-forwarded-host':host,'x-forwarded-proto':'https',
-        'tailscale-user-login':identity==='owner'?'host@example.test':identity==='player'?'player@example.test':'unknown@example.test',
-      }},up=>{res.writeHead(up.statusCode??502,up.headers);up.pipe(res);});
+      const call=request({socketPath:socket,method:req.method,path:req.url,headers:backendHeaders(req)},
+        up=>{res.writeHead(up.statusCode??502,up.headers);up.pipe(res);});
       call.on('error',()=>{if(!res.headersSent)res.writeHead(502);res.end();});
       req.pipe(call);
+    });
+    // Forward only the one fixture WebSocket path to the app's private
+    // Unix socket. It is not a reusable proxy or a Tailscale service.
+    proxy.on('upgrade',(req,incoming,head)=>{
+      if(req.headers.host!==host||!/^\/ws\?table=[A-Z0-9]{6}$/.test(req.url??'')){incoming.destroy();return;}
+      const upstream=request({socketPath:socket,method:'GET',path:req.url,headers:backendHeaders(req)});
+      upstream.once('error',()=>incoming.destroy());
+      upstream.once('response',response=>{response.resume();incoming.destroy();});
+      upstream.once('upgrade',(response,outgoing,buffer)=>{
+        incoming.on('error',()=>outgoing.destroy());
+        outgoing.on('error',()=>incoming.destroy());
+        incoming.once('close',()=>outgoing.destroy());
+        outgoing.once('close',()=>incoming.destroy());
+        const headers=response.rawHeaders.flatMap((name,i)=>i%2?[]:[name+': '+response.rawHeaders[i+1]]);
+        incoming.write('HTTP/1.1 101 Switching Protocols\r\n'+headers.join('\r\n')+'\r\n\r\n');
+        if(buffer.length)incoming.write(buffer);
+        if(head.length)outgoing.write(head);
+        incoming.pipe(outgoing);outgoing.pipe(incoming);
+      });
+      upstream.end();
     });
     proxy.listen(0,'127.0.0.1');await once(proxy,'listening');
     const port=(proxy.address() as AddressInfo).port;
@@ -87,12 +117,53 @@ test('synthetic private Game Night HTTPS browser rehearsal keeps access narrow a
     expect((await call(owner,'/api/tables',{gameId:'mosaic',name:'Not a pilot route'})).code).toBe(404);
     expect((await call(owner,api+'/blackout-recap')).code).toBe(404);
 
+    await player.goto(origin+'/game-night/'+partyId);
+    await owner.getByRole('button',{name:/^Mosaic/}).tap();
+    await owner.getByRole('button',{name:'Mark ready',exact:true}).tap();
+    await player.getByRole('button',{name:'Mark ready',exact:true}).tap();
+    await owner.getByRole('button',{name:'Open the party table'}).tap();
+    await owner.getByRole('link',{name:'Go to the game table'}).tap();
+    await player.getByRole('link',{name:'Go to the game table'}).tap();
+    await owner.getByRole('button',{name:'Begin Mosaic'}).tap();
+    await expect(player.locator('.mx-game')).toBeVisible();
+    const code=new URL(player.url()).pathname.split('/').at(-1)!,roomPath='/api/tables/'+code;
+    expect((await call(outside,roomPath)).code).toBe(404);
+    const initial=(await call(owner,roomPath)).data;
+    // Drive actual authoritative turns through sockets from the two
+    // authenticated browser contexts, using legal public-board placements.
+    for(let i=0;i<20;i++){
+      const actual=(await call(owner,roomPath)).data;
+      const view=actual.game as View;
+      expect(view.revision).toBe(i);
+      const actor=view.active===initial.self?owner:player;
+      const move=fallbackAction(view);
+      await actor.evaluate(({code,matchId,revision,move})=>new Promise<void>((done,fail)=>{
+        const ws=new WebSocket('/ws?table='+code),timer=setTimeout(()=>{ws.close();fail(Error('No move receipt'));},5000);
+        ws.onopen=()=>ws.send(JSON.stringify({type:'GAME_ACTION',id:crypto.randomUUID(),matchId,expectedRevision:revision,action:move}));
+        ws.onerror=()=>{clearTimeout(timer);fail(Error('Fixture WebSocket failed'));};
+        ws.onmessage=event=>{
+          const message=JSON.parse(event.data);
+          if(message.type==='ACTION_REJECTED'){clearTimeout(timer);ws.close();fail(Error(message.error));}
+          if(message.type==='STATE'&&message.state.game.revision>revision){clearTimeout(timer);ws.close();done();}
+        };
+      }),{code,matchId:initial.matchId,revision:view.revision,move});
+    }
+    const final=(await call(owner,roomPath)).data.game as View;
+    expect(final.phase).toBe('GAME_OVER');
+    await owner.getByRole('link',{name:'Back to Game Night'}).tap();
+    await player.getByRole('link',{name:'Back to Game Night'}).tap();
+    const results=(await call(owner,api)).data.history;
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({gameId:'mosaic',result:{type:'players',
+      winners:final.winners.map(id=>final.players.find(p=>p.id===id)!.name)}});
     await stop();
     expect(existsSync(socket)).toBe(false);
     await start();
     await owner.reload();
     await expect(owner.locator('.night-party-roster').getByText('Synthetic Player',{exact:true})).toBeVisible();
-    expect((await call(player,api)).data.members).toHaveLength(2);
+    const restored=(await call(player,api)).data;
+    expect(restored.members).toHaveLength(2);
+    expect(restored.history).toEqual(results);
     expect((await call(outside,api)).code).toBe(404);
   }finally{
     await browser?.close();
