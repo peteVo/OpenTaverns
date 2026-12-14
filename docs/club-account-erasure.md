@@ -1,0 +1,28 @@
+# M08: account erasure boundary
+
+Status: implementation contract and pre-launch decisions, not a deletion feature. The existing profile erasure, identity-binding deletion, and session revocation each affect one store. None may be presented to the account owner as an account-wide erasure. No route, database change, background deletion or retention policy is enabled by this plan.
+
+## Record-by-record scope
+
+| Record | Current boundary | Requirement before offering account erasure |
+|---|---|---|
+| Identity bindings and club sessions | The registry keeps keyed subject bindings, not raw issuer/subject values. Session records are separate and hold token digests. Account-owned revocation already removes the relevant live sessions. | Reauthenticate for **erase account**, not sign-in or revoke sessions; freeze the exact account and prevent new sessions during cleanup. Remove all its bindings only after the remaining stores are reconciled. A return to the same external sign-in must never recover deleted relationships or claimed history. |
+| Profile, friend requests, blocks and invite preferences | The profile store can erase a profile and incoming/outgoing references under separate one-use proof. | Include both directions of ties and blocks, pending deliveries, and rate-limit entries tied to that profile. Account-wide cleanup must not require the separate profile-only confirmation after the account is quarantined. No other user's profile settings should change. |
+| Guest-history claim consent | The existing journal only records explicit, authenticated consent and keyed markers. It does not migrate or authorize reading guest game data. | Remove or seal the account's claim records under an approved retention policy and revoke unfinished confirmations. Never infer linkage from a matching name, IP, browser, or invitation. Until claims actually move data, there is no account-owned guest history to erase. |
+| Party seats, inboxes, games, archives and async moves | They are guest/party scoped; participants' records may also be necessary to complete a shared match. Current guest relationships do not grant club identity to a replay. | Preserve unaffected guest games and other players' records. Before introducing transfers, tag the exact ownership and give the user a separate choice for each permitted category; define what becomes anonymous versus removed from shared records. Verify with two unrelated parties and a spectator. |
+| Moderation reports | The private queue stores opaque reporter and subject IDs and enum categories. Current reports expire after seven days; intake counters expire after one day. No staffed queue or public report API exists. | Decide whether an erasure removes the account's moderation references or leaves a narrowly retained/restricted record, and show that policy before confirmation. Do not silently drop another participant’s report or retain an undeclared account link. |
+| Backups, logs and other services | Signed local snapshots catch modifications, not a restore of older valid data. Third-party sign-in accounts are not deleted by OpenTaverns. | Approve backup retention and reconciliation before enabling the control. A restore must not re-enable erased identities, sessions or requests. Do not promise immediate deletion from existing backups or external services. |
+
+## Ordered failure handling
+
+1. Show an owner-only summary of data categories and the approved backup/shared-record policy. Use a fresh, separately scoped proof and short-lived explicit same-origin confirmation. The callback alone writes no deletion request. Do not place an account ID or confirmation secret in a URL or log.
+2. Commit an authenticated, minimal erasure intent under the existing writer lock **before** revoking sessions or touching any other store. State is pending until all required steps are verified. No request-time secret, raw provider identity or public account handle belongs in the journal. Keep the intent/account fence independent of any snapshot that may later be restored.
+3. Quarantine the account while the intent exists: block new sign-ins and new account writes, invalidate sessions and pending account confirmations, and remove approved profile, claim, and account-linked data. Use idempotent, progress-recorded steps. If storage is unavailable or the journal fails validation, refuse account access rather than pretending cleanup finished or falling back to guest history.
+4. Remove verified account bindings last and finalize the minimal reconciliation record. Do not claim completion until the live data and restore policy both meet the agreed contract. Operators must replay the authoritative erasure fence before serving a restored account store. Deciding when reconciliation records may be discarded is part of the backup policy, not a default of this implementation.
+
+## Acceptance before mounting anything
+
+- A failed, expired, different-account or revoke-only proof cannot create an erasure intent. Duplicate confirmation never creates a second transaction.
+- Interrupt immediately before and after each store update, then reopen. The account stays fenced, no old session works, and resuming reaches the same terminal state without touching unrelated accounts, guest rooms or stored replays.
+- Restore an exact pre-erasure backup in isolation; show that account access and links remain denied and a fresh account never inherits old data. Validate the retention cutoff with a controlled clock.
+- Approve the provider, backup retention and recovery operator, and shared-record/moderation policy before showing the control. No external provider or real record is required for local crash-recovery tests.
