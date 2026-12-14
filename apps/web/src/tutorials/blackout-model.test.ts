@@ -10,14 +10,27 @@ test('private practice response uses the engine; public board shows only sealed 
   expect(project(done.game).self).toBeNull();
   expect(project(done.game,'guide-1').self?.lockedResponse).toBeNull();
   expect(view(done)).toMatchObject({phase:'sealed', outcome:null, privateReceipt:'STABILIZE', orderId:'R1A', sealed:1, assigned:2});
-  expect(Object.keys(view(done)).sort()).toEqual(['phase','attempt','version','revision','choice','hint','privateReceipt','orderId','sealed','assigned','outcome'].sort());
+  expect(Object.keys(view(done)).sort()).toEqual(['phase','attempt','version','revision','choice','privateReceipt','orderId','sealed','assigned','outcome'].sort());
   expect(act(done, confirm(done))).toBe(done);
 });
-test('diagnosis is explained without secretly submitting; stale or cleared draft cannot lock', () => {
-  const a = act(start(),{type:'select',choice:'DIAGNOSE'}), b = act(a,confirm(a));
-  expect(b.hint).toBe(true); expect(b.game).toBe(a.game);
-  const c = act(b,{type:'select',choice:'STABILIZE'}); expect(act(c,confirm(a))).toBe(c);
-  const d = act(c,{type:'select',choice:'STABILIZE'}); expect(act(d,confirm(d))).toBe(d);
+test('diagnosis earns real public insight but does not publish who chose it', () => {
+  const opening = start();
+  const draft = act(opening,{type:'select',choice:'DIAGNOSE'});
+  const switched = act(draft,{type:'select',choice:'STABILIZE'});
+  expect(act(switched,confirm(draft))).toBe(switched);
+  const cleared = act(switched,{type:'select',choice:'STABILIZE'});
+  expect(act(cleared,confirm(cleared))).toBe(cleared);
+  const sealed = act(draft,confirm(draft));
+  expect(view(sealed)).toMatchObject({phase:'sealed',outcome:null,privateReceipt:'DIAGNOSE',sealed:1});
+  expect(project(sealed.game).insight).toBe(project(opening.game).insight);
+  expect(project(sealed.game,'guide-1').self?.lockedResponse).toBeNull();
+  const completed = act(sealed,{...confirm(sealed),type:'resolve'});
+  const publicView = project(completed.game);
+  expect(publicView.insight).toBe(project(opening.game).insight + 1);
+  expect(publicView.self).toBeNull();
+  expect(publicView.truth).toBeNull();
+  expect(publicView.orders?.[0]).not.toHaveProperty('locked');
+  expect(view(completed)).toMatchObject({phase:'complete',privateReceipt:'DIAGNOSE',outcome:{progress:1, required:1, success:true, insight:publicView.insight}});
 });
 test('skip, retry, and delayed confirmations never affect a new attempt', () => {
   const a = act(start(),{type:'select',choice:'STABILIZE'}), skipped = act(a,{type:'skip'}), b = act(skipped,{type:'retry'});

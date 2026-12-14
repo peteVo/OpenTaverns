@@ -30,7 +30,28 @@ test.describe('Blackout local training dispatch', () => {
     const board=page.getByRole('region',{name:'Public shift board'}), seal=page.getByRole('button',{name:'Seal selected response'});
     await expect(seal).toBeDisabled(); await expect(board).toContainText('0 / 2');
     await page.getByRole('button',{name:'Diagnose'}).tap(); await seal.tap();
-    await expect(page.getByRole('alert')).toContainText('Nothing was sealed.'); await expect(board).toContainText('0 / 2');
+    await expect(page.getByRole('heading',{name:'Response sealed'})).toBeFocused();
+    await expect(board).toContainText('1 / 2');
+    await expect(board).not.toContainText('Diagnose');
+    await expect(board).not.toContainText('Public insight');
+    await page.getByRole('button',{name:'Close the practice response window'}).press('Enter');
+    await expect(board.getByRole('heading',{name:'Work order resolved'})).toBeFocused();
+    await expect(board).toContainText('Public progress: 1 / 1');
+    await expect(board).toContainText('Public insight: 1');
+    await expect(page.getByRole('region',{name:'Your private dispatch'})).toContainText('Your sealed response: Diagnose.');
+    for(const [lang,panel,insight,receipt] of [
+      ['de','Öffentliche Schichttafel','Öffentliche Erkenntnisse: 1','Deine versiegelte Antwort: Diagnostizieren.'],
+      ['vi','Bảng ca trực công khai','Thông tin công khai: 1','Phản hồi bạn đã niêm phong: Chẩn đoán.'],
+    ] as const){
+      await page.getByRole('combobox').selectOption(lang);
+      await expect(page.getByRole('region',{name:panel})).toContainText(insight);
+      await expect(page.getByRole('region',{name:panel})).not.toContainText(receipt);
+      await expect(page.getByRole('status')).toContainText(receipt);
+    }
+    await page.screenshot({path:info.outputPath('diagnose-receipt-vi.png'),fullPage:true});
+    await page.getByRole('combobox').selectOption('en');
+    await page.getByRole('button',{name:'Start again'}).tap();
+    await expect(board).toContainText('0 / 2');
     await page.getByRole('button',{name:'Stabilize'}).press('Enter'); await seal.tap();
     await expect(page.getByRole('heading',{name:'Response sealed'})).toBeFocused();
     await expect(page.getByRole('region',{name:'Your private dispatch'})).toContainText('Your sealed response: Stabilize.');
@@ -42,6 +63,7 @@ test.describe('Blackout local training dispatch', () => {
     await expect(board.getByRole('heading',{name:'Work order resolved'})).toBeFocused();
     await expect(board.getByRole('heading',{name:'Work order resolved'})).toHaveCSS('outline-color','rgb(243, 232, 179)');
     await expect(board).toContainText('Public progress: 2 / 1');
+    await expect(board).toContainText('Public insight: 0');
     await expect(board).toContainText('Target met');
     await expect(board).not.toContainText('Stabilize');
     await expect(page.getByRole('region',{name:'Your private dispatch'})).toContainText('Your sealed response: Stabilize.');
