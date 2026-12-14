@@ -1,5 +1,11 @@
 import {expect,test} from '@playwright/test';
 
+const followup={
+  en:{next:'Continue to the second Lodge',title:'Place your second Lodge',secondSite:'Site 1',lodge:'Place second Lodge',link:'Link A',trail:'Place second Trail',done:'Opening complete',bag:'Your starting materials'},
+  de:{next:'Zur zweiten Hütte',title:'Baue deine zweite Hütte',secondSite:'Bauplatz 1',lodge:'Zweite Hütte bauen',link:'Kante A',trail:'Zweiten Weg bauen',done:'Aufbau abgeschlossen',bag:'Deine Startmaterialien'},
+  vi:{next:'Tiếp tục dựng nhà thứ hai',title:'Dựng ngôi nhà thứ hai',secondSite:'Địa điểm 1',lodge:'Dựng nhà thứ hai',link:'Cạnh A',trail:'Đặt đường mòn thứ hai',done:'Đã hoàn thành chuẩn bị',bag:'Vật liệu khởi đầu của bạn'},
+};
+
 const preview=process.env.OPENTAVERNS_HEARTHLANDS_PREVIEW==='1';
 const route='/learn/hearthlands';
 
@@ -58,6 +64,24 @@ for(const c of cases){
     await expect(page.getByRole('heading',{name:c.done})).toBeFocused();
     await expect(page.locator('.hl-atlas .hl-built-trail')).toHaveCount(1);
     await expect(trail).toHaveCount(0);
+    const f=followup[c.locale];
+    await activate(page.getByRole('button',{name:f.next}));
+    await expect(page.getByRole('heading',{name:f.title})).toBeFocused();
+    await activate(page.getByRole('button',{name:f.secondSite,exact:true}));
+    const preview=page.locator('.hl-opening-yield');
+    await expect(preview).toBeVisible();
+    const bought=(await preview.innerText()).split(': ')[1]!.split(' · ');
+    await activate(page.getByRole('button',{name:f.lodge,exact:true}));
+    await activate(page.getByRole('button',{name:f.link,exact:true}));
+    await activate(page.getByRole('button',{name:f.trail,exact:true}));
+    await expect(page.getByRole('heading',{name:f.done})).toBeFocused();
+    const goods=page.getByRole('region',{name:f.bag});
+    const rows=await goods.locator('dl div').evaluateAll(nodes=>nodes.map(node=>({
+      material:node.querySelector('dt')!.textContent!, count:Number(node.querySelector('dd')!.textContent),
+    })));
+    expect(rows.flatMap(r=>Array<string>(r.count).fill(r.material)).sort()).toEqual(bought.sort());
+    await page.screenshot({path:info.outputPath('starting-materials.png'),fullPage:true});
+
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(c.width);
     await activate(page.getByRole('button',{name:c.retry}));
     await expect(lodge).toBeDisabled();

@@ -276,3 +276,5 @@ Tidecall scorecards use `VITE_TIDECALL_SCORECARD_PREVIEW=1` with the Game Night 
 
 
 After an eligible completed Game Night match, original players can open **Starloom replays** under the party results and step through the recorded scores, dice, and visible market. Spectators and unfinished games are not admitted. History expires at 30 days and the local cleanup sweep removes expired archive recipes without deleting source matches or backup copies. Archives are authenticated, not encrypted; use owner-only storage and keep backups private.
+
+The optional Hearthlands learning route can continue through the entire three-seat opening and calculate your second Lodge’s real starting materials. It stops before the first production action.

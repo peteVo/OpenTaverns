@@ -17,3 +17,9 @@
 .hl-built-trail line{stroke-dasharray:none}
 /* Keep text and background contrast in sync when a choice is selected. */
 .hl-lesson button{transition:none}
+.hl-guide-trail line{stroke:#79432b;stroke-width:.12;stroke-dasharray:none}
+.hl-atlas .hl-guide-site circle{fill:#f4c38f;stroke:#713d28}
+.hl-opening-yield,.hl-opening-supply{max-width:40rem;margin:.75rem auto}
+.hl-opening-supply dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:.45rem}
+.hl-opening-supply dl div{display:flex;justify-content:space-between;gap:.45rem;border:1px solid #536a55;background:#fff8e6;padding:.5rem}
+.hl-opening-supply dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}

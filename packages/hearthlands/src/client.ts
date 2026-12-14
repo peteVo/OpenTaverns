@@ -3,6 +3,11 @@ import type { Game } from './index.js';
 export const materials = ['Timber', 'Stone', 'Provisions', 'Textiles', 'Metal'] as const;
 export type Material = typeof materials[number];
 export type Inventory = Record<Material, number>;
+export type Terrain = 'Woodlands' | 'Highlands' | 'Farmland' | 'Meadows' | 'Ironlands' | 'Badlands';
+const terrainMaterial: Partial<Record<Terrain, Material>> = { Woodlands:'Timber', Highlands:'Stone', Farmland:'Provisions', Meadows:'Textiles', Ironlands:'Metal' };
+export const materialFor = (terrain:Terrain) => terrainMaterial[terrain];
+export const startingSupply = (players:number):Inventory => Object.fromEntries(materials.map(m=>[m,players>4?36:24])) as Inventory;
+
 export const costs = {
   Trail: { Timber: 1, Stone: 1, Provisions: 0, Textiles: 0, Metal: 0 },
   Lodge: { Timber: 1, Stone: 1, Provisions: 1, Textiles: 1, Metal: 0 },

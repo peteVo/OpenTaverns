@@ -1,6 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
 import type {RulesLocale} from '../Rules';
 import {atlasCompletedTrail,atlasSites,atlasTrailChoices,buildAtlasLodge,buildAtlasTrail,createAtlas} from './hearthlands-model';
+import HearthlandsOpening from './HearthlandsOpening';
+import {beginSecondPlacement,type Opening} from './hearthlands-opening-model';
 import './hearthlands-tutorial.css';
 
 const text={
@@ -9,10 +11,12 @@ const text={
  vi:{back:'Về kệ trò chơi',title:'Dựng nhà đầu tiên',label:'Hearthlands · Bài thực hành',tip:'Chọn một địa điểm được đánh dấu rồi xác nhận để dựng nhà trên bản đồ thực hành.',confirm:'Dựng nhà',site:'Địa điểm',retry:'Làm lại',skip:'Bỏ qua bài học',trailTitle:'Nối đường với ngôi nhà mới',trailTip:'Chọn một cạnh được đánh dấu nối với nhà của bạn, rồi xác nhận để đặt đường mòn đầu tiên.',trail:'Cạnh',trailChoices:'Các cạnh nối với nhà',trailConfirm:'Đặt đường mòn',done:'Đã dựng nhà và đặt đường mòn',next:'Bạn đã hoàn thành hai bước chuẩn bị đầu tiên. Trong ván đầy đủ, người chơi kế tiếp sẽ đến lượt chuẩn bị.',skipped:'Đã bỏ qua bài học',map:'Bản đồ khởi đầu',choices:'Địa điểm được đánh dấu'},
 };
 const letters=['A','B','C'];
+const reverse={en:'Continue to the second Lodge',de:'Zur zweiten Hütte',vi:'Tiếp tục dựng nhà thứ hai'};
 export default function HearthlandsTutorial({initialLocale='en'}:{initialLocale?:RulesLocale}) {
  const t=text[initialLocale];
  const [state,setState]=useState(()=>({world:createAtlas(),draft:null as number|null,skipped:false}));
  const heading=useRef<HTMLHeadingElement>(null);
+ const [opening,setOpening]=useState<Opening|null>(null);
  const {world}=state;
  const built=atlasCompletedTrail(world);
  const stage=state.skipped?'skipped':built!==null?'done':world.setupSite!==null?'trail':'lodge';
@@ -21,13 +25,14 @@ export default function HearthlandsTutorial({initialLocale='en'}:{initialLocale?
  useEffect(()=>{if(stage!=='lodge')heading.current?.focus();},[stage]);
  const xs=world.sites.map(s=>s.x),ys=world.sites.map(s=>s.y);
  const minX=Math.min(...xs), maxX=Math.max(...xs), minY=Math.min(...ys), maxY=Math.max(...ys);
- const reset=()=>{setState({world:createAtlas(),draft:null,skipped:false});heading.current?.focus();};
+ const reset=()=>{setOpening(null);setState({world:createAtlas(),draft:null,skipped:false});requestAnimationFrame(()=>heading.current?.focus());};
  const choose=(id:number)=>setState(old=>({...old,draft:old.draft===id?null:id}));
  const confirm=()=>setState(old=>{
   if(old.draft===null||old.skipped||atlasCompletedTrail(old.world)!==null)return old;
   const next=old.world.setupSite===null?buildAtlasLodge(old.world,old.draft):buildAtlasTrail(old.world,old.draft);
   return {...old,world:next,draft:null};
  });
+ if(opening)return <HearthlandsOpening initial={opening} locale={initialLocale} restart={reset}/>;
  return <main className="hl-lesson" lang={initialLocale}>
   <header><a href="/">{t.back}</a><p>{t.label}</p><h1 ref={heading} tabIndex={-1}>{stage==='skipped'?t.skipped:stage==='done'?t.done:stage==='trail'?t.trailTitle:t.title}</h1>
    <p>{!state.skipped&&(stage==='done'?t.next:stage==='trail'?t.trailTip:t.tip)}</p></header>
@@ -51,6 +56,6 @@ export default function HearthlandsTutorial({initialLocale='en'}:{initialLocale?
     :atlasSites.map((id,i)=><button type="button" key={'site:'+id} aria-pressed={state.draft===id} onClick={()=>choose(id)}>{t.site} {i+1}</button>)}
   </div>
   <button type="button" className="hl-confirm" disabled={state.draft===null} onClick={confirm}>{stage==='trail'?t.trailConfirm:t.confirm}</button></>}
-  <footer><button type="button" onClick={reset}>{t.retry}</button>{!ended&&<button type="button" onClick={()=>setState(old=>({...old,skipped:true,draft:null}))}>{t.skip}</button>}</footer>
+  <footer>{stage==='done'&&<button type="button" onClick={()=>setOpening(beginSecondPlacement(world))}>{reverse[initialLocale]}</button>}<button type="button" onClick={reset}>{t.retry}</button>{!ended&&<button type="button" onClick={()=>setState(old=>({...old,skipped:true,draft:null}))}>{t.skip}</button>}</footer>
  </main>;
 }

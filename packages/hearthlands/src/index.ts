@@ -1,11 +1,10 @@
 import { createHmac } from 'node:crypto';
-import { canBuildLodge, canBuildTrail, link, neighbor, placeSetupLodge, placeSetupTrail, site } from './setup.js';
+import { canBuildLodge, canBuildTrail, link, neighbor, placeSetupLodge, completeSetupTrail, grantFromSupply as grant, openingOrder, site } from './setup.js';
 export { canBuildLodge, canBuildTrail } from './setup.js';
-import { costs, emptyInventory, exchangeRatio, materials, type Inventory, type Material } from './client.js';
-export { costs, emptyInventory, exchangeRatio, materials } from './client.js';
-export type { Inventory, Material } from './client.js';
+import { costs, emptyInventory, exchangeRatio, materialFor, materials, startingSupply, type Inventory, type Material, type Terrain } from './client.js';
+export { costs, emptyInventory, exchangeRatio, materialFor, materials } from './client.js';
+export type { Inventory, Material, Terrain } from './client.js';
 
-export type Terrain = 'Woodlands' | 'Highlands' | 'Farmland' | 'Meadows' | 'Ironlands' | 'Badlands';
 export type Chronicle = 'Scout' | 'Legacy' | 'Survey' | 'Harvest' | 'Levy';
 export type Phase = 'SETUP_FORWARD' | 'SETUP_REVERSE' | 'PRODUCTION_REQUIRED' | 'DISCARD_REQUIRED' | 'ROVER_MOVE_REQUIRED' | 'ROVER_TARGET_REQUIRED' | 'MAIN_ACTION' | 'WAYFARE' | 'GAME_OVER';
 export type Player = { id: string; name: string; color: string; sigil: string; inventory: Inventory; cards: { id: number; kind: Chronicle; boughtTurn: number }[]; playedScouts: number; trailsLeft: number; lodgesLeft: number; hallsLeft: number; connected: boolean };
@@ -39,8 +38,6 @@ export type Action =
 
 export const total = (inventory: Inventory) => materials.reduce((n, m) => n + inventory[m], 0);
 export const canPay = (have: Inventory, cost: Inventory) => materials.every(m => have[m] >= cost[m]);
-const terrainMaterial: Partial<Record<Terrain, Material>> = { Woodlands: 'Timber', Highlands: 'Stone', Farmland: 'Provisions', Meadows: 'Textiles', Ironlands: 'Metal' };
-export const materialFor = (terrain: Terrain) => terrainMaterial[terrain];
 export const playerColors = ['#be593e', '#437b73', '#b68a38', '#636c9a', '#915d7a', '#638344'];
 export const playerSigils = ['◆', '✦', '●', '✚', '▲', '■'];
 
@@ -70,7 +67,7 @@ export function createGame(names: { id: string; name: string }[], seed: number, 
   if (names.length < 3 || names.length > 6) throw Error('Hearthlands needs 3–6 players.');
   if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff || (privateRandom && privateRandom.every(n => n === 0))) throw Error('Invalid world or private random seed.');
   const players = names.map((p, i): Player => ({ ...p, color: playerColors[i]!, sigil: playerSigils[i]!, inventory: emptyInventory(), cards: [], playedScouts: 0, trailsLeft: 18, lodgesLeft: 6, hallsLeft: 4, connected: true }));
-  const game: Game = { seed, rng: seedState(seed), initialRng: seedState(seed), rngCounter: 0, eventNumber: 0, actionHistory: [], players, regions: [], sites: [], links: [], exchanges: [], rover: 0, supply: Object.fromEntries(materials.map(m => [m, names.length > 4 ? 36 : 24])) as Inventory, deck: [], nextCardId: 1, phase: 'SETUP_FORWARD', active: players[0]!.id, setupOrder: [...players.map(p => p.id), ...players.map(p => p.id).reverse()], setupIndex: 0, setupSite: null, turn: 0, lastProduction: null, discards: [], roverTargets: [], offer: null, routeOwner: null, vanguardOwner: null, winner: null, events: [], wayfareIndex: 0, wayfareUsed: false, playedCard: false };
+  const game: Game = { seed, rng: seedState(seed), initialRng: seedState(seed), rngCounter: 0, eventNumber: 0, actionHistory: [], players, regions: [], sites: [], links: [], exchanges: [], rover: 0, supply: startingSupply(names.length), deck: [], nextCardId: 1, phase: 'SETUP_FORWARD', active: players[0]!.id, setupOrder: openingOrder(players), setupIndex: 0, setupSite: null, turn: 0, lastProduction: null, discards: [], roverTargets: [], offer: null, routeOwner: null, vanguardOwner: null, winner: null, events: [], wayfareIndex: 0, wayfareUsed: false, playedCard: false };
   const terrains: Terrain[] = ['Badlands', ...Array(4).fill('Woodlands'), ...Array(4).fill('Farmland'), ...Array(4).fill('Meadows'), ...Array(3).fill('Highlands'), ...Array(3).fill('Ironlands')];
   const values = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9];
   shuffle(game, terrains); shuffle(game, values);
@@ -114,7 +111,6 @@ function event(game: Game, text: string) { game.events.push({ number: ++game.eve
 const player = (game: Game, id: string) => { const p = game.players.find(p => p.id === id); if (!p) throw Error('You are not seated at this table.'); return p; };
 const region = (game: Game, id: number) => { const r = game.regions[id]; if (!r || r.id !== id) throw Error('That Region does not exist.'); return r; };
 const spend = (game: Game, p: Player, cost: Inventory) => { if (!canPay(p.inventory, cost)) throw Error('You do not have the Materials for that action.'); for (const m of materials) { p.inventory[m] -= cost[m]; game.supply[m] += cost[m]; } };
-const grant = (game: Game, p: Player, m: Material, quantity: number) => { const amount = Math.min(quantity, game.supply[m]); game.supply[m] -= amount; p.inventory[m] += amount; return amount; };
 const isActive = (game: Game, id: string) => { if (game.active !== id) throw Error('Wait for your turn.'); };
 const phase = (game: Game, ...allowed: Phase[]) => { if (!allowed.includes(game.phase)) throw Error('That action is unavailable in the current phase.'); };
 const noOffer = (game: Game) => { if (game.offer) throw Error('Resolve the open exchange first.'); };
@@ -189,15 +185,9 @@ export function applyAction(game: Game, actor: string, action: Action): Game {
   if (action.type === 'SETUP_LODGE') {
     placeSetupLodge(next, actor, action.site); event(next, `${p.name} placed a Lodge.`);
   } else if (action.type === 'SETUP_TRAIL') {
-    const newLodge = placeSetupTrail(next, actor, action.link);
+    const openingFinished = completeSetupTrail(next, actor, action.link);
     event(next, `${p.name} placed a Trail.`);
-    if (next.setupIndex >= next.players.length) {
-      for (const rid of site(next, newLodge).regions) { const m = materialFor(region(next, rid).terrain); if (m) grant(next, p, m, 1); }
-    }
-    next.setupSite = null; next.setupIndex++;
-    if (next.setupIndex === next.players.length) next.phase = 'SETUP_REVERSE';
-    if (next.setupIndex === next.setupOrder.length) { next.phase = 'PRODUCTION_REQUIRED'; next.active = next.players[0]!.id; next.turn = 1; event(next, 'The journey begins.'); }
-    else next.active = next.setupOrder[next.setupIndex]!;
+    if (openingFinished) event(next, 'The journey begins.');
     updateAchievements(next);
   } else if (action.type === 'ROLL') {
     phase(next, 'PRODUCTION_REQUIRED'); isActive(next, actor);
