@@ -26,7 +26,7 @@ self.addEventListener('fetch', event => {
   // Only an explicitly public top-level shelf navigation qualifies. In
   // particular /t/, /game-night, /manage, /api, queries, subresources,
   // external requests and writes are always left to the network.
-  if(request.method!=='GET'||request.mode!=='navigate'||url.origin!==self.location.origin||url.pathname!=='/'||url.search) return;
+  if(request.method!=='GET'||request.mode!=='navigate'||request.destination!=='document'||url.origin!==self.location.origin||url.pathname!=='/'||url.search) return;
   event.respondWith((async () => {
     try{return await fetch(request);}
     catch{

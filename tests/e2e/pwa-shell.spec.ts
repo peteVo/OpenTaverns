@@ -22,6 +22,21 @@ test('the ordinary build does not register the offline shell',async({page})=>{
   await expect.poll(()=>page.evaluate(()=>caches.keys())).toEqual(['another-feature']);
 });
 
+test('rollback clears stranded OpenTaverns offline caches without an installed worker',async({page})=>{
+  test.skip(active);
+  await page.goto('/icon.svg');
+  await page.evaluate(async()=>{
+    await caches.open('opentaverns:neutral-shell:orphan');
+    await caches.open('unrelated-preview');
+  });
+  const clean=await page.evaluate(async()=>!await navigator.serviceWorker.getRegistration('/'));
+  expect(clean).toBe(true);
+  await page.goto('/');
+  await expect(page.getByRole('button',{name:'Choose Mosaic'})).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>caches.keys()),{timeout:1500}).toEqual(['unrelated-preview']);
+  expect(await page.evaluate(async()=>!!await navigator.serviceWorker.getRegistration('/'))).toBe(false);
+});
+
 test('installable shelf has an offline fallback but never records private routes, payloads, or API responses',async({page,context,baseURL})=>{
   test.skip(!active);
   const marker='synthetic-private-marker';
@@ -69,6 +84,19 @@ test('installable shelf has an offline fallback but never records private routes
     await expect(privatePage.goto(baseURL+path,{timeout:8000})).rejects.toThrow();
     await privatePage.close();
   }
+  const frameResponses:number[]=[];
+  page.on('response',response=>{
+    if(response.url()===baseURL+'/'&&response.request().isNavigationRequest())frameResponses.push(response.status());
+  });
+  await page.evaluate(()=>new Promise<void>(resolve=>{
+    const child=document.createElement('iframe');
+    child.title='Embedded shelf';
+    child.onload=()=>resolve();
+    child.src='/';
+    document.body.append(child);
+  }));
+  await expect(page.frameLocator('iframe[title="Embedded shelf"]').getByRole('heading',{name:'You’re offline.'})).toHaveCount(0,{timeout:1500});
+  expect(frameResponses).not.toContain(503);
   const offline=await page.reload();
   expect(offline?.status()).toBe(503);
   await expect(page.getByRole('heading',{name:'You’re offline.'})).toBeVisible();

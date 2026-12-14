@@ -15,13 +15,15 @@ function locale(){
  return lang==='de'||lang==='vi'?lang:'en';
 }
 async function boot(){
- if(!('serviceWorker' in navigator)||!window.isSecureContext)return;
+ if(window.top!==window||!('serviceWorker' in navigator)||!window.isSecureContext)return;
  if(import.meta.env.VITE_PWA_SHELL!=='1'){
    const old=await navigator.serviceWorker.getRegistration('/');
-   if(old&&ours(old)) {
-     await old.unregister();
-     if('caches' in window)for(const name of await caches.keys())if(name.startsWith('opentaverns:neutral-shell:'))await caches.delete(name);
-   }
+   if(old&&!ours(old))return;
+   if(old)await old.unregister();
+   // A previous rollback may have been interrupted after unregistering.
+   // Clear only our static cache namespace, never another root worker's data.
+   if((old||shelf())&&'caches' in window)
+     for(const name of await caches.keys())if(name.startsWith('opentaverns:neutral-shell:'))await caches.delete(name);
    return;
  }
  if(!shelf())return;
