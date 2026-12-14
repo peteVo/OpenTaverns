@@ -1,4 +1,4 @@
-// Private synthetic domain model only. No transport, persistence, sanctions,
+// Private domain model only. No transport, sanctions,
 // notifications, or staffed queue. IDs come from an authenticated adapter.
 export const reportCategories = ['harassment', 'disruption', 'unsafe-content'] as const;
 type Category = typeof reportCategories[number];
@@ -9,6 +9,8 @@ type Proof = { authenticatedAccount: string; room: string; subject: string; shar
 type Verify = (actor: string, subject: string, room: string) => Proof | null;
 type CanModerate = (actor: string) => boolean;
 const id = (v: string) => typeof v === 'string' && /^[a-f0-9]{32}$/.test(v);
+export const moderationReportLimit = 512;
+export const moderationIntakeLimit = 1536;
 const DAY = 86400;
 const RETENTION = 7 * DAY;
 export const newModeration = (): ModerationState => ({ clock: 0, reports: [], intake: [] });
@@ -25,7 +27,7 @@ export function submitReport(input: ModerationState, reporter: string, request: 
   const s = pruneModeration(input, now);
   const { id: key, subject, room, category } = request;
   if (![key, reporter, subject, room].every(id) || reporter === subject ||
-      !reportCategories.includes(category) || s.reports.length >= 512 || s.intake.length >= 512 ||
+      !reportCategories.includes(category) || s.reports.length >= moderationReportLimit || s.intake.length >= moderationIntakeLimit || s.intake.length >= 512 ||
       s.reports.some(r => r.id === key || (r.reporter === reporter && r.subject === subject && r.room === room && r.category === category)) ||
       s.intake.filter(r => r.reporter === reporter).length >= 3) return s;
   if (!permitted(() => {
