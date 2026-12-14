@@ -18,7 +18,7 @@ test('only the local Seer sees the genuine inspection; public night reveals no r
   const publicView = project(end.game, null);
   expect(publicView.self).toBeNull(); expect(publicView.players.every(p => p.role === null)).toBe(true);
   expect(publicView.history).toEqual(initialPublic.history);
-  expect(Object.keys(view(end)).sort()).toEqual(['attempt','day','note','phase','publicNight','selected','survivors','targets','version'].sort());
+  expect(Object.keys(view(end)).sort()).toEqual(['attempt','ballot','day','note','phase','publicNight','selected','survivors','targets','version'].sort());
   expect(confirm(end)).toBe(end);
 });
 test('alternate legal target resolves their own role; rejecting stale and invalid actions never advances time', () => {
@@ -51,4 +51,31 @@ test('dawn is a real public transition and does not reveal the private note', ()
   expect(village.truth).toBeNull();
   expect(project(completed.game, 'guide-2').self?.knowledge).toEqual([]);
   expect(act(completed, dawn)).toBe(completed);
+});
+
+test('dawn opens a genuine ballot; the village only sees the count once the vote closes', () => {
+  const opening=create(), discovered=confirm(stage(opening,'guide-2'));
+  const step = (s:ReturnType<typeof create>, type:'dawn'|'openVote'|'sealVote'|'tally') =>
+    act(s,{type,attempt:s.attempt,version:s.version});
+  const voting=step(step(discovered,'dawn'),'openVote');
+  expect(project(voting.game,null).phase).toBe('VILLAGE_VOTE');
+  expect(step(voting,'sealVote')).toBe(voting);
+  expect(act(voting,{type:'stageVote',target:'guide-5'})).toBe(voting);
+  for(const [target,results,winner] of [
+    ['guide-3',[{name:'Bela',votes:1},{name:'Cato',votes:2}],'Cato'],
+    [null,[{name:'Bela',votes:1},{name:'Cato',votes:1}],null],
+  ] as const){
+    const drafted=act(voting,{type:'stageVote',target});
+    expect(act(drafted,{type:'sealVote',attempt:0,version:voting.version})).toBe(drafted);
+    const sealed=step(drafted,'sealVote');
+    expect(project(sealed.game,'learner').self?.prompt?.locked).toBe(true);
+    expect(project(sealed.game,null).voteResults).toEqual([]);
+    expect(view(sealed).ballot?.results).toBeNull();
+    expect(view(sealed).note).toEqual(view(discovered).note);
+    const closed=step(sealed,'tally');
+    expect(view(closed).ballot).toMatchObject({results,winner});
+    expect(project(closed.game,null).voteResults.at(-1)?.result).toBe(winner?'guide-3':null);
+    expect(project(closed.game,null).truth).toBeNull();
+    expect(step(closed,'tally')).toBe(closed);
+  }
 });

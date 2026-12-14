@@ -64,3 +64,47 @@ test.describe('private Werewolf preview', () => {
     expect(await page.evaluate(() => Reflect.get(window,'wwStorageCalls'))).toEqual([]);
   });
 });
+
+const ballots = [
+  {locale:'en', width:1440, labels:['Inspect this villager','See the village at dawn','Try the village vote','Cato','Seal ballot','Ballot sealed','Close and count the ballots','Public vote count','The village selected Cato.']},
+  {locale:'de', width:320, labels:['Diese Person untersuchen','Das Dorf bei Morgengrauen ansehen','Die Dorfabstimmung ausprobieren','Enthalten','Stimme versiegeln','Stimme versiegelt','Abstimmung beenden und auszählen','Öffentliche Auszählung','Stimmengleichheit. Niemand wurde ausgewählt.']},
+  {locale:'vi', width:320, labels:['Xem vai người này','Xem làng lúc bình minh','Thử bỏ phiếu trong làng','Cato','Niêm phong phiếu','Đã niêm phong phiếu','Đóng lượt và kiểm phiếu','Kết quả kiểm phiếu công khai','Dân làng đã chọn Cato.']},
+] as const;
+for(const {locale,width,labels} of ballots){
+  test.describe(`practice ballot ${locale}`,()=>{
+    test.use({hasTouch:width===320,isMobile:width===320,viewport:{width,height:760}});
+    test('a sealed ballot changes the real public count without exposing the notebook',async({page,context},info)=>{
+      test.skip(!preview);
+      const traffic:string[]=[];
+      const cookies=await context.cookies();
+      page.on('request', r=>{if(['fetch','xhr'].includes(r.resourceType()))traffic.push(r.resourceType());});
+      page.on('websocket',()=>traffic.push('websocket'));
+      await page.goto(route+'?lang='+locale);
+      const button=(name:string)=>page.getByRole('button',{name,exact:true});
+      const press=async(name:string)=>{
+        const target=button(name);
+        await expect(target).toBeVisible();
+        expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        if(width===320)await target.tap();else await target.press('Enter');
+      };
+      await press('Bela');
+      for(const label of labels.slice(0,3))await press(label);
+      await expect(button(labels[4])).toBeDisabled();
+      await press(labels[3]);
+      await press(labels[4]);
+      await expect(page.getByRole('heading',{name:labels[5],exact:true})).toBeFocused();
+      await expect(page.locator('.ww-ballot-lesson li')).toHaveCount(0);
+      await press(labels[6]);
+      await expect(page.getByRole('heading',{name:labels[7],exact:true})).toBeFocused();
+      const tally=page.getByRole('region',{name:labels[7]});
+      await expect(tally).toContainText(labels[8]);
+      await expect(tally.getByRole('listitem')).toHaveText(['Bela1',locale==='de'?'Cato1':'Cato2']);
+      await expect(tally).not.toContainText(/Werewolf|Werwolf|Ma sói/);
+      await expect(page.getByRole('status')).toContainText('Bela');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await page.screenshot({path:info.outputPath('practice-tally.png'),fullPage:true});
+      expect(traffic).toEqual([]);
+      expect(await context.cookies()).toEqual(cookies);
+    });
+  });
+}
