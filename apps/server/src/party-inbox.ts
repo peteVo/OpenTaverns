@@ -27,28 +27,62 @@ export class PartyInboxStore{
   const stage=join(this.dir,'.stage');try{const s=lstatSync(stage);need(s.isFile()&&s.nlink===1);unlinkSync(stage);}catch(e){if(!missing(e))throw e;}
  }
  private checkDir(){const s=lstatSync(this.dir);need(s.isDirectory()&&(s.mode&0o077)===0);}
+ private read(file:string):Saved|undefined{
+  let fd:number;
+  try{fd=openSync(file,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);}catch(e){if(missing(e))return;throw e;}
+  try{
+   const st=fstatSync(fd);need(st.isFile()&&st.nlink===1&&(st.mode&0o077)===0&&st.size>0&&st.size<=32768);
+   const b=Buffer.alloc(st.size+1);let n=0;while(n<b.length){const got=readSync(fd,b,n,b.length-n,null);if(!got)break;n+=got;}
+   need(n===st.size);const state=saved.parse(JSON.parse(b.subarray(0,n).toString()));
+   need(bytes(state).equals(b.subarray(0,n))&&state.box.prefs.enabled.every(k=>state.since[k]!==undefined&&state.since[k]!<=state.time));
+   return state;
+  }finally{closeSync(fd);}
+ }
+ private write(file:string,state:Saved){
+  const data=bytes(state);need(data.length<=32768);const stage=join(this.dir,'.stage'),out=openSync(stage,'wx',0o600);
+  try{try{writeFileSync(out,data);fsyncSync(out);}finally{closeSync(out);}renameSync(stage,file);}
+  catch(e){try{unlinkSync(stage);}catch{/* Preserve the original storage error. */}throw e;}
+ }
+ private files(){
+  const files:string[]=[];let count=0;const dir=opendirSync(this.dir);
+  try{for(let item=dir.readSync();item;item=dir.readSync()){need(++count<=2048);if(/^[a-f0-9]{64}\.json$/.test(item.name))files.push(item.name);}}
+  finally{dir.closeSync();}
+  return {files,count};
+ }
  private access(party:string,owner:string,ms:number,change?:(box:Saved['box'],s:number,since:Saved['since'])=>Saved['box']){
   this.checkDir();need(Number.isSafeInteger(ms)&&ms>=0);const now=Math.floor(ms/1000);
-  const initial=saved.parse({party,time:0,since:{},box:newInbox(owner)});
-  const file=join(this.dir,digest(party,owner)+'.json');let state=initial,fd:number|undefined;
-  try{fd=openSync(file,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);}catch(e){if(!missing(e))throw e;}
-  if(fd!==undefined){try{const st=fstatSync(fd);need(st.isFile()&&st.nlink===1&&(st.mode&0o077)===0&&st.size>0&&st.size<=32768);
-   const b=Buffer.alloc(st.size+1);let n=0;while(n<b.length){const got=readSync(fd,b,n,b.length-n,null);if(!got)break;n+=got;}
-   need(n===st.size);state=saved.parse(JSON.parse(b.subarray(0,n).toString()));need(bytes(state).equals(b.subarray(0,n))&&state.party===party&&state.box.owner===owner);
-  }finally{closeSync(fd);}}
-  need(ms>=state.time&&state.box.prefs.enabled.every(k=>state.since[k]!==undefined&&state.since[k]!<=state.time));
-  {const current={...state.box,rows:state.box.rows.filter(r=>r.created+INBOX_TTL>now)};
-   const box=change?change(current,now,state.since):current;
-   if(JSON.stringify(box)!==JSON.stringify(state.box)){
-    if(fd===undefined){let count=0;const dir=opendirSync(this.dir);try{while(dir.readSync())need(++count<2048);}finally{dir.closeSync();}}
-    const since:Saved['since']={};
-    for(const k of box.prefs.enabled)since[k]=state.box.prefs.enabled.includes(k)&&JSON.stringify(box.prefs.quiet)===JSON.stringify(state.box.prefs.quiet)?state.since[k]!:ms;
-    const data=bytes({party,time:ms,since,box});need(data.length<=32768);const stage=join(this.dir,'.stage'),out=openSync(stage,'wx',0o600);
-    try{try{writeFileSync(out,data);fsyncSync(out);}finally{closeSync(out);}renameSync(stage,file);}catch(e){unlinkSync(stage);throw e;}
-   }state={...state,box};
+  const file=join(this.dir,digest(party,owner)+'.json');
+  const existing=this.read(file),state=existing??saved.parse({party,time:0,since:{},box:newInbox(owner)});
+  need(state.party===party&&state.box.owner===owner&&ms>=state.time);
+  const current={...state.box,rows:state.box.rows.filter(r=>r.created+INBOX_TTL>now)};
+  const box=change?change(current,now,state.since):current;
+  if(JSON.stringify(box)!==JSON.stringify(state.box)){
+   if(!existing)need(this.files().count<2048);
+   const since:Saved['since']={};
+   for(const k of box.prefs.enabled)since[k]=state.box.prefs.enabled.includes(k)&&JSON.stringify(box.prefs.quiet)===JSON.stringify(state.box.prefs.quiet)?state.since[k]!:ms;
+   this.write(file,{party,time:ms,since,box});
   }
-  const {prefs,items}=viewInbox(state.box,owner,now);
+  const {prefs,items}=viewInbox(box,owner,now);
   return {preferences:{enabledKinds:prefs.enabled,quiet:prefs.quiet},notices:items};
+ }
+ /** Bounded idle cleanup. Retain the owner's preferences and opt-in
+  * cutoff; don't touch a noncanonical, wrongly named or newer snapshot. */
+ sweep(ms:number,after:string|null,limit=16){
+  this.checkDir();need(Number.isSafeInteger(ms)&&ms>=0&&Number.isInteger(limit)&&limit>=1&&limit<=32);
+  need(after===null||/^[a-f0-9]{64}\.json$/.test(after));
+  const names=this.files().files.sort().filter(name=>after===null||name>after);
+  const now=Math.floor(ms/1000);let removed=0;
+  for(const name of names.slice(0,limit)){
+   try{
+    const file=join(this.dir,name),state=this.read(file);
+    if(!state||ms<state.time||name!==digest(state.party,state.box.owner)+'.json')continue;
+    const rows=state.box.rows.filter(row=>row.created+INBOX_TTL>now);
+    if(rows.length===state.box.rows.length)continue;
+    this.write(file,{...state,time:ms,box:{...state.box,rows}});
+    removed+=state.box.rows.length-rows.length;
+   }catch{/* An invalid inbox must not stop other owners' cleanup. */}
+  }
+  return {after:names.length>limit?names[limit-1]!:null,removed};
  }
  notify(party:string,actor:string,kind:z.infer<typeof kinds>,stableEventId:string,eventMs:number,nowMs=eventMs){
   need(typeof stableEventId==='string'&&stableEventId.length>0&&stableEventId.length<=512);

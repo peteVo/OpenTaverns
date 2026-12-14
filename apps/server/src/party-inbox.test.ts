@@ -46,3 +46,36 @@ test('loopback membership and exact origin precede commands; body cannot choose 
  await handle(req,res,url,async()=>{actor=undefined;return pref;});expect(code).toBe(404);
  actor='alice';req.headers.origin='http://elsewhere';await handle(req,res,url,async()=>pref);expect(code).toBe(404);
 });
+
+test('idle batches prune only expired rows and preserve opt-in cutoffs across reopen',()=>{
+ const {store,root}=setup(),dir=join(root,'party-inboxes-v1');
+ const start=120_000,created=start+1000,expiry=created+1000*INBOX_TTL;
+ for(const actor of ['alice','bob']){
+  store.command('p',actor,pref,start);
+  store.notify('p',actor,'match','old',created);
+ }
+ store.notify('p','bob','match','newer',created+1000);
+ const states=()=>readdirSync(dir).map(name=>JSON.parse(readFileSync(join(dir,name),'utf8')));
+ expect(store.sweep(expiry-1,null).removed).toBe(0);
+ expect(states().map(state=>state.box.rows.length).sort()).toEqual([1,2]);
+ const batch=store.sweep(expiry,null,1);
+ expect(batch.removed).toBe(1);expect(batch.after).not.toBeNull();
+ expect(store.sweep(expiry,batch.after,1)).toEqual({removed:1,after:null});
+ const after=states();
+ expect(after.map(state=>state.box.rows.length).sort()).toEqual([0,1]);
+ expect(after.every(state=>state.since.match===start&&state.box.prefs.enabled.includes('match'))).toBe(true);
+ const reopened=new PartyInboxStore(root);
+ expect(reopened.view('p','alice',expiry)).toEqual({preferences:{enabledKinds:['match'],quiet:null},notices:[]});
+ expect(reopened.view('p','bob',expiry).notices).toHaveLength(1);
+ expect(reopened.sweep(expiry,null).removed).toBe(0);
+});
+
+test('idle sweep skips wrongly named and malformed files without blocking valid rows',()=>{
+ const {store,root}=setup(),dir=join(root,'party-inboxes-v1');
+ store.command('p','alice',pref,1);store.notify('p','alice','match','old',1000);
+ const original=readFileSync(join(dir,readdirSync(dir)[0]!));
+ const mismatched=join(dir,'0'.repeat(64)+'.json'),invalid=join(dir,'1'.repeat(64)+'.json');
+ writeFileSync(mismatched,original,{mode:0o600});writeFileSync(invalid,'invalid',{mode:0o600});
+ expect(store.sweep(1000+1000*INBOX_TTL,null).removed).toBe(1);
+ expect(readFileSync(mismatched)).toEqual(original);expect(readFileSync(invalid,'utf8')).toBe('invalid');
+});

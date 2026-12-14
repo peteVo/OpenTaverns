@@ -575,3 +575,9 @@ The read-only Luna review identified existing browser fixtures and untested inte
 
 - The isolated preview now teaches both weather targets, optional early pass after one guess, and the actual handoff to the other team after pressing End guessing. A bad guess and the trap have separate feedback; the private key is absent from the reader UI. This is one guided turn, not full solo play, live scoring or saved progress.
 - Six lesson model tests and eight engine tests passed, including 1,000 deterministic engine matches. The 320px Chromium lesson passed local EN/DE/VI keyboard and touch, exact handoff, early pass and restart, with no network/API calls, cookies or browser storage changes. Separate default build confirmed the lesson is not exposed. Lint and strict typecheck passed.
+
+## 2026-12-14 · Omarchy · M10 idle private inbox cleanup
+
+- Started directly after the Cipher lesson push. The private in-app inbox now removes notices older than the existing seven-day retention limit, even when nobody reads them. It inspects at most 16 inbox snapshots per ten-second batch under the existing single-writer lock; request-time access still enforces the cutoff immediately.
+- The sweep preserves newer notices, opt-in and quiet-hours settings, and their original effective timestamps. Mislabeled or malformed snapshots are not modified, and an individual failure doesn't stop a batch. This is cleanup of local notice rows, not account erasure or backup cleanup. Push remains off.
+- A real local process with a controlled clock pruned only the old row without an inbox request. The unrelated source/backup trees stayed unchanged. Lint, strict typecheck, default build and all 782 unit/integration tests in 70 files passed after both changes.

@@ -10,6 +10,8 @@ import { WebSocket } from 'ws';
 import { nextBotAction as nextMosaicMove } from '@opentaverns/mosaic/simulate';
 import { nextBotAction as nextNightMove } from '@opentaverns/night-transit/simulate';
 import { PartyStore } from './party-store';
+import { PartyInboxStore } from './party-inbox';
+import { INBOX_TTL } from './club-inbox';
 import { mosaicHistoryLifetimeMs } from './mosaic-archive-store';
 import { nightHistoryLifetimeMs } from './night-transit-archive-store';
 
@@ -58,7 +60,7 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
     server = spawn(process.execPath, [...(clock?['--import',testClock]:[]),bundle, '--development', '--port=3107', '--loopback'], {
       stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, PARTY_FIXTURE_CLOCK: testTime, OPENTAVERNS_DATA_DIR: dataDirectory,
         OPENTAVERNS_PARTY_LOCAL_PREVIEW: preview ? '1' : '', OPENTAVERNS_PARTY_LAUNCH_PREVIEW: launch ? '1' : '',
-        OPENTAVERNS_MOSAIC_REPLAY_PREVIEW:'1',
+        OPENTAVERNS_MOSAIC_REPLAY_PREVIEW:'1', OPENTAVERNS_PARTY_INBOX_PREVIEW:clock?'1':'',
         OPENTAVERNS_NIGHT_HISTORY_PREVIEW:history?'1':'',OPENTAVERNS_NIGHT_HISTORY_KEY:historyKeyInput,
         OPENTAVERNS_PARTY_IDENTITY_KEY: fixtureKey, OPENTAVERNS_ADMIN_KEY: 'synthetic-admin-fixture-abcdefghijklmnopqrstuvwxyz' },
     });
@@ -376,6 +378,17 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
     const [mosaicMatch]=mosaicEntries;
     const mosaicFrame=mosaicUrl+'/'+mosaicMatch.matchId+'/0';
     const mosaicExpiry=mosaicMatch.completedAt+mosaicHistoryLifetimeMs;
+    // Seed a separate synthetic inbox while the copy's writer is stopped.
+    // The global clock will age its first row out; no inbox request is made.
+    const seededInbox=new PartyInboxStore(mosaicRetention);
+    const created=Math.floor(mosaicExpiry/1000)*1000-INBOX_TTL*1000;
+    seededInbox.command(partyId,'retention-fixture',{type:'preferences',enabledKinds:['match'],quiet:null},created-1);
+    seededInbox.notify(partyId,'retention-fixture','match','expired-notice',created);
+    seededInbox.notify(partyId,'retention-fixture','match','kept-notice',created+86_400_000);
+    const inboxDir=join(mosaicRetention,'party-inboxes-v1');
+    const inboxFile=join(inboxDir,readdirSync(inboxDir)[0]!);
+    const inspectInbox=()=>JSON.parse(readFileSync(inboxFile,'utf8'));
+    expect(inspectInbox().box.rows).toHaveLength(2);
     time(mosaicExpiry-1);
     await start(true,true,false,historyKey,mosaicRetention,true);
     expect(await call(mosaicFrame,shadow.cookie)).toMatchObject({status:200,data:{matchId:mosaicMatch.matchId}});
@@ -388,6 +401,10 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
     expect(readFileSync(mosaicFile,'utf8')).toBe(beforeMosaicExpiry);
     time(mosaicExpiry+5*60_000);
     await expect.poll(()=>JSON.parse(readFileSync(mosaicFile,'utf8')).entries.length,{timeout:4000}).toBe(0);
+    await expect.poll(()=>inspectInbox().box.rows.length,{timeout:4000}).toBe(1);
+    expect(inspectInbox().box.rows[0].created).toBe((created+86_400_000)/1000);
+    expect(inspectInbox().box.prefs.enabled).toEqual(['match']);
+    expect(inspectInbox().since.match).toBe(created-1);
     await stop();
     await start(true,true,false,historyKey,mosaicRetention,true);
     expect(await call(path,shadow.cookie)).toMatchObject({status:200,data:{history:recoveredResult.history}});

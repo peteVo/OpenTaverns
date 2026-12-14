@@ -977,8 +977,13 @@ const replayArchives = [
   {archive:guildforgeReplayPreview,label:'Guildforge'},
 ].filter(entry=>entry.archive!=null);
 let nextReplaySweep = replayArchives.length ? Date.now() + replaySweepMs : Infinity;
+let nextInboxSweep=partyInbox?Date.now()+10_000:Infinity,inboxAfter:string|null=null;
 const blackoutClock = setInterval(() => {
   const now=Date.now();
+  if(partyInbox&&now>=nextInboxSweep){
+    nextInboxSweep=now+10_000;
+    try{inboxAfter=partyInbox.sweep(now,inboxAfter).after;}catch{inboxAfter=null;}
+  }
   if (now >= nextReplaySweep) {
     nextReplaySweep=now+replaySweepMs;
     for(const {archive,label} of replayArchives){
