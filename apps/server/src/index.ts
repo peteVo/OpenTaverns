@@ -967,18 +967,21 @@ const heartbeat = setInterval(() => {
     alive.delete(ws); ws.ping();
   }
 }, 30000);
-// Access expires at the retention boundary even between sweeps. Remove the
-// private archive recipe on quiet long-running servers too, under the same
-// writer lock used for startup pruning and terminal saves.
-const nightArchiveSweepMs = 5 * 60_000;
-let nextNightArchiveSweep = nightArchive ? Date.now() + nightArchiveSweepMs : Infinity;
+// Access expires even between sweeps. Remove expired recipes on quiet
+// servers under the same writer lock used for startup pruning and terminal saves.
+const replaySweepMs = 5 * 60_000;
+const replayArchives = [
+  {archive:mosaicArchive,label:'Mosaic'},
+  {archive:nightArchive,label:'Night Transit'},
+].filter(entry=>entry.archive!==null);
+let nextReplaySweep = replayArchives.length ? Date.now() + replaySweepMs : Infinity;
 const blackoutClock = setInterval(() => {
-  if (nightArchive) {
-    const now = Date.now();
-    if (now >= nextNightArchiveSweep) {
-      nextNightArchiveSweep = now + nightArchiveSweepMs;
-      try { nightArchive.prune(); }
-      catch { console.error('Local Night Transit history pruning failed.'); }
+  const now=Date.now();
+  if (now >= nextReplaySweep) {
+    nextReplaySweep=now+replaySweepMs;
+    for(const {archive,label} of replayArchives){
+      try { archive?.prune(); }
+      catch { console.error(`Local ${label} history pruning failed.`); }
     }
   }
   for (const room of rooms.values()) {

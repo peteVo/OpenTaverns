@@ -10,6 +10,7 @@ import { WebSocket } from 'ws';
 import { nextBotAction as nextMosaicMove } from '@opentaverns/mosaic/simulate';
 import { nextBotAction as nextNightMove } from '@opentaverns/night-transit/simulate';
 import { PartyStore } from './party-store';
+import { mosaicHistoryLifetimeMs } from './mosaic-archive-store';
 import { nightHistoryLifetimeMs } from './night-transit-archive-store';
 
 const origin = 'http://127.0.0.1:3107';
@@ -57,6 +58,7 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
     server = spawn(process.execPath, [...(clock?['--import',testClock]:[]),bundle, '--development', '--port=3107', '--loopback'], {
       stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, PARTY_FIXTURE_CLOCK: testTime, OPENTAVERNS_DATA_DIR: dataDirectory,
         OPENTAVERNS_PARTY_LOCAL_PREVIEW: preview ? '1' : '', OPENTAVERNS_PARTY_LAUNCH_PREVIEW: launch ? '1' : '',
+        OPENTAVERNS_MOSAIC_REPLAY_PREVIEW:'1',
         OPENTAVERNS_NIGHT_HISTORY_PREVIEW:history?'1':'',OPENTAVERNS_NIGHT_HISTORY_KEY:historyKeyInput,
         OPENTAVERNS_PARTY_IDENTITY_KEY: fixtureKey, OPENTAVERNS_ADMIN_KEY: 'synthetic-admin-fixture-abcdefghijklmnopqrstuvwxyz' },
     });
@@ -359,6 +361,38 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
     expect(await call(firstFrame,shadow.cookie)).toMatchObject(hidden);
     expect(await call(nightUrl,shadow.cookie)).toMatchObject({status:200,data:{matches:[]}});
     expect(JSON.parse(readFileSync(retainedFile,'utf8')).manifest.items).toHaveLength(0);
+    await stop();
+    expect(fingerprint(backup)).toEqual(backupBefore);
+    expect(fingerprint(directory)).toEqual(sourceBefore);
+
+    // Mosaic history has its own cutoff and keeps the party's result receipt.
+    const mosaicRetention=join(workspace,'mosaic-retention');
+    cpSync(backup,mosaicRetention,{recursive:true});
+    const mosaicUrl=path+'/mosaic-history';
+    const mosaicFile=join(mosaicRetention,'mosaic-history','history.json');
+    const beforeMosaicExpiry=readFileSync(mosaicFile,'utf8');
+    const mosaicEntries=JSON.parse(beforeMosaicExpiry).entries;
+    expect(mosaicEntries).toHaveLength(1);
+    const [mosaicMatch]=mosaicEntries;
+    const mosaicFrame=mosaicUrl+'/'+mosaicMatch.matchId+'/0';
+    const mosaicExpiry=mosaicMatch.completedAt+mosaicHistoryLifetimeMs;
+    time(mosaicExpiry-1);
+    await start(true,true,false,historyKey,mosaicRetention,true);
+    expect(await call(mosaicFrame,shadow.cookie)).toMatchObject({status:200,data:{matchId:mosaicMatch.matchId}});
+    expect(await call(mosaicFrame,host.cookie)).toMatchObject(hidden);
+    expect(await call(mosaicUrl+'/stats',shadow.cookie)).toMatchObject({status:200,data:{played:1}});
+    time(mosaicExpiry);
+    expect(await call(mosaicFrame,shadow.cookie)).toMatchObject(hidden);
+    expect(await call(mosaicUrl,shadow.cookie)).toMatchObject({status:200,data:{matches:[]}});
+    expect(await call(mosaicUrl+'/stats',shadow.cookie)).toMatchObject({status:200,data:{played:0}});
+    expect(readFileSync(mosaicFile,'utf8')).toBe(beforeMosaicExpiry);
+    time(mosaicExpiry+5*60_000);
+    await expect.poll(()=>JSON.parse(readFileSync(mosaicFile,'utf8')).entries.length,{timeout:4000}).toBe(0);
+    await stop();
+    await start(true,true,false,historyKey,mosaicRetention,true);
+    expect(await call(path,shadow.cookie)).toMatchObject({status:200,data:{history:recoveredResult.history}});
+    expect(await call(mosaicFrame,shadow.cookie)).toMatchObject(hidden);
+    expect(JSON.parse(readFileSync(mosaicFile,'utf8')).entries).toHaveLength(0);
     await stop();
     expect(fingerprint(backup)).toEqual(backupBefore);
     expect(fingerprint(directory)).toEqual(sourceBefore);
