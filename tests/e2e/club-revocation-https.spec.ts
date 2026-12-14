@@ -31,9 +31,7 @@ test('synthetic cross-site reauthentication sets a real browser confirmation coo
     const {publicKey,privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
     const jwk={...publicKey.export({format:'jwk'}),kid:'browser-fixture',alg:'RS256',use:'sig'};
     const identities=new ClubIdentityStore(root,Buffer.alloc(32,19)),sessions=new ClubSessionStore(root,Buffer.alloc(32,128));
-    let issuer:string,origin:string, auth:URL|undefined;
-    let current:ReturnType<ClubSessionStore['issue']>;
-    let account:ReturnType<typeof createClubAccountHttp>;
+    let auth:URL|undefined;
     const callbackSites:string[]=[];
     const form=(scope:string)=>`<form method="post" action="${base}/revoke/${scope}/start"><button>Prepare ${scope}</button></form>`;
     server=createServer({key:readFileSync(tlsKey),cert:readFileSync(cert)},async (req,res)=>{
@@ -62,10 +60,10 @@ test('synthetic cross-site reauthentication sets a real browser confirmation coo
     });
     server.listen(0,'127.0.0.1');await once(server,'listening');
     const port=(server.address() as AddressInfo).port;
-    origin='https://127.0.0.1:'+port;
-    issuer='https://localhost:'+port;
+    const origin='https://127.0.0.1:'+port;
+    const issuer='https://localhost:'+port;
     const owner=identities.create({issuer,subject:'fixture-owner'}),other=identities.create({issuer,subject:'fixture-other'});
-    current=sessions.issue(owner);
+    const current=sessions.issue(owner);
     const otherDevice=sessions.issue(owner),unrelated=sessions.issue(other);
     const pins={issuer,callbackUrl:origin+base+'/callback',authorizationEndpoint:issuer+'/authorize',
       tokenEndpoint:issuer+'/token',jwksUri:issuer+'/keys',clientId};
@@ -81,7 +79,7 @@ test('synthetic cross-site reauthentication sets a real browser confirmation coo
       return Response.json({access_token:'unused-fixture-token',token_type:'Bearer',
         id_token:input+'.'+sign('RSA-SHA256',Buffer.from(input),privateKey).toString('base64url')});
     };
-    account=createClubAccountHttp({origin,identities,sessions,provider:createClubOidcProvider(pins,transport),
+    const account=createClubAccountHttp({origin,identities,sessions,provider:createClubOidcProvider(pins,transport),
       revocation:createClubOidcRevocationProvider({...pins,callbackUrl:origin+base+'/revoke/callback'},transport)});
     const page=await context.newPage();
     await page.goto(origin+'/fixture');
