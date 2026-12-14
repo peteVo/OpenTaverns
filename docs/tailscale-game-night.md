@@ -35,3 +35,16 @@ This is an experimental, opt-in mode for an invited group, not a public release 
 ## Verification so far
 
 `npm test -- apps/server/src/tailnet-pilot.test.ts apps/server/src/party-room.test.ts --maxWorkers=1` runs the real app over a private Unix socket with **synthetic** Serve headers and separately exercises a complete two-game local backup/restore. It does not join a tailnet or verify Tailscale on a real device. Live Serve, a second device, and a real private pilot remain separate acceptance checks.
+
+### Repeatable browser rehearsal without Serve
+
+On Linux, build the private preview and run the opt-in Playwright fixture (it also needs OpenSSL and an installed browser configured for the repository):
+
+```sh
+VITE_GAME_NIGHT_PREVIEW=1 VITE_GAME_NIGHT_TAILNET=1 npm run build
+VITE_GAME_NIGHT_PREVIEW=1 VITE_GAME_NIGHT_TAILNET=1 \
+  OPENTAVERNS_TAILNET_BROWSER_FIXTURE=1 \
+  node node_modules/playwright/cli.js test tests/e2e/tailnet-game-night-https.spec.ts --workers=1
+```
+
+The test builds no external deployment and uses no tailnet settings, login names, credentials, or user data. Three independent browser contexts use a disposable loopback HTTPS proxy to the real Unix-socket backend. The test verifies a secure host cookie and invite boundary, denies an unlisted identity even with the synthetic invite, keeps ordinary room creation and Blackout recaps off, and verifies the same host and guest membership after a normal restart. It stops both listeners. It does not test native Tailscale Serve routing, actual HTTPS certificate issuance, remote devices, or WebSockets through Serve.
