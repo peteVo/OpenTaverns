@@ -15,6 +15,14 @@ const staleCardText = {
   de: 'Der Tisch hat sich geändert. Prüfe den neuen Stand und versuche es erneut.',
   vi: 'Bàn chơi đã thay đổi. Hãy xem trạng thái mới rồi thử lại.',
 };
+const privateDecisionText={
+  en:{forecast:'How many will you take?',forecastHint:'Choose privately. Lock when you are ready.',lockForecast:'Lock Forecast',forecastPick:'Forecast',forecastFailed:'The Forecast was not locked. Your selection is still private. Try again.',
+    compass:'Hold course, or adjust?',compassHint:'One Compass for the whole match.',keep:'Keep',lockCompass:'Lock Compass',compassFailed:'The Compass decision was not locked. Your selection is still private. Try again.'},
+  de:{forecast:'Wie viele Stiche machst du?',forecastHint:'Wähle verdeckt und bestätige, wenn du bereit bist.',lockForecast:'Ansage bestätigen',forecastPick:'Ansage',forecastFailed:'Die Ansage wurde nicht bestätigt. Deine Auswahl bleibt geheim. Versuche es erneut.',
+    compass:'Kurs halten oder ändern?',compassHint:'Ein Kompass für die ganze Partie.',keep:'Behalten',lockCompass:'Kompass bestätigen',compassFailed:'Die Kompasswahl wurde nicht bestätigt. Deine Auswahl bleibt geheim. Versuche es erneut.'},
+  vi:{forecast:'Bạn sẽ thắng bao nhiêu lượt?',forecastHint:'Chọn riêng rồi chốt khi đã sẵn sàng.',lockForecast:'Chốt dự đoán',forecastPick:'Dự đoán',forecastFailed:'Chưa chốt được dự đoán. Lựa chọn của bạn vẫn được giữ kín. Hãy thử lại.',
+    compass:'Giữ hay đổi hướng?',compassHint:'Mỗi ván chỉ có một la bàn.',keep:'Giữ nguyên',lockCompass:'Chốt la bàn',compassFailed:'Chưa chốt được lựa chọn la bàn. Lựa chọn của bạn vẫn được giữ kín. Hãy thử lại.'},
+};
 const suitName = (suit: string) => suit.charAt(0)+suit.slice(1).toLowerCase();
 export function SuitMark({suit}:{suit:Suit}) {
   const paths: Record<Suit,string> = { WAVE:'M3 10Q7 3 12 10T21 10M3 16Q7 9 12 16T21 16', WIND:'M3 7h12q6 0 6-4M3 12h17M3 17h10q5 0 5 4', REEF:'m12 2 9 10-9 10-9-10ZM3 12h18M12 2v20', SUN:'M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2' };
@@ -25,7 +33,7 @@ function useChoice<T,>(key: string, initial: T) {
   const read = () => { try { return JSON.parse(sessionStorage.getItem(key) || 'null') as T ?? initial; } catch { return initial; } };
   const [entry,setEntry] = useState({key,value:read()});
   const value = entry.key === key ? entry.value : read();
-  const set = (value: T) => { sessionStorage.setItem(key,JSON.stringify(value)); setEntry({key,value}); };
+  const set = (value: T) => { try { sessionStorage.setItem(key,JSON.stringify(value)); } catch {/* Also usable without browser storage. */} setEntry({key,value}); };
   return [value,set] as const;
 }
 function Contours() { return <svg className="tc-contours" viewBox="0 0 900 390" preserveAspectRatio="none" aria-hidden="true">{Array.from({length:8},(_,i)=><ellipse key={i} cx="450" cy="195" rx={160+i*40} ry={65+i*20}/>)}</svg>; }
@@ -63,12 +71,33 @@ export default function Tidecall({room,connected,send,start,rematch,manageBot,er
   useEffect(()=>{
     if(playError)playControl.current?.scrollIntoView({block:'nearest',behavior:'instant'});
   },[playError]);
+  const decisionText=privateDecisionText[preferences.locale];
+  const openForecast=view?.phase==='FORECAST_REQUIRED'&&view.self?.forecast===null;
+  const openCompass=view?.phase==='COMPASS_REQUIRED'&&view.self?.compassDecision===null&&
+    !view.players.find(p=>p.id===room.self)?.compassUsed;
+  const lockKey=openForecast?base+':forecast':openCompass?base+':compass':null;
+  const [locking,setLocking]=useState<string|null>(null);
+  const lockPending=!!lockKey&&locking===lockKey&&connected&&!error;
+  const lockError=error&&lockKey?(openForecast?decisionText.forecastFailed:decisionText.compassFailed):'';
+  const lockControls=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(locking!==null&&(!connected||error||locking!==lockKey))setLocking(null);
+  },[connected,error,lockKey,locking]);
+  useEffect(()=>{
+    if(lockError)lockControls.current?.scrollIntoView({block:'nearest',behavior:'instant'});
+  },[lockError]);
+  function lock(action:Action){
+    if(!lockKey||!connected||lockPending)return;
+    setLocking(lockKey);send(action);
+  }
   const [help,setHelp]=useState(localStorage.getItem('tidecall-help') !== 'hidden');
   const host=room.isHost;
   const invite=<dialog className="tc-dialog tc-invite" ref={inviteRef} aria-label="Tidecall invitation"><button className="tc-close" onClick={()=>inviteRef.current?.close()}>Close ×</button><h2>A place at the table.</h2><QRCodeSVG value={room.inviteUrl} size={180} marginSize={4} title="Scan to join Tidecall"/><code>{room.inviteUrl}</code><CopyInviteButton url={room.inviteUrl} label="Copy invitation"/></dialog>;
   const header=<header className="tc-header"><a href="/" className="tc-wordmark">OPEN TAVERNS <span>/ Tidecall</span></a><div><button onClick={()=>inviteRef.current?.showModal()}>Invite</button><RulesButton gameId="tidecall" locale={preferences.locale}/>{view&&<button type="button" className="tc-theme" aria-label={themeLabel} aria-pressed={preferences.afterHours} onClick={preferences.toggleTheme}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 2a8.8 8.8 0 1 0 8.4 12A9.9 9.9 0 0 1 13.5 2Z"/></svg><span>{themeLabel}</span></button>}</div></header>;
   if(!view) return <main className="tc tc-lobby">{header}<div className="tc-lobby-layout"><section><p className="tc-label">TABLE {room.code} · 3–6 PLAYERS</p><h1>Read the water.<br/>Call your number.</h1><p>Ten rounds of changing Tides, secret predictions and perfectly timed tricks. A steady hand is only half the story.</p><div className="tc-lobby-cards" aria-hidden="true">{suits.map((suit,i)=><CardFace key={suit} card={{id:suit,suit,rank:[3,11,7,13][i]!}}/>)}</div></section><section className="tc-lobby-seats"><h2>Your crew <span>{room.seats.length} / 6</span></h2>{room.seats.map((seat,i)=><div className="tc-seat-line" key={seat.id}><span>{i+1}</span><b>{seat.name}</b><small>{seat.bot?'Bot':seat.connected?'Here':'Away'}{seat.id===room.host?' · Host':''}</small>{host&&!seat.connected&&!seat.bot&&seat.id!==room.host&&<button onClick={()=>manageBot(seat.id)}>Use bot</button>}</div>)}{host&&<div className="tc-lobby-actions"><button disabled={room.seats.length>=6} onClick={()=>manageBot()}>Add bot +</button><button className="tc-primary" disabled={room.seats.length<3||room.seats.some(s=>!s.connected&&!s.bot)} onClick={start}>Begin Tidecall →</button></div>}<p>{host?'Everyone must be connected or replaced with a bot before the deal.':'The host will begin when the crew is ready.'}</p><div className="tc-qr"><QRCodeSVG value={room.inviteUrl} size={116} marginSize={3} title="Scan to join the table"/><div><b>Scan to join</b><code>{room.inviteUrl}</code><CopyInviteButton url={room.inviteUrl} label="Copy link"/></div></div></section></div>{invite}{error&&<p className="tc-error" role="alert">{error}</p>}</main>;
   const me=view.players.find(p=>p.id===room.self);
+  const validForecast=forecast!==null&&Number.isInteger(forecast)&&forecast>=0&&forecast<=view.handSize;
+  const validCompass=[-1,0,1].includes(compass)&&view.self?.forecast!=null&&view.self.forecast+compass>=0&&view.self.forecast+compass<=view.handSize;
   const name=(id:string)=>view.players.find(p=>p.id===id)?.name || 'Player';
   const seconds=room.deadlineAt?Math.max(0,Math.ceil((room.deadlineAt-now)/1000)):null;
   const act=(action:Action)=>send(action);
@@ -84,8 +113,31 @@ export default function Tidecall({room,connected,send,start,rematch,manageBot,er
     <section className="tc-crew" aria-label="Players and Forecasts">{view.players.map(p=><div className={`tc-player ${view.phase==='TRICK_PLAY'&&p.id===view.trick.current?'acting':''} ${p.id===room.self?'self':''}`} key={p.id}><div><b title={p.name}>{p.name}</b><small>{p.id===room.self?'You · ':''}{p.id===view.dealer?'Dealer · ':''}{p.connected?'Here':'Away'}</small></div><strong>{p.score}<small>points</small></strong><span className="tc-prediction"><b>{p.forecast===null?p.forecastLocked?'Locked':'—':`${p.tricks} / ${p.forecast}`}</b><small>{p.forecast===null?'Forecast':'won / call'}</small></span><span className="tc-token" title={p.compassUsed?'Compass used':'Compass available'} aria-label={p.compassUsed?'Compass used':'Compass available'}>{p.compassUsed?'·':'◇'}</span>{host&&!room.partyId&&!p.connected&&!room.seats.find(s=>s.id===p.id)?.bot&&p.id!==room.host&&<button onClick={()=>manageBot(p.id)}>Bot takeover</button>}</div>)}</section>
     <section className={`tc-table ${liveCards.length>3?'tc-large-table':''} ${view.phase==='TRICK_RESOLUTION'?'collecting':''}`} aria-label="Trick table"><Contours/><div className="tc-table-center"><span>{view.phase==='MATCH_OVER'?'FINAL BEARING':view.phase==='TRICK_PLAY'||view.phase==='TRICK_RESOLUTION'?`TRICK ${view.trick.number} / ${view.handSize}`:'THE NAVIGATION TABLE'}</span><div className="tc-compass-rose" aria-hidden="true">◇</div>{!liveCards.length&&<h2>{view.phase==='MATCH_OVER'?view.winners.map(name).join(' & ')+(view.winners.length>1?' share victory.':' wins.'):view.phase==='FORECAST_REQUIRED'?'Make your call.':view.phase==='COMPASS_REQUIRED'?'One course correction.':view.phase==='ROUND_SCORING'?'Every call counts.':view.phase==='DEALING'?'Your hand is ready.':view.phase==='FORECAST_REVEAL'?'All calls, revealed.':view.phase==='COMPASS_REVEAL'?'The course is set.':'Read the Tide.'}</h2>}</div>{liveCards.length>0&&<div className="tc-played">{liveCards.map((play,i)=><div key={play.player} className={`tc-played-card ${view.trick.winner===play.player?'winner':''}`} style={{'--collect-seat': view.trick.cards.findIndex(p=>p.player===view.trick.winner)-i, '--seat-rotation':`${(i-(view.players.length-1)/2)*4}deg`} as React.CSSProperties}><span>{name(play.player)}</span><CardFace card={play.card}/>{view.trick.winner===play.player&&<b className="tc-taken">Trick taken</b>}</div>)}</div>}<p className="tc-table-caption" aria-live="polite">{view.phase==='TRICK_PLAY'?`${name(view.trick.current)} to play${view.trick.cards[0]?` · Follow ${suitName(view.trick.cards[0].card.suit)}`:' · Lead any suit'}`:view.phase==='TRICK_RESOLUTION'?`${name(view.trick.winner!)} takes this trick and leads next.`:view.phase==='FORECAST_REQUIRED'?`${view.players.filter(p=>p.forecastLocked).length} of ${view.players.length} Forecasts locked`:view.phase==='MATCH_OVER'?'Highest score, then most exact rounds. Shared if still tied.':`Dealer: ${name(view.dealer)}`}</p></section>
     {view.balance&&view.phase!=='MATCH_OVER'&&<div className="tc-balance"><b>Forecast Balance</b><span>{view.balance.available} tricks available</span><span>{view.balance.forecast} called</span><strong>{view.balance.difference>0?'+':''}{view.balance.difference} difference</strong></div>}
-    {view.phase==='COMPASS_REVEAL'&&<div className="tc-compass-recap" aria-live="polite">{view.history.filter(e=>e.round===view.round&&e.text.includes('used Compass')).length?view.history.filter(e=>e.round===view.round&&e.text.includes('used Compass')).map(e=><p key={e.text}>{e.text}</p>):<p>The crew held their Forecasts.</p>}</div>}{hand}<section className="tc-decision" aria-label="Your action">{view.phase==='FORECAST_REQUIRED'&&view.self&&(view.self.forecast===null?<><div><h2>How many will you take?</h2><p>Choose privately. Lock when you are ready.</p></div><div className="tc-forecast-controls"><div className="tc-number-picks" role="group" aria-label={`Choose Forecast, zero to ${view.handSize} tricks`}>{Array.from({length:view.handSize+1},(_,n)=><button key={n} aria-label={`Forecast ${n}`} aria-pressed={forecast===n} onClick={()=>setForecast(n)}>{n}</button>)}</div><button className="tc-primary" disabled={forecast===null} onClick={()=>act({type:'LOCK_FORECAST',round:view.round,value:forecast!})}>Lock Forecast</button></div></>:<div className="tc-wait" role="status"><h2>Forecast locked: {view.self.forecast}</h2><p>Your call is private. Waiting for the remaining players.</p></div>)}
-    {view.phase==='COMPASS_REQUIRED'&&view.self&&(me!.compassUsed?<div className="tc-wait"><h2>Compass already used.</h2><p>Your Forecast stays at {view.self.forecast}. Waiting for the crew.</p></div>:view.self.compassDecision!==null?<div className="tc-wait" role="status"><h2>Compass decision locked.</h2><p>All decisions reveal together. Your choice remains private.</p></div>:<><div><h2>Hold course, or adjust?</h2><p>One Compass for the whole match.</p></div><div className="tc-compass-controls">{([-1,0,1] as const).map(n=><button key={n} aria-pressed={compass===n} disabled={view.self!.forecast!+n<0||view.self!.forecast!+n>view.handSize} onClick={()=>setCompass(n)}>{n===0?'Keep':n<0?'−1':'+1'}</button>)}<button className="tc-primary" onClick={()=>act({type:'LOCK_COMPASS',round:view.round,adjustment:compass})}>Lock Compass</button></div></>)}
+    {view.phase==='COMPASS_REVEAL'&&<div className="tc-compass-recap" aria-live="polite">{view.history.filter(e=>e.round===view.round&&e.text.includes('used Compass')).length?view.history.filter(e=>e.round===view.round&&e.text.includes('used Compass')).map(e=><p key={e.text}>{e.text}</p>):<p>The crew held their Forecasts.</p>}</div>}{hand}<section className="tc-decision" aria-label="Your action">{view.phase==='FORECAST_REQUIRED'&&view.self&&(openForecast?<>
+      <div><h2>{decisionText.forecast}</h2><p>{decisionText.forecastHint}</p></div>
+      <div className="tc-forecast-controls tc-lock-controls" ref={lockControls}>
+        <div className="tc-number-picks" role="group" aria-label={decisionText.forecastPick}>{Array.from({length:view.handSize+1},(_,n)=>
+          <button key={n} aria-label={decisionText.forecastPick+' '+n} aria-pressed={forecast===n} aria-disabled={lockPending||undefined}
+            onClick={()=>{if(!lockPending)setForecast(n);}}>{n}</button>)}</div>
+        <button className="tc-primary" disabled={!validForecast} aria-disabled={lockPending||!connected||undefined}
+          aria-describedby={lockError?'tidecall-lock-error':undefined} onClick={()=>{if(validForecast)lock({type:'LOCK_FORECAST',round:view.round,value:forecast!});}}>{decisionText.lockForecast}</button>
+        {lockError&&<p id="tidecall-lock-error" className="tc-play-error" role="alert" lang={preferences.locale}>{lockError}</p>}
+      </div>
+    </>:<div className="tc-wait" role="status"><h2>Forecast locked: {view.self.forecast}</h2><p>Your call is private. Waiting for the remaining players.</p></div>)}
+    {view.phase==='COMPASS_REQUIRED'&&view.self&&(openCompass?<>
+      <div><h2>{decisionText.compass}</h2><p>{decisionText.compassHint}</p></div>
+      <div className="tc-compass-controls tc-lock-controls" ref={lockControls}>
+        {([-1,0,1] as const).map(n=><button key={n} aria-pressed={compass===n} aria-disabled={lockPending||undefined}
+          disabled={view.self!.forecast!+n<0||view.self!.forecast!+n>view.handSize}
+          onClick={()=>{if(!lockPending)setCompass(n);}}>{n===0?decisionText.keep:n<0?'−1':'+1'}</button>)}
+        <button className="tc-primary" disabled={!validCompass} aria-disabled={lockPending||!connected||undefined}
+          aria-describedby={lockError?'tidecall-lock-error':undefined}
+          onClick={()=>{if(validCompass)lock({type:'LOCK_COMPASS',round:view.round,adjustment:compass});}}>{decisionText.lockCompass}</button>
+        {lockError&&<p id="tidecall-lock-error" className="tc-play-error" role="alert" lang={preferences.locale}>{lockError}</p>}
+      </div>
+    </>:me!.compassUsed?<div className="tc-wait"><h2>Compass already used.</h2><p>Your Forecast stays at {view.self.forecast}. Waiting for the crew.</p></div>
+      :<div className="tc-wait" role="status"><h2>Compass decision locked.</h2><p>All decisions reveal together. Your choice remains private.</p></div>)}
+
     {view.phase==='TRICK_PLAY'&&view.self&&<><div><h2>{view.trick.current===room.self?'Your card. Your call.':`${name(view.trick.current)} is playing.`}</h2><p>Forecast {me?.forecast} · Won {me?.tricks} · {target}</p></div><div className="tc-play-control" ref={playControl}><button className="tc-primary" disabled={!selected} aria-disabled={pending||!connected||undefined} aria-describedby={playError?'tidecall-play-error':undefined} onClick={()=>{if(!selected||!connected||pending)return;setSubmitting(cardKey);act({type:'PLAY_CARD',round:view.round,trick:view.trick.number,card:selected});}}>Play card {selected?`${suitName(selected.split('-')[0]!)} ${selected.split('-')[1]}`:''} →</button>{playError&&<p id="tidecall-play-error" className="tc-play-error" role="alert">{playError}</p>}</div></>}
     {canAdvance&&<button className="tc-primary tc-advance" onClick={()=>act({type:'ADVANCE',round:view.round,phase:view.phase})}>{nextLabels[view.phase]} →</button>}
     {view.phase==='MATCH_OVER'&&<div className="tc-rematch"><h2>{view.winners.length>1?'Shared victory.':'A beautifully judged voyage.'}</h2>{!room.partyId&&(host?<button className="tc-primary" disabled={room.seats.some(s=>!s.bot&&!s.connected)} onClick={rematch}>Play Again →</button>:<p>The host can begin another voyage at this table.</p>)}<p>Every human seat must reconnect or be explicitly replaced by a bot.</p></div>}
@@ -95,6 +147,6 @@ export default function Tidecall({room,connected,send,start,rematch,manageBot,er
     {view.phase==='MATCH_OVER'&&<section className="tc-final"><h2>What your calls revealed.</h2><MatchSummary view={view}/>{view.rounds.map(round=><details key={round.round}><summary>Round {round.round} · {round.tide.name}</summary><ScoreRound round={round} view={view}/></details>)}</section>}
     <footer className="tc-footer"><button onClick={()=>setInspect('history')}>Trick history <span>{view.completed.length}</span></button><button onClick={()=>setInspect('scores')}>Round scores</button><button onClick={()=>setHelp(!help)}>Table help {help?'on':'off'}</button><span>TABLE {room.code}</span></footer>
     <dialog className="tc-dialog tc-history" ref={inspectRef} aria-label={inspect==='history'?'Trick history':'Round scores'} onClose={()=>setInspect(null)}><button className="tc-close" onClick={()=>inspectRef.current?.close()}>Close ×</button><h2>{inspect==='history'?'Cards on the record.':'Calls on the record.'}</h2>{inspect==='scores'?view.rounds.length?view.rounds.map(round=><details key={round.round} open={round.round===view.round}><summary>Round {round.round} · {round.tide.name}</summary><ScoreRound round={round} view={view}/></details>):<p>Your first round has not been scored yet.</p>:view.completed.length?view.completed.map(trick=><section key={trick.number} className="tc-trick-record"><h3>Trick {trick.number} · {name(trick.winner!)} took it</h3><p>{trick.dominant?`${suitName(trick.dominant)} dominant`:'No dominant suit'}</p><div>{trick.cards.map(play=><span key={play.player} className={`tc-${play.card.suit.toLowerCase()}`}><b>{name(play.player)}</b><SuitMark suit={play.card.suit}/>{suitName(play.card.suit)} {play.card.rank}</span>)}</div></section>):<p>Completed tricks will appear here. Unplayed cards stay private.</p>}</dialog>
-    {invite}{rules&&<RulesSheet gameId="tidecall" section={rules} locale={preferences.locale} onClose={()=>setRules(null)}/>} {error&&!playError&&<p className="tc-error" role="alert">{error}</p>}
+    {invite}{rules&&<RulesSheet gameId="tidecall" section={rules} locale={preferences.locale} onClose={()=>setRules(null)}/>} {error&&!playError&&!lockError&&<p className="tc-error" role="alert">{error}</p>}
   </main>;
 }

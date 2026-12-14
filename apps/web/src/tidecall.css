@@ -85,3 +85,6 @@ html:has(.tc),body:has(.tc){overflow-x:clip}
 .tc-play-control .tc-primary[aria-disabled=true]{opacity:.75;cursor:default}
 .tc-decision .tc-play-error{padding:.5rem .65rem;border-inline-start:3px solid currentColor;background:#f9e9d8;color:#652722;font-weight:700;overflow-wrap:anywhere}
 .tc-after-hours .tc-decision .tc-play-error{background:#392927;color:#ffd2be}
+.tc-lock-controls button[aria-disabled=true]{opacity:.64;cursor:not-allowed}
+.tc-lock-controls .tc-play-error{flex-basis:100%}
+.tc-lock-controls button:not([disabled]){min-height:44px}
