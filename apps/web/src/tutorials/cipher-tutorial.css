@@ -6,3 +6,5 @@
 .cipher-lesson-board{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:.5rem}
 .cipher-lesson-board button{width:100%;height:100%;overflow-wrap:anywhere}
 .cipher-lesson form{display:flex;flex-wrap:wrap;gap:.5rem}
+.cipher-lesson-board .cipher-revealed{display:grid;align-content:center;min-height:44px;padding:.3rem .5rem;background:#184754;color:#fff4dc;font-weight:700}
+.cipher-lesson-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.5rem}

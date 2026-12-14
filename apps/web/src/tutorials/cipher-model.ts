@@ -8,5 +8,6 @@ export function cipherLesson(locale: Locale) {
   const clue = weather[locale];
   const dispatch = (word:string) => applyAction(opening,writer,{type:'CLUE',word,count:2,revision:opening.revision});
   const guess = (game:ReturnType<typeof dispatch>, cell:number) => applyAction(game,reader,{type:'GUESS',cell,revision:game.revision});
-  return {opening,writer,reader,clue,dispatch,guess,publicView:project};
+  const pass = (game:ReturnType<typeof dispatch>) => applyAction(game,reader,{type:'PASS',revision:game.revision});
+  return {opening,writer,reader,clue,dispatch,guess,pass,publicView:project};
 }
