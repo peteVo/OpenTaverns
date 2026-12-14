@@ -9,6 +9,7 @@ import { gameNightText } from './game-night-text';
 import { partyInboxLabel, usePartyInboxAccess } from './party-inbox-preview';
 import { asyncMosaicLabel, useAsyncMosaicAccess } from './async-mosaic-preview';
 import { mosaicReplayLabel, useMosaicReplayAccess } from './mosaic-replay-preview';
+import { starloomHistoryLabel, useStarloomHistoryAccess } from './starloom-history-preview';
 import { nightTransitHistoryLabel, useNightTransitHistoryAccess } from './night-transit-history-preview';
 import './game-night.css';
 
@@ -42,6 +43,7 @@ export default function GameNight() {
   const asyncAllowed=useAsyncMosaicAccess();
   const replayAllowed=useMosaicReplayAccess();
   const nightHistoryAllowed=useNightTransitHistoryAccess();
+  const starloomHistoryAllowed=useStarloomHistoryAccess();
   const preferences = useClubPreferences();
   const { locale, afterHours } = preferences;
   const text = gameNightText[locale];
@@ -248,6 +250,7 @@ export default function GameNight() {
           <h2 id="party-results-title">{text.results}</h2>
           <ul>{resultRows[0]}</ul>
           {replayAllowed && party.history?.some(entry=>entry.gameId==='mosaic') && <a className="club-button" href={`/mosaic-history/${party.id}`}>{mosaicReplayLabel[locale]}</a>}
+          {starloomHistoryAllowed && me.role==='player' && party.history?.some(entry=>entry.gameId==='starloom') && <a className="club-button" href={`/starloom-history/${party.id}`}>{starloomHistoryLabel[locale]}</a>}
           {nightHistoryAllowed && party.history?.some(entry=>entry.gameId==='night-transit') && <a className="club-button" href={`/night-transit-history/${party.id}`}>{nightTransitHistoryLabel[locale]}</a>}
           {resultRows.length > 1 && <details><summary>{text.earlierResults}</summary><ul>{resultRows.slice(1)}</ul></details>}
         </section> : null}

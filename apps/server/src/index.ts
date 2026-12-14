@@ -17,6 +17,8 @@ import type { AsyncMosaic } from './async-match';
 import { PartyInboxStore, partyInboxHandler } from './party-inbox';
 import { captureMosaicArchive } from './mosaic-archive';
 import { MosaicArchiveStore, mosaicHistoryLifetimeMs } from './mosaic-archive-store';
+import { StarloomArchiveStore } from './starloom-archive-store';
+import { starloomHistoryLifetimeMs } from './starloom-archive';
 import { NightTransitArchiveStore, nightHistoryLifetimeMs, nightHistorySeal } from './night-transit-archive-store';
 import { linkedRoomActor, localPartyHandler, readPartyPreviewKey, type PartyRoomBridge } from './party-http';
 import { matchesCompletedPartyRoom, matchesPartyRoom, partyLinkSchema, partyRosterDigest, partySeatId, type PartyLink } from './party-room';
@@ -92,6 +94,18 @@ const mosaicArchive=(()=>{
     archive.prune();
     return archive;
   }catch{console.error('Local Mosaic replay storage is unavailable.');return null;}
+})();
+const starloomArchive=(()=>{
+  if(!partyPreviewKey||tailnetPilot||process.env.OPENTAVERNS_STARLOOM_HISTORY_PREVIEW!=='1')return null;
+  try{
+    const raw=process.env.OPENTAVERNS_STARLOOM_HISTORY_KEY;
+    const key=readPartyPreviewKey(true,'1',raw);
+    if(!key||[store.adminKey,process.env.OPENTAVERNS_PARTY_IDENTITY_KEY,process.env.OPENTAVERNS_NIGHT_HISTORY_KEY,
+      process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY].includes(raw))throw Error('Separate key required.');
+    const archive=new StarloomArchiveStore(store.directory,key);
+    archive.prune();
+    return archive;
+  }catch{console.error('Local Starloom history storage is unavailable.');return null;}
 })();
 const nightArchive=(()=>{
   if(!partyPreviewKey||process.env.OPENTAVERNS_NIGHT_HISTORY_PREVIEW!=='1')return null;
@@ -383,6 +397,20 @@ const partyRooms: PartyRoomBridge = {
     return !!room?.game && (room.game.phase==='GAME_OVER'||room.game.phase==='MATCH_OVER') && matchesCompletedPartyRoom(partyId,entry,room);
   },
   archiveCompleted(partyId,entry) {
+    if(entry.gameId==='starloom'){
+      if(!starloomArchive||Date.now()-entry.completedAt>=starloomHistoryLifetimeMs)return;
+      const room=rooms.get(entry.roomCode),game=room?.game as starloom.Game|null|undefined;
+      if(!room?.partyLink||room.debugSeed||game?.phase!=='GAME_OVER'||!matchesCompletedPartyRoom(partyId,entry,room))return;
+      const {launchId}=room.partyLink;
+      try{
+        if(JSON.stringify(getPartyResult('starloom',game))!==JSON.stringify(entry.result)||room.seats.some(s=>s.bot||
+          !s.token||!/^[-_A-Za-z0-9]{43}$/.test(s.token)||Buffer.from(s.token,'base64url').toString('base64url')!==s.token||
+          partySeatId(launchId,s.token)!==s.id))return;
+        starloomArchive.save(entry.matchId,entry.completedAt,game,room.seats.map(s=>({seatId:s.id,memberId:s.token!})));
+      }catch{/* Replay failure never interrupts gameplay or the saved party result. */}
+      return;
+    }
+
     if(entry.gameId==='night-transit'){
       if(!nightArchive||Date.now()-entry.completedAt>=nightHistoryLifetimeMs)return;
       const room=rooms.get(entry.roomCode),game=room?.game as night.Game|null|undefined;
@@ -759,6 +787,29 @@ function serveNightHistory(req:IncomingMessage,res:ServerResponse) {
     send(res,200,view);return true;
   }catch{return absent();}
 }
+const starloomHistoryPath=/^\/api\/parties\/([a-f0-9]{48})\/starloom-history(?:\/([a-f0-9]{24})\/(0|[1-9][0-9]?))?$/;
+function serveStarloomHistory(req:IncomingMessage,res:ServerResponse) {
+  const raw=req.url??'';
+  if(!/^\/api\/parties\/[a-f0-9]{48}\/starloom-history(?:[/?]|$)/.test(raw))return false;
+  res.setHeader('Cross-Origin-Resource-Policy','same-origin');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  const absent=()=>{send(res,404,{error:'Replay not found.'});return true;};
+  const match=starloomHistoryPath.exec(raw),names=req.rawHeaders.filter((_,i)=>!(i%2)).map(k=>k.toLowerCase());
+  const site=req.headers['sec-fetch-site'], origin=req.headers.origin;
+  if(!match||!starloomArchive||req.method!=='GET'||req.headers.upgrade||
+    (site!==undefined&&site!=='same-origin')||(origin===undefined&&site!=='same-origin')||
+    ['host','origin','cookie','sec-fetch-site'].some(n=>names.filter(k=>k===n).length>1))return absent();
+  const [,partyId,matchId,frame]=match;
+  const actor=linkedRoomActor(req,partyPreviewKey,partyId!);
+  if(!actor)return absent();
+  try{
+    if(!partyApi.asyncParty(partyId!,actor)?.member)return absent();
+    if(!matchId){send(res,200,{matches:starloomArchive.list(actor)});return true;}
+    const view=starloomArchive.getFrame(matchId,actor,Number(frame));
+    if(!view)return absent();
+    send(res,200,view);return true;
+  }catch{return absent();}
+}
 const server = createServer(async (req, res) => {
   if (tailnetPilot) {
     res.setHeader('Cache-Control', 'no-store');
@@ -774,7 +825,7 @@ const server = createServer(async (req, res) => {
       return send(res, 404, { error: 'Not found.' });
     }
   }
-  if(serveNightHistory(req,res))return;
+  if(serveNightHistory(req,res)||serveStarloomHistory(req,res))return;
   if(handleGuildforgeReplayPreview(guildforgeReplayPreview,req,res,code=>{const room=rooms.get(code);return room&&guildforgeReplayRoom(room);}))return;
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   if (url.pathname === '/api/previews/new-games') { send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:newGamesEnabled}:{error:'Method not allowed.'}); return; }
@@ -785,6 +836,10 @@ const server = createServer(async (req, res) => {
     res.setHeader('Cross-Origin-Resource-Policy','same-origin');
     res.setHeader('X-Content-Type-Options','nosniff');
     return send(res,404,{error:'Replay not found.'});
+  }
+  if(url.pathname==='/api/previews/starloom-history'){
+    if(req.url!==url.pathname)return send(res,404,{error:'Replay not found.'});
+    return send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:!!starloomArchive}:{error:'Method not allowed.'});
   }
   if(url.pathname==='/api/previews/night-transit-history'){
     if(req.url!==url.pathname)return send(res,404,{error:'Replay not found.'});
@@ -985,6 +1040,7 @@ const replaySweepMs = 5 * 60_000;
 const replayArchives = [
   {archive:mosaicArchive,label:'Mosaic'},
   {archive:nightArchive,label:'Night Transit'},
+  {archive:starloomArchive,label:'Starloom'},
   {archive:cipherReplayPreview,label:'Cipher'},
   {archive:guildforgeReplayPreview,label:'Guildforge'},
 ].filter(entry=>entry.archive!=null);

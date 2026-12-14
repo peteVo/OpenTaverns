@@ -264,3 +264,9 @@ Development references:
 - [New-game briefs](docs/new-games.md)
 
 For local development, follow [APPLY.md](APPLY.md). Completed verified changes are committed and pushed according to [ORCHESTRATOR.md](ORCHESTRATOR.md).
+
+### Local Starloom replay preview
+
+Starloom history is off by default. For an isolated **loopback development** rehearsal, enable the Game Night front-end and local launch flags, build with `VITE_STARLOOM_HISTORY_PREVIEW=1`, and set `OPENTAVERNS_STARLOOM_HISTORY_PREVIEW=1` with its own stable 32-byte base64url `OPENTAVERNS_STARLOOM_HISTORY_KEY`. Use a separate key from the Game Night identity or any other history key. Do not mount this preview through Tailscale or expose the development server.
+
+After an eligible completed Game Night match, original players can open **Starloom replays** under the party results and step through the recorded scores, dice, and visible market. Spectators and unfinished games are not admitted. History expires at 30 days and the local cleanup sweep removes expired archive recipes without deleting source matches or backup copies. Archives are authenticated, not encrypted; use owner-only storage and keep backups private.

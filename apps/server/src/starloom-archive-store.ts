@@ -81,6 +81,12 @@ export class StarloomArchiveStore {
     this.snapshot.write(value);
     return 'saved' as const;
   }
+  list(memberId:string){
+    const now=this.now();
+    return this.read().entries.flatMap(r=>r.kind==='saved'&&this.live(r.completedAt,now)&&r.seats.some(s=>s.memberId===memberId)?
+      [{matchId:r.matchId,completedAt:r.completedAt,frames:r.log.length+1}]:[])
+      .sort((a,b)=>b.completedAt-a.completedAt||a.matchId.localeCompare(b.matchId));
+  }
   getFrame(matchId:string,memberId:string,frame:number){
     const now=this.now(),r=this.read().entries.find(entry=>entry.matchId===matchId);
     if(r?.kind!=='saved'||!this.live(r.completedAt,now)||!r.seats.some(s=>s.memberId===memberId)||
