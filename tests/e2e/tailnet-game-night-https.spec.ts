@@ -1,8 +1,8 @@
 import { chromium,expect,test,type Page } from '@playwright/test';
 import { execFileSync,spawn,type ChildProcess } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { createHash,randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import { existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync } from 'node:fs';
+import { cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync } from 'node:fs';
 import { request,type IncomingMessage } from 'node:http';
 import { createServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
@@ -18,12 +18,28 @@ const call=(page:Page,path:string,body?:object)=>page.evaluate(async({path,body}
   return {code:r.status,data:r.status===204?null:await r.json()};
 },{path,body});
 
-test('synthetic private Game Night HTTPS and WebSocket rehearsal finishes and restores a real Mosaic match',async()=>{
+test('synthetic private Game Night HTTPS and WebSocket rehearsal finishes, restarts and cold-restores a real Mosaic match',async()=>{
   test.skip(!enabled||process.platform!=='linux','Needs a separately built private preview, Linux, and openssl.');
-  test.setTimeout(65000);
+  test.setTimeout(75000);
   const root=mkdtempSync(join(tmpdir(),'ot-tail-'));
-  const pilot=join(root,'pilot'),socket=join(pilot,'serve.sock'),tlsKey=join(root,'key'),cert=join(root,'cert');
+  const pilot=join(root,'pilot'),tlsKey=join(root,'key'),cert=join(root,'cert');
   mkdirSync(pilot,{mode:0o700});
+  let statePath=pilot;
+  const socket=()=>join(statePath,'serve.sock');
+  function digestTree(directory:string){
+    const value=createHash('sha256');
+    function visit(path:string,relative:string){
+      for(const entry of readdirSync(path,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){
+        const file=join(path,entry.name), key=relative+'/'+entry.name;
+        value.update(key).update('\0');
+        if(entry.isDirectory())visit(file,key);
+        else if(entry.isFile()) value.update(createHash('sha256').update(readFileSync(file)).digest());
+        else throw Error('A stopped synthetic pilot must contain only regular files and directories.');
+      }
+    }
+    visit(directory,'');
+    return value.digest('hex');
+  }
   const environment={PATH:process.env.PATH,OPENTAVERNS_TAILNET_PILOT:'1',OPENTAVERNS_TAILNET_DIR:pilot,
     OPENTAVERNS_TAILNET_HOST:host,OPENTAVERNS_TAILNET_LOGINS:'host@example.test,player@example.test',
     OPENTAVERNS_PARTY_IDENTITY_KEY:randomBytes(32).toString('base64url')};
@@ -45,8 +61,8 @@ test('synthetic private Game Night HTTPS and WebSocket rehearsal finishes and re
     return {...headers,host:'localhost','x-forwarded-host':host,'x-forwarded-proto':'https','tailscale-user-login':login};
   }
   const start=async()=>{
-    child=spawn(process.execPath,['apps/server/dist/index.js'],{env:environment,stdio:['ignore','pipe','inherit']});
-    await expect.poll(()=>existsSync(socket),{timeout:5000}).toBe(true);
+    child=spawn(process.execPath,['apps/server/dist/index.js'],{env:{...environment,OPENTAVERNS_TAILNET_DIR:statePath},stdio:['ignore','pipe','inherit']});
+    await expect.poll(()=>existsSync(socket()),{timeout:5000}).toBe(true);
   };
   const stop=async()=>{
     if(!child||child.exitCode!==null||child.signalCode!==null)return;
@@ -63,7 +79,7 @@ test('synthetic private Game Night HTTPS and WebSocket rehearsal finishes and re
     await start();
     proxy=createServer({key:readFileSync(tlsKey),cert:readFileSync(cert)},(req,res)=>{
       if(req.headers.host!==host){res.writeHead(404).end();return;}
-      const call=request({socketPath:socket,method:req.method,path:req.url,headers:backendHeaders(req)},
+      const call=request({socketPath:socket(),method:req.method,path:req.url,headers:backendHeaders(req)},
         up=>{res.writeHead(up.statusCode??502,up.headers);up.pipe(res);});
       call.on('error',()=>{if(!res.headersSent)res.writeHead(502);res.end();});
       req.pipe(call);
@@ -72,7 +88,7 @@ test('synthetic private Game Night HTTPS and WebSocket rehearsal finishes and re
     // Unix socket. It is not a reusable proxy or a Tailscale service.
     proxy.on('upgrade',(req,incoming,head)=>{
       if(req.headers.host!==host||!/^\/ws\?table=[A-Z0-9]{6}$/.test(req.url??'')){incoming.destroy();return;}
-      const upstream=request({socketPath:socket,method:'GET',path:req.url,headers:backendHeaders(req)});
+      const upstream=request({socketPath:socket(),method:'GET',path:req.url,headers:backendHeaders(req)});
       upstream.once('error',()=>incoming.destroy());
       upstream.once('response',response=>{response.resume();incoming.destroy();});
       upstream.once('upgrade',(response,outgoing,buffer)=>{
@@ -97,11 +113,14 @@ test('synthetic private Game Night HTTPS and WebSocket rehearsal finishes and re
       const context=await browser!.newContext({ignoreHTTPSErrors:true,extraHTTPHeaders:{'x-fixture-person':identity},
         viewport:{width:320,height:760},hasTouch:true,isMobile:true});
       await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
-      return context.newPage();
+      const tab=await context.newPage();
+      tab.setDefaultTimeout(9000);
+      return tab;
     }));
     const [owner,player,outside]=tabs as [Page,Page,Page];
     expect((await outside.goto(origin+'/game-night'))?.status()).toBe(404);
     expect((await owner.goto(origin+'/game-night'))?.status()).toBe(200);
+    await expect(owner.getByRole('heading',{name:'Game Night',exact:true})).toBeVisible();
     await owner.getByLabel('Display name').fill('Synthetic Host');
     await owner.getByRole('button',{name:'Host a party',exact:true}).last().tap();
     await expect(owner.getByRole('heading',{name:'At the table'})).toBeVisible();
@@ -157,7 +176,7 @@ test('synthetic private Game Night HTTPS and WebSocket rehearsal finishes and re
     expect(results[0]).toMatchObject({gameId:'mosaic',result:{type:'players',
       winners:final.winners.map(id=>final.players.find(p=>p.id===id)!.name)}});
     await stop();
-    expect(existsSync(socket)).toBe(false);
+    expect(existsSync(socket())).toBe(false);
     await start();
     await owner.reload();
     await expect(owner.locator('.night-party-roster').getByText('Synthetic Player',{exact:true})).toBeVisible();
@@ -165,6 +184,29 @@ test('synthetic private Game Night HTTPS and WebSocket rehearsal finishes and re
     expect(restored.members).toHaveLength(2);
     expect(restored.history).toEqual(results);
     expect((await call(outside,api)).code).toBe(404);
+
+    // Cold copy only after the writer and its socket are gone. Use two
+    // separate directories so a write on the restore cannot alter the backup.
+    await stop();
+    expect(existsSync(socket())).toBe(false);
+    const backup=join(root,'cold-copy'), restoredPath=join(root,'restored');
+    const before=digestTree(pilot);
+    cpSync(pilot,backup,{recursive:true,errorOnExist:true,force:false});
+    cpSync(backup,restoredPath,{recursive:true,errorOnExist:true,force:false});
+    expect(digestTree(backup)).toBe(before);
+    expect(digestTree(restoredPath)).toBe(before);
+    statePath=restoredPath;
+    await start();
+    const copied=(await call(player,api)).data;
+    expect(copied.history).toEqual(results);
+    expect(copied.members).toHaveLength(2);
+    expect((await call(outside,api)).code).toBe(404);
+    expect((await call(player,api+'/command',{type:'ready',epoch:copied.epoch,version:copied.self.readyVersion,ready:true})).code).toBe(200);
+    await stop();
+    expect(digestTree(restoredPath)).not.toBe(before);
+    expect(digestTree(pilot)).toBe(before);
+    expect(digestTree(backup)).toBe(before);
+
   }finally{
     await browser?.close();
     if(proxy){const started=proxy;await new Promise<void>(resolve=>{started.close(()=>resolve());started.closeAllConnections();});}
