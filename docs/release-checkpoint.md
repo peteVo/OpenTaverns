@@ -65,3 +65,11 @@ Development runtime: [`dfbbe4e`](https://github.com/peteVo/OpenTaverns/commit/df
 - Saigon Grid: four opt-in lesson browser cases (EN/DE/VI), including both auction outcomes and the existing purchase-to-usage-fee path. No live room or competitive result is created. One ordinary-build case skipped intentionally in the enabled build.
 - Combined ordinary build: five browser cases passed, covering lesson route disabled, Saigon Grid live auction and reconnect/spectator behavior, and Starloom touch draft and production debug boundaries. These are targeted checks, not a new whole browser matrix. GitHub returned zero Actions workflows; the default branch and hosted deployment are unchanged.
 - Full unit/integration recheck: **783 passed in 70 files** with `npm test -- --maxWorkers=2`. The first run overlapped the preview build and hit three five-second engine-test timeouts in Clockwork Couriers and Werewolf; all passed on the lower-concurrency full rerun without extending any test timeouts or changing game code.
+
+## December 14 focused Clockwork and Blackout checkpoint
+
+Development runtime: [`7b2745e`](https://github.com/peteVo/OpenTaverns/commit/7b2745efb8b4970cb1dd0537849d15e37a6d9d28). On Omarchy, lint, strict typecheck, default build and all **783 unit/integration tests in 70 files** passed with two workers.
+
+- **Six ordinary browser checks:** three Clockwork EN/DE/VI rejection cases with unchanged private and public state before retry, existing mobile drafting and Rules, Clockwork default debug denial, and the Blackout tutorial route absent.
+- **Four ordinary-build gameplay checks with local scenarios enabled:** the five-seat Clockwork match through all eight rounds and rematch, five-seat narrow layout, and two Blackout private-response retry cases.
+- **Two opt-in browser checks from the exact archived runtime:** the full eight-round, 24-tick Clockwork solo session and both Blackout lesson outcomes, including private receipts and public aggregates. The two disabled-route checks were intentionally skipped in this build. These checks do not replace the full browser release matrix, physical-device verification, or a live pilot.
