@@ -77,7 +77,12 @@ test('Blackout After Hours retains the public readout, private response and phon
     await expect(brief).toBeFocused();
     await page.getByRole('button', { name: /^Diagnose/ }).tap();
     await lock.tap();
-    await expect(page.getByRole('heading', { name: 'Response locked.' })).toBeVisible();
+    // Bots may complete the remaining responses before the intermediate receipt paints.
+    await expect(page.getByRole('heading', { name: 'Response locked.' })
+      .or(page.getByRole('heading', { name: 'The city answered.' }))).toBeVisible();
+    await expect.poll(async () =>
+      (await page.request.get(`/api/tables/${code}`).then(result => result.json())).game.self?.lockedResponse,
+    ).toBe('DIAGNOSE');
     await expect(watcher.getByText('Diagnose', { exact: true })).toHaveCount(0);
     expect((await watcher.request.get(`/api/tables/${code}`).then(result => result.json())).game.self).toBeNull();
   } finally { await context.close(); }

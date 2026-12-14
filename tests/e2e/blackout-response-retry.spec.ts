@@ -62,7 +62,9 @@ for (const setup of cases) {
       await expect(watcher.getByRole('button', { name: /Diagnose|Lock response/ })).toHaveCount(0);
       await expect(watcher.getByRole('alert')).toHaveCount(0);
       if (setup.touch) await lock.tap(); else await page.keyboard.press('Enter');
-      await expect(page.getByRole('heading', { name: 'Response locked.' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Response locked.' })
+        .or(page.getByRole('heading', { name: 'The city answered.' }))).toBeVisible();
+      await expect.poll(async () => (await read(player)).self?.lockedResponse).toBe('DIAGNOSE');
       await expect(alert).toHaveCount(0);
       expect(attempts).toBe(2);
       const after = await read(player), publicAfter = await read(spectator);
