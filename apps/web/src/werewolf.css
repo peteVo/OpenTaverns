@@ -100,3 +100,7 @@
 .ww-final-winners { margin-block: 0 16px; padding-inline-start: 1.25em; overflow-wrap: anywhere; }
 .ww-final-winners li + li { margin-block-start: 4px; }
 .ww-final .ww-primary { min-height: 44px; }
+
+.ww-prompt-footer{scroll-margin-block:12px}
+.ww-prompt-footer .ww-retry-error{margin:0;padding:8px 10px;border:1px solid currentColor;color:var(--ww-ink);font-weight:700;overflow-wrap:anywhere}
+.ww-prompt-footer button[aria-disabled=true]{opacity:.64;cursor:wait}

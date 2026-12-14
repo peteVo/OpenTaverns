@@ -319,7 +319,7 @@ function App() {
           : room.gameId === 'clockwork-couriers' ? <ClockworkCouriers room={room} {...actions}/>
           : room.gameId === 'wildways' ? <Wildways room={room} {...actions}/>
           : room.gameId === 'mosaic' ? <Mosaic room={room} {...actions}/>
-          : room.gameId === 'werewolf' ? <Werewolf room={room} {...actions} configure={configureWerewolf} clubLobby={lobby}/>
+          : room.gameId === 'werewolf' ? <Werewolf room={room} connected={connected} {...actions} configure={configureWerewolf} clubLobby={lobby}/>
           : room.gameId === 'tidecall' ? <Tidecall room={room} connected={connected} {...actions}/>
           : room.gameId === 'blackout' ? <Blackout room={room} {...actions}/>
           : room.gameId === 'saigon-grid' ? <SaigonGrid room={room} {...actions}/>

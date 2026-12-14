@@ -39,3 +39,7 @@ Local Chromium on Omarchy reproduced two gaps: pending draft confirmation lost k
 ### Clockwork Couriers private lock retry
 
 Three ordinary-build Chromium scenarios covered actual revision refusal (EN desktop keyboard at 1440px and DE/VI touch at 320px). The pending Lock stays in place and retains keyboard focus; the action bar scrolls the localized alert and the retry button into view. The draft and priority pass stay selected without spending anything or revealing a command to a peer or spectator. An unchanged retry locks exactly once and only the owner receives the program while planning remains open. Existing phone editing, reorder, refresh, Rules and atomic lock still pass. No physical-device or screen-reader acceptance claimed.
+
+### Werewolf private night retry
+
+English 1440px keyboard and German/Vietnamese 320px touch Chromium fixtures exercised the engine's ordinary closed-window rejection on a Seer action. A repeated lock while awaiting a response cannot send twice. The translated alert is adjacent to confirmation and stays inside the private area, with the original target and keyboard focus intact. Hiding/reopening does not discard the staged target. A valid retry succeeds, and the spectator sees no prompt, note or rejection throughout. Existing narrow private/night layout checks also passed; no physical-device or screen-reader acceptance is claimed.
