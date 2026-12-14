@@ -6,3 +6,13 @@
 .bol-slip{border:1px solid #786d56;border-top:6px solid #7a482e;background:#fff9e9}.bol-options{justify-content:flex-start}.bo-lesson button,.bo-lesson select{font:inherit;min-height:44px;padding:.4rem .8rem;border:1px solid #645d4c;border-radius:3px;color:inherit;background:#fff9e9;cursor:pointer}.bo-lesson button[aria-pressed=true]{border:3px double #254132;background:#d7e3cf;font-weight:700}.bo-lesson .bol-seal{margin-block:1rem;background:#334739;color:#fff}.bo-lesson button:disabled{opacity:.55;cursor:not-allowed}.bo-lesson summary{cursor:pointer;min-height:44px;padding-block:.65rem}.bo-lesson :focus-visible{outline:3px solid #ae431b;outline-offset:3px}.bo-lesson footer{border-top:1px solid #797b68;padding-block:1rem}.bo-lesson footer p{margin:0}.bol-slip h3{font:700 1.65rem/1.2 Georgia,serif}
 @media(max-width:640px){.bol-desk{grid-template-columns:1fr;margin-block:1rem}.bol-board svg{height:2rem}.bo-lesson header,.bo-lesson article{padding:.8rem 1rem}}
 .bo-lesson .bol-board h3:focus-visible{outline-color:#f3e8b3}
+.bo-practice .bop-turn h2{font:700 clamp(1.45rem,4vw,2.1rem)/1.15 Georgia,serif}
+.bo-practice .bop-role{border-block:1px dashed #786d56;padding:.55rem 0;margin-block:.6rem 1rem}
+.bop-role h3,.bop-order h3{margin:.35rem 0;font:700 1rem/1.35 system-ui}
+.bop-role p,.bop-order p{margin:.3rem 0}
+.bop-order{border-top:1px solid #bbbc8b;padding-block:.65rem}
+.bop-tracks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin:0 0 1rem}
+.bop-tracks div{min-width:0;overflow-wrap:anywhere;border-bottom:1px dashed #a5a87e;padding:.25rem}
+.bop-tracks dd{font:700 1.15rem/1.4 monospace;margin:0}
+.bo-practice .bol-options button{max-width:100%;text-align:start}
+.bo-practice .bol-board :focus-visible{outline-color:#f3e8b3}
