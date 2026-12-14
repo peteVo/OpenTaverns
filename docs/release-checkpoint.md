@@ -56,3 +56,12 @@ The default build now serves DM Sans and Fraunces from its own origin rather tha
 2. Keep the affected data private and preserve a diagnostic snapshot only through the approved backup path. Do not assume disabling a feature deletes data, makes it safe to share, or rolls back a migration.
 3. For an incompatible deployed revision, revert through a normal reviewed commit or restore the previously verified deploy artifact under the hosting runbook; never force-push. Restore backed-up data only after validating lineage, compatibility and consistency with the intended rollback revision.
 4. Verify guest create/join/reconnect and health, expected privacy denial, and backups after recovery. Record the deployed revision and recovered scope. With no verified hosting configuration, do not claim a production rollback was rehearsed.
+
+## December 14 focused Starloom and Saigon Grid checkpoint
+
+Development runtime: [`dfbbe4e`](https://github.com/peteVo/OpenTaverns/commit/dfbbe4ec9225a47ea7fd725fc7fcf708c7ad3cfe). Lint, strict typecheck and the ordinary build passed on Omarchy.
+
+- Starloom: five browser cases at the Starloom change, including the three action-rejection regressions and two existing touch cases. The confirmation stays focusable, the rejection stays by the action, the attempt does not change server state, and a valid retry commits once.
+- Saigon Grid: four opt-in lesson browser cases (EN/DE/VI), including both auction outcomes and the existing purchase-to-usage-fee path. No live room or competitive result is created. One ordinary-build case skipped intentionally in the enabled build.
+- Combined ordinary build: five browser cases passed, covering lesson route disabled, Saigon Grid live auction and reconnect/spectator behavior, and Starloom touch draft and production debug boundaries. These are targeted checks, not a new whole browser matrix. GitHub returned zero Actions workflows; the default branch and hosted deployment are unchanged.
+- Full unit/integration recheck: **783 passed in 70 files** with `npm test -- --maxWorkers=2`. The first run overlapped the preview build and hit three five-second engine-test timeouts in Clockwork Couriers and Werewolf; all passed on the lower-concurrency full rerun without extending any test timeouts or changing game code.
