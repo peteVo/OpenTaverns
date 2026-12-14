@@ -8,3 +8,25 @@
 .cipher-lesson form{display:flex;flex-wrap:wrap;gap:.5rem}
 .cipher-lesson-board .cipher-revealed{display:grid;align-content:center;min-height:44px;padding:.3rem .5rem;background:#184754;color:#fff4dc;font-weight:700}
 .cipher-lesson-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.5rem}
+.cipher-practice{min-height:100dvh;padding:clamp(.8rem,3vw,2rem);font:1rem/1.5 system-ui,sans-serif}
+.cipher-practice h1,.cipher-practice h2{font-family:Georgia,serif;line-height:1.13}
+.cipher-practice h1{font-size:clamp(2rem,7vw,3.8rem);margin:.35rem 0}
+.cipher-practice h2{font-size:clamp(1.3rem,4vw,2rem);margin:.3rem 0}
+.cipher-practice header p{max-width:60ch}
+.cipher-practice-kicker{font:700 .8rem/1.4 monospace;letter-spacing:.08em;margin:.4rem 0}
+.cipher-practice-dispatch{border:1px solid #44616f;border-top:5px solid #275561;padding:.7rem 1rem;background:#fff8e9}
+.cipher-practice-scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.cipher-practice-scores div{display:flex;justify-content:space-between;align-items:center;gap:.3rem;border-bottom:1px dashed #44616f;padding:.35rem}
+.cipher-practice-scores dd{margin:0;font:700 1.15rem/1 monospace}
+.cipher-practice .cipher-lesson-board button,.cipher-practice-unknown,.cipher-practice .cipher-lesson-board .cipher-revealed{min-height:54px}
+.cipher-practice-unknown{display:grid;align-content:center;border:1px solid #9a8b75;padding:.3rem .5rem;background:#fffbef}
+.cipher-practice .cipher-revealed[data-mark=amber]{background:#e5bc69;color:#39240b}
+.cipher-practice .cipher-revealed[data-mark=indigo]{background:#2c406a;color:#fff4dc}
+.cipher-practice .cipher-revealed[data-mark=neutral]{background:#e3ddcf;color:#342b20}
+.cipher-practice .cipher-revealed[data-mark=trap]{background:#682f3e;color:#fff4dc}
+.cipher-practice footer{border-top:1px solid #44616f;padding-block:.85rem}
+.cipher-practice footer label{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-bottom:.6rem}
+.cipher-practice-advance{background:#275561;color:#fff8e9;border:1px solid #173a43;padding:.4rem .8rem;font-weight:700}
+.cipher-practice-confirm{align-items:center;position:sticky;bottom:0;padding:.6rem;background:#fff2d6;border-top:1px solid #44616f;z-index:1}
+.cipher-practice-confirm p{margin:0;flex:1 1 11rem}
+.cipher-practice-play li{scroll-margin-block-end:7rem}

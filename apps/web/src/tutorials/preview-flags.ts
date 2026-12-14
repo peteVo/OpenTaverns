@@ -19,3 +19,4 @@ export const starloomPracticeEnabled = import.meta.env.VITE_STARLOOM_PRACTICE ==
 export const tidecallPracticeEnabled = import.meta.env.VITE_TIDECALL_PRACTICE === '1';
 export const saigonGridPracticeEnabled = import.meta.env.VITE_SAIGON_GRID_PRACTICE === '1';
 export const blackoutPracticeEnabled = import.meta.env.VITE_BLACKOUT_PRACTICE === '1';
+export const cipherPracticeEnabled = import.meta.env.VITE_CIPHER_PRACTICE === '1';

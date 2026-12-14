@@ -26,7 +26,7 @@ import { ClubLobby, ConnectionNotice } from './ClubLobby';
 import { ClubWordmark, useClubPreferences } from './ClubPreferences';
 import { lobbyText } from './lobby-text';
 import { gameNightEnabled, gameNightLabel, gameNightReturn } from './game-night-preview';
-import { starloomPracticeEnabled, tidecallPracticeEnabled, cipherTutorialEnabled, guildforgePracticeEnabled, guildforgeTutorialEnabled, hearthlandsTutorialEnabled, mosaicPracticeEnabled, saigonGridTutorialEnabled, saigonGridPracticeEnabled, werewolfTutorialEnabled, blackoutTutorialEnabled, blackoutPracticeEnabled, clockworkPracticeEnabled, clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitPracticeEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysPracticeEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
+import { starloomPracticeEnabled, tidecallPracticeEnabled, cipherTutorialEnabled, cipherPracticeEnabled, guildforgePracticeEnabled, guildforgeTutorialEnabled, hearthlandsTutorialEnabled, mosaicPracticeEnabled, saigonGridTutorialEnabled, saigonGridPracticeEnabled, werewolfTutorialEnabled, blackoutTutorialEnabled, blackoutPracticeEnabled, clockworkPracticeEnabled, clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitPracticeEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysPracticeEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
 
 const sharedLobbies = import.meta.env.VITE_LEGACY_LOBBIES !== '1';
 
@@ -93,6 +93,7 @@ const StarloomTutorial = starloomTutorialEnabled ? lazy(() => import('./tutorial
 const WildwaysTutorial = wildwaysTutorialEnabled ? lazy(() => import('./tutorials/WildwaysTutorial')) : null;
 const NightTransitTutorial = nightTransitTutorialEnabled ? lazy(() => import('./tutorials/NightTransitTutorial')) : null;
 const NightTransitPractice = nightTransitPracticeEnabled ? lazy(() => import('./tutorials/NightTransitPractice')) : null;
+const CipherPractice = cipherPracticeEnabled ? lazy(() => import('./tutorials/CipherPractice')) : null;
 const CipherTutorial = cipherTutorialEnabled ? lazy(() => import('./tutorials/CipherTutorial')) : null;
 const GuildforgeTutorial = guildforgeTutorialEnabled ? lazy(() => import('./tutorials/GuildforgeTutorial')) : null;
 const GuildforgePractice = guildforgePracticeEnabled ? lazy(() => import('./tutorials/GuildforgePractice')) : null;
@@ -370,6 +371,7 @@ const Lesson = location.pathname === '/learn/mosaic' ? MosaicTutorial
   : location.pathname === '/practice/wildways' ? WildwaysPractice
   : location.pathname === '/practice/clockwork-couriers' ? ClockworkPractice
   : location.pathname === '/learn/hearthlands' ? HearthlandsTutorial
+  : location.pathname === '/practice/cipher' ? CipherPractice
   : location.pathname === '/learn/cipher' ? CipherTutorial
   : location.pathname === '/learn/guildforge' ? GuildforgeTutorial
   : location.pathname === '/practice/guildforge' ? GuildforgePractice
