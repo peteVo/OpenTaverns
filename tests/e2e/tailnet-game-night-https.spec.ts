@@ -1,5 +1,5 @@
 import { chromium,expect,test,type Page } from '@playwright/test';
-import { execFileSync,spawn,type ChildProcess } from 'node:child_process';
+import { execFileSync,spawn,spawnSync,type ChildProcess } from 'node:child_process';
 import { createHash,randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync } from 'node:fs';
@@ -74,6 +74,14 @@ test('synthetic private Game Night HTTPS and WebSocket rehearsal finishes, resta
     const preflight=execFileSync(process.execPath,['apps/server/dist/index.js','--check-tailnet-pilot'],{env:environment,encoding:'utf8',timeout:5000});
     expect(preflight).toContain('Nothing was started or written');
     expect(readdirSync(pilot)).toEqual([]);
+    const mixed=spawnSync(process.execPath,['apps/server/dist/index.js','--check-tailnet-pilot'],{
+      env:{...environment,OPENTAVERNS_TIDECALL_SCORECARD_PREVIEW:'1'},
+      encoding:'utf8',timeout:5000,
+    });
+    expect(mixed.status).toBe(1);
+    expect(mixed.stderr).toContain('no development or other preview flags');
+    expect(readdirSync(pilot)).toEqual([]);
+
     execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-sha256','-nodes','-days','1','-subj','/CN='+host,
       '-addext','subjectAltName=DNS:'+host,'-keyout',tlsKey,'-out',cert],{stdio:'ignore',timeout:10000});
     await start();
@@ -135,6 +143,7 @@ test('synthetic private Game Night HTTPS and WebSocket rehearsal finishes, resta
     await expect(owner.locator('.night-party-roster').getByText('Synthetic Player',{exact:true})).toBeVisible();
     expect((await call(owner,'/api/tables',{gameId:'mosaic',name:'Not a pilot route'})).code).toBe(404);
     expect((await call(owner,api+'/blackout-recap')).code).toBe(404);
+    expect((await call(owner,api+'/tidecall-scorecard')).code).toBe(404);
 
     await player.goto(origin+'/game-night/'+partyId);
     await owner.getByRole('button',{name:/^Mosaic/}).tap();
