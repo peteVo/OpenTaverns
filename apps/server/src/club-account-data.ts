@@ -5,8 +5,8 @@ import type {ClubSessionStore} from './club-session-store.js';
  * Unmounted, synchronous owner-only service, under the stores' one-writer lock.
  * Session tokens and fresh provider results come only from an authenticated
  * server adapter, not asserted account IDs, guest cookies or form claims.
- * The future adapter must bind fresh provider reauthentication to this browser,
- * request explicit confirmation and enforce origin/CSRF before any revocation.
+ * Route callers through the unmounted reauthentication and confirmation
+ * service. A future adapter must still enforce origin/CSRF before revocation.
  * Do not turn the export into an email or file held by the service.
  *
  * Scope is deliberately only club identity and live session metadata, not

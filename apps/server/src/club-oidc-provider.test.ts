@@ -8,7 +8,8 @@ import {createClubAccountData} from './club-account-data.js';
 import {TableStore} from './storage.js';
 import {createClubAccountHttp} from './club-account-http.js';
 import {ClubIdentityStore} from './club-identity-store.js';
-import {createClubOidcProvider} from './club-oidc-provider.js';
+import {createClubOidcProvider,createClubOidcRevocationProvider} from './club-oidc-provider.js';
+import {CLUB_REVOCATION_CONFIRM_MS,createClubSessionReauth} from './club-session-reauth.js';
 import {ClubSessionStore} from './club-session-store.js';
 
 const issuer='https://issuer.example',origin='https://club.example',base='/api/club/account';
@@ -17,7 +18,9 @@ const pins={issuer,callbackUrl:origin+base+'/callback',clientId:'synthetic-club'
 const key=generateKeyPairSync('rsa',{modulusLength:2048}),other=generateKeyPairSync('rsa',{modulusLength:2048});
 const pub={...key.publicKey.export({format:'jwk'}),kid:'fixture',alg:'RS256',use:'sig'};
 const b64=(o:object)=>Buffer.from(JSON.stringify(o)).toString('base64url');
-function fixture(options:{claims?:Record<string,unknown>;wrongKey?:boolean;tokenResponse?:()=>Response;jwksResponse?:()=>Response}={}){
+function fixture(options:{claims?:Record<string,unknown>;wrongKey?:boolean;tokenResponse?:()=>Response;jwksResponse?:()=>Response;reauth?:boolean;authTime?:(now:number)=>number}={}){
+ const path=base+(options.reauth?'/revoke/callback':'/callback');
+ const selected={...pins,callbackUrl:origin+path};
  let auth:URL;
  const calls:string[]=[];
  const transport=vi.fn(async(url:string,init:RequestInit)=>{
@@ -26,12 +29,12 @@ function fixture(options:{claims?:Record<string,unknown>;wrongKey?:boolean;token
   if(url===pins.tokenEndpoint&&init.method==='POST'){
    const body=init.body as URLSearchParams;
    expect(body.get('client_id')).toBe(pins.clientId);expect(body.get('code')).toBe('test-code');
-   expect(body.get('grant_type')).toBe('authorization_code');expect(body.get('redirect_uri')).toBe(pins.callbackUrl);
+   expect(body.get('grant_type')).toBe('authorization_code');expect(body.get('redirect_uri')).toBe(selected.callbackUrl);
    expect(createHash('sha256').update(body.get('code_verifier')!).digest('base64url')).toBe(auth.searchParams.get('code_challenge'));
    if(options.tokenResponse)return options.tokenResponse();
    const now=Math.floor(Date.now()/1000);
    const payload=b64({alg:'RS256',kid:'fixture'})+'.'+b64({iss:issuer,aud:pins.clientId,sub:'synthetic-private-sub',
-    exp:now+60,iat:now,nonce:auth.searchParams.get('nonce'),email:'not-for-storage@example.invalid',...options.claims});
+    exp:now+60,iat:now,auth_time:options.authTime?.(now),nonce:auth.searchParams.get('nonce'),email:'not-for-storage@example.invalid',...options.claims});
    const signature=sign('RSA-SHA256',Buffer.from(payload),options.wrongKey?other.privateKey:key.privateKey).toString('base64url');
    return Response.json({access_token:'not-for-storage-access-token',refresh_token:'not-for-storage-refresh-token',
     token_type:'Bearer',id_token:payload+'.'+signature});
@@ -42,13 +45,14 @@ function fixture(options:{claims?:Record<string,unknown>;wrongKey?:boolean;token
   throw Error('Unexpected synthetic transport destination.');
  });
  const provider=createClubOidcProvider(pins,transport);
+ const revocation=options.reauth?createClubOidcRevocationProvider(selected,transport):undefined;
  const start=(location:string,cookieHeader:string)=>{
   auth=new URL(location);const cookie=cookieHeader.split(';',1)[0]!;
   const params=new URLSearchParams({iss:issuer,state:auth.searchParams.get('state')!,code:'test-code'});
-  return {target:base+'/callback?'+params,cookie};
+  return {target:path+'?'+params,cookie};
  };
  const begin=()=>{const r=provider.begin()!;return start(r.location,r.setCookie);};
- return {provider,calls,start,begin};
+ return {provider,revocation,calls,start,begin};
 }
 async function accountRequest(handle:NonNullable<ReturnType<typeof createClubAccountHttp>>,url:string,method:string,headers:Record<string,string>={},encrypted=true,rawHeaders:string[]=[]){
  const out:Record<string,string|string[]>={};
@@ -204,4 +208,121 @@ it('bounds concurrent code exchanges while rejecting duplicate or unconsumed aut
  expect((await Promise.all(pending)).every(x=>x.proof===null)).toBe(true);
  const last=exchange();await vi.waitFor(()=>expect(gates.length).toBe(9));gates[8]!();
  expect((await last).proof).toBeNull();
+});
+
+function revocationFixture(options:Parameters<typeof fixture>[0]={},clock:()=>number=Date.now){
+ const root=mkdtempSync(join(tmpdir(),'ot-reauth-'));
+ const writer=new TableStore(root,'synthetic-lock-admin-key-not-for-production');
+ const identities=new ClubIdentityStore(root,Buffer.alloc(32,5)),sessions=new ClubSessionStore(root,Buffer.alloc(32,6));
+ const alice=identities.create({issuer,subject:'synthetic-private-sub'})!;
+ const bob=identities.create({issuer,subject:'synthetic-other-sub'})!;
+ const session=sessions.issue(alice).token,other=sessions.issue(alice).token,unrelated=sessions.issue(bob).token;
+ const f=fixture({reauth:true,authTime:now=>now,...options});
+ const reauth=createClubSessionReauth(identities,sessions,f.revocation!,clock);
+ const start=(scope:'others'|'all'='others')=>{
+  const began=reauth.begin(session,scope)!;
+  return {...f.start(began.location,began.setCookie),...began};
+ };
+ return {root,close:()=>{writer.close();rmSync(root,{recursive:true,force:true});},f,identities,sessions,reauth,start,session,other,unrelated};
+}
+
+it('reauthenticates in the originating browser and revokes only after a one-use confirmation of the original scope',async()=>{
+ const x=revocationFixture();
+ try{
+  const {f,reauth,session,other,unrelated,sessions}=x;
+  const before=readFileSync(join(x.root,'club-sessions-v1.json'));
+  expect(reauth.begin('not-a-session','all')).toBeNull();
+  const first=x.start(),url=new URL(first.location);
+  expect(url.searchParams.get('prompt')).toBe('login');expect(url.searchParams.get('max_age')).toBe('0');
+  expect(url.searchParams.get('redirect_uri')).toBe(origin+base+'/revoke/callback');
+  expect(first.setCookie).toMatch(/^__Host-opentaverns-club-revoke-flow=.*; Path=\/; Secure; HttpOnly; SameSite=Lax;/);
+  const alternate=f.revocation!.begin('1'.repeat(64),'all')!.setCookie.split(';')[0]!;
+  expect((await reauth.complete(session,first.target,alternate)).confirmation).toBeNull();
+  expect((await reauth.complete(other,first.target,first.cookie)).confirmation).toBeNull();
+  expect((await reauth.complete(session,first.target,first.cookie+'; '+first.cookie)).confirmation).toBeNull();
+  expect(await f.provider.complete(first.target,first.cookie)).toEqual({proof:null});
+  expect(f.calls).toHaveLength(0);
+  const {confirmation,clearCookie}=await reauth.complete(session,first.target,first.cookie);
+  expect(confirmation?.scope).toBe('others');expect(clearCookie).toContain('Max-Age=0');
+  expect((await reauth.complete(session,first.target,first.cookie)).confirmation).toBeNull();
+  const ticket=confirmation!.ticket;
+  expect(reauth.confirm(session,ticket,'all')).toBeNull();
+  expect(reauth.confirm(other,ticket,'others')).toBeNull();
+  expect(readFileSync(join(x.root,'club-sessions-v1.json'))).toEqual(before);
+  expect(reauth.confirm(session,ticket,'others')).toEqual({removed:1,currentSignedOut:false});
+  expect(reauth.confirm(session,ticket,'others')).toBeNull();
+  expect(sessions.resolve(other)).toBeNull();
+  expect(sessions.resolve(session)).not.toBeNull();
+  const second=x.start('all'),all=(await reauth.complete(session,second.target,second.cookie)).confirmation!;
+  expect(reauth.confirm(session,all.ticket,'all')).toEqual({removed:1,currentSignedOut:true});
+  const reopened=new ClubSessionStore(x.root,Buffer.alloc(32,6));
+  expect(reopened.resolve(session)).toBeNull();
+  expect(reopened.resolve(unrelated)).not.toBeNull();
+ }finally{x.close();}
+});
+
+it.each([
+ ['missing authentication time despite fresh issuance',{authTime:undefined}],
+ ['earlier authentication',{authTime:(now:number)=>now-20}],
+ ['future authentication',{authTime:(now:number)=>now+5}],
+ ['fractional authentication',{authTime:(now:number)=>now-.5}],
+ ['unbound subject',{claims:{sub:'unknown-private-subject'}}],
+ ['wrong account',{claims:{sub:'synthetic-other-sub'}}],
+ ['invalid signature',{wrongKey:true}],
+] as const)('does not prepare revocation for %s',async(_name,options)=>{
+ const x=revocationFixture(options);
+ try{
+  const before=readFileSync(join(x.root,'club-sessions-v1.json')),flow=x.start('all');
+  expect((await x.reauth.complete(x.session,flow.target,flow.cookie)).confirmation).toBeNull();
+  expect(readFileSync(join(x.root,'club-sessions-v1.json'))).toEqual(before);
+ }finally{x.close();}
+});
+
+it('expires confirmations at the exact boundary, drops them on restart, and rechecks the live session',async()=>{
+ let now=Date.now();
+ const x=revocationFixture({},()=>now);
+ try{
+  async function prepare(){
+   const flow=x.start(),done=await x.reauth.complete(x.session,flow.target,flow.cookie);
+   expect(done.confirmation).not.toBeNull();return done.confirmation!.ticket;
+  }
+  const expired=await prepare();
+  now+=CLUB_REVOCATION_CONFIRM_MS;
+  expect(x.reauth.confirm(x.session,expired,'others')).toBeNull();
+  const ticket=await prepare();
+  const fresh=createClubSessionReauth(x.identities,x.sessions,x.f.revocation!,()=>now);
+  expect(fresh.confirm(x.session,ticket,'others')).toBeNull();
+  expect(x.sessions.revokeSelf(x.session)).toBe(true);
+  expect(x.reauth.confirm(x.session,ticket,'others')).toBeNull();
+  expect(x.sessions.resolve(x.other)).not.toBeNull();
+ }finally{x.close();}
+});
+
+it('accepts a signed authentication after the flow starts but still refuses a confirmation at the flow deadline',async()=>{
+ vi.useFakeTimers({toFake:['Date']});
+ vi.setSystemTime(new Date('2026-12-14T08:30:00Z'));
+ const x=revocationFixture({authTime:now=>now-3});
+ try{
+  const flow=x.start();
+  vi.setSystemTime(new Date('2026-12-14T08:34:59Z'));
+  const accepted=(await x.reauth.complete(x.session,flow.target,flow.cookie)).confirmation;
+  expect(accepted).not.toBeNull();
+  vi.setSystemTime(new Date('2026-12-14T08:35:00Z'));
+  expect(x.reauth.confirm(x.session,accepted!.ticket,'others')).toBeNull();
+  expect(x.sessions.resolve(x.other)).not.toBeNull();
+ }finally{x.close();vi.useRealTimers();}
+});
+
+it('does not expose revocation through the existing account adapter',async()=>{
+ const x=revocationFixture();
+ try{
+  const handle=createClubAccountHttp({origin,provider:x.f.provider,identities:x.identities,sessions:x.sessions})!;
+  const cookie='__Host-opentaverns-club='+x.session;
+  for(const [suffix,method] of [['/revoke/start','POST'],['/revoke/callback?code=unused','GET'],['/revoke/confirm','POST']]){
+   const res=await accountRequest(handle,base+suffix,method!,{origin,cookie});
+   expect(res.status).toBe(404);
+  }
+  expect(x.f.calls).toHaveLength(0);
+  expect(x.sessions.resolve(x.other)).not.toBeNull();
+ }finally{x.close();}
 });
