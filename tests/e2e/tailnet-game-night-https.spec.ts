@@ -18,7 +18,9 @@ const call=(page:Page,path:string,body?:object)=>page.evaluate(async({path,body}
   return {code:r.status,data:r.status===204?null:await r.json()};
 },{path,body});
 
-test('synthetic private Game Night HTTPS and WebSocket rehearsal finishes, restarts and cold-restores a real Mosaic match',async()=>{
+for (const sameLogin of [false,true]) test(sameLogin
+  ? 'synthetic owner-only Game Night gives two browsers distinct seats and restores the second seat on reconnect'
+  : 'synthetic private Game Night HTTPS and WebSocket rehearsal finishes, restarts and cold-restores a real Mosaic match',async()=>{
   test.skip(!enabled||process.platform!=='linux','Needs a separately built private preview, Linux, and openssl.');
   test.setTimeout(75000);
   const root=mkdtempSync(join(tmpdir(),'ot-tail-'));
@@ -41,14 +43,14 @@ test('synthetic private Game Night HTTPS and WebSocket rehearsal finishes, resta
     return value.digest('hex');
   }
   const environment={PATH:process.env.PATH,OPENTAVERNS_TAILNET_PILOT:'1',OPENTAVERNS_TAILNET_DIR:pilot,
-    OPENTAVERNS_TAILNET_HOST:host,OPENTAVERNS_TAILNET_LOGINS:'host@example.test,player@example.test',
+    OPENTAVERNS_TAILNET_HOST:host,OPENTAVERNS_TAILNET_LOGINS:sameLogin?'host@example.test':'host@example.test,player@example.test',
     OPENTAVERNS_PARTY_IDENTITY_KEY:randomBytes(32).toString('base64url')};
   let child:ChildProcess|undefined;
   let proxy:ReturnType<typeof createServer>|undefined;
   let browser:Awaited<ReturnType<typeof chromium.launch>>|undefined;
   // The fake edge never trusts identity headers supplied by the app. It
   // assigns fixed synthetic identities for these browser contexts only.
-  const logins:{[id:string]:string}={owner:'host@example.test',player:'player@example.test'};
+  const logins:{[id:string]:string}={owner:'host@example.test',player:sameLogin?'host@example.test':'player@example.test'};
   const knownSessions=new Map<string,string>();
   function backendHeaders(req:IncomingMessage){
     const fixtureId=req.headers['x-fixture-person'];
@@ -138,7 +140,15 @@ test('synthetic private Game Night HTTPS and WebSocket rehearsal finishes, resta
     await player.goto(origin+'/game-night');
     expect((await call(player,api)).code).toBe(404);
     const invite=(await call(owner,api+'/invite',{})).data.invite;
-    expect((await call(player,api+'/join',{invite,name:'Synthetic Player',role:'player'})).code).toBe(200);
+    if(sameLogin){
+      await player.getByRole('button',{name:'Join a party',exact:true}).first().tap();
+      await player.getByLabel('Display name').fill('Synthetic Player');
+      await player.getByLabel('Invitation code').fill(partyId+'.'+invite);
+      await player.getByRole('button',{name:'Join a party',exact:true}).last().tap();
+      await expect(player.getByRole('heading',{name:'At the table'})).toBeVisible();
+    }else{
+      expect((await call(player,api+'/join',{invite,name:'Synthetic Player',role:'player'})).code).toBe(200);
+    }
     expect((await call(outside,api+'/join',{invite,name:'Denied Guest',role:'player'})).code).toBe(404);
     await expect(owner.locator('.night-party-roster').getByText('Synthetic Player',{exact:true})).toBeVisible();
     expect((await call(owner,'/api/tables',{gameId:'mosaic',name:'Not a pilot route'})).code).toBe(404);
@@ -157,9 +167,13 @@ test('synthetic private Game Night HTTPS and WebSocket rehearsal finishes, resta
     const code=new URL(player.url()).pathname.split('/').at(-1)!,roomPath='/api/tables/'+code;
     expect((await call(outside,roomPath)).code).toBe(404);
     const initial=(await call(owner,roomPath)).data;
+    const secondSeat=(await call(player,roomPath)).data.self;
+    expect(secondSeat).toBeTruthy();
+    expect(secondSeat).not.toBe(initial.self);
     // Drive actual authoritative turns through sockets from the two
     // authenticated browser contexts, using legal public-board placements.
-    for(let i=0;i<20;i++){
+    let secondMoved=false;
+    for(let i=0;i<(sameLogin?2:20);i++){
       const actual=(await call(owner,roomPath)).data;
       const view=actual.game as View;
       expect(view.revision).toBe(i);
@@ -175,6 +189,21 @@ test('synthetic private Game Night HTTPS and WebSocket rehearsal finishes, resta
           if(message.type==='STATE'&&message.state.game.revision>revision){clearTimeout(timer);ws.close();done();}
         };
       }),{code,matchId:initial.matchId,revision:view.revision,move});
+      if(actor===player){secondMoved=true;if(sameLogin)break;}
+    }
+    expect(secondMoved).toBe(true);
+    if(sameLogin){
+      const before=(await call(player,roomPath)).data;
+      expect(before.game.revision).toBeGreaterThan(0);
+      await player.reload();
+      await expect(player.locator('.mx-game')).toBeVisible();
+      await expect.poll(async()=>{
+        const after=(await call(player,roomPath)).data;
+        return {seat:after.self,revision:after.game.revision,
+          connected:after.game.players.find((seat:View['players'][number])=>seat.id===secondSeat)?.connected};
+      }).toEqual({seat:secondSeat,revision:before.game.revision,connected:true});
+      expect((await call(outside,roomPath)).code).toBe(404);
+      return;
     }
     const final=(await call(owner,roomPath)).data.game as View;
     expect(final.phase).toBe('GAME_OVER');

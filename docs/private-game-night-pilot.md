@@ -32,6 +32,17 @@ For a separate **browser** pass, use the [Game Night UI tests](../tests/e2e/game
 2. **Prove operational recovery using staging data only.** Stop or quiesce the single writer and take a consistent snapshot of the entire data directory, not just a single match. Restore into a new private volume with matching keys provided through the approved secret store. Never copy a live lock or write into the original. Check both results and a denied outsider; record recovery time and prove writes on the restored copy cannot change the backup. Rehearse switching back to the last approved build against a compatible snapshot. See [storage procedure](table-storage.md#operating-and-backing-up) and [release rollback](release-checkpoint.md#rollback).
 3. **Agree on testers, devices and data handling.** A participating host and two players use separate browser profiles, including at least one actual phone; name the browser/OS versions and assistive technology to test, the operator who may stop the run, and when synthetic sessions/backups will be removed. Use pseudonyms. No public sign-up, accounts, marketing, analytics or contact with testers is required for local work. Do not share an invite, cookie, secret, raw snapshot, private move or unredacted screenshot as a test artifact.
 
+## Short owner-only second-device check (not yet run)
+
+This is the next attended check, not an invitation to a group. Use the reviewed private build and disposable staging data. Before opening Serve, the owner verifies that the tailnet policy restricts this node’s HTTPS access, the app’s login allowlist contains only the owner, and no existing mounts will be changed. Do not start if any of these checks is unclear.
+
+1. On the ThinkPad, host as a seated player. Open the private HTTPS address on the owner's second device in a separate browser profile. With the same approved Tailscale login, use the invitation to join as a second player; verify distinct seats.
+2. On the second device, mark ready, enter Mosaic and commit one legal turn. Observe the update on the host. Disconnect and reopen in the second device’s same browser profile. Verify the same seat and the already-committed move, with no replayed action.
+3. On the second device, use its screen reader to go through invite entry, the ready control and one state update. Record what was actually announced, the browser/OS/reader, and any lost focus or missing label. If no reader is used, record that check as not run.
+4. Stop the foreground Serve mount, verify it is gone, then stop the isolated server. Record the candidate SHA and pass/fail states without sharing invite URLs, login names or credentials.
+
+This does not prove that an unlisted real tailnet identity is denied, that restoration works on the intended host, that the whole app is accessible, or that a group can play two games. Those checks remain separate.
+
 ## Human session card (not yet run)
 
 Use an isolated staging build **only after the gates above pass**. Begin at the shelf’s **Game Night** link, not an ordinary game table. Do not send players a raw room URL as a substitute for party admission.
