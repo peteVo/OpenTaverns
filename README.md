@@ -129,6 +129,8 @@ The browser suite is configured for Microsoft Edge (`channel: 'msedge'`) and req
 
 A browser run uses a disposable data folder and listens on IPv4 loopback, port `3102` by default. To run isolated groups side by side, build once with `npm run build`, then use distinct ports and output directories, for example `node scripts/test-e2e.mjs --port=3491 --output=.test-data/browser-3491 --development wildways`. For a single group including the build, use `npm run test:e2e -- --port=3491 wildways`. The runner refuses an occupied port before probing it, and refuses live pilot mode; the separate pilot fixture manages its own synthetic server and data. After building, `npm run check:e2e-runner` verifies argument handling, listener ownership, pilot refusal, and cleanup without opening a browser.
 
+For a local release browser check, run **`npm run check:release-browser`** from a clean checkout after `npm ci`. It builds once with product previews off and runs the normal browser specs on isolated loopback ports (synthetic development scenarios are enabled for the tests). Use `-- --list` to see the file groups without building or starting anything, `-- --jobs=2` to reduce load, or `-- --port=3551` to select the first port. Keep the generated test logs local; this is not a deploy or a physical-device check.
+
 ## Project guides
 
 - [Agent instructions](AGENTS.md) — working conventions and validation commands.

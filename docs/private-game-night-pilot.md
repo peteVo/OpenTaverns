@@ -38,7 +38,7 @@ This is the next attended check, not an invitation to a group. Use the reviewed 
 
 1. On the ThinkPad, host as a seated player. Open the private HTTPS address on the owner's second device in a separate browser profile. With the same approved Tailscale login, use the invitation to join as a second player; verify distinct seats.
 2. On the second device, mark ready, enter Mosaic and commit one legal turn. Observe the update on the host. Disconnect and reopen in the second device’s same browser profile. Verify the same seat and the already-committed move, with no replayed action.
-3. On the second device, use its screen reader to go through invite entry, the ready control and one state update. Record what was actually announced, the browser/OS/reader, and any lost focus or missing label. If no reader is used, record that check as not run.
+3. On the second device, use its screen reader for invite entry and the ready control. Leave focus on a stable control while the ThinkPad causes a meaningful state change, such as a roster or ready update. Record the browser, OS and reader versions, which words were spoken without moving focus, and whether the announcement was silent, delayed or repeated. Locate the text by swiping afterward if needed, but record that separately from a live announcement. If no reader is used, record the check as not run.
 4. Stop the foreground Serve mount, verify it is gone, then stop the isolated server. Record the candidate SHA and pass/fail states without sharing invite URLs, login names or credentials.
 
 This does not prove that an unlisted real tailnet identity is denied, that restoration works on the intended host, that the whole app is accessible, or that a group can play two games. Those checks remain separate.

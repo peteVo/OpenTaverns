@@ -83,3 +83,16 @@ test('private inbox reconciles a failed save without replaying it or retaining a
  await expect(turn).toBeChecked();
  expect(commands).toHaveLength(3);
 });
+
+test('ordinary builds keep the private inbox route and capability lookup off',async({page})=>{
+ test.skip(process.env.VITE_PARTY_INBOX_PREVIEW==='1');
+ const partyId='c'.repeat(48),requests:string[]=[];
+ page.on('request',req=>{
+  const path=new URL(req.url()).pathname;
+  if(path==='/api/previews/party-inbox'||path.endsWith('/inbox'))requests.push(path);
+ });
+ await page.goto('/party-inbox/'+partyId);
+ await expect(page.getByRole('button',{name:'Choose Hearthlands',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Party inbox',exact:true})).toHaveCount(0);
+ expect(requests).toEqual([]);
+});
