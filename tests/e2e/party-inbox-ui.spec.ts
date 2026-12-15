@@ -35,3 +35,51 @@ test('private inbox opts in by keyboard, suppresses equal UTC hours, and recover
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
  }
 });
+
+test('private inbox reconciles a failed save without replaying it or retaining a draft after access denial',async({page})=>{
+ test.skip(process.env.OPENTAVERNS_PARTY_INBOX_PREVIEW!=='1');
+ await page.setViewportSize({width:320,height:760});
+ const partyId='e'.repeat(48),id='f'.repeat(32),commands:unknown[]=[];
+ let preferences:{enabledKinds:string[];quiet:null|{start:number;end:number}}={enabledKinds:[],quiet:null};
+ let response:'reject'|'lost'|'deny'='reject';
+ await page.route('**/api/previews/party-inbox',r=>r.fulfill({json:{enabled:true}}));
+ await page.route('**/api/parties/'+partyId+'/inbox',async r=>{
+  if(r.request().method()==='POST'){
+   const cmd=r.request().postDataJSON();commands.push(cmd);
+   if(response==='deny')return r.fulfill({status:404});
+   if(response==='lost')preferences={enabledKinds:cmd.enabledKinds,quiet:cmd.quiet};
+   return r.fulfill({status:503});
+  }
+  return r.fulfill({json:{preferences,notices:[{id,kind:'turn',created:1800000000,read:false}]}});
+ });
+ await page.goto('/party-inbox/'+partyId);
+ const turn=page.getByRole('checkbox',{name:'Your Mosaic turn'}),quiet=page.getByLabel(/Suppress new notices/);
+ const refresh=page.getByRole('button',{name:'Refresh inbox'}),save=page.getByRole('button',{name:'Save preferences'});
+ const status=page.getByRole('status');
+ await turn.check();await quiet.check();
+ await page.getByLabel('Start (UTC)').fill('21:15');
+ await page.getByLabel('End (UTC)').fill('06:30');
+ await save.press('Enter');
+ await expect(refresh).toBeFocused();
+ await expect(page.getByRole('button',{name:'Mark as read'})).toHaveCount(0);
+ await refresh.press('Enter');
+ await expect(status).toContainText('unsaved choices');
+ await expect(turn).toBeChecked();
+ await expect(page.getByLabel('Start (UTC)')).toHaveValue('21:15');
+ await expect(page.getByLabel('End (UTC)')).toHaveValue('06:30');
+ expect(commands).toHaveLength(1);
+ response='lost';await save.press('Enter');
+ await expect(refresh).toBeFocused();
+ await refresh.press('Enter');
+ await expect(status).toHaveText('Inbox updated.');
+ await expect(turn).toBeChecked();
+ expect(commands).toHaveLength(2);
+ expect(commands[0]).toEqual(commands[1]);
+ response='deny';await turn.uncheck();await save.press('Enter');
+ await expect(refresh).toBeFocused();
+ await expect(page.getByRole('button',{name:'Mark as read'})).toHaveCount(0);
+ await refresh.press('Enter');
+ await expect(status).toHaveText('Inbox updated.');
+ await expect(turn).toBeChecked();
+ expect(commands).toHaveLength(3);
+});
