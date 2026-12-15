@@ -2,7 +2,7 @@ import {afterAll,beforeAll,expect,test} from 'vitest';
 import {build} from 'esbuild';
 import {spawn,type ChildProcess} from 'node:child_process';
 import {once} from 'node:events';
-import {cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,unlinkSync,writeFileSync} from 'node:fs';
+import {chmodSync,cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,unlinkSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createServer} from 'node:net';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -54,6 +54,7 @@ async function verifyIdleRetention(game:'cipher'|'guildforge',code:string,matchI
   try{
     cpSync(resolve(directory,table),resolve(copy,table));
     cpSync(resolve(directory,archive),resolve(copy,archive),{recursive:true});
+    chmodSync(resolve(copy,archive),0o700);chmodSync(resolve(copy,archive,'history.json'),0o600);
     const file=resolve(copy,archive,'history.json');
     const entries=()=>JSON.parse(readFileSync(file,'utf8')).index.entries as Array<{matchId:string;completedAt:number}>;
     const record=()=>entries().find(e=>e.matchId===matchId);
@@ -201,6 +202,7 @@ test('Cipher replay admits only frozen human roles after terminal save, backup r
     // Restore only the stopped synthetic fixture into a fresh private directory.
     cpSync(resolve(directory,regular),resolve(restore,regular),{errorOnExist:true,force:false});
     cpSync(resolve(directory,archive),resolve(restore,archive),{recursive:true,errorOnExist:true,force:false});
+    chmodSync(resolve(restore,archive),0o700);chmodSync(resolve(restore,archive,'history.json'),0o600);
     await start(true,true,true,restore,Buffer.alloc(32,44).toString('base64url'));
     expect((await api(path,guests[master])).data.matchId).toBe(match);
     expect((await api(replay+'0',guests[master])).response.status).toBe(404);

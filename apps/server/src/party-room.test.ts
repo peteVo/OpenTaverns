@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { build } from 'esbuild';
@@ -41,6 +41,18 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
       if (!entry.isFile()) throw Error('Unexpected nonregular fixture entry.');
       return [entry.name + ':' + createHash('sha256').update(readFileSync(file)).digest('hex')];
     }).sort();
+  }
+  function copyTree(src: string, dst: string, filter?: (file: string) => boolean) {
+    cpSync(src, dst, { recursive: true, filter });
+    const syncModes = (from: string, to: string) => {
+      chmodSync(to, lstatSync(from).mode & 0o777);
+      for (const entry of readdirSync(to, { withFileTypes: true })) {
+        const nextFrom = join(from, entry.name), nextTo = join(to, entry.name);
+        if (entry.isDirectory()) syncModes(nextFrom, nextTo);
+        else if (entry.isFile()) chmodSync(nextTo, lstatSync(nextFrom).mode & 0o777);
+      }
+    };
+    syncModes(src, dst);
   }
   const sockets = new Set<WebSocket>();
   let server: ChildProcess | undefined;
@@ -313,10 +325,10 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
     const restored = join(workspace, 'restored');
     const sourceBefore = fingerprint(directory);
     // A shutdown may leave a stale runtime lock. It is not game data or a transferable lease.
-    cpSync(directory, backup, { recursive: true, filter: file => file !== join(directory, 'server.lock') });
+    copyTree(directory, backup, file => file !== join(directory, 'server.lock'));
     const backupBefore = fingerprint(backup);
     expect(backupBefore).toEqual(sourceBefore.filter(entry => !entry.startsWith('server.lock:')));
-    cpSync(backup, restored, { recursive: true });
+    copyTree(backup, restored);
     expect(fingerprint(restored)).toEqual(backupBefore);
 
     // Reuse the same synthetic keys and browser identities at the same origin. A copy
@@ -343,7 +355,7 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
     // Advance only a disposable restored server's clock. Archive retention is
     // seconds-based, while ordinary party results are independent of replay.
     const retention=join(workspace,'retention');
-    cpSync(backup,retention,{recursive:true});
+    copyTree(backup,retention);
     const expires=expectedFrame.completedAt+nightHistoryLifetimeMs;
     const retainedFile=join(retention,'night-transit-history','history.json');
     const beforeExpiry=readFileSync(retainedFile,'utf8');
@@ -369,7 +381,7 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
 
     // Mosaic history has its own cutoff and keeps the party's result receipt.
     const mosaicRetention=join(workspace,'mosaic-retention');
-    cpSync(backup,mosaicRetention,{recursive:true});
+    copyTree(backup,mosaicRetention);
     const mosaicUrl=path+'/mosaic-history';
     const mosaicFile=join(mosaicRetention,'mosaic-history','history.json');
     const beforeMosaicExpiry=readFileSync(mosaicFile,'utf8');
