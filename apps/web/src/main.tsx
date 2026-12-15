@@ -335,7 +335,7 @@ function App() {
           : room.gameId === 'tidecall' ? <Tidecall room={room} connected={connected} {...actions}/>
           : room.gameId === 'blackout' ? <Blackout room={room} {...actions}/>
           : room.gameId === 'saigon-grid' ? <SaigonGrid room={room} connected={connected} {...actions}/>
-          : <Hearthlands room={room} {...actions}/>}
+          : <Hearthlands room={room} connected={connected} {...actions}/>}
       </Suspense>
     </>;
   }

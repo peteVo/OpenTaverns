@@ -41,7 +41,20 @@ function TerrainMark({ terrain }: { terrain: string }) {
   if (terrain === 'Ironlands') return <g fill="none" stroke="#634f4a" strokeWidth=".08"><path d="m-.6.4.4-.75.3.25.3-.35.3.85zM-.45.1h.9"/></g>;
   return <g fill="none" stroke="#8f7764" strokeWidth=".07"><path d="M-.6.3q.3-.2.6 0t.6 0M-.35-.3l.12.1M.25-.32l.14.08"/></g>;
 }
-function Board({ view, self, mode, setMode, send }: { view: View; self: string | null; mode: Mode; setMode: (m: Mode) => void; send: (a: Action) => void }) {
+const setupRetryText={
+  en:{pending:'Confirming target…',retry:'That placement was not accepted. Review the selected target and try again.'},
+  de:{pending:'Ziel wird bestätigt…',retry:'Der Bauzug wurde nicht angenommen. Prüfe das gewählte Ziel und versuche es erneut.'},
+  vi:{pending:'Đang xác nhận vị trí…',retry:'Không thể đặt công trình. Hãy xem lại vị trí đã chọn và thử lại.'},
+};
+function Board({ view, self, mode, setMode, send, sendSetup, setupError, connected }: {
+  view: View; self: string | null; mode: Mode; setMode: (m: Mode) => void; send: (a: Action) => void;
+  sendSetup: (a: Action) => void; setupError: string; connected: boolean;
+}) {
+  const {locale}=useClubPreferences();
+  const copy=setupRetryText[locale];
+  const [submitted,setSubmitted]=useState<string|null>(null);
+  const gate=useRef(false);
+  const retryMessage=useRef<HTMLParagraphElement>(null);
   const [zoom, setZoom] = useState(() => window.innerWidth < 760 ? .85 : 1);
   const [picked, setPicked] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -58,6 +71,13 @@ function Board({ view, self, mode, setMode, send }: { view: View; self: string |
   }, [zoom]);
   const setup = view.phase === 'SETUP_FORWARD' || view.phase === 'SETUP_REVERSE';
   const active = view.active === self;
+  const setupStep=setup&&active?view.setupIndex+':'+view.setupSite:null;
+  const waiting=submitted!==null&&submitted===setupStep&&!setupError&&connected;
+  useEffect(()=>{
+    if(setupError||!connected||setupStep!==submitted){gate.current=false;setSubmitted(null);}
+    if(setupError&&setupStep)retryMessage.current?.scrollIntoView({block:'nearest'});
+  },[setupError,connected,setupStep,submitted]);
+  useEffect(()=>{setPicked('');},[setupStep]);
   const siteLegal = (sid: number) => {
     const s = view.sites[sid]!;
     if (setup) return active && view.setupSite === null && !s.owner && s.links.every(i => { const l = view.links[i]!; return !view.sites[l.a === sid ? l.b : l.a]!.owner; });
@@ -75,11 +95,11 @@ function Board({ view, self, mode, setMode, send }: { view: View; self: string |
   };
   const [surveyLinks, setSurveyLinks] = useState<number[]>([]);
   useEffect(() => { setSurveyLinks([]); }, [mode]);
-  function chooseSite(id: number) { if (!siteLegal(id)) return; send(setup ? { type: 'SETUP_LODGE', site: id } : mode === 'Hall' ? { type: 'UPGRADE_HALL', site: id } : { type: 'BUILD_LODGE', site: id }); if (!setup) setMode(null); }
-  function chooseLink(id: number) {
-    if (!linkLegal(id)) return;
+  function chooseSite(id: number, confirmed=false) { if (!siteLegal(id)||(!confirmed&&gate.current)) return; (setup&&confirmed?sendSetup:send)(setup ? { type: 'SETUP_LODGE', site: id } : mode === 'Hall' ? { type: 'UPGRADE_HALL', site: id } : { type: 'BUILD_LODGE', site: id }); if (!setup) setMode(null); }
+  function chooseLink(id: number, confirmed=false) {
+    if (!linkLegal(id)||(!confirmed&&gate.current)) return;
     if (mode === 'Survey') { const list = [...surveyLinks, id]; if (list.length === 2) { const card = view.private?.cards.find(c => c.kind === 'Survey'); if (card) send({ type: 'PLAY_CHRONICLE', card: card.id, links: list }); setMode(null); } else setSurveyLinks(list); return; }
-    send(setup ? { type: 'SETUP_TRAIL', link: id } : { type: 'BUILD_TRAIL', link: id }); if (!setup) setMode(null);
+    (setup&&confirmed?sendSetup:send)(setup ? { type: 'SETUP_TRAIL', link: id } : { type: 'BUILD_TRAIL', link: id }); if (!setup) setMode(null);
   }
   function chooseRegion(id: number) {
     if (!active || id === view.rover) return;
@@ -96,10 +116,10 @@ function Board({ view, self, mode, setMode, send }: { view: View; self: string |
       key: `region:${region.id}`, label: `${region.terrain} Region ${region.id + 1}`, apply: () => chooseRegion(region.id),
     })),
     ...view.sites.filter(site => siteLegal(site.id)).map(site => ({
-      key: `site:${site.id}`, label: `Site ${site.id + 1} · ${site.regions.map(terrainLabel).join(', ')}`, apply: () => chooseSite(site.id),
+      key: `site:${site.id}`, label: `Site ${site.id + 1} · ${site.regions.map(terrainLabel).join(', ')}`, apply: () => chooseSite(site.id,true),
     })),
     ...view.links.filter(link => linkLegal(link.id)).map(link => ({
-      key: `link:${link.id}`, label: `Link ${link.id + 1} · Sites ${link.a + 1}–${link.b + 1}`, apply: () => chooseLink(link.id),
+      key: `link:${link.id}`, label: `Link ${link.id + 1} · Sites ${link.a + 1}–${link.b + 1}`, apply: () => chooseLink(link.id,true),
     })),
   ];
   const choice = choices.find(option => option.key === picked);
@@ -124,16 +144,18 @@ function Board({ view, self, mode, setMode, send }: { view: View; self: string |
       <summary>Choose a map target from a list</summary>
       <form onSubmit={event => {
         event.preventDefault();
-        if (!choice) return;
+        if (!choice||gate.current||waiting||(setup&&!connected)) return;
+        if(setup&&setupStep){gate.current=true;setSubmitted(setupStep);}
         choice.apply();
-        setPicked('');
+        if(!setup)setPicked('');
       }}>
-        <label>Map target<select value={choice?.key ?? ''} onChange={event => setPicked(event.target.value)}>
+        <label>Map target<select value={choice?.key ?? ''} disabled={waiting} onChange={event => setPicked(event.target.value)}>
           <option value="">Select a target</option>
           {choices.map(option => <option key={option.key} value={option.key}>{option.label}</option>)}
         </select></label>
-        <button type="submit" disabled={!choice}>Confirm target</button>
+        <button type="submit" disabled={!choice} aria-disabled={waiting||(setup&&!connected)||undefined}>{waiting?copy.pending:'Confirm target'}</button>
       </form>
+      {setupError&&setup&&active&&<p ref={retryMessage} className="hearthlands-setup-retry" role="alert" lang={locale}>{copy.retry}</p>}
     </details>}
     <div className="board-scroll" ref={scrollRef} tabIndex={0} role="group" aria-label="Scrollable map"><svg className="board" style={{ width: `${Math.round(760 * zoom)}px` }} viewBox="0 0 100 100" role="group" aria-label="Nineteen illustrated regions with sites, trails, and exchanges">
       <circle className="hearthlands-map-paper" cx="50" cy="50" r="48" fill="#ded9c8" stroke="#b7ae97" strokeWidth=".2"/>
@@ -155,7 +177,7 @@ function InventoryLine({ inventory }: { inventory: Inventory }) { return <div cl
 function MaterialsPicker({ value, onChange, max }: { value: Inventory; onChange: (value: Inventory) => void; max?: Inventory }) { return <div className="materials-picker">{materials.map(m => <label key={m}><MaterialIcon material={m} size={18}/><span>{m}</span><input type="number" min="0" max={max?.[m]} value={value[m]} onChange={e => onChange({ ...value, [m]: Math.max(0, Math.floor(Number(e.target.value) || 0)) })}/></label>)}</div>; }
 function InvitationQR({ url }: { url: string }) { return <div className="invitation-qr"><QRCodeSVG value={url} size={132} level="M" marginSize={4} bgColor="#f6f4eb" fgColor="#263b2e" title="Scan to open this table"/><span>SCAN TO JOIN</span></div>; }
 
-export default function Hearthlands({ room, send, start, manageBot, error }: { room: Room; send: (a: Action) => void; start: () => void; manageBot: (replaceSeatId?: string) => Promise<void>; error: string }) {
+export default function Hearthlands({ room, send:sendAction, start, manageBot, error, connected }: { room: Room; connected:boolean; send: (a: Action) => void; start: () => void; manageBot: (replaceSeatId?: string) => Promise<void>; error: string }) {
   const { afterHours, toggleTheme } = useClubPreferences();
   const view = room.game;
   const [mode, setMode] = useState<Mode>(null);
@@ -172,6 +194,13 @@ export default function Hearthlands({ room, send, start, manageBot, error }: { r
   const resultRef = useRef<HTMLDialogElement>(null);
   const inviteRef = useRef<HTMLDialogElement>(null);
   const [botBusy, setBotBusy] = useState(false);
+  const [setupIntent,setSetupIntent]=useState<{index:number;site:number|null}|null>(null);
+  const setupError=setupIntent&&view?.setupIndex===setupIntent.index&&view.setupSite===setupIntent.site?error:'';
+  function send(action:Action){setSetupIntent(null);sendAction(action);}
+  function sendSetup(action:Action){
+    if(!view||!connected)return;
+    setSetupIntent({index:view.setupIndex,site:view.setupSite});sendAction(action);
+  }
   useEffect(() => { const dialog = resultRef.current; if (!dialog) return; if (view?.phase === 'GAME_OVER' && showResult && !dialog.open) dialog.showModal(); else if ((!showResult || view?.phase !== 'GAME_OVER') && dialog.open) dialog.close(); }, [view?.phase, showResult]);
   const isHost = room.isHost;
   const canStart = room.seats.length >= 3 && room.seats.every(s => s.bot || s.connected);
@@ -221,7 +250,7 @@ export default function Hearthlands({ room, send, start, manageBot, error }: { r
       {actionsInPanel && <button className="hearthlands-play-jump" type="button" onClick={showPlayControls}>Play controls</button>}
     </div>
     <div className="game-grid">
-      <Board view={view} self={room.self} mode={mode} setMode={setMode} send={send}/>
+      <Board view={view} self={room.self} mode={mode} setMode={setMode} send={send} sendSetup={sendSetup} setupError={setupError} connected={connected}/>
       <aside className="game-sidebar">
         <div className="sidebar-tabs">
           <button ref={playTab} aria-pressed={panel === 'actions'} className={panel === 'actions' ? 'active' : ''} onClick={() => setPanel('actions')}>Play</button>
@@ -238,5 +267,5 @@ export default function Hearthlands({ room, send, start, manageBot, error }: { r
         <label className="field">Offer to<select value={partner} onChange={e => setPartner(e.target.value)}><option value="">Choose player</option>{view.players.filter(p => p.id !== room.self).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label><p className="picker-label">You give</p><MaterialsPicker value={offered} onChange={setOffered} max={view.private?.inventory}/><p className="picker-label">You receive</p><MaterialsPicker value={requested} onChange={setRequested}/><button className="primary-button" disabled={!active || view.phase !== 'MAIN_ACTION' || !!offer || !partner || !sum(offered) || !sum(requested)} onClick={() => { send({ type: 'OFFER', to: partner, offered, requested }); setOffered(emptyInventory()); setRequested(emptyInventory()); }}>Propose exchange</button><div className="supply-exchange"><h3>From the shared supply</h3><p>Give {view.private ? exchangeRatio({ exchanges: view.exchanges, sites: view.sites }, room.self!, give) : 4} of one Material for 1 of another. Owned Exchanges improve the ratio.</p><div className="button-row"><select aria-label="Give Material" value={give} onChange={e => setGive(e.target.value as Material)}>{materials.map(m => <option key={m}>{m}</option>)}</select><span>→</span><select aria-label="Receive Material" value={receive} onChange={e => setReceive(e.target.value as Material)}>{materials.map(m => <option key={m}>{m}</option>)}</select></div><button disabled={!active || view.phase !== 'MAIN_ACTION' || !!offer || give === receive || !view.private || view.private.inventory[give] < exchangeRatio({ exchanges: view.exchanges, sites: view.sites }, room.self!, give) || !view.supply[receive]} onClick={() => send({ type: 'SUPPLY_EXCHANGE', give, receive })}>Exchange with supply</button></div></div>}
       {panel === 'chronicle' && <div className="sidebar-content"><h2>Chronicle Cards</h2><p className="muted">Drawn cards remain hidden. A card drawn this turn waits until your next turn. Play one per turn.</p>{view.private?.cards.length ? <div className="chronicle-list">{view.private.cards.map(card => <div className="chronicle-card" key={card.id}><span>✦ CHRONICLE</span><h3>{card.kind}</h3><p>{({ Scout: 'Move the Rover and strengthen your Vanguard claim.', Legacy: 'One hidden Renown, revealed at the end.', Survey: 'Lay up to two connected Trails without cost.', Harvest: 'Take two of a chosen Material from supply.', Levy: 'Collect one Material type from every rival.' } as Record<string, string>)[card.kind]}</p>{card.kind !== 'Legacy' && <button disabled={!active || view.phase !== 'MAIN_ACTION' || view.playedCard || card.boughtTurn >= view.turn || card.kind === 'Survey' && !self?.trailsLeft} onClick={() => { if (card.kind === 'Scout' || card.kind === 'Survey') setMode(card.kind); else send({ type: 'PLAY_CHRONICLE', card: card.id, material: chosenMaterial }); }}>Play {card.kind}</button>}</div>)}</div> : <p>No Chronicle Cards in your hand.</p>}{view.private?.cards.some(c => c.kind === 'Harvest' || c.kind === 'Levy') && <label className="field">Material for Harvest / Levy<select value={chosenMaterial} onChange={e => setChosenMaterial(e.target.value as Material)}>{materials.map(m => <option key={m}>{m}</option>)}</select></label>}</div>}
     </aside></div>
-    <section className="table-bottom"><div><h2>Travellers</h2><div className="player-strip">{view.players.map(p => <div key={p.id} className={`player-token ${view.active === p.id ? 'current' : ''}`}><span className="player-sigil" style={{ background: p.color }}>{p.sigil}</span><div><strong>{p.name} {p.id === room.self && <em>you</em>}</strong><small>{p.publicRenown} Renown · {p.materialCount} Materials · {p.chronicleCount} Cards {p.connected ? '' : '· away'}</small></div></div>)}</div></div><div className="event-feed"><h2>From the table <span>{view.events.length} events</span></h2><ol>{[...view.events].reverse().slice(0, 7).map(e => <li key={e.number}><span>{String(e.number).padStart(2, '0')}</span>{e.text}</li>)}</ol></div></section>{view.phase === 'GAME_OVER' && <dialog ref={resultRef} className="result" onClose={() => setShowResult(false)}><span className="eyebrow">THE LAND REMEMBERS</span><h2>{view.players.find(p => p.id === view.winner)?.name} claims the frontier.</h2><ol>{[...view.players].sort((a, b) => (b.finalRenown || 0) - (a.finalRenown || 0)).map((p, i) => <li key={p.id}><span>{i + 1}</span><b>{p.name}</b><strong>{p.finalRenown} Renown</strong><small>{18 - p.trailsLeft} Trails · {4 - p.hallsLeft} Halls · {p.playedScouts} Scouts · {p.revealedCards?.filter(c => c === 'Legacy').length || 0} Legacy</small></li>)}</ol><button className="primary-button" onClick={() => setShowResult(false)}>View final table <span>→</span></button></dialog>}<dialog ref={inviteRef} className="invite-dialog"><button className="invite-close" onClick={() => inviteRef.current?.close()} aria-label="Close invitation">×</button><span className="eyebrow">TABLE {room.code}</span><h2>Scan to join the table.</h2><InvitationQR url={room.inviteUrl}/><code>{room.inviteUrl}</code><CopyInviteButton url={room.inviteUrl} label="Copy invitation link"/></dialog>{error && <div className="toast" role="alert">{error}</div>}</main>;
+    <section className="table-bottom"><div><h2>Travellers</h2><div className="player-strip">{view.players.map(p => <div key={p.id} className={`player-token ${view.active === p.id ? 'current' : ''}`}><span className="player-sigil" style={{ background: p.color }}>{p.sigil}</span><div><strong>{p.name} {p.id === room.self && <em>you</em>}</strong><small>{p.publicRenown} Renown · {p.materialCount} Materials · {p.chronicleCount} Cards {p.connected ? '' : '· away'}</small></div></div>)}</div></div><div className="event-feed"><h2>From the table <span>{view.events.length} events</span></h2><ol>{[...view.events].reverse().slice(0, 7).map(e => <li key={e.number}><span>{String(e.number).padStart(2, '0')}</span>{e.text}</li>)}</ol></div></section>{view.phase === 'GAME_OVER' && <dialog ref={resultRef} className="result" onClose={() => setShowResult(false)}><span className="eyebrow">THE LAND REMEMBERS</span><h2>{view.players.find(p => p.id === view.winner)?.name} claims the frontier.</h2><ol>{[...view.players].sort((a, b) => (b.finalRenown || 0) - (a.finalRenown || 0)).map((p, i) => <li key={p.id}><span>{i + 1}</span><b>{p.name}</b><strong>{p.finalRenown} Renown</strong><small>{18 - p.trailsLeft} Trails · {4 - p.hallsLeft} Halls · {p.playedScouts} Scouts · {p.revealedCards?.filter(c => c === 'Legacy').length || 0} Legacy</small></li>)}</ol><button className="primary-button" onClick={() => setShowResult(false)}>View final table <span>→</span></button></dialog>}<dialog ref={inviteRef} className="invite-dialog"><button className="invite-close" onClick={() => inviteRef.current?.close()} aria-label="Close invitation">×</button><span className="eyebrow">TABLE {room.code}</span><h2>Scan to join the table.</h2><InvitationQR url={room.inviteUrl}/><code>{room.inviteUrl}</code><CopyInviteButton url={room.inviteUrl} label="Copy invitation link"/></dialog>{error && !setupError && <div className="toast" role="alert">{error}</div>}</main>;
 }

@@ -110,3 +110,6 @@
   .hearthlands-table .game-header .table-code > span[aria-hidden='true'] { margin-left: 3px; }
   .hearthlands-table .game-title strong { font-size: .82rem; }
 }
+
+.game-shell .hearthlands-setup-retry{margin:0 0 .75rem;padding:.5rem .65rem;border-inline-start:3px solid currentColor;font-weight:650;overflow-wrap:anywhere}
+.game-shell .board-picker button[aria-disabled=true]{cursor:default;border-style:dashed}
