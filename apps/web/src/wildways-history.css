@@ -1,0 +1,16 @@
+.wy-history { min-height: 100vh; padding: clamp(.85rem, 4vw, 2.4rem); }
+.wy-history header { display: flex; flex-wrap: wrap; gap: .7rem; justify-content: space-between; align-items: center; }
+.wy-history h1, .wy-history h2 { overflow-wrap: anywhere; }
+.wy-history [hidden] { display: none; }
+.wy-history #wy-replay { margin-top: 1.2rem; max-width: 60rem; }
+.wy-history select, .wy-history button, .wy-history input[type=range] { min-height: 44px; max-width: 100%; font: inherit; }
+.wy-history input[type=range] { width: 100%; margin: 0; }
+.wy-history fieldset { margin: 1rem 0; min-width: 0; }
+.wy-history fieldset div { display: flex; flex-wrap: wrap; gap: .45rem; }
+.wy-history button[aria-disabled=true] { opacity: .64; }
+.wy-history .wy-h-cards { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .55rem; }
+.wy-history .wy-h-cards li { border: 1px solid currentColor; padding: .45rem .65rem; overflow-wrap: anywhere; display: grid; gap: .2rem; }
+.wy-history .wy-h-map-wrap { margin-top: .75rem; border: 1px solid currentColor; padding: .5rem; overflow: auto; }
+.wy-history .wy-h-map { display: block; width: 100%; max-width: 34rem; max-height: 22rem; height: auto; margin-inline: auto; }
+.wy-history[data-theme=after-hours] .wy-h-tile-bg { fill: #24332a; stroke: #8fb19b; }
+.wy-history .wy-h-tile-bg { fill: #eef4ec; stroke: #355040; }

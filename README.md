@@ -281,4 +281,8 @@ Tidecall scorecards use `VITE_TIDECALL_SCORECARD_PREVIEW=1` with the Game Night 
 
 After an eligible completed Game Night match, original players can open **Starloom replays** under the party results and step through the recorded scores, dice, and visible market. Spectators and unfinished games are not admitted. History expires at 30 days and the local cleanup sweep removes expired archive recipes without deleting source matches or backup copies. Archives are authenticated, not encrypted; use owner-only storage and keep backups private.
 
+### Local Wildways replay preview
+
+Wildways history is also off by default. For an isolated **loopback development** rehearsal, enable the Game Night front-end and local launch flags, build with `VITE_WILDWAYS_HISTORY_PREVIEW=1`, and set `OPENTAVERNS_WILDWAYS_HISTORY_PREVIEW=1` with its own distinct 32-byte base64url `OPENTAVERNS_WILDWAYS_HISTORY_KEY`. After an eligible completed Game Night match, original players can open **Wildways replays** to step through placed tiles, the open tile market, milestone claims, and scores at each recorded turn while spectators are excluded, future bag/seed state remains hidden, and history expires at 30 days. Do not mount this preview through Tailscale.
+
 The optional Hearthlands learning route can continue through the entire three-seat opening and calculate your second Lodge’s real starting materials. It stops before the first production action.

@@ -10,6 +10,7 @@ import { partyInboxLabel, usePartyInboxAccess } from './party-inbox-preview';
 import { asyncMosaicLabel, useAsyncMosaicAccess } from './async-mosaic-preview';
 import { mosaicReplayLabel, useMosaicReplayAccess } from './mosaic-replay-preview';
 import { starloomHistoryLabel, useStarloomHistoryAccess } from './starloom-history-preview';
+import { wildwaysHistoryLabel, useWildwaysHistoryAccess } from './wildways-history-preview';
 import { tidecallScorecardBuild,useTidecallScorecardAccess } from './tidecall-scorecard-preview';
 import { blackoutRecapBuild, useBlackoutRecapAccess } from './blackout-recap-preview';
 import { nightTransitHistoryLabel, useNightTransitHistoryAccess } from './night-transit-history-preview';
@@ -51,6 +52,7 @@ export default function GameNight() {
   const replayAllowed=useMosaicReplayAccess();
   const nightHistoryAllowed=useNightTransitHistoryAccess();
   const starloomHistoryAllowed=useStarloomHistoryAccess();
+  const wildwaysHistoryAllowed=useWildwaysHistoryAccess();
   const preferences = useClubPreferences();
   const { locale, afterHours } = preferences;
   const text = gameNightText[locale];
@@ -260,6 +262,7 @@ export default function GameNight() {
           {TidecallScorecard && tidecallScorecardAllowed && me.role==='player' && party.history?.some(entry=>entry.gameId==='tidecall') && <Suspense><TidecallScorecard key={party.id} partyId={party.id} locale={locale}/></Suspense>}
           {BlackoutRecap && blackoutRecapAllowed && me.role==='player' && party.history?.some(entry=>entry.gameId==='blackout') && <Suspense><BlackoutRecap key={party.id} partyId={party.id} locale={locale}/></Suspense>}
           {starloomHistoryAllowed && me.role==='player' && party.history?.some(entry=>entry.gameId==='starloom') && <a className="club-button" href={`/starloom-history/${party.id}`}>{starloomHistoryLabel[locale]}</a>}
+          {wildwaysHistoryAllowed && me.role==='player' && party.history?.some(entry=>entry.gameId==='wildways') && <a className="club-button" href={`/wildways-history/${party.id}`}>{wildwaysHistoryLabel[locale]}</a>}
           {nightHistoryAllowed && party.history?.some(entry=>entry.gameId==='night-transit') && <a className="club-button" href={`/night-transit-history/${party.id}`}>{nightTransitHistoryLabel[locale]}</a>}
           {resultRows.length > 1 && <details><summary>{text.earlierResults}</summary><ul>{resultRows.slice(1)}</ul></details>}
         </section> : null}

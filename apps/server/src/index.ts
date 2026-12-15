@@ -21,6 +21,8 @@ import { TidecallScorecardStore,tidecallScorecardLifetimeMs } from './tidecall-s
 import { BlackoutRecapStore, blackoutRecapLifetimeMs } from './blackout-recap-store';
 import { StarloomArchiveStore } from './starloom-archive-store';
 import { starloomHistoryLifetimeMs } from './starloom-archive';
+import { WildwaysArchiveStore } from './wildways-archive-store';
+import { wildwaysHistoryLifetimeMs } from './wildways-archive';
 import { NightTransitArchiveStore, nightHistoryLifetimeMs, nightHistorySeal } from './night-transit-archive-store';
 import { linkedRoomActor, localPartyHandler, readPartyPreviewKey, type PartyRoomBridge } from './party-http';
 import { matchesCompletedPartyRoom, matchesPartyRoom, partyLinkSchema, partyRosterDigest, partySeatId, type PartyLink } from './party-room';
@@ -104,11 +106,24 @@ const starloomArchive=(()=>{
     const raw=process.env.OPENTAVERNS_STARLOOM_HISTORY_KEY;
     const key=readPartyPreviewKey(true,'1',raw);
     if(!key||[store.adminKey,process.env.OPENTAVERNS_PARTY_IDENTITY_KEY,process.env.OPENTAVERNS_NIGHT_HISTORY_KEY,
-      process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY].includes(raw))throw Error('Separate key required.');
+      process.env.OPENTAVERNS_WILDWAYS_HISTORY_KEY,process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY].includes(raw))throw Error('Separate key required.');
     const archive=new StarloomArchiveStore(store.directory,key);
     archive.prune();
     return archive;
   }catch{console.error('Local Starloom history storage is unavailable.');return null;}
+})();
+const wildwaysArchive=(()=>{
+  if(!partyPreviewKey||tailnetPilot||process.env.OPENTAVERNS_WILDWAYS_HISTORY_PREVIEW!=='1')return null;
+  try{
+    const raw=process.env.OPENTAVERNS_WILDWAYS_HISTORY_KEY;
+    const key=readPartyPreviewKey(true,'1',raw);
+    if(!key||[store.adminKey,process.env.OPENTAVERNS_PARTY_IDENTITY_KEY,process.env.OPENTAVERNS_NIGHT_HISTORY_KEY,
+      process.env.OPENTAVERNS_STARLOOM_HISTORY_KEY,process.env.OPENTAVERNS_BLACKOUT_RECAP_KEY,process.env.OPENTAVERNS_TIDECALL_SCORECARD_KEY,
+      process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY].includes(raw))throw Error('Separate key required.');
+    const archive=new WildwaysArchiveStore(store.directory,key);
+    archive.prune();
+    return archive;
+  }catch{console.error('Local Wildways history storage is unavailable.');return null;}
 })();
 const blackoutRecap=(()=>{
   if(!partyPreviewKey||tailnetPilot||process.env.OPENTAVERNS_BLACKOUT_RECAP_PREVIEW!=='1')return null;
@@ -116,7 +131,7 @@ const blackoutRecap=(()=>{
     const raw=process.env.OPENTAVERNS_BLACKOUT_RECAP_KEY;
     const key=readPartyPreviewKey(true,'1',raw);
     if(!key||[store.adminKey,process.env.OPENTAVERNS_PARTY_IDENTITY_KEY,process.env.OPENTAVERNS_NIGHT_HISTORY_KEY,
-      process.env.OPENTAVERNS_STARLOOM_HISTORY_KEY,process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,
+      process.env.OPENTAVERNS_STARLOOM_HISTORY_KEY,process.env.OPENTAVERNS_WILDWAYS_HISTORY_KEY,process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,
       process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY].includes(raw))throw Error('Separate key required.');
     const recap=new BlackoutRecapStore(store.directory,key);
     recap.prune();
@@ -128,7 +143,7 @@ const tidecallScorecards=(()=>{
   try{
     const raw=process.env.OPENTAVERNS_TIDECALL_SCORECARD_KEY,key=readPartyPreviewKey(true,'1',raw);
     if(!key||[store.adminKey,process.env.OPENTAVERNS_PARTY_IDENTITY_KEY,process.env.OPENTAVERNS_NIGHT_HISTORY_KEY,
-      process.env.OPENTAVERNS_BLACKOUT_RECAP_KEY,process.env.OPENTAVERNS_STARLOOM_HISTORY_KEY,
+      process.env.OPENTAVERNS_BLACKOUT_RECAP_KEY,process.env.OPENTAVERNS_STARLOOM_HISTORY_KEY,process.env.OPENTAVERNS_WILDWAYS_HISTORY_KEY,
       process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY].includes(raw))throw Error('Separate key required.');
     const cards=new TidecallScorecardStore(store.directory,key);
     cards.prune();
@@ -140,8 +155,8 @@ const nightArchive=(()=>{
   try {
     const raw=process.env.OPENTAVERNS_NIGHT_HISTORY_KEY;
     const key=readPartyPreviewKey(true,'1',raw);
-    if(!key||[store.adminKey,process.env.OPENTAVERNS_PARTY_IDENTITY_KEY,process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,
-      process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY].includes(raw))throw Error('Separate key required.');
+    if(!key||[store.adminKey,process.env.OPENTAVERNS_PARTY_IDENTITY_KEY,process.env.OPENTAVERNS_WILDWAYS_HISTORY_KEY,
+      process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY].includes(raw))throw Error('Separate key required.');
     // Party completion receipts use this same seconds-resolution clock.
     const archive=new NightTransitArchiveStore(store.directory,key,{now:()=>Math.floor(Date.now()/1000)*1000});
     archive.prune();
@@ -452,16 +467,20 @@ const partyRooms: PartyRoomBridge = {
       return;
     }
 
-    if(entry.gameId==='starloom'){
-      if(!starloomArchive||Date.now()-entry.completedAt>=starloomHistoryLifetimeMs)return;
-      const room=rooms.get(entry.roomCode),game=room?.game as starloom.Game|null|undefined;
+    if(entry.gameId==='starloom'||entry.gameId==='wildways'){
+      const archive=entry.gameId==='starloom'?starloomArchive:wildwaysArchive;
+      const lifetime=entry.gameId==='starloom'?starloomHistoryLifetimeMs:wildwaysHistoryLifetimeMs;
+      if(!archive||Date.now()-entry.completedAt>=lifetime)return;
+      const room=rooms.get(entry.roomCode),game=room?.game;
       if(!room?.partyLink||room.debugSeed||game?.phase!=='GAME_OVER'||!matchesCompletedPartyRoom(partyId,entry,room))return;
       const {launchId}=room.partyLink;
       try{
-        if(JSON.stringify(getPartyResult('starloom',game))!==JSON.stringify(entry.result)||room.seats.some(s=>s.bot||
+        if(JSON.stringify(getPartyResult(entry.gameId,game as never))!==JSON.stringify(entry.result)||room.seats.some(s=>s.bot||
           !s.token||!/^[-_A-Za-z0-9]{43}$/.test(s.token)||Buffer.from(s.token,'base64url').toString('base64url')!==s.token||
           partySeatId(launchId,s.token)!==s.id))return;
-        starloomArchive.save(entry.matchId,entry.completedAt,game,room.seats.map(s=>({seatId:s.id,memberId:s.token!})));
+        const seats=room.seats.map(s=>({seatId:s.id,memberId:s.token!}));
+        if(entry.gameId==='starloom')starloomArchive!.save(entry.matchId,entry.completedAt,game as starloom.Game,seats);
+        else wildwaysArchive!.save(entry.matchId,entry.completedAt,game as wildways.Game,seats);
       }catch{/* Replay failure never interrupts gameplay or the saved party result. */}
       return;
     }
@@ -842,16 +861,16 @@ function serveNightHistory(req:IncomingMessage,res:ServerResponse) {
     send(res,200,view);return true;
   }catch{return absent();}
 }
-const starloomHistoryPath=/^\/api\/parties\/([a-f0-9]{48})\/starloom-history(?:\/([a-f0-9]{24})\/(0|[1-9][0-9]?))?$/;
-function serveStarloomHistory(req:IncomingMessage,res:ServerResponse) {
+type HistoryArchiveView = { list(actor: string): unknown; getFrame(matchId: string, actor: string, frame: number): unknown };
+function serveHistoryEndpoint(req:IncomingMessage,res:ServerResponse,archive:HistoryArchiveView|null,prefix:RegExp,pathPattern:RegExp) {
   const raw=req.url??'';
-  if(!/^\/api\/parties\/[a-f0-9]{48}\/starloom-history(?:[/?]|$)/.test(raw))return false;
+  if(!prefix.test(raw))return false;
   res.setHeader('Cross-Origin-Resource-Policy','same-origin');
   res.setHeader('X-Content-Type-Options','nosniff');
   const absent=()=>{send(res,404,{error:'Replay not found.'});return true;};
-  const match=starloomHistoryPath.exec(raw),names=req.rawHeaders.filter((_,i)=>!(i%2)).map(k=>k.toLowerCase());
+  const match=pathPattern.exec(raw),names=req.rawHeaders.filter((_,i)=>!(i%2)).map(k=>k.toLowerCase());
   const site=req.headers['sec-fetch-site'], origin=req.headers.origin;
-  if(!match||!starloomArchive||req.method!=='GET'||req.headers.upgrade||
+  if(!match||!archive||req.method!=='GET'||req.headers.upgrade||
     (site!==undefined&&site!=='same-origin')||(origin===undefined&&site!=='same-origin')||
     ['host','origin','cookie','sec-fetch-site'].some(n=>names.filter(k=>k===n).length>1))return absent();
   const [,partyId,matchId,frame]=match;
@@ -859,12 +878,18 @@ function serveStarloomHistory(req:IncomingMessage,res:ServerResponse) {
   if(!actor)return absent();
   try{
     if(!partyApi.asyncParty(partyId!,actor)?.member)return absent();
-    if(!matchId){send(res,200,{matches:starloomArchive.list(actor)});return true;}
-    const view=starloomArchive.getFrame(matchId,actor,Number(frame));
+    if(!matchId){send(res,200,{matches:archive.list(actor)});return true;}
+    const view=archive.getFrame(matchId,actor,Number(frame));
     if(!view)return absent();
     send(res,200,view);return true;
   }catch{return absent();}
 }
+const starloomHistoryPrefix=/^\/api\/parties\/[a-f0-9]{48}\/starloom-history(?:[/?]|$)/;
+const starloomHistoryPath=/^\/api\/parties\/([a-f0-9]{48})\/starloom-history(?:\/([a-f0-9]{24})\/(0|[1-9][0-9]?))?$/;
+const serveStarloomHistory=(req:IncomingMessage,res:ServerResponse)=>serveHistoryEndpoint(req,res,starloomArchive,starloomHistoryPrefix,starloomHistoryPath);
+const wildwaysHistoryPrefix=/^\/api\/parties\/[a-f0-9]{48}\/wildways-history(?:[/?]|$)/;
+const wildwaysHistoryPath=/^\/api\/parties\/([a-f0-9]{48})\/wildways-history(?:\/([a-f0-9]{24})\/(0|[1-9][0-9]?))?$/;
+const serveWildwaysHistory=(req:IncomingMessage,res:ServerResponse)=>serveHistoryEndpoint(req,res,wildwaysArchive,wildwaysHistoryPrefix,wildwaysHistoryPath);
 const blackoutRecapPath=/^\/api\/parties\/([a-f0-9]{48})\/blackout-recap(?:\/([a-f0-9]{24})\/(0|[1-9][0-9]?))?$/;
 function serveBlackoutRecap(req:IncomingMessage,res:ServerResponse){
   const raw=req.url??'';
@@ -926,7 +951,7 @@ const server = createServer(async (req, res) => {
       return send(res, 404, { error: 'Not found.' });
     }
   }
-  if(serveNightHistory(req,res)||serveStarloomHistory(req,res)||serveBlackoutRecap(req,res)||serveTidecallScorecard(req,res))return;
+  if(serveNightHistory(req,res)||serveStarloomHistory(req,res)||serveWildwaysHistory(req,res)||serveBlackoutRecap(req,res)||serveTidecallScorecard(req,res))return;
   if(handleGuildforgeReplayPreview(guildforgeReplayPreview,req,res,code=>{const room=rooms.get(code);return room&&guildforgeReplayRoom(room);}))return;
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   if (url.pathname === '/api/previews/new-games') { send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:newGamesEnabled}:{error:'Method not allowed.'}); return; }
@@ -949,6 +974,10 @@ const server = createServer(async (req, res) => {
   if(url.pathname==='/api/previews/starloom-history'){
     if(req.url!==url.pathname)return send(res,404,{error:'Replay not found.'});
     return send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:!!starloomArchive}:{error:'Method not allowed.'});
+  }
+  if(url.pathname==='/api/previews/wildways-history'){
+    if(req.url!==url.pathname)return send(res,404,{error:'Replay not found.'});
+    return send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:!!wildwaysArchive}:{error:'Method not allowed.'});
   }
   if(url.pathname==='/api/previews/night-transit-history'){
     if(req.url!==url.pathname)return send(res,404,{error:'Replay not found.'});
@@ -1150,6 +1179,7 @@ const replayArchives = [
   {archive:mosaicArchive,label:'Mosaic'},
   {archive:nightArchive,label:'Night Transit'},
   {archive:starloomArchive,label:'Starloom'},
+  {archive:wildwaysArchive,label:'Wildways'},
   {archive:blackoutRecap,label:'Blackout'},
   {archive:tidecallScorecards,label:'Tidecall'},
   {archive:cipherReplayPreview,label:'Cipher'},

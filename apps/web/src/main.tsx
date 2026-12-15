@@ -4,6 +4,7 @@ import { partyInboxBuild, usePartyInboxAccess } from './party-inbox-preview';
 import { asyncMosaicBuild, useAsyncMosaicAccess } from './async-mosaic-preview';
 import { mosaicReplayBuild, useMosaicReplayAccess } from './mosaic-replay-preview';
 import { starloomHistoryBuild, useStarloomHistoryAccess, starloomHistoryLabel } from './starloom-history-preview';
+import { wildwaysHistoryBuild, useWildwaysHistoryAccess, wildwaysHistoryLabel } from './wildways-history-preview';
 import { nightTransitHistoryBuild, useNightTransitHistoryAccess } from './night-transit-history-preview';
 import { newGamesBuild, useNewGamesAccess } from './new-games-preview';
 import type { Action as CipherAction, View as CipherView } from '@opentaverns/cipher/client';
@@ -79,12 +80,23 @@ function NightTransitHistoryRoute({partyId}:{partyId:string}){
   return <main className="club-surface" lang={locale}><p role="status">{allowed===null?lobbyText[locale].openingTable:{en:'Night Transit history is unavailable.',de:'Der Night-Transit-Verlauf ist nicht verfügbar.',vi:'Lịch sử Night Transit không khả dụng.'}[locale]}</p><a href={`/game-night/${partyId}`}>{gameNightReturn[locale]}</a></main>;
 }
 const StarloomHistory = starloomHistoryBuild ? lazy(() => import('./StarloomHistory')) : null;
+const WildwaysHistory = wildwaysHistoryBuild ? lazy(() => import('./WildwaysHistory')) : null;
+function HistoryRouteFallback({ title, allowed, partyId }: { title: string; allowed: boolean | null; partyId: string }) {
+  const { locale } = useClubPreferences();
+  return <main className="club-surface" lang={locale}><h1>{title}</h1><p role="status">{allowed === null ? lobbyText[locale].openingTable :
+    { en: 'This replay is unavailable.', de: 'Diese Wiederholung ist nicht verfügbar.', vi: 'Không thể mở bản ghi này.' }[locale]}</p><a href={`/game-night/${partyId}`}>{gameNightReturn[locale]}</a></main>;
+}
 function StarloomHistoryRoute({partyId}:{partyId:string}){
   const allowed=useStarloomHistoryAccess();
   const {locale}=useClubPreferences();
   if(allowed&&StarloomHistory)return <StarloomHistory key={partyId} partyId={partyId}/>;
-  return <main className="club-surface" lang={locale}><h1>{starloomHistoryLabel[locale]}</h1><p role="status">{allowed===null?lobbyText[locale].openingTable:
-    {en:'This replay is unavailable.',de:'Diese Wiederholung ist nicht verfügbar.',vi:'Không thể mở bản ghi này.'}[locale]}</p><a href={`/game-night/${partyId}`}>{gameNightReturn[locale]}</a></main>;
+  return <HistoryRouteFallback title={starloomHistoryLabel[locale]} allowed={allowed} partyId={partyId}/>;
+}
+function WildwaysHistoryRoute({partyId}:{partyId:string}){
+  const allowed=useWildwaysHistoryAccess();
+  const {locale}=useClubPreferences();
+  if(allowed&&WildwaysHistory)return <WildwaysHistory key={partyId} partyId={partyId}/>;
+  return <HistoryRouteFallback title={wildwaysHistoryLabel[locale]} allowed={allowed} partyId={partyId}/>;
 }
 const GameNight = gameNightEnabled ? lazy(() => import('./GameNight')) : null;
 const MosaicTutorial = mosaicTutorialEnabled ? lazy(() => import('./tutorials/MosaicTutorial')) : null;
@@ -388,6 +400,7 @@ const inboxPartyId=location.pathname.match(/^\/party-inbox\/([a-f0-9]{48})$/)?.[
 const asyncPartyId=location.pathname.match(/^\/async-mosaic\/([a-f0-9]{48})$/)?.[1];
 const replayPartyId=location.pathname.match(/^\/mosaic-history\/([a-f0-9]{48})$/)?.[1];
 const starloomHistoryPartyId = location.pathname.match(/^\/starloom-history\/([a-f0-9]{48})$/)?.[1];
+const wildwaysHistoryPartyId = location.pathname.match(/^\/wildways-history\/([a-f0-9]{48})$/)?.[1];
 const nightHistoryPartyId=location.pathname.match(/^\/night-transit-history\/([a-f0-9]{48})$/)?.[1];
 createRoot(document.getElementById('root')!).render(
   location.pathname === '/manage' ? <Suspense fallback={<p className="ot-loading" role="status">Opening the host register…</p>}><ManageTables/></Suspense>
@@ -396,6 +409,7 @@ createRoot(document.getElementById('root')!).render(
     : AsyncMosaic && asyncPartyId ? <Suspense><AsyncMosaicRoute partyId={asyncPartyId}/></Suspense>
     : MosaicHistory && replayPartyId ? <Suspense><MosaicReplayRoute partyId={replayPartyId}/></Suspense>
     : StarloomHistory && starloomHistoryPartyId ? <Suspense><StarloomHistoryRoute partyId={starloomHistoryPartyId}/></Suspense>
+    : WildwaysHistory && wildwaysHistoryPartyId ? <Suspense><WildwaysHistoryRoute partyId={wildwaysHistoryPartyId}/></Suspense>
     : NightTransitHistory && nightHistoryPartyId ? <Suspense><NightTransitHistoryRoute partyId={nightHistoryPartyId}/></Suspense>
     : GameNight && /^\/game-night(?:\/[a-f0-9]{48})?$/.test(location.pathname) ? <Suspense><GameNight/></Suspense>
     : Lesson ? <Suspense fallback={<p className="ot-loading" role="status" lang={lessonLocale}>{lessonOpening[lessonLocale]}</p>}><Lesson initialLocale={lessonLocale}/></Suspense>
