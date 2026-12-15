@@ -267,7 +267,7 @@ Development references:
 - [Retro design direction](docs/design-system.md)
 - [New-game briefs](docs/new-games.md)
 
-For local development, follow [APPLY.md](APPLY.md). Completed verified changes are committed and pushed according to [ORCHESTRATOR.md](ORCHESTRATOR.md).
+For local development in either Codex or Antigravity, follow [APPLY.md](APPLY.md) and select the corresponding strict model/effort profile in [ORCHESTRATOR.md](ORCHESTRATOR.md). Both tools resume the same roadmap and progress ledger. Completed verified changes are committed and pushed under the shared Git policy.
 
 ### Local Starloom replay preview
 
