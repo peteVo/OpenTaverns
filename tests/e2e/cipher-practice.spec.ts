@@ -1,5 +1,6 @@
 import { expect,test,type Page } from '@playwright/test';
-import { createFixture } from '@opentaverns/cipher';
+import { applyAction,createFixture,nextBotAction,project } from '@opentaverns/cipher';
+import { cipherText } from '../../apps/web/src/cipher-text';
 import { packs,fold } from '../../packages/cipher/src/packs';
 
 const preview=process.env.VITE_CIPHER_PRACTICE==='1';
@@ -10,6 +11,7 @@ async function seed(page:Page,key:number){
     if(location.pathname!=='/practice/cipher')return;
     const original=crypto.getRandomValues.bind(crypto);
     let s=seed>>>0, first=true;
+    Reflect.set(window,'cipherPracticeReseed',(next:number)=>{s=next>>>0;first=true;});
     Object.defineProperty(crypto,'getRandomValues',{value:(array:Uint32Array)=>{
       if(!(array instanceof Uint32Array)||array.length!==1)return original(array);
       if(first){first=false;array[0]=42;return array;}
@@ -94,7 +96,7 @@ test.describe('Cipher reader on a phone viewport',()=>{
     await page.screenshot({path:info.outputPath('cipher-reader-trap-narrow.png'),fullPage:true});
     await page.getByRole('button',{name:'Bảng từ mới'}).tap();
     await expect(page.getByRole('button',{name:'Giữ ván này'})).toBeFocused();
-    await page.getByRole('combobox').selectOption('de');
+    await page.getByLabel('Chọn ngôn ngữ cho bảng từ tiếp theo').selectOption('de');
     await page.getByRole('button',{name:'Bảng từ mới'}).tap();
     await expect(page.getByRole('heading',{name:'Cipher: Hinweise entschlüsseln'})).toBeVisible();
     await expect(page.getByRole('list',{name:'Öffentliche Worttafel'}).locator('[data-mark]')).toHaveCount(0);
@@ -103,3 +105,86 @@ test.describe('Cipher reader on a phone viewport',()=>{
     expect(await page.evaluate(()=>Reflect.get(window,'cipherPracticeStorage'))).toEqual([]);
   });
 });
+
+const writing=[
+  {locale:'en',touch:false,key:11,open:'Practice as clue writer',swapBack:'Practice as field reader',start:'New board',picker:'Choose a clue',send:'Send clue',board:'Your private key',writer:'Cipher clue writer practice',reader:'Cipher reader practice'},
+  {locale:'de',touch:true,key:11,open:'Hinweise geben üben',swapBack:'Raten üben',start:'Neue Worttafel',picker:'Hinweis auswählen',send:'Hinweis geben',board:'Dein geheimer Schlüssel',writer:'Cipher: Hinweise geben',reader:'Cipher: Hinweise entschlüsseln'},
+  {locale:'vi',touch:true,key:7,open:'Tập ra gợi ý',swapBack:'Tập giải gợi ý',start:'Bảng từ mới',picker:'Chọn gợi ý',send:'Gửi gợi ý',board:'Bảng mã bí mật của bạn',writer:'Tập ra gợi ý Cipher',reader:'Tập giải gợi ý Cipher'},
+] as const;
+for(const item of writing){
+  test.describe('Cipher writer '+item.locale,()=>{
+    test.use({viewport:item.touch?{width:320,height:760}:{width:1440,height:900},hasTouch:item.touch,isMobile:item.touch});
+    test('authors real legal clues and observes the keyless teammate',async({page,context},info)=>{
+      test.skip(!preview);
+      test.setTimeout(45000);
+      await seed(page,item.key);
+      const requests:string[]=[];
+      page.on('request',req=>{if(['fetch','xhr'].includes(req.resourceType())||new URL(req.url()).pathname.startsWith('/api/'))requests.push(req.resourceType());});
+      page.on('websocket',()=>requests.push('websocket'));
+      const cookies=await context.cookies();
+      await page.goto(route+'?lang='+item.locale);
+      const t=cipherText[item.locale];
+      const activate=async(name:string)=>{const button=page.getByRole('button',{name,exact:true});
+        await expect(button).toBeEnabled();
+        if(item.touch)await button.tap();else await button.press('Enter');
+      };
+      await expect(page.getByRole('list',{name:t.board}).locator('[data-mark]')).toHaveCount(0);
+      await activate(item.open);
+      if(!item.touch){
+        await expect(page.getByRole('button',{name:'Keep this match'})).toBeFocused();
+        await activate('Keep this match');
+        await expect(page.getByRole('button',{name:item.open,exact:true})).toBeFocused();
+        await expect(page.getByRole('list',{name:t.board}).locator('[data-mark]')).toHaveCount(0);
+        await activate(item.open);
+      }
+      await page.evaluate(key=>Reflect.get(window,'cipherPracticeReseed')(key),item.key);
+      const reset=page.locator('footer').getByRole('button',{name:item.start,exact:true});
+      if(item.touch)await reset.tap();else await reset.press('Enter');
+      await expect(page.getByRole('heading',{name:item.writer})).toBeVisible();
+      const board=page.getByRole('list',{name:item.board});
+      const phase=page.locator('#cipher-practice-phase');
+      await expect(phase).toBeFocused();
+      let game=createFixture(fixtureSeats,42,item.key,item.locale),guessed=0;
+      const goal=item.touch?1:Infinity;
+      await expect(board.locator('.cipher-private-key')).toHaveCount(20);
+      for(let i=0;i<200&&game.phase!=='GAME_OVER'&&guessed<goal;i++){
+        const actor=game.players.find(p=>p.team===game.active&&p.master===(game.phase==='CLUE'))!;
+        const input=project(game,actor.id);
+        const move=nextBotAction(input)!;
+        if(actor.id==='amber-writer'){
+          if(move.type!=='CLUE')throw Error('Missing writer clue');
+          const submit=page.getByRole('button',{name:item.send,exact:true});
+          await expect(submit).toBeDisabled();
+          await page.getByLabel(item.picker).selectOption(move.word);
+          await page.getByLabel(t.count,{exact:true}).selectOption(String(move.count));
+          expect((await submit.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+          if(guessed===0)await page.screenshot({path:info.outputPath('writer-clue.png'),fullPage:true});
+          await activate(item.send);
+        }else{
+          if(actor.id==='field-reader'){
+            expect(input.self?.key).toBeNull();
+            if(move.type==='GUESS')guessed++;
+          }
+          const advance=page.locator('.cipher-practice-advance');
+          if(item.touch)await advance.tap();else await advance.press('Enter');
+        }
+        game=applyAction(game,actor.id,move);
+        await expect(board.locator('.cipher-private-key')).toHaveCount(game.revealed.filter(r=>!r).length);
+      }
+      expect(guessed).toBeGreaterThan(0);
+      if(!item.touch){
+        expect(game.phase).toBe('GAME_OVER');
+        await expect(phase).toHaveText(t.GAME_OVER);
+        await expect(phase).toBeFocused();
+      }
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(item.touch?320:1440);
+      await activate(item.swapBack);
+      if(item.touch)await reset.tap();else await reset.press('Enter');
+      await expect(page.getByRole('heading',{name:item.reader})).toBeVisible();
+      await expect(page.getByRole('list',{name:t.board}).locator('[data-mark]')).toHaveCount(0);
+      expect(requests).toEqual([]);
+      expect(await context.cookies()).toEqual(cookies);
+      expect(await page.evaluate(()=>Reflect.get(window,'cipherPracticeStorage'))).toEqual([]);
+    });
+  });
+}

@@ -85,6 +85,13 @@ export function project(g:Game,viewer?:string|null){
  winner:g.winner,reason:g.reason};
 }
 export type View=ReturnType<typeof project>;
+// This catalogue uses public words only, never either writer's key.
+export function authoredClues(v:Pick<View,'cells'|'locale'>){
+ const board=v.cells.map(c=>c.word);
+ return packs[v.locale].filter(group=>legalClue(board,group.clue)).map(group=>({
+  word:group.clue, related:v.cells.filter(c=>!c.revealed&&group.words.includes(c.word)).map(c=>c.word),
+ }));
+}
 export function nextBotAction(v:View):Action|null{
  const self=v.self;if(!self||self.team!==v.active||v.phase==='GAME_OVER')return null;
  const groups=packs[v.locale];

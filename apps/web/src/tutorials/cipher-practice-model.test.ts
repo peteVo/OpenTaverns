@@ -1,6 +1,6 @@
 import { expect,test } from 'vitest';
-import { nextBotAction, validateGame, type Locale } from '@opentaverns/cipher';
-import { cipherPracticeReducer as reduce, cipherPracticeView, startCipherPractice, type Practice } from './cipher-practice-model';
+import { nextBotAction, project, validateGame, type Locale } from '@opentaverns/cipher';
+import { cipherPracticeReducer as reduce, cipherPracticeView, reader, startCipherPractice, type Practice } from './cipher-practice-model';
 
 const ticket=(s:Practice)=>({attempt:s.attempt,revision:s.game.revision});
 for(const locale of ['en','de','vi'] as const) {
@@ -49,3 +49,48 @@ test('wrong roles, stale selections and duplicate confirmations cannot change th
   expect(restart.game.revision).toBe(0);
   expect(reduce(restart,command)).toBe(restart);
 });
+
+for(const locale of ['en','de','vi'] as const){
+  test('the Cipher writer and a keyless teammate reach real outcomes in '+locale,()=>{
+    const winners=new Set<string>();
+    for(const key of [1,2,3,7,11,88,123,999]){
+      let s=startCipherPractice(locale,{board:42,key},0,'writer');
+      let sent=0,read=0;
+      for(let i=0;i<360&&s.game.phase!=='GAME_OVER';i++){
+        const {view,own}=cipherPracticeView(s),before=s.game.revision;
+        expect(view.self?.key).toEqual(s.game.key);
+        const teammate=project(s.game,reader);
+        expect(teammate.self?.key).toBeNull();
+        expect(teammate.cells.every(c=>c.revealed?c.mark!==null:c.mark===null)).toBe(true);
+        if(own){
+          expect(reduce(s,{...ticket(s),type:'advance'})).toBe(s);
+          expect(reduce(s,{...ticket(s),type:'read',cell:0})).toBe(s);
+          const clue=nextBotAction(view)!;
+          if(clue.type!=='CLUE')throw Error('The active writer needs a clue');
+          const command={...ticket(s),type:'write',word:clue.word,count:clue.count} as const;
+          const bad=reduce(s,{...command,count:4});
+          expect(bad.error).toBe(true);
+          expect(bad.game).toBe(s.game);
+          s=reduce(s,command);sent++;
+          expect(reduce(s,command)).toBe(s);
+        }else{
+          const expected=teammate.active==='amber'&&teammate.phase==='GUESS'?nextBotAction(teammate):null;
+          s=reduce(s,{...ticket(s),type:'advance'});
+          if(expected){
+            expect(s.game.log.at(-1)).toEqual({actor:reader,action:expected});
+            if(expected.type==='GUESS')read++;
+          }
+        }
+        expect(s.error).toBe(false);
+        expect(s.game.revision).toBe(before+1);
+      }
+      validateGame(s.game);
+      expect(s.game.phase).toBe('GAME_OVER');
+      expect(sent).toBeGreaterThan(0);
+      expect(read).toBeGreaterThan(0);
+      expect(project(s.game,reader).self?.key).toBeNull();
+      winners.add(s.game.winner??'draw');
+    }
+    expect(winners.size).toBeGreaterThan(1);
+  });
+}
