@@ -151,9 +151,11 @@ The later development runtime [93f530c](https://github.com/peteVo/OpenTaverns/co
 
 The repeatable `npm run check:release-browser` command finished end to end on the ordinary [d25a04e](https://github.com/peteVo/OpenTaverns/commit/d25a04e4a18f14380dd1f5d9fafd9ce8ed7f0a33) development build: **178 passed, 85 intentional skips and zero failures across 94 browser specs**. This includes all three Hearthlands setup retry locales and no product previews. The later private inbox change and its default-off boundary were checked separately as recorded above.
 
-## December 15 Antigravity local candidate (`36132ea`)
+## December 15 Antigravity local candidate (`36132ea` / CI `20bf280`)
 
-Runtime revision: [`36132ea`](https://github.com/peteVo/OpenTaverns/commit/36132ea52a53ac4991c43bc1d87c1f1cbe206060) on `opentaverns-2.0/implementation` adds `.github/workflows/ci.yml` (`8c66a09`), M03 Wildways and Hearthlands terminal-outcome QA (`87bc446`), default-off Hearthlands full solo practice (`c024eea`), Cipher and Guildforge rejected-action focus/retry recovery (`e095892`), default-off Wildways Game Night replay (`a5b2148`), and default-off Clockwork Couriers Game Night replay (`36132ea`). All preview flags remain **off by default**.
+Runtime revision: [`36132ea`](https://github.com/peteVo/OpenTaverns/commit/36132ea52a53ac4991c43bc1d87c1f1cbe206060) on `opentaverns-2.0/implementation` (followed by test-only `cpSync` permission fix [`20bf280`](https://github.com/peteVo/OpenTaverns/commit/20bf2809f3b288052387e8fc7abdb95740943fde)) adds `.github/workflows/ci.yml` (`8c66a09`), M03 Wildways and Hearthlands terminal-outcome QA (`87bc446`), default-off Hearthlands full solo practice (`c024eea`), Cipher and Guildforge rejected-action focus/retry recovery (`e095892`), default-off Wildways Game Night replay (`a5b2148`), and default-off Clockwork Couriers Game Night replay (`36132ea`). All preview flags remain **off by default**.
+
+- **CI verification:** GitHub Actions run [`49647012084`](https://github.com/peteVo/OpenTaverns/actions/runs/49647012084) on `20bf280` (`ubuntu-latest`, Node 22) passed `npm ci`, `lint`, `typecheck`, `npm test -- --maxWorkers=2`, and `npm run build`.
 
 - **Execution profile note:** Work executed directly under the Antigravity orchestrator (`Gemini Neon High`); `invoke_subagent` exposes only `inherit | flash_lite | flash | pro` and cannot enforce `Gemini Hydrogen High`, so no cross-profile subagent delegation was used. Pre-existing unstaged changes in `package.json` and `package-lock.json` (`vitest` `^3.2.4` -> `^5.1.2`) were preserved untouched and unstaged.
 - **Default-off verification on `36132ea`:**

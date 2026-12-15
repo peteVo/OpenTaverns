@@ -659,8 +659,9 @@ The read-only Luna review identified existing browser fixtures and untested inte
 
 ## 2026-12-15 · M13 Release-candidate default-off verification (`36132ea`)
 
-- **Scope & profile:** Executed directly by the Antigravity orchestrator across commits `8c66a09`, `87bc446`, `c024eea`, `e095892`, `a5b2148`, and `36132ea` (`invoke_subagent` enum cannot enforce `Gemini Hydrogen High`; limitation recorded without silent model fallback). Pre-existing unstaged `package.json` / `package-lock.json` (`vitest` `^3.2.4` -> `^5.1.2`) remained untouched.
-- **Verification on `36132ea` (all preview flags off, `OPENTAVERNS_BROWSER_PATH` pointed at Playwright `chrome-headless-shell`):**
+- **Scope & profile:** Executed directly by the Antigravity orchestrator across commits `8c66a09`, `87bc446`, `c024eea`, `e095892`, `a5b2148`, `36132ea`, and `20bf280` (`invoke_subagent` enum cannot enforce `Gemini Hydrogen High`; limitation recorded without silent model fallback). Pre-existing unstaged `package.json` / `package-lock.json` (`vitest` `^3.2.4` -> `^5.1.2`) remained untouched.
+- **CI alignment (`20bf280`):** Preserved `0700`/`0600` private snapshot directory/file permissions after recursive `cpSync` in `apps/server/src/party-room.test.ts` and `apps/server/src/new-games-preview.test.ts` so `ubuntu-latest` (`umask 0002`, Node 22) matches local checks; GitHub Actions run `49647012084` (`verify`) passed `npm ci`, `lint`, `typecheck`, `npm test -- --maxWorkers=2`, and `npm run build` in `2m50s`.
+- **Verification on `36132ea` runtime / `20bf280` tests (all preview flags off, `OPENTAVERNS_BROWSER_PATH` pointed at Playwright `chrome-headless-shell`):**
   - `npm run lint -- --ignore-pattern '.test-data/**'` and `npm run typecheck` passed.
   - `npm test -- --maxWorkers=2`: **837 passed in 82 files** (`74.74s`), zero failures.
   - `npm run build`: `dist/assets/index-*.js` `134.78 kB` gzip, `dist/assets/index-*.css` `12.05 kB` gzip, `dist/index.js` `633.7 kb`.
