@@ -119,3 +119,15 @@
 .hearthlands-table .turn-banner>div:first-child,.hearthlands-table .player-token>div{min-width:0}
 .hearthlands-table .turn-banner h1,.hearthlands-table .player-token strong,.hearthlands-table .event-feed li{overflow-wrap:anywhere}
 .hearthlands-table .event-feed li>span{flex:none;white-space:nowrap}
+.hearthlands-table select.table-code option{color:#263b31;background:#faf6ea}
+.hearthlands-table .hearthlands-back{display:inline-flex;align-items:center}
+.hearthlands-table .hearthlands-practice-bar{margin:0;padding:8px 3vw;font-size:.72rem;font-weight:700;letter-spacing:.1em;background:#e9e5d7;color:#263b31;border-bottom:1px solid #b1b8a7}
+.hearthlands-table[data-hearthlands-theme='after-hours'] .hearthlands-practice-bar{background:var(--hl-rail);color:var(--hl-lamp);border-color:var(--hl-border)}
+.hearthlands-table .hearthlands-result-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:12px}
+.hearthlands-table .hearthlands-result-actions .primary-button{min-width:200px;margin:0}
+.hearthlands-table .hearthlands-result-actions .table-code{min-height:52px;margin:0;padding-inline:18px}
+@media (max-width:760px){
+  .hearthlands-table.hearthlands-practice .game-header{display:flex;flex-wrap:wrap;gap:6px;padding:6px 10px}
+  .hearthlands-table.hearthlands-practice .game-title{display:block;flex:1 1 auto;padding:0;border:0}
+  .hearthlands-table.hearthlands-practice .hearthlands-practice-bar{padding:8px 16px}
+}

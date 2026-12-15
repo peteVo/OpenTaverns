@@ -1,4 +1,4 @@
-import type { Game } from './index.js';
+import type { Game } from './core.js';
 
 export const materials = ['Timber', 'Stone', 'Provisions', 'Textiles', 'Metal'] as const;
 export type Material = typeof materials[number];
@@ -19,4 +19,4 @@ export function exchangeRatio(game: Pick<Game, 'exchanges' | 'sites'>, id: strin
   const owned = game.exchanges.filter(e => game.sites[e.site]!.owner === id);
   return owned.some(e => e.material === give) ? 2 : owned.some(e => !e.material) ? 3 : 4;
 }
-export type { Action, View } from './index.js';
+export type { Action, View } from './core.js';

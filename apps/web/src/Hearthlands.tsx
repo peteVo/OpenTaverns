@@ -3,7 +3,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { costs, emptyInventory, exchangeRatio, materials, type Action, type Inventory, type Material, type View } from '@opentaverns/hearthlands/client';
 import { ClubWordmark, useClubPreferences } from './ClubPreferences';
 import { CopyInviteButton } from './InvitationCopy';
-import { RulesButton } from './Rules';
+import { RulesButton, type RulesLocale } from './Rules';
 import './hearthlands.css';
 
 type Room = {
@@ -46,11 +46,15 @@ const setupRetryText={
   de:{pending:'Ziel wird bestätigt…',retry:'Der Bauzug wurde nicht angenommen. Prüfe das gewählte Ziel und versuche es erneut.'},
   vi:{pending:'Đang xác nhận vị trí…',retry:'Không thể đặt công trình. Hãy xem lại vị trí đã chọn và thử lại.'},
 };
-function Board({ view, self, mode, setMode, send, sendSetup, setupError, connected }: {
+const practiceChrome: Record<RulesLocale, { back: string; badge: string; language: string; rules: string; newMatch: string; results: string }> = {
+  en: { back: 'Back to shelf', badge: 'SOLO PRACTICE · OFFLINE · NOTHING IS SAVED', language: 'Language', rules: 'Rules', newMatch: 'New match', results: 'Results' },
+  de: { back: 'Zurück zum Regal', badge: 'SOLO-ÜBUNG · OFFLINE · NICHTS WIRD GESPEICHERT', language: 'Sprache', rules: 'Regeln', newMatch: 'Neue Partie', results: 'Ergebnis' },
+  vi: { back: 'Quay lại kệ', badge: 'LUYỆN TẬP · NGOẠI TUYẾN · KHÔNG LƯU DỮ LIỆU', language: 'Ngôn ngữ', rules: 'Luật chơi', newMatch: 'Ván mới', results: 'Kết quả' },
+};
+function Board({ view, self, mode, setMode, send, sendSetup, setupError, connected, locale }: {
   view: View; self: string | null; mode: Mode; setMode: (m: Mode) => void; send: (a: Action) => void;
-  sendSetup: (a: Action) => void; setupError: string; connected: boolean;
+  sendSetup: (a: Action) => void; setupError: string; connected: boolean; locale: RulesLocale;
 }) {
-  const {locale}=useClubPreferences();
   const copy=setupRetryText[locale];
   const [submitted,setSubmitted]=useState<string|null>(null);
   const gate=useRef(false);
@@ -177,8 +181,13 @@ function InventoryLine({ inventory }: { inventory: Inventory }) { return <div cl
 function MaterialsPicker({ value, onChange, max }: { value: Inventory; onChange: (value: Inventory) => void; max?: Inventory }) { return <div className="materials-picker">{materials.map(m => <label key={m}><MaterialIcon material={m} size={18}/><span>{m}</span><input type="number" min="0" max={max?.[m]} value={value[m]} onChange={e => onChange({ ...value, [m]: Math.max(0, Math.floor(Number(e.target.value) || 0)) })}/></label>)}</div>; }
 function InvitationQR({ url }: { url: string }) { return <div className="invitation-qr"><QRCodeSVG value={url} size={132} level="M" marginSize={4} bgColor="#f6f4eb" fgColor="#263b2e" title="Scan to open this table"/><span>SCAN TO JOIN</span></div>; }
 
-export default function Hearthlands({ room, send:sendAction, start, manageBot, error, connected }: { room: Room; connected:boolean; send: (a: Action) => void; start: () => void; manageBot: (replaceSeatId?: string) => Promise<void>; error: string }) {
-  const { afterHours, toggleTheme } = useClubPreferences();
+export default function Hearthlands({ room, send:sendAction, start, manageBot, error, connected, practice }: {
+  room: Room; connected: boolean; send: (a: Action) => void; start: () => void; manageBot: (replaceSeatId?: string) => Promise<void>; error: string;
+  practice?: { locale: RulesLocale; onLocaleChange: (locale: RulesLocale) => void; onRestart: () => void };
+}) {
+  const { locale: prefLocale, afterHours, toggleTheme } = useClubPreferences(!!practice, practice?.locale);
+  const locale = practice?.locale ?? prefLocale;
+  const pCopy = practiceChrome[locale];
   const view = room.game;
   const [mode, setMode] = useState<Mode>(null);
   const [panel, setPanel] = useState<'actions' | 'exchange' | 'chronicle'>('actions');
@@ -237,20 +246,26 @@ export default function Hearthlands({ room, send:sendAction, start, manageBot, e
     playTab.current?.focus({ preventScroll: true });
     playTab.current?.scrollIntoView({ block: 'start' });
   }
-  return <main className="game-shell hearthlands-table" data-hearthlands-theme={afterHours ? 'after-hours' : 'daylight'}>
+  return <main className={`game-shell hearthlands-table${practice ? ' hearthlands-practice' : ''}`} data-hearthlands-theme={afterHours ? 'after-hours' : 'daylight'}>
     <header className="game-header">
-      <ClubWordmark/>
+      {practice ? <a className="table-code hearthlands-back" href="/#collection" lang={locale}>{pCopy.back}</a> : <ClubWordmark/>}
       <div className="game-title"><strong>Hearthlands</strong></div>
-      <RulesButton gameId="hearthlands" className="table-code"/>
+      <RulesButton gameId="hearthlands" className="table-code" locale={locale} label={practice ? pCopy.rules : 'Rules'}/>
+      {practice && <select className="table-code hearthlands-lang" aria-label={pCopy.language} value={locale} onChange={e => practice.onLocaleChange(e.target.value as RulesLocale)}>
+        <option value="en" lang="en">EN</option><option value="de" lang="de">DE</option><option value="vi" lang="vi">VI</option>
+      </select>}
       <button type="button" className="table-code hearthlands-theme" aria-pressed={afterHours} aria-label="After Hours" onClick={toggleTheme}>
         <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M13.5 2a8.8 8.8 0 1 0 8.4 12A9.9 9.9 0 0 1 13.5 2Z"/></svg>
         <span>After Hours</span>
       </button>
-      {view.phase === 'GAME_OVER' && <button ref={resultsButtonRef} type="button" className="table-code hearthlands-results" onClick={() => setShowResult(true)}>Results</button>}
-      <button className="table-code" onClick={() => inviteRef.current?.showModal()} aria-label={`TABLE ${room.code}`} title="Show invitation QR code">
-        <span className="table-code-label">Table</span> {room.code} <span aria-hidden="true">↗</span>
-      </button>
+      {view.phase === 'GAME_OVER' && <button ref={resultsButtonRef} type="button" className="table-code hearthlands-results" onClick={() => setShowResult(true)}>{practice ? pCopy.results : 'Results'}</button>}
+      {practice
+        ? <button type="button" className="table-code" onClick={practice.onRestart} lang={locale}>{pCopy.newMatch}</button>
+        : <button className="table-code" onClick={() => inviteRef.current?.showModal()} aria-label={`TABLE ${room.code}`} title="Show invitation QR code">
+          <span className="table-code-label">Table</span> {room.code} <span aria-hidden="true">↗</span>
+        </button>}
     </header>
+    {practice && <p className="hearthlands-practice-bar" role="status" lang={locale}>{pCopy.badge}</p>}
     <div className="turn-banner">
       <div>
         <span className="eyebrow">TURN {view.turn || 'SETUP'} <span className="bullet">◆</span> {active ? 'YOUR MOVE' : `${turnName.toUpperCase()}'S MOVE${botTurn ? ' · BOT' : ''}`}</span>
@@ -265,7 +280,7 @@ export default function Hearthlands({ room, send:sendAction, start, manageBot, e
       {actionsInPanel && <button className="hearthlands-play-jump" type="button" onClick={showPlayControls}>Play controls</button>}
     </div>
     <div className="game-grid">
-      <Board view={view} self={room.self} mode={mode} setMode={setMode} send={send} sendSetup={sendSetup} setupError={setupError} connected={connected}/>
+      <Board view={view} self={room.self} mode={mode} setMode={setMode} send={send} sendSetup={sendSetup} setupError={setupError} connected={connected} locale={locale}/>
       <aside className="game-sidebar">
         <div className="sidebar-tabs">
           <button ref={playTab} aria-pressed={panel === 'actions'} className={panel === 'actions' ? 'active' : ''} onClick={() => setPanel('actions')}>Play</button>
@@ -282,5 +297,5 @@ export default function Hearthlands({ room, send:sendAction, start, manageBot, e
         <label className="field">Offer to<select value={partner} onChange={e => setPartner(e.target.value)}><option value="">Choose player</option>{view.players.filter(p => p.id !== room.self).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label><p className="picker-label">You give</p><MaterialsPicker value={offered} onChange={setOffered} max={view.private?.inventory}/><p className="picker-label">You receive</p><MaterialsPicker value={requested} onChange={setRequested}/><button className="primary-button" disabled={!active || view.phase !== 'MAIN_ACTION' || !!offer || !partner || !sum(offered) || !sum(requested)} onClick={() => { send({ type: 'OFFER', to: partner, offered, requested }); setOffered(emptyInventory()); setRequested(emptyInventory()); }}>Propose exchange</button><div className="supply-exchange"><h3>From the shared supply</h3><p>Give {view.private ? exchangeRatio({ exchanges: view.exchanges, sites: view.sites }, room.self!, give) : 4} of one Material for 1 of another. Owned Exchanges improve the ratio.</p><div className="button-row"><select aria-label="Give Material" value={give} onChange={e => setGive(e.target.value as Material)}>{materials.map(m => <option key={m}>{m}</option>)}</select><span>→</span><select aria-label="Receive Material" value={receive} onChange={e => setReceive(e.target.value as Material)}>{materials.map(m => <option key={m}>{m}</option>)}</select></div><button disabled={!active || view.phase !== 'MAIN_ACTION' || !!offer || give === receive || !view.private || view.private.inventory[give] < exchangeRatio({ exchanges: view.exchanges, sites: view.sites }, room.self!, give) || !view.supply[receive]} onClick={() => send({ type: 'SUPPLY_EXCHANGE', give, receive })}>Exchange with supply</button></div></div>}
       {panel === 'chronicle' && <div className="sidebar-content"><h2>Chronicle Cards</h2><p className="muted">Drawn cards remain hidden. A card drawn this turn waits until your next turn. Play one per turn.</p>{view.private?.cards.length ? <div className="chronicle-list">{view.private.cards.map(card => <div className="chronicle-card" key={card.id}><span>✦ CHRONICLE</span><h3>{card.kind}</h3><p>{({ Scout: 'Move the Rover and strengthen your Vanguard claim.', Legacy: 'One hidden Renown, revealed at the end.', Survey: 'Lay up to two connected Trails without cost.', Harvest: 'Take two of a chosen Material from supply.', Levy: 'Collect one Material type from every rival.' } as Record<string, string>)[card.kind]}</p>{card.kind !== 'Legacy' && <button disabled={!active || view.phase !== 'MAIN_ACTION' || view.playedCard || card.boughtTurn >= view.turn || card.kind === 'Survey' && !self?.trailsLeft} onClick={() => { if (card.kind === 'Scout' || card.kind === 'Survey') setMode(card.kind); else send({ type: 'PLAY_CHRONICLE', card: card.id, material: chosenMaterial }); }}>Play {card.kind}</button>}</div>)}</div> : <p>No Chronicle Cards in your hand.</p>}{view.private?.cards.some(c => c.kind === 'Harvest' || c.kind === 'Levy') && <label className="field">Material for Harvest / Levy<select value={chosenMaterial} onChange={e => setChosenMaterial(e.target.value as Material)}>{materials.map(m => <option key={m}>{m}</option>)}</select></label>}</div>}
     </aside></div>
-    <section className="table-bottom"><div><h2>Travellers</h2><div className="player-strip">{view.players.map(p => <div key={p.id} className={`player-token ${view.active === p.id ? 'current' : ''}`}><span className="player-sigil" style={{ background: p.color }}>{p.sigil}</span><div><strong>{p.name} {p.id === room.self && <em>you</em>}</strong><small>{p.publicRenown} Renown · {p.materialCount} Materials · {p.chronicleCount} Cards {p.connected ? '' : '· away'}</small></div></div>)}</div></div><div className="event-feed"><h2>From the table <span>{view.events.length} events</span></h2><ol>{[...view.events].reverse().slice(0, 7).map(e => <li key={e.number}><span>{String(e.number).padStart(2, '0')}</span>{e.text}</li>)}</ol></div></section>{view.phase === 'GAME_OVER' && <dialog ref={resultRef} className="result" aria-label="Hearthlands match result" onClose={() => setShowResult(false)}><span className="eyebrow">THE LAND REMEMBERS</span><h2>{view.players.find(p => p.id === view.winner)?.name} claims the frontier.</h2><ol>{[...view.players].sort((a, b) => (b.finalRenown || 0) - (a.finalRenown || 0)).map((p, i) => <li key={p.id}><span>{i + 1}</span><b>{p.name}</b><strong>{p.finalRenown} Renown</strong><small>{18 - p.trailsLeft} Trails · {4 - p.hallsLeft} Halls · {p.playedScouts} Scouts · {p.revealedCards?.filter(c => c === 'Legacy').length || 0} Legacy</small></li>)}</ol><button type="button" className="primary-button" onClick={() => setShowResult(false)}>View final table <span>→</span></button></dialog>}<dialog ref={inviteRef} className="invite-dialog"><button className="invite-close" onClick={() => inviteRef.current?.close()} aria-label="Close invitation">×</button><span className="eyebrow">TABLE {room.code}</span><h2>Scan to join the table.</h2><InvitationQR url={room.inviteUrl}/><code>{room.inviteUrl}</code><CopyInviteButton url={room.inviteUrl} label="Copy invitation link"/></dialog>{error && !setupError && <div className="toast" role="alert">{error}</div>}</main>;
+    <section className="table-bottom"><div><h2>Travellers</h2><div className="player-strip">{view.players.map(p => <div key={p.id} className={`player-token ${view.active === p.id ? 'current' : ''}`}><span className="player-sigil" style={{ background: p.color }}>{p.sigil}</span><div><strong>{p.name} {p.id === room.self && <em>you</em>}</strong><small>{p.publicRenown} Renown · {p.materialCount} Materials · {p.chronicleCount} Cards {p.connected ? '' : '· away'}</small></div></div>)}</div></div><div className="event-feed"><h2>From the table <span>{view.events.length} events</span></h2><ol>{[...view.events].reverse().slice(0, 7).map(e => <li key={e.number}><span>{String(e.number).padStart(2, '0')}</span>{e.text}</li>)}</ol></div></section>{view.phase === 'GAME_OVER' && <dialog ref={resultRef} className="result" aria-label="Hearthlands match result" onClose={() => setShowResult(false)}><span className="eyebrow">THE LAND REMEMBERS</span><h2>{view.players.find(p => p.id === view.winner)?.name} claims the frontier.</h2><ol>{[...view.players].sort((a, b) => (b.finalRenown || 0) - (a.finalRenown || 0)).map((p, i) => <li key={p.id}><span>{i + 1}</span><b>{p.name}</b><strong>{p.finalRenown} Renown</strong><small>{18 - p.trailsLeft} Trails · {4 - p.hallsLeft} Halls · {p.playedScouts} Scouts · {p.revealedCards?.filter(c => c === 'Legacy').length || 0} Legacy</small></li>)}</ol><div className="hearthlands-result-actions"><button type="button" className="primary-button" onClick={() => setShowResult(false)}>View final table <span>→</span></button>{practice && <button type="button" className="table-code" onClick={practice.onRestart} lang={locale}>{pCopy.newMatch}</button>}</div></dialog>}<dialog ref={inviteRef} className="invite-dialog"><button className="invite-close" onClick={() => inviteRef.current?.close()} aria-label="Close invitation">×</button><span className="eyebrow">TABLE {room.code}</span><h2>Scan to join the table.</h2><InvitationQR url={room.inviteUrl}/><code>{room.inviteUrl}</code><CopyInviteButton url={room.inviteUrl} label="Copy invitation link"/></dialog>{error && !setupError && <div className="toast" role="alert">{error}</div>}</main>;
 }

@@ -10,22 +10,23 @@ function store(key: string, value: string) {
   try { localStorage.setItem(key, value); } catch { /* The preference still applies to this page. */ }
 }
 
-export function useClubPreferences() {
+export function useClubPreferences(skipStorage = false, initialLocale?: RulesLocale) {
   const [locale, setLocale] = useState<RulesLocale>(() => {
-    const saved = read('opentaverns.club.language');
+    if (initialLocale) return initialLocale;
+    const saved = skipStorage ? null : read('opentaverns.club.language');
     return saved === 'de' || saved === 'vi' ? saved : 'en';
   });
-  const [afterHours, setAfterHours] = useState(() => read('opentaverns.club.theme') === 'after-hours');
+  const [afterHours, setAfterHours] = useState(() => !skipStorage && read('opentaverns.club.theme') === 'after-hours');
   return {
     locale,
     afterHours,
     changeLocale(next: RulesLocale) {
       setLocale(next);
-      store('opentaverns.club.language', next);
+      if (!skipStorage) store('opentaverns.club.language', next);
     },
     toggleTheme() {
       setAfterHours(!afterHours);
-      store('opentaverns.club.theme', afterHours ? 'daylight' : 'after-hours');
+      if (!skipStorage) store('opentaverns.club.theme', afterHours ? 'daylight' : 'after-hours');
     },
   };
 }

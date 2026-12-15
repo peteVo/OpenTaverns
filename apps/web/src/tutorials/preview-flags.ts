@@ -12,6 +12,7 @@ export const mosaicPracticeEnabled = import.meta.env.VITE_MOSAIC_PRACTICE === '1
 export const wildwaysPracticeEnabled = import.meta.env.VITE_WILDWAYS_PRACTICE === '1';
 export const clockworkPracticeEnabled = import.meta.env.VITE_CLOCKWORK_PRACTICE === '1';
 export const hearthlandsTutorialEnabled = import.meta.env.VITE_HEARTHLANDS_TUTORIAL === '1';
+export const hearthlandsPracticeEnabled = import.meta.env.VITE_HEARTHLANDS_PRACTICE === '1';
 export const cipherTutorialEnabled = import.meta.env.VITE_CIPHER_TUTORIAL === '1';
 export const guildforgePracticeEnabled = import.meta.env.VITE_GUILDFORGE_PRACTICE === '1';
 export const guildforgeTutorialEnabled = import.meta.env.VITE_GUILDFORGE_TUTORIAL === '1';
