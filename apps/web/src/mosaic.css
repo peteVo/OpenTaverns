@@ -57,3 +57,5 @@
 
 .mx-result li > b { min-width: 0; }
 .mx-result li > span { white-space: nowrap; flex: none; }
+.mx-confirm-bar>.mx-notice{margin:0 0 6px}
+.mx .mx-confirm[aria-disabled=true]{cursor:wait}
