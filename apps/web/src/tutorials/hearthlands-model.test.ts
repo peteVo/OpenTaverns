@@ -9,7 +9,7 @@ describe('Hearthlands opening lesson',()=>{
     expect(createAtlas()).toEqual({phase:v.phase,active:v.active,setupSite:v.setupSite,
       players:v.players.map(({id,lodgesLeft,trailsLeft})=>({id,lodgesLeft,trailsLeft})),
       sites:v.sites.map(({id,x,y,links})=>({id,x,y,links})),
-      links:v.links.map(({id,a,b})=>({id,a,b})),regions:v.regions.map(({id,terrain,sites})=>({id,terrain,sites}))});
+      links:v.links.map(({id,a,b})=>({id,a,b})),regions:v.regions.map(({id,terrain,sites,value})=>({id,terrain,sites,value}))});
   });
   it.each(atlasSites)('matches the authoritative lodge move at site %i',site=>{
     const world=createAtlas();
