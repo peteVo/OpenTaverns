@@ -5,6 +5,8 @@ This is the proposed release scope; actual status is **unverified** until reposi
 See [the remaining execution checklist](docs/roadmap-execution.md) for recent evidence, the next development slices and the live acceptance gates.
 
 ## Sequencing and release slices
+Codex and Antigravity share this roadmap; use the active model profile in `ORCHESTRATOR.md` and the local-first priorities in `docs/roadmap-execution.md`. Resume from the latest evidence-backed ledger rather than starting over. External acceptance blockers do not stop independent local work.
+
 M00 → M01 → M02 → M03 → M04 → M05 form the stable foundation. M06–M07 (new games) may run in independent scopes once shared contracts are stable. M08–M12 extend the platform on tested identity/event interfaces. M13 validates the complete release. Roll out feature-flagged vertical slices; do not make all features wait for one enormous merge. Existing games must remain usable between milestones.
 
 | ID | Deliverable | Dependencies |
@@ -27,7 +29,7 @@ M00 → M01 → M02 → M03 → M04 → M05 form the stable foundation. M06–M0
 ## M00 — Baseline and architecture inventory
 - Safely fetch and pull verified upstream before editing; record branch, commit and dirty state. Preserve all user work. Inspect actual games, features, routes, engines, runtime, hosting and storage. Inventory previous proposed games by real status (implemented/partial/absent), including Hearthlands, Saigon Grid, Blackout, Werewolf, Tidecall, Mosaic, Wildways, Clockwork Couriers, Starloom and Night Transit; include any additional real titles.
 - Identify actual test/build commands, current failures, existing docs and architecture constraints. Capture baseline desktop/mobile screenshots (home, lobby, at least one active state per game) where possible. Record critical UX issues.
-- Audit account/guest, storage, hosting costs, supported browsers, event logs, moderation, telemetry, offline behavior and accessibility. Confirm Impeccable and Luna-only delegation capabilities.
+- Audit account/guest, storage, hosting costs, supported browsers, event logs, moderation, telemetry, offline behavior and accessibility. Confirm Impeccable and the active host's exact model/effort profile in ORCHESTRATOR.md.
 - **Acceptance:** inventory with evidence and priorities; baseline tests recorded; dependency graph and ledger reconciled; no fabricated status, no source changes except authorized planning updates.
 
 ## M01 — Reliability and shared contracts
@@ -106,4 +108,4 @@ M00 → M01 → M02 → M03 → M04 → M05 form the stable foundation. M06–M0
 - Unit/integration tests and targeted browser checks with exact evidence.
 - No unrelated destructive changes; independent agent diffs reviewed by orchestrator.
 - Ledger and docs current; rollback path for risky changes; remaining limitations explicit.
-- Sol orchestrator reviews, commits and pushes each completed verified slice; records remote SHA and CI/check status where available. Follow `ORCHESTRATOR.md`; a blocked push is not completed remote delivery.
+- The active orchestrator reviews, commits and pushes each completed verified slice; records remote SHA and CI/check status where available. Follow `ORCHESTRATOR.md`; a blocked push is not completed remote delivery.
