@@ -285,4 +285,8 @@ After an eligible completed Game Night match, original players can open **Starlo
 
 Wildways history is also off by default. For an isolated **loopback development** rehearsal, enable the Game Night front-end and local launch flags, build with `VITE_WILDWAYS_HISTORY_PREVIEW=1`, and set `OPENTAVERNS_WILDWAYS_HISTORY_PREVIEW=1` with its own distinct 32-byte base64url `OPENTAVERNS_WILDWAYS_HISTORY_KEY`. After an eligible completed Game Night match, original players can open **Wildways replays** to step through placed tiles, the open tile market, milestone claims, and scores at each recorded turn while spectators are excluded, future bag/seed state remains hidden, and history expires at 30 days. Do not mount this preview through Tailscale.
 
+### Local Clockwork Couriers replay preview
+
+Clockwork Couriers history is off by default. For an isolated **loopback development** rehearsal, enable the Game Night front-end and local launch flags, build with `VITE_CLOCKWORK_HISTORY_PREVIEW=1`, and set `OPENTAVERNS_CLOCKWORK_HISTORY_PREVIEW=1` with its own distinct 32-byte base64url `OPENTAVERNS_CLOCKWORK_HISTORY_KEY`. After an eligible completed Game Night match, original players can open **Clockwork replays** to step through the 33 public round/tick snapshots (revealed route programs, tick resolutions, deliveries, roadworks, and scores) without exposing spectators, unrevealed planning programs, seeds, RNG, or internal seat IDs. Do not mount this preview through Tailscale.
+
 The optional Hearthlands learning route can continue through the entire three-seat opening and calculate your second Lodge’s real starting materials. It stops before the first production action.
