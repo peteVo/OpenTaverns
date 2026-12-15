@@ -1,6 +1,10 @@
 import { defineConfig } from '@playwright/test';
 
-const baseURL = 'http://127.0.0.1:3102';
+const port = process.env.OPENTAVERNS_E2E_PORT ?? '3102';
+if (!/^[1-9]\d{3,4}$/.test(port) || Number(port) < 1024 || Number(port) > 65535) {
+  throw Error('The browser test port must be an unprivileged loopback port (1024 to 65535).');
+}
+const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: './tests/e2e',

@@ -127,6 +127,8 @@ Run `npm run dev` on the host computer. Open `http://HOST_IP:5173` from devices 
 
 The browser suite is configured for Microsoft Edge (`channel: 'msedge'`) and requires Edge installed on the computer. On a machine with another Chromium-family browser, set `OPENTAVERNS_BROWSER_PATH` to its executable path (for example `/usr/bin/chromium`) to override the default Edge channel. Development-only scenario tests can be selected with `npm run test:e2e -- --development`; those fixtures are not exposed by production servers.
 
+A browser run uses a disposable data folder and listens on IPv4 loopback, port `3102` by default. To run isolated groups side by side, build once with `npm run build`, then use distinct ports and output directories, for example `node scripts/test-e2e.mjs --port=3491 --output=.test-data/browser-3491 --development wildways`. For a single group including the build, use `npm run test:e2e -- --port=3491 wildways`. The runner refuses an occupied port before probing it, and refuses live pilot mode; the separate pilot fixture manages its own synthetic server and data.
+
 ## Project guides
 
 - [Agent instructions](AGENTS.md) — working conventions and validation commands.

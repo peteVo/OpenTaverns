@@ -3,7 +3,7 @@ import {expect,test} from '@playwright/test';
 const party='a'.repeat(48), matchId='b'.repeat(48), base='/api/parties/'+party+'/mosaic-history';
 test.describe('participant Mosaic replay',()=>{
   test.skip(process.env.OPENTAVERNS_MOSAIC_REPLAY_PREVIEW!=='1');
-  test.use({baseURL:process.env.OPENTAVERNS_REPLAY_TEST_URL ?? 'http://127.0.0.1:3102',viewport:{width:320,height:760}});
+  test.use({viewport:{width:320,height:760},...(process.env.OPENTAVERNS_REPLAY_TEST_URL ? {baseURL:process.env.OPENTAVERNS_REPLAY_TEST_URL} : {})});
   test('keyboard stepping, translated board and responsive read-only navigation',async({page})=>{
     const methods:string[]=[];
     await page.route('**/api/previews/mosaic-replay',r=>r.fulfill({json:{enabled:true}}));
