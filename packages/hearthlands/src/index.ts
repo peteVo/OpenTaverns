@@ -1,7 +1,8 @@
 import { createHmac } from 'node:crypto';
+import { distributeProduction } from './production.js';
 import { canBuildLodge, canBuildTrail, link, neighbor, placeSetupLodge, completeSetupTrail, grantFromSupply as grant, openingOrder, site } from './setup.js';
 export { canBuildLodge, canBuildTrail } from './setup.js';
-import { costs, emptyInventory, exchangeRatio, materialFor, materials, startingSupply, type Inventory, type Material, type Terrain } from './client.js';
+import { costs, emptyInventory, exchangeRatio, materials, startingSupply, type Inventory, type Material, type Terrain } from './client.js';
 export { costs, emptyInventory, exchangeRatio, materialFor, materials } from './client.js';
 export type { Inventory, Material, Terrain } from './client.js';
 
@@ -197,10 +198,7 @@ export function applyAction(game: Game, actor: string, action: Action): Game {
       next.discards = next.players.filter(q => total(q.inventory) > 8).map(q => q.id);
       next.phase = next.discards.length ? 'DISCARD_REQUIRED' : 'ROVER_MOVE_REQUIRED';
     } else {
-      for (const r of next.regions) if (r.value === value && r.id !== next.rover) {
-        const m = materialFor(r.terrain); if (!m) continue;
-        for (const sid of r.sites) { const s = next.sites[sid]!; if (s.owner) grant(next, player(next, s.owner), m, s.structure === 'Hall' ? 2 : 1); }
-      }
+      distributeProduction(next, value);
       next.phase = 'MAIN_ACTION';
     }
   } else if (action.type === 'DISCARD') {

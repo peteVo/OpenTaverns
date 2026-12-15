@@ -1,12 +1,14 @@
-import { emptyInventory,materialFor,startingSupply,type Terrain } from '@opentaverns/hearthlands/client';
+import { emptyInventory,materialFor,startingSupply,materials,type Terrain } from '@opentaverns/hearthlands/client';
 import { canBuildLodge,canBuildTrail,completeSetupTrail,openingOrder,placeSetupLodge,type OpeningState } from '@opentaverns/hearthlands/setup';
+import { distributeProduction } from '@opentaverns/hearthlands/production';
 import { atlasCompletedTrail,createAtlas,type Atlas } from './hearthlands-model';
 
 export const learner='learner';
 export type Opening=Omit<OpeningState,'players'|'sites'|'regions'>&{
   players:(OpeningState['players'][number]&{lodgesLeft:number})[];
   sites:(OpeningState['sites'][number]&{x:number;y:number})[];
-  regions:(OpeningState['regions'][number]&{sites:number[]})[];
+  regions:(OpeningState['regions'][number]&{sites:number[];value:number|null})[];
+  rover:number;
 };
 export const createOpening=():Opening=>{
   const atlas=createAtlas();
@@ -14,6 +16,7 @@ export const createOpening=():Opening=>{
     sites:atlas.sites.map(s=>({...s,regions:atlas.regions.filter(r=>r.sites.includes(s.id)).map(r=>r.id)})),
     regions:atlas.regions.map(r=>({...r,terrain:r.terrain as Terrain})),
     players:atlas.players.map(p=>({...p,inventory:emptyInventory()})),
+    rover:atlas.regions.find(r=>r.terrain==='Badlands')!.id,
     supply:startingSupply(atlas.players.length),setupIndex:0,setupOrder:openingOrder(atlas.players),turn:0,
   };
 };
@@ -73,4 +76,18 @@ export function secondTrail(world:Opening,id:number):Opening{
   const next=structuredClone(world);
   completeSetupTrail(next,learner,id);
   return next;
+}
+
+// This is a declared, deterministic teaching draw, not the live random stream.
+export function practiceProduction(world:Opening){
+  if(world.phase!=='PRODUCTION_REQUIRED'||world.active!==learner)throw Error('Finish setup before drawing production.');
+  const value=world.regions.find(r=>r.value!==null&&r.id!==world.rover&&r.sites.some(id=>world.sites[id]!.owner===learner))?.value;
+  if(value==null)throw Error('No practice production region.');
+  const next=structuredClone(world);
+  const own=(state:Opening)=>state.players.find(p=>p.id===learner)!.inventory;
+  distributeProduction(next,value);
+  next.phase='MAIN_ACTION';
+  const gained=emptyInventory();
+  for(const material of materials)gained[material]=own(next)[material]-own(world)[material];
+  return {world:next,value,gained};
 }

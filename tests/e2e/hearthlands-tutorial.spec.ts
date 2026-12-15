@@ -6,6 +6,12 @@ const followup={
   vi:{next:'Tiếp tục dựng nhà thứ hai',title:'Dựng ngôi nhà thứ hai',secondSite:'Địa điểm 1',lodge:'Dựng nhà thứ hai',link:'Cạnh A',trail:'Đặt đường mòn thứ hai',done:'Đã hoàn thành chuẩn bị',bag:'Vật liệu khởi đầu của bạn'},
 };
 
+const production={
+  en:{draw:'Draw production',done:'First production complete',received:'Materials from this draw',total:'Your materials after production'},
+  de:{draw:'Produktion ziehen',done:'Erste Produktion abgeschlossen',received:'Materialien aus dieser Ziehung',total:'Deine Materialien nach der Produktion'},
+  vi:{draw:'Rút số sản xuất',done:'Đã hoàn thành lượt sản xuất đầu tiên',received:'Vật liệu nhận từ lượt này',total:'Vật liệu của bạn sau sản xuất'},
+};
+
 const preview=process.env.OPENTAVERNS_HEARTHLANDS_PREVIEW==='1';
 const route='/learn/hearthlands';
 
@@ -82,6 +88,21 @@ for(const c of cases){
     expect(rows.flatMap(r=>Array<string>(r.count).fill(r.material)).sort()).toEqual(bought.sort());
     await page.screenshot({path:info.outputPath('starting-materials.png'),fullPage:true});
 
+    const pr=production[c.locale],draw=page.getByRole('button',{name:pr.draw,exact:true});
+    expect((await draw.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await activate(draw);
+    await expect(page.getByRole('heading',{name:pr.done,exact:true})).toBeFocused();
+    await expect(draw).toHaveCount(0);
+    const marks=page.locator('.hl-production-mark text');
+    expect(await marks.count()).toBeGreaterThan(0);
+    expect(new Set(await marks.allTextContents()).size).toBe(1);
+    const inventory=(name:string)=>page.getByRole('region',{name}).locator('dl div').evaluateAll(nodes=>nodes.map(node=>({
+      material:node.querySelector('dt')!.textContent!, count:Number(node.querySelector('dd')!.textContent),
+    })));
+    const fromDraw=await inventory(pr.received),totals=await inventory(pr.total);
+    expect(fromDraw.length).toBeGreaterThan(0);
+    expect(totals).toEqual(rows.map(row=>({material:row.material,count:row.count+(fromDraw.find(g=>g.material===row.material)?.count??0)})));
+    await page.screenshot({path:info.outputPath('production-receipt.png'),fullPage:true});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(c.width);
     await activate(page.getByRole('button',{name:c.retry}));
     await expect(lodge).toBeDisabled();

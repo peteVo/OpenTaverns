@@ -23,3 +23,7 @@
 .hl-opening-supply dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:.45rem}
 .hl-opening-supply dl div{display:flex;justify-content:space-between;gap:.45rem;border:1px solid #536a55;background:#fff8e6;padding:.5rem}
 .hl-opening-supply dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+
+.hl-opening .hl-production-region{stroke:#243b2c;stroke-width:.075;stroke-dasharray:.12 .055}
+.hl-opening .hl-production-mark circle{fill:#fff4d5;stroke:#243b2c;stroke-width:.03}
+.hl-opening .hl-production-mark text{fill:#243b2c}

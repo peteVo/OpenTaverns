@@ -1,7 +1,7 @@
 import {canBuildLodge, canBuildTrail, placeSetupLodge, placeSetupTrail, type LodgeSetup, type TrailSetup, type SetupSite} from '@opentaverns/hearthlands/setup';
 import fixture from './hearthlands-fixture.json';
 
-export type Atlas = Omit<LodgeSetup & TrailSetup,'sites'|'players'> & {players:(LodgeSetup['players'][number]&TrailSetup['players'][number])[]} & {sites:(SetupSite & {x:number;y:number})[];regions:{id:number;terrain:string;sites:number[]}[]};
+export type Atlas = Omit<LodgeSetup & TrailSetup,'sites'|'players'> & {players:(LodgeSetup['players'][number]&TrailSetup['players'][number])[]} & {sites:(SetupSite & {x:number;y:number})[];regions:{id:number;terrain:string;sites:number[];value:number|null}[]};
 const actor='learner';
 export const atlasSites=[0,14,24,39,50] as const;
 export const createAtlas=():Atlas=>structuredClone(fixture);

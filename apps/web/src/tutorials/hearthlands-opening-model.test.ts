@@ -1,8 +1,8 @@
 import { expect,test } from 'vitest';
 import { applyAction,createGame,materialFor,validateGame } from '@opentaverns/hearthlands';
-import { emptyInventory } from '@opentaverns/hearthlands/client';
+import { emptyInventory,materials } from '@opentaverns/hearthlands/client';
 import { atlasSites,atlasTrailChoices,buildAtlasLodge,buildAtlasTrail,createAtlas } from './hearthlands-model';
-import { beginSecondPlacement,guideSetupChoice,learner,secondLodge,secondSites,secondTrail,secondTrails } from './hearthlands-opening-model';
+import { beginSecondPlacement,guideSetupChoice,learner,practiceProduction,secondLodge,secondSites,secondTrail,secondTrails } from './hearthlands-opening-model';
 
 test.each(atlasSites)('remaining real setup turns match the engine after opening on Site %i',site=>{
   let actual=createGame([learner,'guide','friend'].map(id=>({id,name:id})),42);
@@ -23,6 +23,7 @@ test.each(atlasSites)('remaining real setup turns match the engine after opening
   expect(actors).toEqual(['guide','friend','friend','guide']);
   expect(world.setupIndex).toBe(5);
   expect(world.links).toEqual(actual.links);
+  expect(world.regions.map(({id,value,terrain,sites})=>({id,value,terrain,sites}))).toEqual(actual.regions.map(({id,value,terrain,sites})=>({id,value,terrain,sites})));
   expect(world.sites).toEqual(actual.sites);
   for(const candidate of secondSites(world)){
     const built=secondLodge(world,candidate);
@@ -44,9 +45,29 @@ test.each(atlasSites)('remaining real setup turns match the engine after opening
       expect(completed.players.find(p=>p.id===learner)!.inventory).toEqual(expected);
       expect(completed.players.map(p=>p.inventory)).toEqual(result.players.map(p=>p.inventory));
       expect(()=>secondTrail(completed,trail)).toThrow();
+      const before=structuredClone(completed);
+      const draw=practiceProduction(completed);
+      expect(draw.world.phase).toBe('MAIN_ACTION');
+      expect(draw.world.turn).toBe(1);
+      expect(completed).toEqual(before);
+      const expectedGain=emptyInventory();
+      for(const r of result.regions){
+        const material=materialFor(r.terrain);
+        if(material&&r.value===draw.value&&r.id!==result.rover){
+          expectedGain[material]+=r.sites.filter(id=>result.sites[id]!.owner===learner).length;
+        }
+      }
+      expect(draw.gained).toEqual(expectedGain);
+      expect(Object.values(expectedGain).some(n=>n>0)).toBe(true);
+      for(const m of materials){
+        expect(draw.world.players[0]!.inventory[m]).toBe(expected[m]+expectedGain[m]);
+        expect(draw.world.supply[m]+draw.world.players.reduce((sum,p)=>sum+p.inventory[m],0)).toBe(24);
+      }
+      expect(()=>practiceProduction(draw.world)).toThrow();
     }
   }
   expect(world.active).toBe(learner);
   expect(world.phase).toBe('SETUP_REVERSE');
+  expect(()=>practiceProduction(world)).toThrow();
   expect(world.players[0]!.inventory).toEqual(emptyInventory());
 });
