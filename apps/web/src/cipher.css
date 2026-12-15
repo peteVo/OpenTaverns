@@ -6,3 +6,5 @@
 .cipher-replay-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:.45rem;max-width:28rem}
 .cipher-replay-nav label{grid-column:1/-1;min-width:0}
 .cipher-replay-nav input{accent-color:var(--ink);padding:0}
+.cipher-sheet button[aria-disabled=true]{opacity:.72;cursor:wait}
+.cipher-error{flex-basis:100%;margin:.25rem 0 0;padding:.55rem .75rem;border:1px solid var(--rule);border-inline-start:4px solid currentColor;background:var(--panel);font-weight:650}

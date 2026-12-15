@@ -30,7 +30,7 @@ function CardTile({card,locale,stock,count,command,onMove,busy}:{card:Card;local
     {e?.choice&&<li>{e.choice==='barter'?t.choiceBarter:t.choiceGrant}</li>}
    </ul>
    {stock!==undefined&&<p className="gf-stock">{t.cost}: <b>{s.cost}</b> <span>·</span> {stock>0?<>{t.stock}: <b>{stock}</b></>:<b>{t.sold}</b>}</p>}
-   {command&&<button type="button" disabled={busy} onClick={()=>onMove(command.action)} aria-label={`${command.label}: ${name}`}>{command.label}</button>}
+   {command&&<button type="button" aria-disabled={busy||undefined} onClick={()=>onMove(command.action)} aria-label={`${command.label}: ${name}`}>{command.label}</button>}
   </div>
  </li>;
 }
@@ -42,6 +42,7 @@ function Workshop({game,room,send,rematch,error,locale}:{game:View;locale:Locale
  const sent=useRef<number|null>(null);
  const status=useRef<HTMLHeadingElement>(null);
  const sentFrom=useRef<HTMLElement|null>(null);
+ const errorRef=useRef<HTMLParagraphElement>(null);
  const busy=posted===game.revision;
  const command=(action:Action)=>{
   if(sent.current===game.revision||!legal.includes(action))return;
@@ -51,6 +52,7 @@ function Workshop({game,room,send,rematch,error,locale}:{game:View;locale:Locale
   send(action);
  };
  useEffect(()=>{
+  if(error)errorRef.current?.scrollIntoView({block:'nearest'});
   if(sent.current===null||sent.current===game.revision&&!error)return;
   sent.current=null;
   setPosted(null);
@@ -80,13 +82,13 @@ function Workshop({game,room,send,rematch,error,locale}:{game:View;locale:Locale
    <h2 tabIndex={-1} ref={status} aria-live="polite">{heading}{!over&&<> · {phase}</>}</h2>
    {!over&&<dl className="gf-counters">{([[t.actions,game.actions],[t.buys,game.buys],[t.coins,game.coins]] as const).map(([label,count])=><div key={label}><dt>{label}</dt><dd>{count}</dd></div>)}</dl>}
   </section>
-  {error&&<p className="gf-error" role="alert">{t.changed}</p>}
+  {error&&<p ref={errorRef} className="gf-error" role="alert">{t.changed}</p>}
   {busy&&<p className="gf-message" role="status">{t.sent}</p>}
   {(go||end||skip)&&<section className="gf-command">
    <p>{go?t.workshopHelp:end?t.marketHelp:game.pending==='barter'?t.choiceBarter:t.choiceGrant}</p>
-   {go&&<button type="button" disabled={busy} onClick={()=>command(go)}>{t.enterMarket}</button>}
-   {end&&<button type="button" disabled={busy} onClick={()=>command(end)}>{t.end}</button>}
-   {skip&&<button type="button" disabled={busy} onClick={()=>command(skip)}>{t.skip}</button>}
+   {go&&<button type="button" aria-disabled={busy||undefined} onClick={()=>command(go)}>{t.enterMarket}</button>}
+   {end&&<button type="button" aria-disabled={busy||undefined} onClick={()=>command(end)}>{t.end}</button>}
+   {skip&&<button type="button" aria-disabled={busy||undefined} onClick={()=>command(skip)}>{t.skip}</button>}
   </section>}
   {over?<section className="gf-panel" aria-label={t.results}><h3>{winners.length>1?t.shared:t.winner}: {winners.join(', ')}</h3>
    <ol className="gf-seats">{standing.map(p=><li key={p.id}><strong>{p.name}</strong> <span>{t.renown}: <b>{p.score}</b></span></li>)}</ol>

@@ -7,7 +7,7 @@
 .gf :is(button,select,summary){min-height:44px}
 .gf :is(button,select){border:1px solid #5a411d;border-radius:.35rem;background:#efd198;color:#272017;padding:.35rem .7rem}
 .gf button{font-weight:780;cursor:pointer}
-.gf button:disabled{opacity:.68;cursor:wait}
+.gf button:disabled,.gf button[aria-disabled=true]{opacity:.68;cursor:wait}
 .gf a{color:inherit;text-underline-offset:.2em}
 .gf :focus-visible{outline:3px solid #fcbf47;outline-offset:3px}
 .gf-card :focus-visible{outline-color:#264c43}
