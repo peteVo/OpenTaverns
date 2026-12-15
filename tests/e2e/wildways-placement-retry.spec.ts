@@ -1,7 +1,7 @@
-import { expect,test } from '@playwright/test';
+import { expect,test,type BrowserContext } from '@playwright/test';
 import type { PlaceAction,View } from '@opentaverns/wildways/client';
 
-type Room={code:string;self:string;game:View};
+type Room={code:string;self:string;isHost:boolean;seats:{id:string;connected:boolean}[];game:View};
 const fixtures=[
   {locale:'en',touch:false,rotate:'Rotate right',marker:/^Habitat survey/,confirm:/^Confirm placement/,error:'That turn or market selection is stale.'},
   {locale:'de',touch:true,rotate:'Nach rechts drehen',marker:/^Lebensraum vermessen/,confirm:/^Platzierung bestätigen/,error:'Der Spielzug hat sich geändert. Wähle erneut aus dem aktuellen Markt.'},
@@ -19,13 +19,12 @@ for(const fixture of fixtures){
       const created=await host.request.post('/api/tables',{data:{gameId:'wildways',name:'Host',pacing:'RELAXED'}});
       expect(created.ok()).toBe(true);
       const {code}=await created.json() as Room,path='/api/tables/'+code;
-      expect((await guest.request.post(path+'/join',{data:{name:'Scout'}})).ok()).toBe(true);
-      expect((await spectator.request.post(path+'/join',{data:{name:'Observer',spectator:true}})).ok()).toBe(true);
       const read=async(context=host)=>await (await context.request.get(path)).json() as Room;
       const submissions:PlaceAction[]=[];
       const rejections:Array<()=>void>=[];
-      const players=await Promise.all([host,guest].map(async context=>{
+      async function openPlayer(context:BrowserContext){
         const page=await context.newPage();
+        let gotState=false;
         await page.routeWebSocket('**/ws?table='+code, route=>{
           const server=route.connectToServer();
           route.onMessage(wire=>{
@@ -41,15 +40,28 @@ for(const fixture of fixtures){
             server.send(wire);
           });
           server.onMessage(wire=>{
-            if(typeof wire==='string'&&JSON.parse(wire).type==='ACTION_REJECTED'){
-              rejections.push(()=>route.send(wire));return;
+            if(typeof wire==='string'){
+              const {type}=JSON.parse(wire);
+              if(type==='STATE')gotState=true;
+              if(type==='ACTION_REJECTED'){rejections.push(()=>route.send(wire));return;}
             }
             route.send(wire);
           });
         });
         await page.goto('/t/'+code);
+        await expect.poll(()=>gotState).toBe(true);
         return page;
-      }));
+      }
+      const hostPage=await openPlayer(host);
+      // Start with the owner connected, not two racing initial connections.
+      // Otherwise the lobby can transfer an away host before this test starts.
+      await expect.poll(async()=>{
+        const room=await read();
+        return room.isHost&&room.seats.some(seat=>seat.id===room.self&&seat.connected);
+      }).toBe(true);
+      expect((await guest.request.post(path+'/join',{data:{name:'Scout'}})).ok()).toBe(true);
+      const players=[hostPage,await openPlayer(guest)];
+      expect((await spectator.request.post(path+'/join',{data:{name:'Observer',spectator:true}})).ok()).toBe(true);
       const observer=await spectator.newPage();
       await observer.goto('/t/'+code);
       await players[0]!.getByRole('button',{name:/^Begin Wildways/}).click();
