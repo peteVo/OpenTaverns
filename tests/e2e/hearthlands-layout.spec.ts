@@ -113,3 +113,12 @@ test('Hearthlands keeps phone turn controls accessible and map picks staged unti
     await expect(page.getByRole('heading', { name: 'At your hand' })).toBeVisible();
   } finally { await context.close(); }
 });
+
+test('Hearthlands production rejects development scenarios and debug state', async ({ page }) => {
+  test.skip(process.env.OPENTAVERNS_E2E_SCENARIOS === '1', 'Production-only safeguard.');
+  const response = await page.request.post('/api/tables', {
+    data: { name: 'Atlas Keeper', gameId: 'hearthlands', scenario: 'FINAL_RESULT', seed: 42 }
+  });
+  expect(response.ok()).toBe(false);
+  expect(response.status()).toBe(400);
+});

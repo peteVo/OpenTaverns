@@ -22,3 +22,6 @@
 @media(max-width:620px){
   .wy.has-staged-placement .wy-confirm-footer{position:sticky;bottom:0;background:inherit}
 }
+.wy-result h2,.wy-result li>b{overflow-wrap:anywhere;min-width:0}
+.wy-result li>span{white-space:nowrap}
+.wy-result .wy-primary:focus-visible{outline:3px solid #ecc298;outline-offset:3px}

@@ -113,3 +113,9 @@
 
 .game-shell .hearthlands-setup-retry{margin:0 0 .75rem;padding:.5rem .65rem;border-inline-start:3px solid currentColor;font-weight:650;overflow-wrap:anywhere}
 .game-shell .board-picker button[aria-disabled=true]{cursor:default;border-style:dashed}
+.hearthlands-table .result h2,.hearthlands-table .result li b{overflow-wrap:anywhere;min-width:0}
+.hearthlands-table .result li strong{white-space:nowrap}
+.hearthlands-table .result button:focus-visible{outline:3px solid #f1cb8d;outline-offset:3px}
+.hearthlands-table .turn-banner>div:first-child,.hearthlands-table .player-token>div{min-width:0}
+.hearthlands-table .turn-banner h1,.hearthlands-table .player-token strong,.hearthlands-table .event-feed li{overflow-wrap:anywhere}
+.hearthlands-table .event-feed li>span{flex:none;white-space:nowrap}

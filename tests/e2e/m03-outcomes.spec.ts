@@ -288,3 +288,123 @@ test('Werewolf names the winning seats across palettes and keeps rematch host-on
     await expect(viewer.getByRole('button', { name: 'Open private area', exact: true })).toHaveCount(0);
   } finally { await spectator.close(); }
 });
+
+test('Wildways preserves single and shared results across palettes, refresh, and spectators', async ({ page, browser, baseURL }, info) => {
+  const longName = 'WWWWWWWWWWWWWWWWWWWWWWWW';
+  const spectator = await browser.newContext({ baseURL, viewport: { width: 320, height: 760 }, hasTouch: true, reducedMotion: 'reduce' });
+  try {
+    for (const scenario of ['FINAL_SCORING', 'SHARED_VICTORY'] as const) {
+      const created = await page.request.post('/api/tables', {
+        data: { name: longName, gameId: 'wildways', scenario, seed: 42 }
+      });
+      expect(created.ok(), await created.text()).toBe(true);
+      const { code } = await created.json();
+      const path = '/api/tables/' + code;
+      const room = await (await page.request.get(path)).json();
+      expect(room.game.phase).toBe('GAME_OVER');
+      if (scenario === 'SHARED_VICTORY') expect(room.game.winners.length).toBeGreaterThan(1);
+      const winnerNames = room.game.winners.map((id: string) => room.game.players.find((p: { id: string }) => p.id === id).name);
+      const expectedHeadline = `${winnerNames.join(' & ')} ${winnerNames.length > 1 ? 'share the landscape' : 'wins the landscape'}`;
+
+      await page.goto('/t/' + code);
+      const root = page.locator('.wy');
+      const result = page.getByRole('region', { name: 'Wildways is complete', exact: true });
+      const rematch = result.getByRole('button', { name: /Play again/ });
+      for (const [width, dark] of [[320, false], [1440, true]] as const) {
+        await page.setViewportSize({ width, height: width === 320 ? 760 : 900 });
+        const toggle = page.getByRole('button', { name: dark ? 'Dark' : 'Light', exact: true });
+        if ((await root.evaluate(el => el.classList.contains('wy-dark'))) !== dark) {
+          if (width === 320) await toggle.tap();
+          else { await toggle.focus(); await page.keyboard.press('Enter'); }
+        }
+        await page.reload();
+        if (dark) await expect(root).toHaveClass(/wy-dark/); else await expect(root).not.toHaveClass(/wy-dark/);
+        await expect(result.getByRole('heading', { name: expectedHeadline, exact: true })).toBeVisible();
+        await expect(result.locator('ol li')).toHaveCount(room.game.players.length);
+        await rematch.focus();
+        await expect(rematch).toBeFocused();
+        expect((await rematch.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        await page.screenshot({ path: info.outputPath(`wildways-${scenario.toLowerCase()}-${dark ? 'dark' : 'light'}-${width}.png`), fullPage: true, animations: 'disabled' });
+      }
+
+      const viewer = await spectator.newPage();
+      try {
+        expect((await viewer.request.post(path + '/join', { data: { name: 'Observer', spectator: true } })).ok()).toBe(true);
+        await viewer.goto('/t/' + code);
+        const publicResult = viewer.getByRole('region', { name: 'Wildways is complete', exact: true });
+        await expect(publicResult.getByRole('heading', { name: expectedHeadline, exact: true })).toBeVisible();
+        await expect(publicResult.getByRole('button', { name: /Play again/ })).toHaveCount(0);
+      } finally { await viewer.close(); }
+    }
+  } finally { await spectator.close(); }
+});
+
+test('Hearthlands closes and reopens terminal results across palettes, reload, and spectators', async ({ page, browser, baseURL }, info) => {
+  const longName = 'WWWWWWWWWWWWWWWWWWWWWWWW';
+  const created = await page.request.post('/api/tables', {
+    data: { name: longName, gameId: 'hearthlands', scenario: 'FINAL_RESULT', seed: 482913 }
+  });
+  expect(created.ok(), await created.text()).toBe(true);
+  const { code } = await created.json();
+  const path = '/api/tables/' + code;
+  const room = await (await page.request.get(path)).json();
+  expect(room.game.phase).toBe('GAME_OVER');
+  const winnerName = room.game.players.find((p: { id: string }) => p.id === room.game.winner).name;
+  const sortedNames = [...room.game.players]
+    .sort((a: { finalRenown: number }, b: { finalRenown: number }) => (b.finalRenown || 0) - (a.finalRenown || 0))
+    .map((p: { name: string }) => p.name);
+
+  await page.goto('/t/' + code);
+  const shell = page.locator('.hearthlands-table');
+  const dialog = page.getByRole('dialog', { name: 'Hearthlands match result', exact: true });
+  const resultsButton = page.getByRole('button', { name: 'Results', exact: true });
+  const closeButton = dialog.getByRole('button', { name: /View final table/ });
+  const theme = page.getByRole('button', { name: 'After Hours', exact: true });
+
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: `${winnerName} claims the frontier.`, exact: true })).toBeVisible();
+  expect(await dialog.locator('ol li b').allTextContents()).toEqual(sortedNames);
+
+  for (const [width, afterHours] of [[320, true], [1440, false]] as const) {
+    await page.setViewportSize({ width, height: width === 320 ? 760 : 900 });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(resultsButton).toBeFocused();
+    if ((await theme.getAttribute('aria-pressed')) !== String(afterHours)) {
+      if (width === 320) await theme.tap();
+      else { await theme.focus(); await page.keyboard.press('Enter'); }
+    }
+    await expect(theme).toHaveAttribute('aria-pressed', String(afterHours));
+    await expect(shell).toHaveAttribute('data-hearthlands-theme', afterHours ? 'after-hours' : 'daylight');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+
+    await page.reload();
+    await expect(shell).toHaveAttribute('data-hearthlands-theme', afterHours ? 'after-hours' : 'daylight');
+    await expect(dialog).toBeVisible();
+    await expect(closeButton).toBeVisible();
+    expect((await closeButton.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.screenshot({ path: info.outputPath(`hearthlands-result-${afterHours ? 'after-hours' : 'daylight'}-${width}.png`), fullPage: true, animations: 'disabled' });
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(resultsButton).toBeFocused();
+    expect((await resultsButton.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    if (width === 320) await resultsButton.tap();
+    else await page.keyboard.press('Enter');
+    await expect(dialog).toBeVisible();
+  }
+
+  const spectator = await browser.newContext({ baseURL, viewport: { width: 320, height: 760 }, reducedMotion: 'reduce' });
+  try {
+    const viewer = await spectator.newPage();
+    expect((await viewer.request.post(path + '/join', { data: { name: 'Observer', spectator: true } })).ok()).toBe(true);
+    await viewer.goto('/t/' + code);
+    const publicDialog = viewer.getByRole('dialog', { name: 'Hearthlands match result', exact: true });
+    await expect(publicDialog).toBeVisible();
+    await expect(publicDialog.getByRole('heading', { name: `${winnerName} claims the frontier.`, exact: true })).toBeVisible();
+    const view = (await (await viewer.request.get(path)).json()).game;
+    expect(view.private).toBeNull();
+  } finally { await spectator.close(); }
+});
