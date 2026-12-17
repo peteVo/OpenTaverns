@@ -3,7 +3,11 @@
 ## Product north star
 Turn OpenTaverns into the retro online board game club friends return to regularly: discover a game, learn by playing, gather a persistent party, play on any device, and revisit memorable matches. Retain the existing platform and all verified working games. Build for guest-first access, low-friction social play, sustainable hosting and English, German and Vietnamese support.
 
-## Release scope
+## Approved two-release boundary
+
+**2.0:** complete, usable guest-first private product — all twelve normal games, retro UI, playable learning/practice, private Game Night, role-safe retained reviews and local history/statistics/achievements, safe PWA shell. No external account or cloud dependency. **2.1:** online services — optional real accounts/friends, cross-device records, hosted async, Web Push and public matchmaking/moderation. All original requirements remain in the roadmap; external 2.1 gates do not block independently verified 2.0 work. See the binding [release scope and L01–L08 execution contract](docs/release-scope.md). Actual private network/device/human acceptance remains explicit; no authorization to deploy or expose services.
+
+## Combined 2.0 + 2.1 product scope (original requirements)
 - **Quality first:** inventory and repair every existing title; verify real multiplayer, authoritative actions, hidden information, reconnect, rematch, bots, responsive layout and accessibility.
 - **Complete art-direction revamp:** the Retro Board Game Club (1960s–1980s print design), original game covers and individual art directions, shared responsive interaction system, intentional After Hours dark theme. See `docs/design-system.md`.
 - **Learn and practice:** shared interactive tutorial framework with a playable tutorial for each released title; solo bot practice wherever the game supports it; existing Rules / How to Play remains the reference.
@@ -23,4 +27,4 @@ Turn OpenTaverns into the retro online board game club friends return to regular
 6. Mobile-first; keyboard and screen-reader access; contrast and non-color signals; reduced motion; guest play remains available.
 
 ## Completion standard
-A release candidate is complete only when all required milestones in `PLANS.md` have evidence-backed acceptance checks, all existing games remain functional, both new games are playable end-to-end, visual QA covers real gameplay states, and limitations are accurately recorded. Blocked requirements stay blocked, not done. Follow the mandatory commit/push policy in `ORCHESTRATOR.md`. Manual production deployment is a separate user-authorized operation.
+A release candidate is complete only when all requirements assigned to its release in `docs/release-scope.md` have evidence-backed acceptance checks (deferred 2.1 work remains open), all existing games remain functional, both new games are playable end-to-end, visual QA covers real gameplay states, and limitations are accurately recorded. Blocked requirements stay blocked, not done. Follow the mandatory commit/push policy in `ORCHESTRATOR.md`. Manual production deployment is a separate user-authorized operation.

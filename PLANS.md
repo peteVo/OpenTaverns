@@ -4,6 +4,10 @@ This is the proposed release scope; actual status is **unverified** until reposi
 
 See [the remaining execution checklist](docs/roadmap-execution.md) for recent evidence, the next development slices and the live acceptance gates.
 
+## Approved release split (2026-12-17)
+
+[Release scope and execution contract](docs/release-scope.md) is the authoritative immediate backlog: L01–L08 finish the usable private 2.0 product. Preserve M00–M13 as original requirement IDs; M08, hosted parts of M10–M11, M12, and account-linked portions of M09 are deferred to 2.1 rather than marked done. M09 local history/achievements and M10 local PWA belong in 2.0; M13 has separate local and online release gates. Old all-milestones acceptance applies to the combined scope, not as a requirement to configure external services before finishing 2.0. Human/device/real network acceptance relevant to the private release remains open until verified. The current task is implementation and integration, not more planning.
+
 ## Sequencing and release slices
 Codex and Antigravity share this roadmap; use the active model profile in `ORCHESTRATOR.md` and the local-first priorities in `docs/roadmap-execution.md`. Resume from the latest evidence-backed ledger rather than starting over. External acceptance blockers do not stop independent local work.
 

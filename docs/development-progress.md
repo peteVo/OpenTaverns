@@ -669,3 +669,7 @@ The read-only Luna review identified existing browser fixtures and untested inte
   - `npm run check:release-browser`: **186 passed, 97 intentional preview-only skips, zero failures across 99 browser specs** (`Group 1`: 50/18, `Group 2`: 53/29, `Group 3`: 41/26, `Group 4`: 42/24).
   - `node scripts/test-e2e.mjs --grep production --reporter=line`: **6 passed** (`2.8s`), zero skips or failures.
 - **Open external/owner blockers:** Owner-attended Tailscale Serve second-device pilot, physical mobile/tablet & screen-reader QA, approved OIDC provider & erasure policy, persistent hosted deployment & push delivery, and public matchmaking moderation/retention operations.
+
+## 2026-12-17 · Approved local-product completion phase (documentation only)
+
+- The owner approved splitting the original scope into guest-first private 2.0 and online services 2.1. [Release scope and L01–L08](release-scope.md) is the next execution backlog; original M00–M13 evidence and requirements remain intact. No application code, flags, model settings, local dependency changes, hosting or test results changed in this planning checkpoint. Baseline: `2872e60`; prior default-off verification and CI remain historical evidence. All L slices are initially pending. Resume L01/L02 after safe upstream sync; do not mark the release complete from previews.

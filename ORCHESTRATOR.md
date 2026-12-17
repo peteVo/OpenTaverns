@@ -51,5 +51,9 @@ The user has explicitly authorized and requires regular Git commits and remote p
 - If push is blocked by authentication, conflicts, protections or connectivity, preserve the local commit, document the blocker, and retry safely when possible. Do not claim a push succeeded or mark delivery complete if it did not.
 - Pushing completed work is required; manual production deployment, release publication, paid infrastructure changes and destructive migrations are separate decisions. Respect existing automatic CI/deployment behavior and report it; do not trigger additional manual deployments without authorization.
 
+## Current release boundary and stop condition
+
+Follow [docs/release-scope.md](docs/release-scope.md) for the approved 2.0 L01–L08 sequence and 2.1 deferrals. Continue actual implementation of the next unblocked local slice. Existing default-off preview evidence is a baseline, not a completion criterion. Do not use blanket flag promotion or relax private route protections. Stop the local session only when the L slices are verified or specifically blocked with evidence and no independent local tasks remain. Keep owner/device/hosting approvals separate and do not start 2.1 prototypes as a substitute for integrating 2.0. Do not repeat full audits after tool changes. Mandatory commit/push and model policies remain unchanged.
+
 ## Session start instruction
 Safely sync upstream, inspect real implementation, reconcile the roadmap, verify the strict model and effort policy for the selected host, then proceed through unblocked milestones. Do not stop after producing a plan once implementation has been explicitly authorized. Review all delegated work and maintain the ledger. Finish with exact local and remote commit SHAs, push/CI results, tests, QA evidence, completed/blocked milestones and remaining risks.

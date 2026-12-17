@@ -1,6 +1,6 @@
 # OpenTaverns 2.0: remaining execution checklist
 
-Updated December 15, 2026. [PLANS.md](../PLANS.md) defines acceptance; this page tells the next developer what to do. A local fixture, a live private pilot and a public rollout are separate checkpoints. Features under preview flags stay off by default. Keep each independently tested improvement on the development branch until release approval.
+Updated December 17, 2026. **Current execution order: [L01–L08 in the approved release split](release-scope.md).** The evidence below describes the prior default-off checkpoint, not a completed private product. External online gates are deferred to 2.1; device/human/private-network gates relevant to 2.0 remain open. [PLANS.md](../PLANS.md) defines acceptance; this page tells the next developer what to do. A local fixture, a live private pilot and a public rollout are separate checkpoints. At the previous checkpoint preview flags were off by default. Promote verified product features individually through the supported private workflow; keep development/security-sensitive previews gated. Keep each independently tested improvement on the development branch until release approval.
 
 | Milestone | Evidence already in the repository | Next acceptance work |
 |---|---|---|
@@ -28,7 +28,8 @@ Keep pushing completed verified slices as required by the shared protocol. Prese
 
 ## Development order from here
 
-1. Local locally-achievable development slices for M03 (Wildways/Hearthlands terminal outcomes and Cipher/Guildforge rejection/focus recovery), M04 (default-off Hearthlands full solo practice), M09 (default-off Wildways and Clockwork Couriers Game Night replays), and M13 (`.github/workflows/ci.yml`) are implemented and verified on `opentaverns-2.0/implementation`.
-2. Batch the remaining operator/infrastructure gates: owner-only Tailscale Serve setup and second-device pilot with unlisted identity denial, physical mobile touch and screen-reader speech QA, real OIDC provider registration and crash-safe account erasure policy, hosted staging/backup restore and push subscription delivery checks, and public matchmaking moderation/rate policy. These require owner action, external services, or hardware outside automated loopback execution.
+The latest default-off candidate at `2872e60` has 837 unit/integration tests, 186 ordinary browser passes (97 intentional skips) on the recorded runtime, and successful Node 22 CI. These are baseline evidence, not tests of promoted defaults.
+
+Execute the [approved L01–L08 backlog](release-scope.md) in order, respecting dependencies. First finish and integrate the learning modes and both new games; then private Game Night, the three remaining retained reviews, local history/statistics/achievements, the bounded Werewolf practice decision, coherent retro UX/PWA and exact local candidate testing. Preserve all prior evidence and record new slice status in the ledger. Do not treat 2.1 dependencies as blockers for 2.0 implementation, but do not bypass the acceptance gates for features actually being promoted.
 
 The [development ledger](development-progress.md) is the chronology of concrete commits, tests and limitations. Update this checklist when the next gate actually changes, not for routine test reruns.

@@ -52,6 +52,8 @@ Never commit `.env`, credentials, host-management keys, `data/` snapshots, priva
 
 ## OpenTaverns 2.0 instructions
 
+- Current priority: complete L01–L08 in docs/release-scope.md, the approved private-product / online-services split. Read it before choosing the next task. Ordinary guest availability, not just disabled previews, is required for 2.0; preserve security and explicitly defer 2.1 external work. Do not mark the entire roadmap complete or start new games.
+
 - Treat GOAL.md and PLANS.md as the roadmap and ORCHESTRATOR.md as the execution protocol. Read docs/design-system.md for UI work and docs/new-games.md for Cipher/Guildforge.
 - Select the strict model profile for the current host in ORCHESTRATOR.md: **Codex: GPT-6.3 Astra High orchestrator, GPT-6 Luna XHigh subagents only. Antigravity: Gemini Neon High orchestrator, Gemini Hydrogen High subagents/executors only.** Verify actual model IDs and effort. No cross-profile delegation, substitute model, reduced effort or silent fallback. If the subagent profile cannot be enforced, the selected orchestrator works directly and records the limitation.
 - Both hosts share the same roadmap and ledger. Read APPLY.md, docs/development-progress.md, docs/roadmap-execution.md and docs/release-checkpoint.md before resuming; continue the next unblocked slice without redoing completed work.
