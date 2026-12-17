@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { partyHistoryOn } from './history-flags';
 
-export const wildwaysHistoryBuild = import.meta.env.VITE_WILDWAYS_HISTORY_PREVIEW === '1' && import.meta.env.VITE_GAME_NIGHT_PREVIEW === '1';
+export const wildwaysHistoryBuild = partyHistoryOn(import.meta.env.VITE_WILDWAYS_HISTORY_PREVIEW);
 export const wildwaysHistoryLabel = { en: 'Wildways replays', de: 'Wildways-Wiederholungen', vi: 'Xem lại ván Wildways' };
 
 export function useWildwaysHistoryAccess() {

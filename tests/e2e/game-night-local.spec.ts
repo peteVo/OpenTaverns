@@ -4,7 +4,7 @@ import {nextBotAction as nextMosaicMove} from '@opentaverns/mosaic/simulate';
 
 const preview=process.env.OPENTAVERNS_DISABLE_GAME_NIGHT!=='1';
 const uiPreview=process.env.VITE_DISABLE_GAME_NIGHT!=='1';
-const replayPreview=process.env.VITE_MOSAIC_REPLAY_PREVIEW==='1'&&process.env.OPENTAVERNS_MOSAIC_REPLAY_PREVIEW==='1';
+const replayPreview=preview&&uiPreview&&process.env.VITE_DISABLE_HISTORY!=='1'&&process.env.OPENTAVERNS_DISABLE_HISTORY!=='1'&&process.env.VITE_MOSAIC_REPLAY_PREVIEW!=='0'&&process.env.OPENTAVERNS_MOSAIC_REPLAY_PREVIEW!=='0';
 const launchPreview=preview&&process.env.OPENTAVERNS_PARTY_LAUNCH_PREVIEW!=='0';
 const endpoint='/api/parties';
 const call=(page:Page,path:string,body?:object)=>page.evaluate(async({path,body})=>{

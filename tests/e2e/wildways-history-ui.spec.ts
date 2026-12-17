@@ -2,9 +2,10 @@ import { expect, test, type Page } from '@playwright/test';
 import type { Action, View } from '@opentaverns/wildways';
 import { nextBotAction } from '@opentaverns/wildways/simulate';
 
-const enabled = process.env.VITE_WILDWAYS_HISTORY_PREVIEW === '1' && process.env.VITE_GAME_NIGHT_PREVIEW === '1' &&
-  process.env.OPENTAVERNS_WILDWAYS_HISTORY_PREVIEW === '1' && process.env.OPENTAVERNS_PARTY_LOCAL_PREVIEW === '1' &&
-  process.env.OPENTAVERNS_PARTY_LAUNCH_PREVIEW === '1';
+const enabled = process.env.VITE_DISABLE_HISTORY !== '1' && process.env.OPENTAVERNS_DISABLE_HISTORY !== '1' &&
+  process.env.VITE_DISABLE_GAME_NIGHT !== '1' && process.env.OPENTAVERNS_DISABLE_GAME_NIGHT !== '1' &&
+  process.env.OPENTAVERNS_PARTY_LAUNCH_PREVIEW !== '0' &&
+  process.env.VITE_WILDWAYS_HISTORY_PREVIEW !== '0' && process.env.OPENTAVERNS_WILDWAYS_HISTORY_PREVIEW !== '0';
 
 const call = (page: Page, path: string, body?: object) => page.evaluate(async ({ path, body }) => {
   const response = await fetch(path, body === undefined ? undefined : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });

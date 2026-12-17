@@ -2,9 +2,10 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { Action, Mark, View } from '@opentaverns/cipher/client';
 import { ClubPreferenceControls, useClubPreferences } from './ClubPreferences';
 import { cipherText } from './cipher-text';
+import { historyOn } from './history-flags';
 import './cipher.css';
 
-const Replay = import.meta.env.VITE_CIPHER_REPLAY_PREVIEW==='1' ? lazy(()=>import('./CipherReplay')) : null;
+const Replay = historyOn(import.meta.env.VITE_CIPHER_REPLAY_PREVIEW) ? lazy(()=>import('./CipherReplay')) : null;
 
 type Props = { room:{code:string,cipherReplayAvailable?:boolean,game:View|null,self:string|null,matchId:string,partyId?:string,isHost:boolean}, send:(action:Action)=>void, rematch:()=>void,error:string };
 const stamp:Record<Mark,string> = { amber:'☀',indigo:'◆',neutral:'○',trap:'×' };

@@ -1,9 +1,10 @@
 import { useEffect,useState } from 'react';
-export const tidecallScorecardBuild=import.meta.env.VITE_TIDECALL_SCORECARD_PREVIEW==='1'&&import.meta.env.VITE_GAME_NIGHT_PREVIEW==='1';
+import { partyHistoryOn } from './history-flags';
+export const tidecallScorecardBuild=partyHistoryOn(import.meta.env.VITE_TIDECALL_SCORECARD_PREVIEW);
 export function useTidecallScorecardAccess(){
   const [enabled,setEnabled]=useState(false);
   useEffect(()=>{
-    if(!tidecallScorecardBuild||location.hostname!=='127.0.0.1')return;
+    if(!tidecallScorecardBuild)return;
     const controller=new AbortController();
     fetch('/api/previews/tidecall-scorecard',{cache:'no-store',mode:'same-origin',credentials:'omit',redirect:'error',signal:controller.signal})
       .then(async r=>r.ok&&(await r.json())?.enabled===true)

@@ -55,15 +55,17 @@ function frame(game: Game) {
           id: tickRecord.id,
           round: tickRecord.round,
           tick: tickRecord.tick,
-          movements: tickRecord.movements.map(m => ({
-            seat: numberOf(m.player)!,
-            from: { x: m.from.x, y: m.from.y },
-            to: { x: m.to.x, y: m.to.y },
-            command: m.command,
-            moved: m.moved,
-            reason: m.reason,
-            priority: m.priority,
-          })),
+          movements: tickRecord.movements
+            .map(m => ({
+              seat: numberOf(m.player)!,
+              from: { x: m.from.x, y: m.from.y },
+              to: { x: m.to.x, y: m.to.y },
+              command: m.command,
+              moved: m.moved,
+              reason: m.reason,
+              priority: m.priority,
+            }))
+            .sort((a, b) => a.seat - b.seat),
           parcels: tickRecord.parcels.map(ev => ({
             type: ev.type,
             seat: numberOf(ev.player)!,

@@ -25,9 +25,11 @@ function guest(req:IncomingMessage){
   return secret(token)?token:undefined;
 }
 
-export function createCipherReplayPreview(directory:string,keyInput:string|undefined,otherKeys:string[]){
-  if(!secret(keyInput)||otherKeys.includes(keyInput))throw Error('Local Cipher replay requires a separate 32-byte key.');
-  const key=Buffer.from(keyInput,'base64url'),store=new CipherArchiveStore(directory,key);
+export function createCipherReplayPreview(directory:string,keyInput:string|Buffer|undefined,otherKeys:string[],requestOrigin?:(req:IncomingMessage)=>string|undefined){
+  const parsedKey=keyInput instanceof Buffer ? (keyInput.length===32&&!otherKeys.includes(keyInput.toString('base64url'))?keyInput:null)
+    : (secret(keyInput)&&!otherKeys.includes(keyInput)?Buffer.from(keyInput,'base64url'):null);
+  if(!parsedKey)throw Error('Local Cipher replay requires a separate 32-byte key.');
+  const key:Buffer=parsedKey,store=new CipherArchiveStore(directory,key);
   const known=new WeakMap<Room,string>();
   store.prune();
   function members(room:Room){
@@ -76,11 +78,17 @@ export function createCipherReplayPreview(directory:string,keyInput:string|undef
     },
     frame(req:IncomingMessage,res:ServerResponse,url:URL,find:(code:string)=>Room|undefined){
       const route=/^\/api\/previews\/cipher-replay\/([A-Z0-9]{6})\/([a-f0-9]{24})\/(0|[1-9][0-9]{0,2})$/.exec(url.pathname);
-      const host='127.0.0.1:'+req.socket.localPort;
-      if(!route||req.url!==url.pathname||req.method!=='GET'||req.headers.host!==host||req.headers.upgrade||
-         req.socket.localAddress!=='127.0.0.1'||req.socket.remoteAddress!=='127.0.0.1'||
-         Object.keys(req.headers).some(n=>n==='forwarded'||n.startsWith('x-forwarded-'))||
-         (req.headers.origin!==undefined&&req.headers.origin!=='http://'+host))return false;
+      if(!route||req.url!==url.pathname||req.method!=='GET'||req.headers.upgrade)return false;
+      const site=req.headers['sec-fetch-site'];
+      if(requestOrigin){
+        const origin=requestOrigin(req);
+        if(!origin||(site!==undefined&&site!=='same-origin')||(req.headers.origin!==undefined&&req.headers.origin!==origin))return false;
+      }else{
+        const host='127.0.0.1:'+req.socket.localPort;
+        if(req.headers.host!==host||req.socket.localAddress!=='127.0.0.1'||req.socket.remoteAddress!=='127.0.0.1'||
+          Object.keys(req.headers).some(n=>n==='forwarded'||n.startsWith('x-forwarded-'))||
+          (req.headers.origin!==undefined&&req.headers.origin!=='http://'+host))return false;
+      }
       const token=guest(req),room=find(route[1]!);
       if(!token||!room||room.matchId!==route[2])return false;
       const member=currentMember(room,token);

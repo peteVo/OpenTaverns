@@ -2,9 +2,10 @@ import { ClubPreferenceControls, useClubPreferences } from './ClubPreferences';
 import {lazy,Suspense,useEffect,useRef,useState} from 'react';
 import {cardIds,spec,type Action,type Card,type View} from '@opentaverns/guildforge/client';
 import {cardName,text,type Locale} from './guildforge-text';
+import {historyOn} from './history-flags';
 import './guildforge.css';
 
-const Replay=import.meta.env.VITE_GUILDFORGE_REPLAY_PREVIEW==='1'?lazy(()=>import('./GuildforgeReplay')):null;
+const Replay=historyOn(import.meta.env.VITE_GUILDFORGE_REPLAY_PREVIEW)?lazy(()=>import('./GuildforgeReplay')):null;
 
 type Props={
  room:{game:View|null;self:string|null;code:string;matchId:string;spectator:boolean;partyId?:string;isHost:boolean;guildforgeReplayAvailable?:boolean};

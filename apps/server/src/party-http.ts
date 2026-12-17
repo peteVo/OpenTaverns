@@ -80,7 +80,7 @@ export function privatePartyOrigin(development:boolean) {
     if(forwarded.length){
       if(!development||!isLoopbackIp(remote))return;
       const proto=req.headers['x-forwarded-proto'];
-      if(proto!==undefined&&proto!=='http')return;
+      if(proto!=='http'||typeof req.headers['x-forwarded-port']!=='string'||typeof req.headers['x-forwarded-for']!=='string')return;
       const xfHost=req.headers['x-forwarded-host'];
       if(typeof xfHost!=='string'||!/^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d{1,5})?$/i.test(xfHost))return;
       return 'http://'+xfHost.toLowerCase();

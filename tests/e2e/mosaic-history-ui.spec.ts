@@ -2,7 +2,7 @@ import {expect,test} from '@playwright/test';
 
 const party='a'.repeat(48), matchId='b'.repeat(48), base='/api/parties/'+party+'/mosaic-history';
 test.describe('participant Mosaic replay',()=>{
-  test.skip(process.env.OPENTAVERNS_MOSAIC_REPLAY_PREVIEW!=='1');
+  test.skip(process.env.VITE_DISABLE_HISTORY==='1'||process.env.VITE_DISABLE_GAME_NIGHT==='1'||process.env.VITE_MOSAIC_REPLAY_PREVIEW==='0');
   test.use({viewport:{width:320,height:760},...(process.env.OPENTAVERNS_REPLAY_TEST_URL ? {baseURL:process.env.OPENTAVERNS_REPLAY_TEST_URL} : {})});
   test('keyboard stepping, translated board and responsive read-only navigation',async({page})=>{
     const methods:string[]=[];

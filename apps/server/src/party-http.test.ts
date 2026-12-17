@@ -197,6 +197,7 @@ test('privatePartyOrigin permits loopback and private LAN origins while blocking
   expect(prodOrigin(makeReq({remoteAddress:'192.168.1.42',localAddress:'192.168.1.10',localPort:3000},{host:'evil.example:3000'}))).toBeUndefined();
   expect(prodOrigin(makeReq({remoteAddress:'127.0.0.1',localAddress:'127.0.0.1',localPort:3000},{host:'127.0.0.1:3000','x-forwarded-host':'localhost:5173'}))).toBeUndefined();
   expect(prodOrigin(makeReq({remoteAddress:'127.0.0.1',localAddress:'127.0.0.1',localPort:3000},{host:'127.0.0.1:3000','sec-fetch-site':'cross-site'}))).toBeUndefined();
-  expect(devOrigin(makeReq({remoteAddress:'127.0.0.1',localAddress:'127.0.0.1',localPort:3000},{host:'localhost:3000','x-forwarded-host':'localhost:5173','x-forwarded-proto':'http'}))).toBe('http://localhost:5173');
-  expect(devOrigin(makeReq({remoteAddress:'127.0.0.1',localAddress:'127.0.0.1',localPort:3000},{host:'localhost:3000','x-forwarded-host':'evil.example','x-forwarded-proto':'http'}))).toBeUndefined();
+  expect(devOrigin(makeReq({remoteAddress:'127.0.0.1',localAddress:'127.0.0.1',localPort:3000},{host:'localhost:3000','x-forwarded-host':'localhost:5173','x-forwarded-proto':'http','x-forwarded-port':'5173','x-forwarded-for':'127.0.0.1'}))).toBe('http://localhost:5173');
+  expect(devOrigin(makeReq({remoteAddress:'127.0.0.1',localAddress:'127.0.0.1',localPort:3000},{host:'localhost:3000','x-forwarded-host':'localhost:3000'}))).toBeUndefined();
+  expect(devOrigin(makeReq({remoteAddress:'127.0.0.1',localAddress:'127.0.0.1',localPort:3000},{host:'localhost:3000','x-forwarded-host':'evil.example','x-forwarded-proto':'http','x-forwarded-port':'5173','x-forwarded-for':'127.0.0.1'}))).toBeUndefined();
 });

@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
-export const starloomHistoryBuild=import.meta.env.VITE_STARLOOM_HISTORY_PREVIEW==='1'&&import.meta.env.VITE_GAME_NIGHT_PREVIEW==='1';
+import {partyHistoryOn} from './history-flags';
+export const starloomHistoryBuild=partyHistoryOn(import.meta.env.VITE_STARLOOM_HISTORY_PREVIEW);
 export const starloomHistoryLabel={en:'Starloom replays',de:'Starloom-Wiederholungen',vi:'Xem lại ván Starloom'};
 export function useStarloomHistoryAccess(){
   const [enabled,setEnabled]=useState<boolean|null>(starloomHistoryBuild?null:false);

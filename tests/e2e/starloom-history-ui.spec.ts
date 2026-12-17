@@ -2,8 +2,10 @@ import {expect,test,type Page} from '@playwright/test';
 import type {Action,View} from '@opentaverns/starloom';
 import {nextBotAction} from '@opentaverns/starloom/simulate';
 
-const enabled=process.env.VITE_STARLOOM_HISTORY_PREVIEW==='1'&&process.env.VITE_GAME_NIGHT_PREVIEW==='1'&&
- process.env.OPENTAVERNS_STARLOOM_HISTORY_PREVIEW==='1'&&process.env.OPENTAVERNS_PARTY_LOCAL_PREVIEW==='1'&&process.env.OPENTAVERNS_PARTY_LAUNCH_PREVIEW==='1';
+const enabled=process.env.VITE_DISABLE_HISTORY!=='1'&&process.env.OPENTAVERNS_DISABLE_HISTORY!=='1'&&
+ process.env.VITE_DISABLE_GAME_NIGHT!=='1'&&process.env.OPENTAVERNS_DISABLE_GAME_NIGHT!=='1'&&
+ process.env.OPENTAVERNS_PARTY_LAUNCH_PREVIEW!=='0'&&
+ process.env.VITE_STARLOOM_HISTORY_PREVIEW!=='0'&&process.env.OPENTAVERNS_STARLOOM_HISTORY_PREVIEW!=='0';
 const call=(page:Page,path:string,body?:object)=>page.evaluate(async({path,body})=>{
  const response=await fetch(path,body===undefined?undefined:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
  return {status:response.status,data:response.status===204?null:await response.json()};
@@ -25,8 +27,9 @@ async function act(page:Page,code:string,matchId:string,action:Action){
 
 test('ordinary builds keep the Starloom replay page and data off',async({page})=>{
  test.skip(enabled);
+ const clientEnabled=process.env.VITE_DISABLE_HISTORY!=='1'&&process.env.VITE_DISABLE_GAME_NIGHT!=='1'&&process.env.VITE_STARLOOM_HISTORY_PREVIEW!=='0';
  await page.goto('/starloom-history/'+'a'.repeat(48));
- await expect(page.getByRole('button',{name:'Choose Starloom'})).toBeVisible();
+ if(!clientEnabled)await expect(page.getByRole('button',{name:'Choose Starloom'})).toBeVisible();
  expect((await call(page,'/api/previews/starloom-history')).data).toEqual({enabled:false});
  expect((await call(page,'/api/parties/'+'a'.repeat(48)+'/starloom-history')).status).toBe(404);
 });

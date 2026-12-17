@@ -3,9 +3,9 @@ import {applyAction,createGame,legalShadowMoves,project,type Action,type View} f
 import {nextBotAction} from '@opentaverns/night-transit/simulate';
 import {captureNightHistoryRecipe,projectNightHistoryFrame} from '../../apps/server/src/night-transit-archive';
 
-const flag=process.env.VITE_NIGHT_TRANSIT_HISTORY_PREVIEW==='1';
-const live=process.env.OPENTAVERNS_NIGHT_HISTORY_PREVIEW==='1'&&process.env.OPENTAVERNS_PARTY_LOCAL_PREVIEW==='1'&&
- process.env.OPENTAVERNS_PARTY_LAUNCH_PREVIEW==='1'&&process.env.VITE_GAME_NIGHT_PREVIEW==='1';
+const flag=process.env.VITE_DISABLE_HISTORY!=='1'&&process.env.VITE_DISABLE_GAME_NIGHT!=='1'&&process.env.VITE_NIGHT_TRANSIT_HISTORY_PREVIEW!=='0';
+const live=flag&&process.env.OPENTAVERNS_DISABLE_HISTORY!=='1'&&process.env.OPENTAVERNS_DISABLE_GAME_NIGHT!=='1'&&
+ process.env.OPENTAVERNS_PARTY_LAUNCH_PREVIEW!=='0'&&process.env.OPENTAVERNS_NIGHT_HISTORY_PREVIEW!=='0';
 
 function fixture(matchId:string,completedAt:number,seed=42){
  const seats=[{id:'secret-seat-a',name:'Shadow'},{id:'secret-seat-b',name:'Nguyễn Thu Hà'}],settings={shadowSeat:0,assistance:true};

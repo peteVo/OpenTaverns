@@ -26,7 +26,11 @@ import { wildwaysHistoryLifetimeMs } from './wildways-archive';
 import { ClockworkArchiveStore } from './clockwork-archive-store';
 import { clockworkHistoryLifetimeMs } from './clockwork-archive';
 import { NightTransitArchiveStore, nightHistoryLifetimeMs, nightHistorySeal } from './night-transit-archive-store';
-import { linkedRoomActor, localPartyHandler, privatePartyOrigin, readPartyPreviewKey, resolvePartyIdentityKey, type PartyRoomBridge } from './party-http';
+import { HearthlandsReviewStore, hearthlandsReviewLifetimeMs } from './hearthlands-review-store';
+import { SaigonGridReviewStore, saigonGridReviewLifetimeMs } from './saigon-grid-review-store';
+import { WerewolfReviewStore, werewolfReviewLifetimeMs } from './werewolf-review-store';
+import { resolveHistoryKey } from './history-keys';
+import { linkedRoomActor, localPartyHandler, privatePartyOrigin, resolvePartyIdentityKey, type PartyRoomBridge } from './party-http';
 import { matchesCompletedPartyRoom, matchesPartyRoom, partyLinkSchema, partyRosterDigest, partySeatId, type PartyLink } from './party-room';
 import { getPartyResult } from './party-result';
 import { nextBotAction } from '@opentaverns/hearthlands/simulate';
@@ -102,8 +106,25 @@ const partyPreviewKey = resolvePartyIdentityKey(store.directory, store.adminKey,
   requireConfigured: !!tailnetPilot,
 });
 const partyKeyRaw = partyPreviewKey?.toString('base64url') ?? process.env.OPENTAVERNS_PARTY_IDENTITY_KEY ?? '';
+const historyDisabled = !!tailnetPilot || process.env.OPENTAVERNS_DISABLE_HISTORY === '1';
+const archiveOn = (flag: string | undefined) => !historyDisabled && flag !== '0';
+const otherConfiguredKeys = [
+  store.adminKey,
+  partyKeyRaw,
+  process.env.OPENTAVERNS_NIGHT_HISTORY_KEY ?? '',
+  process.env.OPENTAVERNS_STARLOOM_HISTORY_KEY ?? '',
+  process.env.OPENTAVERNS_WILDWAYS_HISTORY_KEY ?? '',
+  process.env.OPENTAVERNS_CLOCKWORK_HISTORY_KEY ?? '',
+  process.env.OPENTAVERNS_BLACKOUT_RECAP_KEY ?? '',
+  process.env.OPENTAVERNS_TIDECALL_SCORECARD_KEY ?? '',
+  process.env.OPENTAVERNS_CIPHER_REPLAY_KEY ?? '',
+  process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY ?? '',
+];
+function otherKeysExcept(ownEnv: string | undefined) {
+  return otherConfiguredKeys.filter(k => k && k !== ownEnv);
+}
 const mosaicArchive=(()=>{
-  if(!partyPreviewKey||process.env.OPENTAVERNS_MOSAIC_REPLAY_PREVIEW!=='1')return null;
+  if(!partyPreviewKey||!archiveOn(process.env.OPENTAVERNS_MOSAIC_REPLAY_PREVIEW))return null;
   try {
     const archive=new MosaicArchiveStore(store.directory);
     archive.prune();
@@ -111,86 +132,109 @@ const mosaicArchive=(()=>{
   }catch{console.error('Local Mosaic replay storage is unavailable.');return null;}
 })();
 const starloomArchive=(()=>{
-  if(!partyPreviewKey||tailnetPilot||process.env.OPENTAVERNS_STARLOOM_HISTORY_PREVIEW!=='1')return null;
+  if(!partyPreviewKey||!archiveOn(process.env.OPENTAVERNS_STARLOOM_HISTORY_PREVIEW))return null;
   try{
     const raw=process.env.OPENTAVERNS_STARLOOM_HISTORY_KEY;
-    const key=readPartyPreviewKey(true,'1',raw);
-    if(!key||[store.adminKey,partyKeyRaw,process.env.OPENTAVERNS_NIGHT_HISTORY_KEY,
-      process.env.OPENTAVERNS_WILDWAYS_HISTORY_KEY,process.env.OPENTAVERNS_CLOCKWORK_HISTORY_KEY,process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY].includes(raw))throw Error('Separate key required.');
+    const key=resolveHistoryKey(store.directory,'starloom-history',{disabled:false,configuredKey:raw,forbiddenKeys:otherKeysExcept(raw)});
+    if(!key)return null;
     const archive=new StarloomArchiveStore(store.directory,key);
     archive.prune();
     return archive;
   }catch{console.error('Local Starloom history storage is unavailable.');return null;}
 })();
 const wildwaysArchive=(()=>{
-  if(!partyPreviewKey||tailnetPilot||process.env.OPENTAVERNS_WILDWAYS_HISTORY_PREVIEW!=='1')return null;
+  if(!partyPreviewKey||!archiveOn(process.env.OPENTAVERNS_WILDWAYS_HISTORY_PREVIEW))return null;
   try{
     const raw=process.env.OPENTAVERNS_WILDWAYS_HISTORY_KEY;
-    const key=readPartyPreviewKey(true,'1',raw);
-    if(!key||[store.adminKey,partyKeyRaw,process.env.OPENTAVERNS_NIGHT_HISTORY_KEY,
-      process.env.OPENTAVERNS_STARLOOM_HISTORY_KEY,process.env.OPENTAVERNS_CLOCKWORK_HISTORY_KEY,process.env.OPENTAVERNS_BLACKOUT_RECAP_KEY,process.env.OPENTAVERNS_TIDECALL_SCORECARD_KEY,
-      process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY].includes(raw))throw Error('Separate key required.');
+    const key=resolveHistoryKey(store.directory,'wildways-history',{disabled:false,configuredKey:raw,forbiddenKeys:otherKeysExcept(raw)});
+    if(!key)return null;
     const archive=new WildwaysArchiveStore(store.directory,key);
     archive.prune();
     return archive;
   }catch{console.error('Local Wildways history storage is unavailable.');return null;}
 })();
 const clockworkArchive=(()=>{
-  if(!partyPreviewKey||tailnetPilot||process.env.OPENTAVERNS_CLOCKWORK_HISTORY_PREVIEW!=='1')return null;
+  if(!partyPreviewKey||!archiveOn(process.env.OPENTAVERNS_CLOCKWORK_HISTORY_PREVIEW))return null;
   try{
     const raw=process.env.OPENTAVERNS_CLOCKWORK_HISTORY_KEY;
-    const key=readPartyPreviewKey(true,'1',raw);
-    if(!key||[store.adminKey,partyKeyRaw,process.env.OPENTAVERNS_NIGHT_HISTORY_KEY,
-      process.env.OPENTAVERNS_STARLOOM_HISTORY_KEY,process.env.OPENTAVERNS_WILDWAYS_HISTORY_KEY,process.env.OPENTAVERNS_BLACKOUT_RECAP_KEY,process.env.OPENTAVERNS_TIDECALL_SCORECARD_KEY,
-      process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY].includes(raw))throw Error('Separate key required.');
+    const key=resolveHistoryKey(store.directory,'clockwork-history',{disabled:false,configuredKey:raw,forbiddenKeys:otherKeysExcept(raw)});
+    if(!key)return null;
     const archive=new ClockworkArchiveStore(store.directory,key);
     archive.prune();
     return archive;
   }catch{console.error('Local Clockwork Couriers history storage is unavailable.');return null;}
 })();
 const blackoutRecap=(()=>{
-  if(!partyPreviewKey||tailnetPilot||process.env.OPENTAVERNS_BLACKOUT_RECAP_PREVIEW!=='1')return null;
+  if(!partyPreviewKey||!archiveOn(process.env.OPENTAVERNS_BLACKOUT_RECAP_PREVIEW))return null;
   try{
     const raw=process.env.OPENTAVERNS_BLACKOUT_RECAP_KEY;
-    const key=readPartyPreviewKey(true,'1',raw);
-    if(!key||[store.adminKey,partyKeyRaw,process.env.OPENTAVERNS_NIGHT_HISTORY_KEY,
-      process.env.OPENTAVERNS_STARLOOM_HISTORY_KEY,process.env.OPENTAVERNS_WILDWAYS_HISTORY_KEY,process.env.OPENTAVERNS_CLOCKWORK_HISTORY_KEY,process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,
-      process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY].includes(raw))throw Error('Separate key required.');
+    const key=resolveHistoryKey(store.directory,'blackout-recap',{disabled:false,configuredKey:raw,forbiddenKeys:otherKeysExcept(raw)});
+    if(!key)return null;
     const recap=new BlackoutRecapStore(store.directory,key);
     recap.prune();
     return recap;
   }catch{console.error('Local Blackout recap storage is unavailable.');return null;}
 })();
 const tidecallScorecards=(()=>{
-  if(!partyPreviewKey||tailnetPilot||process.env.OPENTAVERNS_TIDECALL_SCORECARD_PREVIEW!=='1')return null;
+  if(!partyPreviewKey||!archiveOn(process.env.OPENTAVERNS_TIDECALL_SCORECARD_PREVIEW))return null;
   try{
-    const raw=process.env.OPENTAVERNS_TIDECALL_SCORECARD_KEY,key=readPartyPreviewKey(true,'1',raw);
-    if(!key||[store.adminKey,partyKeyRaw,process.env.OPENTAVERNS_NIGHT_HISTORY_KEY,
-      process.env.OPENTAVERNS_BLACKOUT_RECAP_KEY,process.env.OPENTAVERNS_STARLOOM_HISTORY_KEY,process.env.OPENTAVERNS_WILDWAYS_HISTORY_KEY,process.env.OPENTAVERNS_CLOCKWORK_HISTORY_KEY,
-      process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY].includes(raw))throw Error('Separate key required.');
+    const raw=process.env.OPENTAVERNS_TIDECALL_SCORECARD_KEY;
+    const key=resolveHistoryKey(store.directory,'tidecall-scorecard',{disabled:false,configuredKey:raw,forbiddenKeys:otherKeysExcept(raw)});
+    if(!key)return null;
     const cards=new TidecallScorecardStore(store.directory,key);
     cards.prune();
     return cards;
   }catch{console.error('Local Tidecall scorecard storage is unavailable.');return null;}
 })();
 const nightArchive=(()=>{
-  if(!partyPreviewKey||process.env.OPENTAVERNS_NIGHT_HISTORY_PREVIEW!=='1')return null;
+  if(!partyPreviewKey||!archiveOn(process.env.OPENTAVERNS_NIGHT_HISTORY_PREVIEW))return null;
   try {
     const raw=process.env.OPENTAVERNS_NIGHT_HISTORY_KEY;
-    const key=readPartyPreviewKey(true,'1',raw);
-    if(!key||[store.adminKey,partyKeyRaw,process.env.OPENTAVERNS_WILDWAYS_HISTORY_KEY,process.env.OPENTAVERNS_CLOCKWORK_HISTORY_KEY,
-      process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY].includes(raw))throw Error('Separate key required.');
+    const key=resolveHistoryKey(store.directory,'night-transit-history',{disabled:false,configuredKey:raw,forbiddenKeys:otherKeysExcept(raw)});
+    if(!key)return null;
     // Party completion receipts use this same seconds-resolution clock.
     const archive=new NightTransitArchiveStore(store.directory,key,{now:()=>Math.floor(Date.now()/1000)*1000});
     archive.prune();
     return archive;
   }catch{console.error('Local Night Transit history storage is unavailable.');return null;}
 })();
+const hearthlandsReviews=(()=>{
+  if(!partyPreviewKey||!archiveOn(process.env.OPENTAVERNS_HEARTHLANDS_REVIEW_PREVIEW))return null;
+  try{
+    const key=resolveHistoryKey(store.directory,'hearthlands-review',{disabled:false,forbiddenKeys:otherConfiguredKeys});
+    if(!key)return null;
+    const reviews=new HearthlandsReviewStore(store.directory,key);
+    reviews.prune();
+    return reviews;
+  }catch{console.error('Local Hearthlands review storage is unavailable.');return null;}
+})();
+const saigonGridReviews=(()=>{
+  if(!partyPreviewKey||!archiveOn(process.env.OPENTAVERNS_SAIGON_GRID_REVIEW_PREVIEW))return null;
+  try{
+    const key=resolveHistoryKey(store.directory,'saigon-grid-review',{disabled:false,forbiddenKeys:otherConfiguredKeys});
+    if(!key)return null;
+    const reviews=new SaigonGridReviewStore(store.directory,key);
+    reviews.prune();
+    return reviews;
+  }catch{console.error('Local Saigon Grid review storage is unavailable.');return null;}
+})();
+const werewolfReviews=(()=>{
+  if(!partyPreviewKey||!archiveOn(process.env.OPENTAVERNS_WEREWOLF_REVIEW_PREVIEW))return null;
+  try{
+    const key=resolveHistoryKey(store.directory,'werewolf-review',{disabled:false,forbiddenKeys:otherConfiguredKeys});
+    if(!key)return null;
+    const reviews=new WerewolfReviewStore(store.directory,key);
+    reviews.prune();
+    return reviews;
+  }catch{console.error('Local Werewolf review storage is unavailable.');return null;}
+})();
 const cipherReplayPreview=(()=>{
-  if(!newGamesEnabled||process.env.OPENTAVERNS_CIPHER_REPLAY_PREVIEW!=='1')return null;
+  if(!newGamesAllowed||!archiveOn(process.env.OPENTAVERNS_CIPHER_REPLAY_PREVIEW))return null;
   try {
-    return createCipherReplayPreview(store.directory,process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,
-      [store.adminKey,partyKeyRaw]);
+    const raw=process.env.OPENTAVERNS_CIPHER_REPLAY_KEY;
+    const key=resolveHistoryKey(store.directory,'cipher-replay',{disabled:false,configuredKey:raw,forbiddenKeys:otherKeysExcept(raw)});
+    if(!key)return null;
+    return createCipherReplayPreview(store.directory,key,otherKeysExcept(raw),partyOrigin);
   }catch{console.error('Local Cipher replay storage is unavailable.');return null;}
 })();
 const cipherReplayRoom=(room:Room)=>room.gameId==='cipher'&&room.game ? room as Room & {game:cipher.Game} : undefined;
@@ -199,9 +243,21 @@ function archiveCipher(room:Room){
   if(!candidate)return;
   try{cipherReplayPreview?.archive(candidate);}catch{/* A private archive failure must not undo the committed game. */}
 }
-const guildforgeReplayPreview=createGuildforgeReplayPreview(store.directory,{development:newGamesEnabled,
-  enabled:process.env.OPENTAVERNS_GUILDFORGE_REPLAY_PREVIEW,keyInput:process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY,
-  otherKeys:[store.adminKey,partyKeyRaw,process.env.OPENTAVERNS_CIPHER_REPLAY_KEY??'']});
+const guildforgeReplayKey=(()=>{
+  if(!newGamesAllowed||!archiveOn(process.env.OPENTAVERNS_GUILDFORGE_REPLAY_PREVIEW))return null;
+  try{
+    const raw=process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY;
+    return resolveHistoryKey(store.directory,'guildforge-replay',{disabled:false,configuredKey:raw,forbiddenKeys:otherKeysExcept(raw)});
+  }catch{return null;}
+})();
+const guildforgeReplayPreview=createGuildforgeReplayPreview(store.directory,{
+  development:!!guildforgeReplayKey,
+  enabled:'1',
+  keyInput:process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY,
+  key:guildforgeReplayKey,
+  otherKeys:otherKeysExcept(process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY),
+  requestOrigin:partyOrigin,
+});
 const guildforgeReplayRoom=(room:Room)=>room.gameId==='guildforge'&&room.game ? room as Room & {game:guild.Game} : undefined;
 function prepareGuildforgeReplay(room:Room){
   const candidate=guildforgeReplayRoom(room);
@@ -487,6 +543,25 @@ const partyRooms: PartyRoomBridge = {
         Buffer.from(s.token,'base64url').toString('base64url')!==s.token||partySeatId(launchId,s.token)!==s.id))return;
       try{blackoutRecap.save(partyId,entry.matchId,entry.completedAt,game,room.seats.map(s=>({seatId:s.id,memberId:s.token!})));}
       catch{/* Recaps never block a completed party or startup. */}
+      return;
+    }
+
+    if(entry.gameId==='hearthlands'||entry.gameId==='saigon-grid'||entry.gameId==='werewolf'){
+      const reviewStore=entry.gameId==='hearthlands'?hearthlandsReviews:entry.gameId==='saigon-grid'?saigonGridReviews:werewolfReviews;
+      const lifetime=entry.gameId==='hearthlands'?hearthlandsReviewLifetimeMs:entry.gameId==='saigon-grid'?saigonGridReviewLifetimeMs:werewolfReviewLifetimeMs;
+      if(!reviewStore||Date.now()-entry.completedAt>=lifetime)return;
+      const room=rooms.get(entry.roomCode),game=room?.game;
+      if(!room?.partyLink||room.debugSeed||game?.phase!=='GAME_OVER'||!matchesCompletedPartyRoom(partyId,entry,room))return;
+      const {launchId}=room.partyLink;
+      try{
+        if(JSON.stringify(getPartyResult(entry.gameId,game as never))!==JSON.stringify(entry.result)||room.seats.some(s=>s.bot||
+          !s.token||!/^[-_A-Za-z0-9]{43}$/.test(s.token)||Buffer.from(s.token,'base64url').toString('base64url')!==s.token||
+          partySeatId(launchId,s.token)!==s.id))return;
+        const seats=room.seats.map(s=>({seatId:s.id,memberId:s.token!}));
+        if(entry.gameId==='hearthlands')hearthlandsReviews!.save(partyId,entry.matchId,entry.completedAt,game as Game,seats);
+        else if(entry.gameId==='saigon-grid')saigonGridReviews!.save(partyId,entry.matchId,entry.completedAt,game as grid.Game,seats);
+        else werewolfReviews!.save(partyId,entry.matchId,entry.completedAt,game as werewolf.Game,seats);
+      }catch{/* Recap failure never interrupts gameplay or the saved party result. */}
       return;
     }
 
@@ -876,7 +951,7 @@ function serveNightHistory(req:IncomingMessage,res:ServerResponse) {
     (site!==undefined&&site!=='same-origin')||(origin===undefined&&site!=='same-origin')||
     ['host','origin','cookie','sec-fetch-site'].some(n=>names.filter(k=>k===n).length>1))return absent();
   const [,partyId,matchId,frame]=match;
-  const actor=linkedRoomActor(req,partyPreviewKey,partyId!);
+  const actor=linkedRoomActor(req,partyPreviewKey,partyId!,partyOrigin);
   if(!actor)return absent();
   try{
     if(!partyApi.asyncParty(partyId!,actor)?.member)return absent();
@@ -899,7 +974,7 @@ function serveHistoryEndpoint(req:IncomingMessage,res:ServerResponse,archive:His
     (site!==undefined&&site!=='same-origin')||(origin===undefined&&site!=='same-origin')||
     ['host','origin','cookie','sec-fetch-site'].some(n=>names.filter(k=>k===n).length>1))return absent();
   const [,partyId,matchId,frame]=match;
-  const actor=linkedRoomActor(req,partyPreviewKey,partyId!);
+  const actor=linkedRoomActor(req,partyPreviewKey,partyId!,partyOrigin);
   if(!actor)return absent();
   try{
     if(!partyApi.asyncParty(partyId!,actor)?.member)return absent();
@@ -931,7 +1006,7 @@ function serveBlackoutRecap(req:IncomingMessage,res:ServerResponse){
     (site!==undefined&&site!=='same-origin')||(origin===undefined&&site!=='same-origin')||
     ['host','origin','cookie','sec-fetch-site'].some(n=>names.filter(k=>k===n).length>1))return absent();
   const [,partyId,matchId,step]=match;
-  const actor=linkedRoomActor(req,partyPreviewKey,partyId!);
+  const actor=linkedRoomActor(req,partyPreviewKey,partyId!,partyOrigin);
   if(!actor)return absent();
   try{
     const party=partyApi.asyncParty(partyId!,actor);
@@ -954,12 +1029,38 @@ function serveTidecallScorecard(req:IncomingMessage,res:ServerResponse){
     (site!==undefined&&site!=='same-origin')||(origin===undefined&&site!=='same-origin')||
     ['host','origin','cookie','sec-fetch-site'].some(n=>names.filter(k=>k===n).length>1))return absent();
   const [,partyId,matchId]=match;
-  const actor=linkedRoomActor(req,partyPreviewKey,partyId!);
+  const actor=linkedRoomActor(req,partyPreviewKey,partyId!,partyOrigin);
   if(!actor)return absent();
   try{
     const party=partyApi.asyncParty(partyId!,actor);
     if(!party?.member||!party.players.some(p=>p.id===actor))return absent();
     const result=matchId?tidecallScorecards.scorecard(partyId!,matchId,actor):{matches:tidecallScorecards.list(partyId!,actor)};
+    if(!result)return absent();
+    send(res,200,result);return true;
+  }catch{return absent();}
+}
+type PartyReviewView = { list(partyId: string, memberId: string): unknown; review(partyId: string, matchId: string, memberId: string): unknown };
+const partyReviewPath=/^\/api\/parties\/([a-f0-9]{48})\/(hearthlands|saigon-grid|werewolf)-review(?:\/([a-f0-9]{24}))?$/;
+function servePartyReview(req:IncomingMessage,res:ServerResponse){
+  const raw=req.url??'';
+  if(!/^\/api\/parties\/[a-f0-9]{48}\/(?:hearthlands|saigon-grid|werewolf)-review(?:[/?]|$)/.test(raw))return false;
+  res.setHeader('Cross-Origin-Resource-Policy','same-origin');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  const absent=()=>{send(res,404,{error:'Recap not found.'});return true;};
+  const match=partyReviewPath.exec(raw),names=req.rawHeaders.filter((_,i)=>!(i%2)).map(k=>k.toLowerCase());
+  const site=req.headers['sec-fetch-site'], origin=req.headers.origin;
+  if(!match||req.method!=='GET'||req.headers.upgrade||
+    (site!==undefined&&site!=='same-origin')||(origin===undefined&&site!=='same-origin')||
+    ['host','origin','cookie','sec-fetch-site'].some(n=>names.filter(k=>k===n).length>1))return absent();
+  const [,partyId,slug,matchId]=match;
+  const storeForSlug:PartyReviewView|null=slug==='hearthlands'?hearthlandsReviews:slug==='saigon-grid'?saigonGridReviews:werewolfReviews;
+  if(!storeForSlug)return absent();
+  const actor=linkedRoomActor(req,partyPreviewKey,partyId!,partyOrigin);
+  if(!actor)return absent();
+  try{
+    const party=partyApi.asyncParty(partyId!,actor);
+    if(!party?.member||!party.players.some(p=>p.id===actor))return absent();
+    const result=matchId?storeForSlug.review(partyId!,matchId,actor):{matches:storeForSlug.list(partyId!,actor)};
     if(!result)return absent();
     send(res,200,result);return true;
   }catch{return absent();}
@@ -979,7 +1080,7 @@ const server = createServer(async (req, res) => {
       return send(res, 404, { error: 'Not found.' });
     }
   }
-  if(serveNightHistory(req,res)||serveStarloomHistory(req,res)||serveWildwaysHistory(req,res)||serveClockworkHistory(req,res)||serveBlackoutRecap(req,res)||serveTidecallScorecard(req,res))return;
+  if(serveNightHistory(req,res)||serveStarloomHistory(req,res)||serveWildwaysHistory(req,res)||serveClockworkHistory(req,res)||serveBlackoutRecap(req,res)||serveTidecallScorecard(req,res)||servePartyReview(req,res))return;
   if(handleGuildforgeReplayPreview(guildforgeReplayPreview,req,res,code=>{const room=rooms.get(code);return room&&guildforgeReplayRoom(room);}))return;
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   if (url.pathname === '/api/capabilities') {
@@ -1020,6 +1121,11 @@ const server = createServer(async (req, res) => {
     if(req.url!==url.pathname)return send(res,404,{error:'Replay not found.'});
     return send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:!!nightArchive}:{error:'Method not allowed.'});
   }
+  if(url.pathname==='/api/previews/hearthlands-review'||url.pathname==='/api/previews/saigon-grid-review'||url.pathname==='/api/previews/werewolf-review'){
+    if(req.url!==url.pathname)return send(res,404,{error:'Recap not found.'});
+    const enabled=url.pathname.endsWith('hearthlands-review')?!!hearthlandsReviews:url.pathname.endsWith('saigon-grid-review')?!!saigonGridReviews:!!werewolfReviews;
+    return send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled}:{error:'Method not allowed.'});
+  }
   if(url.pathname==='/api/previews/mosaic-replay') {send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:!!mosaicArchive}:{error:'Method not allowed.'});return;}
   const replay=replayPath.exec(url.pathname);
   const statsParty=url.pathname.match(/^\/api\/parties\/([a-f0-9]{48})\/mosaic-history\/stats$/)?.[1];
@@ -1029,7 +1135,7 @@ const server = createServer(async (req, res) => {
     const hidden={error:'Replay not found.'};
     const partyId=statsParty??replay?.[1];
     if(!partyId||!mosaicArchive||req.method!=='GET'||req.url!==url.pathname)return send(res,404,hidden);
-    const actor=linkedRoomActor(req,partyPreviewKey,partyId);
+    const actor=linkedRoomActor(req,partyPreviewKey,partyId,partyOrigin);
     if(!actor)return send(res,404,hidden);
     try {
       if(statsParty)return send(res,200,mosaicArchive.stats(actor));
@@ -1190,7 +1296,7 @@ server.on('upgrade', (req, socket, head) => {
     ws.on('close', () => { sockets.delete(ws); if (room.controllers.get(sessionToken) === ws) { const next = [...sockets].at(-1); if (next) room.controllers.set(sessionToken, next); else room.controllers.delete(sessionToken); } if (!sockets.size) { room.sockets.delete(sessionToken); reconnect(room, sessionToken, false); } });
   });
 });
-const previewLoopbackOnly = process.env.OPENTAVERNS_PARTY_LOCAL_PREVIEW === '1' || newGamesEnabled || !!nightArchive || !!starloomArchive || !!wildwaysArchive || !!clockworkArchive || !!blackoutRecap || !!tidecallScorecards || !!mosaicArchive || !!asyncStore || !!cipherReplayPreview || !!guildforgeReplayPreview;
+const previewLoopbackOnly = process.env.OPENTAVERNS_PARTY_LOCAL_PREVIEW === '1' || newGamesEnabled || !!asyncStore;
 if (tailnetPilot) server.listen(tailnetPilot.socketPath, () => { console.log('Private Game Night pilot listening on its Unix socket.'); });
 else server.listen(port, loopbackOnly || previewLoopbackOnly ? '127.0.0.1' : '0.0.0.0', () => { console.log(`OpenTaverns server listening on http://localhost:${port}`); console.log(`Host management (private): http://localhost:${port}/manage#key=${encodeURIComponent(store.adminKey)}`); console.log(`Table storage: ${store.directory} (${rooms.size} restored)`); });
 if(asyncStore&&process.env.OPENTAVERNS_ASYNC_MOSAIC_TIMER_PREVIEW==='1'){
@@ -1221,6 +1327,9 @@ const replayArchives = [
   {archive:clockworkArchive,label:'Clockwork Couriers'},
   {archive:blackoutRecap,label:'Blackout'},
   {archive:tidecallScorecards,label:'Tidecall'},
+  {archive:hearthlandsReviews,label:'Hearthlands'},
+  {archive:saigonGridReviews,label:'Saigon Grid'},
+  {archive:werewolfReviews,label:'Werewolf'},
   {archive:cipherReplayPreview,label:'Cipher'},
   {archive:guildforgeReplayPreview,label:'Guildforge'},
 ].filter(entry=>entry.archive!=null);

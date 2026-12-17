@@ -16,10 +16,12 @@ import { clockworkHistoryLabel, useClockworkHistoryAccess } from './clockwork-hi
 import { tidecallScorecardBuild,useTidecallScorecardAccess } from './tidecall-scorecard-preview';
 import { blackoutRecapBuild, useBlackoutRecapAccess } from './blackout-recap-preview';
 import { nightTransitHistoryLabel, useNightTransitHistoryAccess } from './night-transit-history-preview';
+import { hearthlandsReviewBuild, saigonGridReviewBuild, usePartyReviewAccess, werewolfReviewBuild, type PartyReviewKind } from './party-review-preview';
 import './game-night.css';
 
 const TidecallScorecard=tidecallScorecardBuild?lazy(()=>import('./TidecallScorecard')):null;
 const BlackoutRecap=blackoutRecapBuild?lazy(()=>import('./BlackoutRecap')):null;
+const PartyReviewPanels=(hearthlandsReviewBuild||saigonGridReviewBuild||werewolfReviewBuild)?lazy(()=>import('./PartyReviewPanels')):null;
 
 type PartyView = ReturnType<typeof projectParty> & {
   roomCode?: string | null;
@@ -57,6 +59,7 @@ export default function GameNight() {
   const starloomHistoryAllowed=useStarloomHistoryAccess();
   const wildwaysHistoryAllowed=useWildwaysHistoryAccess();
   const clockworkHistoryAllowed=useClockworkHistoryAccess();
+  const reviewAccess=usePartyReviewAccess();
   const preferences = useClubPreferences();
   const { locale, afterHours } = preferences;
   const text = gameNightText[locale];
@@ -221,6 +224,20 @@ export default function GameNight() {
   const resultRows = party?.history?.slice().reverse().map(({ gameId, result, completedAt }, index) => <li key={`${gameId}-${completedAt}-${index}`}>
     <strong>{gameCatalog[gameId].name}</strong><span>{resultLabel(result)}</span>
   </li>);
+  const hasGame = (id: keyof typeof gameCatalog) => !!party?.history?.some(entry => entry.gameId === id);
+  const replayLinks = party ? [
+    replayAllowed && hasGame('mosaic') && { href: `/mosaic-history/${party.id}`, label: mosaicReplayLabel[locale] },
+    starloomHistoryAllowed && me?.role === 'player' && hasGame('starloom') && { href: `/starloom-history/${party.id}`, label: starloomHistoryLabel[locale] },
+    wildwaysHistoryAllowed && me?.role === 'player' && hasGame('wildways') && { href: `/wildways-history/${party.id}`, label: wildwaysHistoryLabel[locale] },
+    clockworkHistoryAllowed && me?.role === 'player' && hasGame('clockwork-couriers') && { href: `/clockwork-history/${party.id}`, label: clockworkHistoryLabel[locale] },
+    nightHistoryAllowed && hasGame('night-transit') && { href: `/night-transit-history/${party.id}`, label: nightTransitHistoryLabel[locale] },
+  ].filter((item): item is { href: string; label: string } => !!item) : [];
+  const hasTidecallRecap = !!(TidecallScorecard && tidecallScorecardAllowed && me?.role === 'player' && hasGame('tidecall'));
+  const hasBlackoutRecap = !!(BlackoutRecap && blackoutRecapAllowed && me?.role === 'player' && hasGame('blackout'));
+  const reviewKinds: PartyReviewKind[] = PartyReviewPanels && me?.role === 'player'
+    ? (['hearthlands', 'saigon-grid', 'werewolf'] as const).filter(kind => reviewAccess[kind] && hasGame(kind))
+    : [];
+  const hasRecaps = hasTidecallRecap || hasBlackoutRecap || reviewKinds.length > 0;
   return <main className="club-home night-party" data-theme={afterHours ? 'after-hours' : 'daylight'} lang={locale}>
     <header className="club-masthead">
       <div className="club-header-inner">
@@ -262,13 +279,22 @@ export default function GameNight() {
         {resultRows?.length ? <section className="night-party-results" aria-labelledby="party-results-title">
           <h2 id="party-results-title">{text.results}</h2>
           <ul>{resultRows[0]}</ul>
-          {replayAllowed && party.history?.some(entry=>entry.gameId==='mosaic') && <a className="club-button" href={`/mosaic-history/${party.id}`}>{mosaicReplayLabel[locale]}</a>}
-          {TidecallScorecard && tidecallScorecardAllowed && me.role==='player' && party.history?.some(entry=>entry.gameId==='tidecall') && <Suspense><TidecallScorecard key={party.id} partyId={party.id} locale={locale}/></Suspense>}
-          {BlackoutRecap && blackoutRecapAllowed && me.role==='player' && party.history?.some(entry=>entry.gameId==='blackout') && <Suspense><BlackoutRecap key={party.id} partyId={party.id} locale={locale}/></Suspense>}
-          {starloomHistoryAllowed && me.role==='player' && party.history?.some(entry=>entry.gameId==='starloom') && <a className="club-button" href={`/starloom-history/${party.id}`}>{starloomHistoryLabel[locale]}</a>}
-          {wildwaysHistoryAllowed && me.role==='player' && party.history?.some(entry=>entry.gameId==='wildways') && <a className="club-button" href={`/wildways-history/${party.id}`}>{wildwaysHistoryLabel[locale]}</a>}
-          {clockworkHistoryAllowed && me.role==='player' && party.history?.some(entry=>entry.gameId==='clockwork-couriers') && <a className="club-button" href={`/clockwork-history/${party.id}`}>{clockworkHistoryLabel[locale]}</a>}
-          {nightHistoryAllowed && party.history?.some(entry=>entry.gameId==='night-transit') && <a className="club-button" href={`/night-transit-history/${party.id}`}>{nightTransitHistoryLabel[locale]}</a>}
+          {(replayLinks.length > 0 || hasRecaps) && <nav className="night-party-archive" aria-label={text.archiveNav}>
+            {replayLinks.length > 0 && <div className="night-party-archive-group">
+              <small>{text.replaysHeading}</small>
+              <div className="night-party-archive-items">
+                {replayLinks.map(item => <a key={item.href} className="club-button" href={item.href}>{item.label}</a>)}
+              </div>
+            </div>}
+            {hasRecaps && <div className="night-party-archive-group">
+              <small>{text.recapsHeading}</small>
+              <div className="night-party-archive-items">
+                {hasTidecallRecap && TidecallScorecard && <Suspense><TidecallScorecard key={party.id} partyId={party.id} locale={locale}/></Suspense>}
+                {hasBlackoutRecap && BlackoutRecap && <Suspense><BlackoutRecap key={party.id} partyId={party.id} locale={locale}/></Suspense>}
+                {reviewKinds.map(kind => PartyReviewPanels && <Suspense key={kind}><PartyReviewPanels gameId={kind} partyId={party.id} locale={locale}/></Suspense>)}
+              </div>
+            </div>}
+          </nav>}
           {resultRows.length > 1 && <details><summary>{text.earlierResults}</summary><ul>{resultRows.slice(1)}</ul></details>}
         </section> : null}
         <fieldset className="night-party-layout" disabled={busy || disconnected} aria-busy={busy}>

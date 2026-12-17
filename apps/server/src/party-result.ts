@@ -7,7 +7,7 @@ const teams={
   werewolf:['VILLAGE','WEREWOLVES','LOVERS'],
   cipher:['amber','indigo'],
 } as const;
-const teamNames=[...teams.blackout,...teams['night-transit'],...teams.werewolf] as const;
+const teamNames=[...teams.blackout,...teams['night-transit'],...teams.werewolf,...teams.cipher] as const;
 
 export const partyResultSchema=z.discriminatedUnion('type',[
   z.object({type:z.literal('players'),winners:z.array(z.string().min(1).max(24)).min(1).max(18)}).strict(),

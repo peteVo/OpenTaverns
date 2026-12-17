@@ -12,7 +12,7 @@ export const guildforgeReplaySeal=z.strictObject({binding:digest,completedAt:z.n
 type Seal=z.infer<typeof guildforgeReplaySeal>;
 type Seat={id:string;name:string;token?:string;bot:boolean};
 type Room={code:string;matchId:string;gameId:string;seats:readonly Seat[];game:Game|null;guildforgeReplay?:Seal;partyLink?:unknown};
-type Settings={development:boolean;enabled:string|undefined;keyInput:string|undefined;otherKeys:readonly string[];clock?:()=>number};
+type Settings={development:boolean;enabled:string|undefined;keyInput:string|undefined;key?:Buffer|null;otherKeys:readonly string[];clock?:()=>number;requestOrigin?:(req:IncomingMessage)=>string|undefined};
 
 function secret(value:unknown):value is string {
   return typeof value==='string'&&/^[A-Za-z0-9_-]{43}$/.test(value)&&Buffer.from(value,'base64url').toString('base64url')===value;
@@ -57,9 +57,12 @@ function respond(res:ServerResponse,status:number,body:unknown) {
  * A failure before room commit can leave an unreadable pending record, not
  * a published archive. Never reuse a match ID or decorate a legacy game. */
 export function createGuildforgeReplayPreview(directory:string,settings:Settings) {
-  const {development,enabled,keyInput,otherKeys,clock=Date.now}=settings;
-  if(!development||enabled!=='1'||!secret(keyInput)||otherKeys.includes(keyInput))return undefined;
-  const key=Buffer.from(keyInput,'base64url');
+  const {development,enabled,keyInput,key:directKey,otherKeys,clock=Date.now,requestOrigin}=settings;
+  if(!development||enabled!=='1')return undefined;
+  const parsedKey=directKey instanceof Buffer?(directKey.length===32&&!otherKeys.includes(directKey.toString('base64url'))?directKey:null)
+    :(secret(keyInput)&&!otherKeys.includes(keyInput)?Buffer.from(keyInput,'base64url'):null);
+  if(!parsedKey)return undefined;
+  const key:Buffer=parsedKey;
   let store:GuildforgeArchiveStore;
   try{store=new GuildforgeArchiveStore(directory,key,{now:clock});}catch{return undefined;}
   const archived=new WeakMap<Room,string>();
@@ -133,7 +136,12 @@ export function createGuildforgeReplayPreview(directory:string,settings:Settings
       if(!claims(target))return false;
       const notFound=()=>respond(res,404,{error:'Not found.'});
       const matched=route.exec(target);
-      if(!matched||!localRead(req)||Number(matched[3])>maxReplaySteps)return notFound();
+      const allowedRequest=requestOrigin?(()=>{
+        const origin=requestOrigin(req),site=req.headers['sec-fetch-site'],requestHeader=req.headers.origin;
+        return req.method==='GET'&&!req.headers.upgrade&&!!origin&&(site===undefined||site==='same-origin')&&
+          (requestHeader===undefined||requestHeader===origin);
+      })():localRead(req);
+      if(!matched||!allowedRequest||Number(matched[3])>maxReplaySteps)return notFound();
       const token=guest(req);
       if(!token)return notFound();
       const room=find(matched[1]!);

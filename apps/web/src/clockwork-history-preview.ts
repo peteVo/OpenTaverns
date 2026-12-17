@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { partyHistoryOn } from './history-flags';
 
-export const clockworkHistoryBuild = import.meta.env.VITE_CLOCKWORK_HISTORY_PREVIEW === '1' && import.meta.env.VITE_GAME_NIGHT_PREVIEW === '1';
+export const clockworkHistoryBuild = partyHistoryOn(import.meta.env.VITE_CLOCKWORK_HISTORY_PREVIEW);
 export const clockworkHistoryLabel = { en: 'Clockwork replays', de: 'Clockwork-Wiederholungen', vi: 'Xem lại ván Clockwork' };
 
 export function useClockworkHistoryAccess() {

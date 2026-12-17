@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
-export const mosaicReplayBuild=import.meta.env.VITE_MOSAIC_REPLAY_PREVIEW==='1';
+import {partyHistoryOn} from './history-flags';
+export const mosaicReplayBuild=partyHistoryOn(import.meta.env.VITE_MOSAIC_REPLAY_PREVIEW);
 export const mosaicReplayLabel={en:'Mosaic replays',de:'Mosaic-Wiederholungen',vi:'Xem lại ván Mosaic'};
 export function useMosaicReplayAccess(){
   const [enabled,setEnabled]=useState<boolean|null>(mosaicReplayBuild?null:false);

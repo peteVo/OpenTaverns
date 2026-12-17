@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
+import {partyHistoryOn} from './history-flags';
 
-export const nightTransitHistoryBuild=import.meta.env.VITE_NIGHT_TRANSIT_HISTORY_PREVIEW==='1';
+export const nightTransitHistoryBuild=partyHistoryOn(import.meta.env.VITE_NIGHT_TRANSIT_HISTORY_PREVIEW);
 export const nightTransitHistoryLabel={en:'Night Transit history',de:'Night-Transit-Verlauf',vi:'Lịch sử Night Transit'};
 
 export function useNightTransitHistoryAccess(){

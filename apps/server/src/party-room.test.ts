@@ -74,7 +74,7 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
       stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, PARTY_FIXTURE_CLOCK: testTime, OPENTAVERNS_DATA_DIR: dataDirectory,
         OPENTAVERNS_DISABLE_GAME_NIGHT: preview ? '0' : '1', OPENTAVERNS_PARTY_LAUNCH_PREVIEW: launch ? '1' : '0',
         OPENTAVERNS_MOSAIC_REPLAY_PREVIEW:'1', OPENTAVERNS_PARTY_INBOX_PREVIEW:clock?'1':'',
-        OPENTAVERNS_NIGHT_HISTORY_PREVIEW:history?'1':'',OPENTAVERNS_NIGHT_HISTORY_KEY:historyKeyInput,
+        OPENTAVERNS_NIGHT_HISTORY_PREVIEW:history?'1':'0',OPENTAVERNS_NIGHT_HISTORY_KEY:historyKeyInput,
         OPENTAVERNS_PARTY_IDENTITY_KEY: fixtureKey, OPENTAVERNS_ADMIN_KEY: 'synthetic-admin-fixture-abcdefghijklmnopqrstuvwxyz' },
     });
     server.stderr!.on('data', chunk => { output += chunk.toString(); });
