@@ -1,5 +1,8 @@
 import {randomBytes,timingSafeEqual} from 'node:crypto';
+import {closeSync,constants,fstatSync,fsyncSync,lstatSync,openSync,readdirSync,readSync,renameSync,writeFileSync} from 'node:fs';
 import type {IncomingMessage,ServerResponse} from 'node:http';
+import {isIP} from 'node:net';
+import {join} from 'node:path';
 import {serialize} from 'cookie';
 import {releasedGameIds} from '@opentaverns/game-catalog';
 import {z} from 'zod';
@@ -42,6 +45,59 @@ function guest(req:IncomingMessage):string|undefined {
   if(values.length!==1||!values[0]!.startsWith('ot_session=')||!cookieBytes(raw))throw Error('Invalid guest session.');
   return raw;
 }
+function bareIp(address:string|undefined) {
+  if(!address)return '';
+  return address.startsWith('::ffff:')?address.slice(7):address;
+}
+function isLoopbackIp(ip:string) {
+  return ip==='::1'||(isIP(ip)===4&&ip.startsWith('127.'));
+}
+function isPrivateIp(ip:string) {
+  const family=isIP(ip);
+  if(family===4){
+    const parts=ip.split('.').map(Number);
+    const a=parts[0]!, b=parts[1]!;
+    return a===127||a===10||(a===172&&b>=16&&b<=31)||(a===192&&b===168)||(a===169&&b===254);
+  }
+  if(family===6){
+    const lower=ip.toLowerCase();
+    return lower==='::1'||/^(?:fc|fd)[0-9a-f]{2}:/.test(lower)||/^fe[89ab][0-9a-f]:/.test(lower);
+  }
+  return false;
+}
+function hasHostPort(host:string,base:string,port:number) {
+  return host===`${base}:${port}`||(port===80&&host===base);
+}
+export function privatePartyOrigin(development:boolean) {
+  return (req:IncomingMessage)=>{
+    const remote=bareIp(req.socket.remoteAddress), local=bareIp(req.socket.localAddress), port=req.socket.localPort;
+    if(!remote||!local||!port||!isPrivateIp(remote)||!isPrivateIp(local))return;
+    const site=req.headers['sec-fetch-site'];
+    if(site!==undefined&&(typeof site!=='string'||!['same-origin','none'].includes(site)))return;
+    const headerKeys=Object.keys(req.headers);
+    if(headerKeys.includes('forwarded'))return;
+    const forwarded=headerKeys.filter(key=>key.startsWith('x-forwarded-'));
+    if(forwarded.length){
+      if(!development||!isLoopbackIp(remote))return;
+      const proto=req.headers['x-forwarded-proto'];
+      if(proto!==undefined&&proto!=='http')return;
+      const xfHost=req.headers['x-forwarded-host'];
+      if(typeof xfHost!=='string'||!/^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d{1,5})?$/i.test(xfHost))return;
+      return 'http://'+xfHost.toLowerCase();
+    }
+    const host=req.headers.host;
+    if(typeof host!=='string'||!host)return;
+    const lowerHost=host.toLowerCase();
+    if(isLoopbackIp(remote)&&isLoopbackIp(local)){
+      if(hasHostPort(lowerHost,'127.0.0.1',port)||hasHostPort(lowerHost,'localhost',port)||hasHostPort(lowerHost,'[::1]',port))return 'http://'+lowerHost;
+      return;
+    }
+    const expected=isIP(local)===6?`[${local.toLowerCase()}]`:local;
+    if(hasHostPort(lowerHost,expected,port))return 'http://'+lowerHost;
+    if(new RegExp(`^[a-z0-9-]{1,63}\\.local(?::${port})?$`,'i').test(lowerHost)&&(lowerHost.includes(':')||port===80))return 'http://'+lowerHost;
+    return;
+  };
+}
 function localOrigin(req:IncomingMessage) {
   // Preview only: no proxy, LAN, alternative host, or port alias is trusted.
   if(req.socket.remoteAddress!=='127.0.0.1'||req.socket.localAddress!=='127.0.0.1'||!req.socket.localPort)return;
@@ -63,11 +119,54 @@ export function readPartyPreviewKey(development:boolean,enabled:string|undefined
   if(!value||!cookieBytes(value))throw Error('The local party preview requires a dedicated 32-byte identity key.');
   return Buffer.from(value,'base64url');
 }
+function missing(error:unknown) { return (error as NodeJS.ErrnoException)?.code==='ENOENT'; }
+export function resolvePartyIdentityKey(directory:string,adminKey:string,options:{disabled:boolean;configuredKey?:string;requireConfigured?:boolean}) {
+  if(options.disabled)return null;
+  if(options.configuredKey!==undefined){
+    if(!cookieBytes(options.configuredKey))throw Error(options.requireConfigured?'The pilot requires its own persistent party identity key.':'The local party preview requires a dedicated 32-byte identity key.');
+    return Buffer.from(options.configuredKey,'base64url');
+  }
+  if(options.requireConfigured)throw Error('The pilot requires its own persistent party identity key.');
+  const path=join(directory,'party-identity-key');
+  let fd:number|undefined;
+  try{
+    fd=openSync(path,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
+    const stat=fstatSync(fd);
+    if(!stat.isFile()||stat.size<=0||stat.size>64)throw Error('The saved party identity key is invalid.');
+    const buf=Buffer.alloc(stat.size);
+    let offset=0;
+    while(offset<buf.length){
+      const count=readSync(fd,buf,offset,buf.length-offset,null);
+      if(count<=0)throw Error('The saved party identity key is unreadable.');
+      offset+=count;
+    }
+    const raw=buf.toString('utf8').trim();
+    if(!cookieBytes(raw))throw Error('The saved party identity key is invalid.');
+    const key=Buffer.from(raw,'base64url');
+    if(Buffer.byteLength(adminKey)===43&&cookieBytes(adminKey)&&timingSafeEqual(key,Buffer.from(adminKey,'base64url')))throw Error('The local party preview requires its own identity key.');
+    return key;
+  }catch(error){
+    if(!missing(error))throw error;
+  }finally{ if(fd!==undefined)closeSync(fd); }
+  let hasExternalState=false;
+  try{ lstatSync(join(directory,'party-identity-v1')); hasExternalState=true; }catch(error){ if(!missing(error))throw error; }
+  if(!hasExternalState){
+    try{ hasExternalState=readdirSync(join(directory,'parties')).some(name=>name.endsWith('.json')); }catch(error){ if(!missing(error))throw error; }
+  }
+  if(hasExternalState)throw Error('A configured OPENTAVERNS_PARTY_IDENTITY_KEY is required for this data directory.');
+  let raw=randomBytes(32).toString('base64url');
+  while(raw===adminKey)raw=randomBytes(32).toString('base64url');
+  const temp=join(directory,`.party-identity-key.${randomBytes(8).toString('hex')}.tmp`);
+  const writeFd=openSync(temp,constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|constants.O_NOFOLLOW,0o600);
+  try{ writeFileSync(writeFd,raw); fsyncSync(writeFd); }finally{ closeSync(writeFd); }
+  renameSync(temp,path);
+  return Buffer.from(raw,'base64url');
+}
 
 export type PartyRoomBridge={
   allowLaunch:boolean;
   allocateCode:(reserved:ReadonlySet<string>)=>string;
-  ensurePendingRoom:(snapshot:PartySnapshot)=>void;
+  ensurePendingRoom:(snapshot:PartySnapshot,origin?:string)=>void;
   findMatch:(snapshot:PartySnapshot)=>string|undefined;
   allowAdmission:(roomCode:string)=>void;
   hasCompletedRoom:(partyId:string,entry:PartyHistoryEntry)=>boolean;
@@ -81,10 +180,10 @@ export function localPartyHandler(directory:string,key:Buffer|null,adminKey:stri
   if(key&&Buffer.byteLength(adminKey)===43&&cookieBytes(adminKey)&&timingSafeEqual(key,Buffer.from(adminKey,'base64url')))throw Error('The local party preview requires its own identity key.');
   const store=key?new PartyStore(directory):null;
   if(store&&key)requirePartyKey(directory,key,()=>store.load().length>0);
-  function resolveRoom(snapshot:PartySnapshot) {
+  function resolveRoom(snapshot:PartySnapshot,origin?:string) {
     const reservation=snapshot.reservation;
     if(!store||!rooms||!reservation||reservation.status==='canceled')return;
-    if(reservation.status==='pending')rooms.ensurePendingRoom(snapshot);
+    if(reservation.status==='pending')rooms.ensurePendingRoom(snapshot,origin);
     const matchId=rooms.findMatch(snapshot);
     if(!matchId)return;
     if(reservation.status==='pending')store.settleLaunch(snapshot.party.id,{launchId:reservation.launchId,roomCode:reservation.roomCode},{status:'committed',matchId});
@@ -213,7 +312,7 @@ export function localPartyHandler(directory:string,key:Buffer|null,adminKey:stri
         if(next!==current.party){
           current=store.reserveLaunch(next,{launchId:randomBytes(12).toString('hex'),roomCode:rooms.allocateCode(store.reservedRoomCodes())});
         }
-        resolveRoom(current);
+        resolveRoom(current,origin);
         const saved=store.read(id);
         if(!saved)return reply(res,503,errors.unavailable);
         const projected=view(saved,actor);

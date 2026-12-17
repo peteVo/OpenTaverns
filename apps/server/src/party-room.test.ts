@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { build } from 'esbuild';
 import { expect, test } from 'vitest';
 import { WebSocket } from 'ws';
+import { nextBotAction as nextGuildforgeMove } from '@opentaverns/guildforge/simulate';
 import { nextBotAction as nextMosaicMove } from '@opentaverns/mosaic/simulate';
 import { nextBotAction as nextNightMove } from '@opentaverns/night-transit/simulate';
 import { PartyStore } from './party-store';
@@ -71,7 +72,7 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
     output = '';
     server = spawn(process.execPath, [...(clock?['--import',testClock]:[]),bundle, '--development', '--port=3107', '--loopback'], {
       stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, PARTY_FIXTURE_CLOCK: testTime, OPENTAVERNS_DATA_DIR: dataDirectory,
-        OPENTAVERNS_PARTY_LOCAL_PREVIEW: preview ? '1' : '', OPENTAVERNS_PARTY_LAUNCH_PREVIEW: launch ? '1' : '',
+        OPENTAVERNS_DISABLE_GAME_NIGHT: preview ? '0' : '1', OPENTAVERNS_PARTY_LAUNCH_PREVIEW: launch ? '1' : '0',
         OPENTAVERNS_MOSAIC_REPLAY_PREVIEW:'1', OPENTAVERNS_PARTY_INBOX_PREVIEW:clock?'1':'',
         OPENTAVERNS_NIGHT_HISTORY_PREVIEW:history?'1':'',OPENTAVERNS_NIGHT_HISTORY_KEY:historyKeyInput,
         OPENTAVERNS_PARTY_IDENTITY_KEY: fixtureKey, OPENTAVERNS_ADMIN_KEY: 'synthetic-admin-fixture-abcdefghijklmnopqrstuvwxyz' },
@@ -473,3 +474,149 @@ test('one private party finishes Night Transit and Mosaic through restart, host 
     rmSync(workspace, { recursive: true, force: true });
   }
 }, 40_000);
+
+test('production-mode private Game Night completes Guildforge and Mosaic across restart, cold restore and rollback', async () => {
+  const root = resolve('.test-data');
+  mkdirSync(root, { recursive: true });
+  const workspace = mkdtempSync(join(root, 'party-prod-'));
+  const directory = join(workspace, 'source');
+  const backup = join(workspace, 'backup');
+  const bundle = join(workspace, 'server.mjs');
+  mkdirSync(directory, { mode: 0o700 });
+  const prodOrigin = 'http://127.0.0.1:3117';
+  const sockets = new Set<WebSocket>();
+  let server: ChildProcess | undefined;
+  let output = '';
+
+  async function stop() {
+    if (server?.exitCode === null) {
+      const exited = once(server, 'exit');
+      server.kill();
+      await exited;
+    }
+    for (const socket of sockets) socket.terminate();
+    sockets.clear();
+  }
+  async function start(dir = directory, disableGameNight = false) {
+    output = '';
+    server = spawn(process.execPath, [bundle, '--port=3117', '--loopback'], {
+      stdio: ['ignore', 'ignore', 'pipe'],
+      env: { ...process.env, OPENTAVERNS_DATA_DIR: dir, ...(disableGameNight ? { OPENTAVERNS_DISABLE_GAME_NIGHT: '1' } : {}) },
+    });
+    server.stderr!.on('data', chunk => { output += chunk.toString(); });
+    for (let attempt = 0; attempt < 100; attempt++) {
+      if (server.exitCode !== null) throw Error(output);
+      try { if ((await fetch(`${prodOrigin}/health`)).ok) return; } catch { /* Wait for listen. */ }
+      await delay(50);
+    }
+    throw Error(`Production Game Night server failed to start. ${output}`);
+  }
+  async function call(path: string, cookie = '', data?: object) {
+    const response = await fetch(prodOrigin + path, {
+      method: data ? 'POST' : 'GET',
+      headers: { origin: prodOrigin, ...(cookie ? { cookie } : {}), ...(data ? { 'content-type': 'application/json' } : {}) },
+      body: data ? JSON.stringify(data) : undefined,
+    });
+    return { status: response.status, cookie: response.headers.get('set-cookie')?.split(';')[0], data: await response.text().then(t => t ? JSON.parse(t) : null) };
+  }
+  async function connect(code: string, cookie: string) {
+    const socket = new WebSocket(`${prodOrigin.replace('http', 'ws')}/ws?table=${code}`, { headers: { cookie, origin: prodOrigin } });
+    sockets.add(socket);
+    const [frame] = await once(socket, 'message');
+    return { socket, state: JSON.parse(frame.toString()).state };
+  }
+  async function finish<View>(code: string, playerCookies: string[], choose: (view: View, actor: string) => object | null) {
+    const players = new Map<string, { cookie: string; socket: WebSocket }>();
+    for (const cookie of playerCookies) {
+      const { state, socket } = await connect(code, cookie);
+      players.set(state.self, { cookie, socket });
+    }
+    const roomUrl = `/api/tables/${code}`;
+    let view = (await call(roomUrl, playerCookies[0])).data;
+    for (let turn = 0; turn < 300; turn++) {
+      if (view.game.phase === 'GAME_OVER' || view.game.phase === 'MATCH_OVER') return view.game;
+      const actor = view.game.active;
+      const player = players.get(actor)!;
+      view = (await call(roomUrl, player.cookie)).data;
+      const revision = view.game.revision;
+      const action = choose(view.game, actor);
+      expect(action).toBeTruthy();
+      const accepted = expect.poll(async () => (await call(roomUrl, player.cookie)).data.game.revision).toBeGreaterThan(revision);
+      player.socket.send(JSON.stringify({ type: 'GAME_ACTION', id: crypto.randomUUID(), matchId: view.matchId, expectedRevision: revision, action }));
+      await accepted;
+      view = (await call(roomUrl, player.cookie)).data;
+    }
+    throw Error('Match exceeded turn limit.');
+  }
+
+  try {
+    await build({ entryPoints: ['apps/server/src/index.ts'], bundle: true, platform: 'node', format: 'esm', external: ['ws', 'zod', 'cookie'], outfile: bundle });
+    await start();
+    expect(lstatSync(join(directory, 'party-identity-key')).mode & 0o777).toBe(0o600);
+    const available = await fetch(`${prodOrigin}/api/parties`);
+    expect(available.status).toBe(204);
+    expect(available.headers.get('x-opentaverns-party-launch')).toBe('1');
+
+    const host = await call('/api/parties', '', { name: 'Captain', role: 'player' });
+    expect(host.status).toBe(201);
+    const path = `/api/parties/${host.data.id}`;
+    const invited = await call(`${path}/invite`, host.cookie, {});
+    const guest = await call(`${path}/join`, '', { name: 'Artisan', role: 'player', invite: invited.data.invite });
+    expect(guest.status).toBe(200);
+    const epoch1 = guest.data.epoch;
+    await call(`${path}/command`, host.cookie, { type: 'vote', epoch: epoch1, version: 0, gameId: 'guildforge' });
+    await call(`${path}/command`, host.cookie, { type: 'ready', epoch: epoch1, version: 0, ready: true });
+    await call(`${path}/command`, guest.cookie, { type: 'ready', epoch: epoch1, version: 0, ready: true });
+    const rev1 = (await call(path, host.cookie)).data.revision;
+    const launch1 = await call(`${path}/launch`, host.cookie, { epoch: epoch1, revision: rev1, requestId: 'round-1-guildforge' });
+    expect(launch1.status).toBe(200);
+    const gfCode = launch1.data.roomCode as string;
+    await Promise.all([connect(gfCode, host.cookie!), connect(gfCode, guest.cookie!)]);
+    expect((await call(`/api/tables/${gfCode}/start`, host.cookie, {})).status).toBe(200);
+    await finish(gfCode, [host.cookie!, guest.cookie!], view => nextGuildforgeMove(view as never));
+
+    // Restart mid-session between consecutive games; auto-generated party-identity-key persists cleanly.
+    await stop();
+    await start();
+    const afterGame1 = await call(path, guest.cookie);
+    expect(afterGame1.status).toBe(200);
+    expect(afterGame1.data.history).toHaveLength(1);
+    expect(afterGame1.data.history[0].gameId).toBe('guildforge');
+
+    const epoch2 = afterGame1.data.epoch;
+    await call(`${path}/command`, host.cookie, { type: 'vote', epoch: epoch2, version: 0, gameId: 'mosaic' });
+    await call(`${path}/command`, host.cookie, { type: 'ready', epoch: epoch2, version: 0, ready: true });
+    await call(`${path}/command`, guest.cookie, { type: 'ready', epoch: epoch2, version: 0, ready: true });
+    const rev2 = (await call(path, host.cookie)).data.revision;
+    const launch2 = await call(`${path}/launch`, host.cookie, { epoch: epoch2, revision: rev2, requestId: 'round-2-mosaic' });
+    expect(launch2.status).toBe(200);
+    const mxCode = launch2.data.roomCode as string;
+    await Promise.all([connect(mxCode, host.cookie!), connect(mxCode, guest.cookie!)]);
+    expect((await call(`/api/tables/${mxCode}/start`, host.cookie, {})).status).toBe(200);
+    await finish(mxCode, [host.cookie!, guest.cookie!], (view, actor) => nextMosaicMove(view as never, actor));
+
+    const afterGame2 = await call(path, host.cookie);
+    expect(afterGame2.data.history.map((entry: { gameId: string }) => entry.gameId)).toEqual(['guildforge', 'mosaic']);
+
+    // Cold restore into an isolated fresh directory.
+    await stop();
+    cpSync(directory, backup, { recursive: true, filter: p => !p.endsWith('server.lock') });
+    chmodSync(backup, 0o700);
+    chmodSync(join(backup, 'party-identity-key'), 0o600);
+    await start(backup);
+    const restored = await call(path, guest.cookie);
+    expect(restored.status).toBe(200);
+    expect(restored.data.history).toEqual(afterGame2.data.history);
+
+    // Rollback seals Game Night routes without removing persisted state.
+    await stop();
+    await start(backup, true);
+    expect((await call('/api/parties', host.cookie)).status).toBe(404);
+    expect((await call(path, host.cookie)).status).toBe(404);
+    expect((await call(`/api/tables/${mxCode}`, host.cookie)).status).toBe(404);
+    expect((await call('/api/tables', '', { name: 'Guest', gameId: 'mosaic' })).status).toBe(201);
+  } finally {
+    await stop();
+    rmSync(workspace, { recursive: true, force: true });
+  }
+}, 45_000);

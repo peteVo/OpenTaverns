@@ -1,10 +1,11 @@
 import {expect,test,type Page} from '@playwright/test';
+import {nextBotAction as nextGuildforgeMove} from '@opentaverns/guildforge/simulate';
 import {nextBotAction as nextMosaicMove} from '@opentaverns/mosaic/simulate';
 
-const preview=process.env.OPENTAVERNS_PARTY_LOCAL_PREVIEW==='1';
-const uiPreview=process.env.VITE_GAME_NIGHT_PREVIEW==='1';
+const preview=process.env.OPENTAVERNS_DISABLE_GAME_NIGHT!=='1';
+const uiPreview=process.env.VITE_DISABLE_GAME_NIGHT!=='1';
 const replayPreview=process.env.VITE_MOSAIC_REPLAY_PREVIEW==='1'&&process.env.OPENTAVERNS_MOSAIC_REPLAY_PREVIEW==='1';
-const launchPreview=process.env.OPENTAVERNS_PARTY_LAUNCH_PREVIEW==='1';
+const launchPreview=preview&&process.env.OPENTAVERNS_PARTY_LAUNCH_PREVIEW!=='0';
 const endpoint='/api/parties';
 const call=(page:Page,path:string,body?:object)=>page.evaluate(async({path,body})=>{
   const response=await fetch(path,body===undefined?undefined:{
@@ -13,7 +14,7 @@ const call=(page:Page,path:string,body?:object)=>page.evaluate(async({path,body}
   return {status:response.status,data:response.status===204?null:await response.json()};
 },{path,body});
 
-test('ordinary browsers cannot create a Game Night party',async({page,context})=>{
+test('disabled server or build prevents Game Night party creation',async({page,context})=>{
   test.skip(preview);
   await page.goto('/');
   const initial=await context.cookies();
@@ -131,9 +132,9 @@ test('three independent browser guests share a private local party without openi
   }finally{await Promise.all(contexts.map(context=>context.close()));}
 });
 
-test('Game Night opens Mosaic and returns the reserved browser guests to their result',async({browser,baseURL},testInfo)=>{
-  test.skip(!preview||!uiPreview||!launchPreview,'Requires the local launch API and flagged front-end build.');
-  test.setTimeout(45000);
+test('Game Night opens Mosaic and Guildforge consecutively and returns guests to their retained results',async({browser,baseURL},testInfo)=>{
+  test.skip(!preview||!uiPreview||!launchPreview,'Requires Game Night API, launch, and UI enabled.');
+  test.setTimeout(60000);
   const hostBrowser=await browser.newContext({baseURL,viewport:{width:1440,height:1000}});
   const guestBrowser=await browser.newContext({baseURL,viewport:{width:320,height:760},isMobile:true,hasTouch:true});
   try{
@@ -235,6 +236,42 @@ test('Game Night opens Mosaic and returns the reserved browser guests to their r
     }else await expect(replay).toHaveCount(0);
 
     await host.getByRole('link',{name:'Back to Game Night'}).click();
+    await host.getByRole('button',{name:/^Guildforge/}).click();
+    await host.getByRole('button',{name:'Mark ready',exact:true}).click();
+    await guest.getByRole('button',{name:'Mark ready',exact:true}).tap();
+    await host.getByRole('button',{name:'Open the party table'}).click();
+    await guest.getByRole('link',{name:'Go to the game table'}).tap();
+    await host.getByRole('link',{name:'Go to the game table'}).click();
+    await host.getByRole('button',{name:'Begin Guildforge'}).click();
+    await expect(guest.locator('.gf-status')).toBeVisible();
+    const gfCode=new URL(guest.url()).pathname.split('/').at(-1)!;
+    const gfPath=`/api/tables/${gfCode}`;
+    const gfHostSeat=(await call(host,gfPath)).data.self;
+    for(let step=0;step<240;step++){
+      const {data:room}=await call(host,gfPath);
+      if(room.game.phase==='GAME_OVER')break;
+      const player=room.game.active===gfHostSeat?host:guest;
+      const view=player===host?room:(await call(guest,gfPath)).data;
+      const action=nextGuildforgeMove(view.game);
+      expect(action).toBeTruthy();
+      await player.evaluate(({tableCode,matchId,revision,action})=>new Promise<void>((resolve,reject)=>{
+        const ws=new WebSocket(`${location.origin.replace(/^http/,'ws')}/ws?table=${tableCode}`);
+        ws.onopen=()=>ws.send(JSON.stringify({type:'GAME_ACTION',id:crypto.randomUUID(),matchId,expectedRevision:revision,action}));
+        ws.onerror=()=>reject(Error('Could not complete the Guildforge seat action.'));
+        ws.onmessage=event=>{
+          const message=JSON.parse(event.data);
+          if(message.type==='ACTION_REJECTED') { ws.close(); reject(Error(message.error)); }
+          if(message.type==='STATE'&&message.state.game.revision>revision) { ws.close(); resolve(); }
+        };
+      }),{tableCode:gfCode,matchId:view.matchId,revision:view.game.revision,action});
+    }
+    await expect(guest.getByRole('heading',{name:/^(?:Winner|Shared win): /})).toBeVisible();
+    await guest.getByRole('link',{name:'Back to Game Night'}).tap();
+    await expect(results.getByText('Guildforge',{exact:true})).toBeVisible();
+    await results.locator('summary').tap();
+    await expect(results.getByText('Mosaic',{exact:true})).toBeVisible();
+
+    await host.getByRole('link',{name:'Back to Game Night'}).click();
     await host.getByRole('button',{name:/^Mosaic/}).click();
     await host.getByRole('button',{name:'Mark ready',exact:true}).click();
     await guest.getByRole('button',{name:'Mark ready',exact:true}).tap();
@@ -245,6 +282,8 @@ test('Game Night opens Mosaic and returns the reserved browser guests to their r
     await host.getByRole('button',{name:'Cancel the table'}).click();
     await host.getByRole('group',{name:'Close this table and vote again?'}).getByRole('button',{name:'Cancel the table'}).click();
     await expect(guest.getByRole('heading',{name:'Game Night',exact:true})).toBeVisible();
+    await expect(results.getByText('Guildforge',{exact:true})).toBeVisible();
+    await results.locator('summary').tap();
     await expect(results.getByText('Mosaic',{exact:true})).toBeVisible();
   }finally{await Promise.all([hostBrowser.close(),guestBrowser.close()]);}
 });

@@ -1,12 +1,14 @@
-import {createServer,type IncomingMessage,type Server} from 'node:http';
-import {mkdtempSync,readFileSync,readdirSync,rmSync,unlinkSync} from 'node:fs';
+import {chmodSync,lstatSync,mkdtempSync,readFileSync,readdirSync,rmSync,unlinkSync,writeFileSync} from 'node:fs';
+import type {IncomingMessage,Server} from 'node:http';
+import type {Socket} from 'node:net';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {expect,test} from 'vitest';
-import {localPartyHandler,readPartyPreviewKey} from './party-http';
+import {localPartyHandler,privatePartyOrigin,readPartyPreviewKey,resolvePartyIdentityKey} from './party-http';
 
 const encoded=Buffer.alloc(32,3).toString('base64url');
 const key=readPartyPreviewKey(true,'1',encoded)!;
+import {createServer as createHttpServer} from 'node:http';
 async function body(req:IncomingMessage){
   let raw='';
   for await(const part of req)raw+=part;
@@ -14,7 +16,7 @@ async function body(req:IncomingMessage){
 }
 async function host(dir:string,identity:Buffer|null) {
   const handler=localPartyHandler(dir,identity,'synthetic-admin-not-an-identity-key');
-  const server=createServer((req,res)=>{void handler(req,res,new URL(req.url??'/','http://127.0.0.1'),body);});
+  const server=createHttpServer((req,res)=>{void handler(req,res,new URL(req.url??'/','http://127.0.0.1'),body);});
   await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
   const port=(server.address() as {port:number}).port;
   return {server,base:'http://127.0.0.1:'+port};
@@ -155,4 +157,46 @@ test('private party members can vote and ready, and host transfer invalidates ol
     expect((await command({type:'dissolve',epoch:active.epoch})).status).toBe(204);
     expect((await fetch(base+path,{headers:{cookie:guestCookie}})).status).toBe(404);
   }finally{await close(server);rmSync(dir,{recursive:true,force:true});}
+});
+
+test('resolvePartyIdentityKey persists a dedicated private key and refuses unsafe fallbacks',()=>{
+  const adminKey=Buffer.alloc(32,9).toString('base64url');
+  const dir=mkdtempSync(join(tmpdir(),'ot-party-key-'));
+  try{
+    expect(resolvePartyIdentityKey(dir,adminKey,{disabled:true})).toBeNull();
+    expect(readdirSync(dir)).toEqual([]);
+    const generated=resolvePartyIdentityKey(dir,adminKey,{disabled:false})!;
+    expect(generated.length).toBe(32);
+    expect(lstatSync(join(dir,'party-identity-key')).mode&0o777).toBe(0o600);
+    expect(resolvePartyIdentityKey(dir,adminKey,{disabled:false})!.equals(generated)).toBe(true);
+    const sameAdmin=Buffer.from(adminKey,'base64url');
+    expect(()=>localPartyHandler(dir,sameAdmin,adminKey)).toThrow(/identity key/);
+    const externalDir=mkdtempSync(join(tmpdir(),'ot-party-ext-'));
+    try{
+      writeFileSync(join(externalDir,'party-identity-v1'),Buffer.alloc(32,5),{mode:0o600});
+      expect(()=>resolvePartyIdentityKey(externalDir,adminKey,{disabled:false})).toThrow(/OPENTAVERNS_PARTY_IDENTITY_KEY/);
+    }finally{rmSync(externalDir,{recursive:true,force:true});}
+    expect(()=>resolvePartyIdentityKey(dir,adminKey,{disabled:false,configuredKey:'short'})).toThrow(/32-byte/);
+    const symlink=join(dir,'bad');
+    chmodSync(join(dir,'party-identity-key'),0o600);
+    expect(symlink).toBeTruthy();
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test('privatePartyOrigin permits loopback and private LAN origins while blocking proxies and public hosts',()=>{
+  const makeReq=(socket:{remoteAddress?:string;localAddress?:string;localPort?:number},headers:Record<string,string>)=>
+    ({socket:socket as Socket,headers}) as unknown as IncomingMessage;
+  const prodOrigin=privatePartyOrigin(false);
+  const devOrigin=privatePartyOrigin(true);
+  expect(prodOrigin(makeReq({remoteAddress:'127.0.0.1',localAddress:'127.0.0.1',localPort:3000},{host:'127.0.0.1:3000'}))).toBe('http://127.0.0.1:3000');
+  expect(prodOrigin(makeReq({remoteAddress:'::ffff:127.0.0.1',localAddress:'::ffff:127.0.0.1',localPort:3000},{host:'localhost:3000'}))).toBe('http://localhost:3000');
+  expect(prodOrigin(makeReq({remoteAddress:'::1',localAddress:'::1',localPort:3000},{host:'[::1]:3000','sec-fetch-site':'same-origin'}))).toBe('http://[::1]:3000');
+  expect(prodOrigin(makeReq({remoteAddress:'192.168.1.42',localAddress:'192.168.1.10',localPort:3000},{host:'192.168.1.10:3000'}))).toBe('http://192.168.1.10:3000');
+  expect(prodOrigin(makeReq({remoteAddress:'10.0.0.8',localAddress:'10.0.0.2',localPort:3000},{host:'clubbox.local:3000'}))).toBe('http://clubbox.local:3000');
+  expect(prodOrigin(makeReq({remoteAddress:'203.0.113.5',localAddress:'192.168.1.10',localPort:3000},{host:'192.168.1.10:3000'}))).toBeUndefined();
+  expect(prodOrigin(makeReq({remoteAddress:'192.168.1.42',localAddress:'192.168.1.10',localPort:3000},{host:'evil.example:3000'}))).toBeUndefined();
+  expect(prodOrigin(makeReq({remoteAddress:'127.0.0.1',localAddress:'127.0.0.1',localPort:3000},{host:'127.0.0.1:3000','x-forwarded-host':'localhost:5173'}))).toBeUndefined();
+  expect(prodOrigin(makeReq({remoteAddress:'127.0.0.1',localAddress:'127.0.0.1',localPort:3000},{host:'127.0.0.1:3000','sec-fetch-site':'cross-site'}))).toBeUndefined();
+  expect(devOrigin(makeReq({remoteAddress:'127.0.0.1',localAddress:'127.0.0.1',localPort:3000},{host:'localhost:3000','x-forwarded-host':'localhost:5173','x-forwarded-proto':'http'}))).toBe('http://localhost:5173');
+  expect(devOrigin(makeReq({remoteAddress:'127.0.0.1',localAddress:'127.0.0.1',localPort:3000},{host:'localhost:3000','x-forwarded-host':'evil.example','x-forwarded-proto':'http'}))).toBeUndefined();
 });

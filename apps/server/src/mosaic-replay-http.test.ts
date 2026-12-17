@@ -42,7 +42,7 @@ test('Mosaic replay and async play bind to eligible party seats across process r
     output = '';
     server = spawn(process.execPath, [bundle, '--development', '--port=' + port], {
       stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, OPENTAVERNS_DATA_DIR: directory,
-        OPENTAVERNS_PARTY_LOCAL_PREVIEW: preview ? '1' : '', OPENTAVERNS_PARTY_LAUNCH_PREVIEW: '1', OPENTAVERNS_MOSAIC_REPLAY_PREVIEW: replay ? '1' : '',
+        OPENTAVERNS_DISABLE_GAME_NIGHT: preview ? '0' : '1', OPENTAVERNS_PARTY_LAUNCH_PREVIEW: '1', OPENTAVERNS_MOSAIC_REPLAY_PREVIEW: replay ? '1' : '',
         OPENTAVERNS_ASYNC_MOSAIC_PREVIEW:asynchronous?'1':'',OPENTAVERNS_ASYNC_MOSAIC_TIMER_PREVIEW:timer?'1':'',OPENTAVERNS_PARTY_INBOX_PREVIEW:asynchronous?'1':'',OPENTAVERNS_PARTY_IDENTITY_KEY: fixtureKey, OPENTAVERNS_ADMIN_KEY: 'synthetic-admin-fixture-abcdefghijklmnopqrstuvwxyz' },
     });
     server.stderr!.on('data', chunk => { output += chunk.toString(); });

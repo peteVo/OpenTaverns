@@ -26,7 +26,7 @@ import { wildwaysHistoryLifetimeMs } from './wildways-archive';
 import { ClockworkArchiveStore } from './clockwork-archive-store';
 import { clockworkHistoryLifetimeMs } from './clockwork-archive';
 import { NightTransitArchiveStore, nightHistoryLifetimeMs, nightHistorySeal } from './night-transit-archive-store';
-import { linkedRoomActor, localPartyHandler, readPartyPreviewKey, type PartyRoomBridge } from './party-http';
+import { linkedRoomActor, localPartyHandler, privatePartyOrigin, readPartyPreviewKey, resolvePartyIdentityKey, type PartyRoomBridge } from './party-http';
 import { matchesCompletedPartyRoom, matchesPartyRoom, partyLinkSchema, partyRosterDigest, partySeatId, type PartyLink } from './party-room';
 import { getPartyResult } from './party-result';
 import { nextBotAction } from '@opentaverns/hearthlands/simulate';
@@ -87,14 +87,21 @@ if (process.argv.includes('--check-tailnet-pilot')) {
 const tailnetPilot = readTailnetPilot(process.env, development);
 const pilotOrigin = tailnetPilot ? (req: IncomingMessage) =>
   tailnetPilot.accepts(req, req.headers.upgrade !== undefined) ? tailnetPilot.origin : undefined : undefined;
+const partyOrigin = pilotOrigin ?? privatePartyOrigin(development);
 const loopbackOnly = process.argv.includes('--loopback');
 const newGamesAllowed = process.env.OPENTAVERNS_DISABLE_NEW_GAMES !== '1';
 const newGamesEnabled = development && process.env.OPENTAVERNS_NEW_GAMES_PREVIEW === '1';
 const sealedPreviewCodes = new Set<string>();
 const port = Number(process.argv.find(arg => arg.startsWith('--port='))?.slice(7) || process.env.PORT || 3000);
-const partyPreviewKey = readPartyPreviewKey(development || !!tailnetPilot, tailnetPilot ? '1' : process.env.OPENTAVERNS_PARTY_LOCAL_PREVIEW, process.env.OPENTAVERNS_PARTY_IDENTITY_KEY);
+const gameNightDisabled = !tailnetPilot && process.env.OPENTAVERNS_DISABLE_GAME_NIGHT === '1';
 const store = new TableStore<SavedRoom>(resolve(tailnetPilot?.dataPath || process.env.OPENTAVERNS_DATA_DIR || fileURLToPath(new URL('../../../data', import.meta.url))), process.env.OPENTAVERNS_ADMIN_KEY);
 process.once('exit', () => store.close());
+const partyPreviewKey = resolvePartyIdentityKey(store.directory, store.adminKey, {
+  disabled: gameNightDisabled,
+  configuredKey: process.env.OPENTAVERNS_PARTY_IDENTITY_KEY,
+  requireConfigured: !!tailnetPilot,
+});
+const partyKeyRaw = partyPreviewKey?.toString('base64url') ?? process.env.OPENTAVERNS_PARTY_IDENTITY_KEY ?? '';
 const mosaicArchive=(()=>{
   if(!partyPreviewKey||process.env.OPENTAVERNS_MOSAIC_REPLAY_PREVIEW!=='1')return null;
   try {
@@ -108,7 +115,7 @@ const starloomArchive=(()=>{
   try{
     const raw=process.env.OPENTAVERNS_STARLOOM_HISTORY_KEY;
     const key=readPartyPreviewKey(true,'1',raw);
-    if(!key||[store.adminKey,process.env.OPENTAVERNS_PARTY_IDENTITY_KEY,process.env.OPENTAVERNS_NIGHT_HISTORY_KEY,
+    if(!key||[store.adminKey,partyKeyRaw,process.env.OPENTAVERNS_NIGHT_HISTORY_KEY,
       process.env.OPENTAVERNS_WILDWAYS_HISTORY_KEY,process.env.OPENTAVERNS_CLOCKWORK_HISTORY_KEY,process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY].includes(raw))throw Error('Separate key required.');
     const archive=new StarloomArchiveStore(store.directory,key);
     archive.prune();
@@ -120,7 +127,7 @@ const wildwaysArchive=(()=>{
   try{
     const raw=process.env.OPENTAVERNS_WILDWAYS_HISTORY_KEY;
     const key=readPartyPreviewKey(true,'1',raw);
-    if(!key||[store.adminKey,process.env.OPENTAVERNS_PARTY_IDENTITY_KEY,process.env.OPENTAVERNS_NIGHT_HISTORY_KEY,
+    if(!key||[store.adminKey,partyKeyRaw,process.env.OPENTAVERNS_NIGHT_HISTORY_KEY,
       process.env.OPENTAVERNS_STARLOOM_HISTORY_KEY,process.env.OPENTAVERNS_CLOCKWORK_HISTORY_KEY,process.env.OPENTAVERNS_BLACKOUT_RECAP_KEY,process.env.OPENTAVERNS_TIDECALL_SCORECARD_KEY,
       process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY].includes(raw))throw Error('Separate key required.');
     const archive=new WildwaysArchiveStore(store.directory,key);
@@ -133,7 +140,7 @@ const clockworkArchive=(()=>{
   try{
     const raw=process.env.OPENTAVERNS_CLOCKWORK_HISTORY_KEY;
     const key=readPartyPreviewKey(true,'1',raw);
-    if(!key||[store.adminKey,process.env.OPENTAVERNS_PARTY_IDENTITY_KEY,process.env.OPENTAVERNS_NIGHT_HISTORY_KEY,
+    if(!key||[store.adminKey,partyKeyRaw,process.env.OPENTAVERNS_NIGHT_HISTORY_KEY,
       process.env.OPENTAVERNS_STARLOOM_HISTORY_KEY,process.env.OPENTAVERNS_WILDWAYS_HISTORY_KEY,process.env.OPENTAVERNS_BLACKOUT_RECAP_KEY,process.env.OPENTAVERNS_TIDECALL_SCORECARD_KEY,
       process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY].includes(raw))throw Error('Separate key required.');
     const archive=new ClockworkArchiveStore(store.directory,key);
@@ -146,7 +153,7 @@ const blackoutRecap=(()=>{
   try{
     const raw=process.env.OPENTAVERNS_BLACKOUT_RECAP_KEY;
     const key=readPartyPreviewKey(true,'1',raw);
-    if(!key||[store.adminKey,process.env.OPENTAVERNS_PARTY_IDENTITY_KEY,process.env.OPENTAVERNS_NIGHT_HISTORY_KEY,
+    if(!key||[store.adminKey,partyKeyRaw,process.env.OPENTAVERNS_NIGHT_HISTORY_KEY,
       process.env.OPENTAVERNS_STARLOOM_HISTORY_KEY,process.env.OPENTAVERNS_WILDWAYS_HISTORY_KEY,process.env.OPENTAVERNS_CLOCKWORK_HISTORY_KEY,process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,
       process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY].includes(raw))throw Error('Separate key required.');
     const recap=new BlackoutRecapStore(store.directory,key);
@@ -158,7 +165,7 @@ const tidecallScorecards=(()=>{
   if(!partyPreviewKey||tailnetPilot||process.env.OPENTAVERNS_TIDECALL_SCORECARD_PREVIEW!=='1')return null;
   try{
     const raw=process.env.OPENTAVERNS_TIDECALL_SCORECARD_KEY,key=readPartyPreviewKey(true,'1',raw);
-    if(!key||[store.adminKey,process.env.OPENTAVERNS_PARTY_IDENTITY_KEY,process.env.OPENTAVERNS_NIGHT_HISTORY_KEY,
+    if(!key||[store.adminKey,partyKeyRaw,process.env.OPENTAVERNS_NIGHT_HISTORY_KEY,
       process.env.OPENTAVERNS_BLACKOUT_RECAP_KEY,process.env.OPENTAVERNS_STARLOOM_HISTORY_KEY,process.env.OPENTAVERNS_WILDWAYS_HISTORY_KEY,process.env.OPENTAVERNS_CLOCKWORK_HISTORY_KEY,
       process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY].includes(raw))throw Error('Separate key required.');
     const cards=new TidecallScorecardStore(store.directory,key);
@@ -171,7 +178,7 @@ const nightArchive=(()=>{
   try {
     const raw=process.env.OPENTAVERNS_NIGHT_HISTORY_KEY;
     const key=readPartyPreviewKey(true,'1',raw);
-    if(!key||[store.adminKey,process.env.OPENTAVERNS_PARTY_IDENTITY_KEY,process.env.OPENTAVERNS_WILDWAYS_HISTORY_KEY,process.env.OPENTAVERNS_CLOCKWORK_HISTORY_KEY,
+    if(!key||[store.adminKey,partyKeyRaw,process.env.OPENTAVERNS_WILDWAYS_HISTORY_KEY,process.env.OPENTAVERNS_CLOCKWORK_HISTORY_KEY,
       process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY].includes(raw))throw Error('Separate key required.');
     // Party completion receipts use this same seconds-resolution clock.
     const archive=new NightTransitArchiveStore(store.directory,key,{now:()=>Math.floor(Date.now()/1000)*1000});
@@ -183,7 +190,7 @@ const cipherReplayPreview=(()=>{
   if(!newGamesEnabled||process.env.OPENTAVERNS_CIPHER_REPLAY_PREVIEW!=='1')return null;
   try {
     return createCipherReplayPreview(store.directory,process.env.OPENTAVERNS_CIPHER_REPLAY_KEY,
-      [store.adminKey,process.env.OPENTAVERNS_PARTY_IDENTITY_KEY??'']);
+      [store.adminKey,partyKeyRaw]);
   }catch{console.error('Local Cipher replay storage is unavailable.');return null;}
 })();
 const cipherReplayRoom=(room:Room)=>room.gameId==='cipher'&&room.game ? room as Room & {game:cipher.Game} : undefined;
@@ -194,7 +201,7 @@ function archiveCipher(room:Room){
 }
 const guildforgeReplayPreview=createGuildforgeReplayPreview(store.directory,{development:newGamesEnabled,
   enabled:process.env.OPENTAVERNS_GUILDFORGE_REPLAY_PREVIEW,keyInput:process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY,
-  otherKeys:[store.adminKey,process.env.OPENTAVERNS_PARTY_IDENTITY_KEY??'',process.env.OPENTAVERNS_CIPHER_REPLAY_KEY??'']});
+  otherKeys:[store.adminKey,partyKeyRaw,process.env.OPENTAVERNS_CIPHER_REPLAY_KEY??'']});
 const guildforgeReplayRoom=(room:Room)=>room.gameId==='guildforge'&&room.game ? room as Room & {game:guild.Game} : undefined;
 function prepareGuildforgeReplay(room:Room){
   const candidate=guildforgeReplayRoom(room);
@@ -394,7 +401,7 @@ function viewer(room: Room, sessionToken: string) { return room.seats.find(s => 
 function isHost(room: Room, sessionToken: string) { return room.hostOnly ? room.hostOnly.token === sessionToken : viewer(room, sessionToken)?.id === room.host; }
 function partyRoomSession(req: IncomingMessage, room: Room) {
   if (!room.partyLink || !admittedPartyRooms.has(room)) return;
-  const actor = linkedRoomActor(req, partyPreviewKey, room.partyLink.partyId, pilotOrigin);
+  const actor = linkedRoomActor(req, partyPreviewKey, room.partyLink.partyId, partyOrigin);
   if (actor && (viewer(room, actor) || room.spectators.has(actor))) return actor;
 }
 function makeRoom(config: Pick<Room, 'code' | 'inviteUrl' | 'gameId' | 'host' | 'seats' | 'spectators' | 'seed' | 'debugSeed' | 'pacing'> &
@@ -417,13 +424,13 @@ function armNightHistory(room:Room) {
   catch{/* An ineligible opening simply plays without retained history. */}
 }
 const partyRooms: PartyRoomBridge = {
-  allowLaunch: !!tailnetPilot || process.env.OPENTAVERNS_PARTY_LAUNCH_PREVIEW === '1',
+  allowLaunch: !!tailnetPilot || (!gameNightDisabled && process.env.OPENTAVERNS_PARTY_LAUNCH_PREVIEW !== '0'),
   allocateCode(reserved) {
     let roomCode = code();
     while (sealedPreviewCodes.has(roomCode) || rooms.has(roomCode) || reserved.has(roomCode)) roomCode = code();
     return roomCode;
   },
-  ensurePendingRoom(snapshot) {
+  ensurePendingRoom(snapshot, origin) {
     const {party, reservation} = snapshot;
     const launch = party.launch;
     if (!launch || (isNewGame(launch.gameId) && !newGamesAllowed) || (reservation && sealedPreviewCodes.has(reservation.roomCode)) || reservation?.status !== 'pending' || rooms.has(reservation.roomCode)) return;
@@ -434,7 +441,7 @@ const partyRooms: PartyRoomBridge = {
     const spectators = new Map(launch.lineup.filter(member => member.role === 'spectator').map(member => [member.id,member.name]));
     const captain = launch.lineup.find(member => member.id === launch.hostId)!;
     const host = partySeatId(partyLink.launchId,captain.id);
-    const room = makeRoom({code:reservation.roomCode,inviteUrl:`${tailnetPilot?.origin ?? `http://127.0.0.1:${port}`}/t/${reservation.roomCode}`,gameId:launch.gameId,
+    const room = makeRoom({code:reservation.roomCode,inviteUrl:`${origin ?? tailnetPilot?.origin ?? `http://127.0.0.1:${port}`}/t/${reservation.roomCode}`,gameId:launch.gameId,
       cipherLocale:launch.gameId==='cipher'?'en':undefined,partyLink,host,seats,spectators,hostOnly:captain.role==='spectator'?{id:host,name:captain.name,token:captain.id}:undefined,
       seed:randomInt(0,0x100000000),debugSeed:false,pacing:'RELAXED',
       nightTransitSettings:launch.gameId==='night-transit'?{...night.defaultSettings}:undefined,
@@ -809,7 +816,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
   } catch (error) { send(res, 400, { error: error instanceof z.ZodError ? 'Check the details you entered.' : error instanceof Error ? error.message : 'Request failed.' }); }
 }
 const dist = resolve(fileURLToPath(new URL('../../web/dist', import.meta.url)));
-const partyApi = localPartyHandler(store.directory, partyPreviewKey, store.adminKey, undefined, partyRooms, pilotOrigin);
+const partyApi = localPartyHandler(store.directory, partyPreviewKey, store.adminKey, undefined, partyRooms, partyOrigin);
 const asyncStore=(()=>{
   if(!partyPreviewKey||process.env.OPENTAVERNS_ASYNC_MOSAIC_PREVIEW!=='1')return null;
   try{return new AsyncMatchStore(store.directory);}catch{console.error('Local async Mosaic storage is unavailable.');return null;}
@@ -1183,8 +1190,9 @@ server.on('upgrade', (req, socket, head) => {
     ws.on('close', () => { sockets.delete(ws); if (room.controllers.get(sessionToken) === ws) { const next = [...sockets].at(-1); if (next) room.controllers.set(sessionToken, next); else room.controllers.delete(sessionToken); } if (!sockets.size) { room.sockets.delete(sessionToken); reconnect(room, sessionToken, false); } });
   });
 });
+const previewLoopbackOnly = process.env.OPENTAVERNS_PARTY_LOCAL_PREVIEW === '1' || newGamesEnabled || !!nightArchive || !!starloomArchive || !!wildwaysArchive || !!clockworkArchive || !!blackoutRecap || !!tidecallScorecards || !!mosaicArchive || !!asyncStore || !!cipherReplayPreview || !!guildforgeReplayPreview;
 if (tailnetPilot) server.listen(tailnetPilot.socketPath, () => { console.log('Private Game Night pilot listening on its Unix socket.'); });
-else server.listen(port, loopbackOnly || partyPreviewKey || newGamesEnabled ? '127.0.0.1' : '0.0.0.0', () => { console.log(`OpenTaverns server listening on http://localhost:${port}`); console.log(`Host management (private): http://localhost:${port}/manage#key=${encodeURIComponent(store.adminKey)}`); console.log(`Table storage: ${store.directory} (${rooms.size} restored)`); });
+else server.listen(port, loopbackOnly || previewLoopbackOnly ? '127.0.0.1' : '0.0.0.0', () => { console.log(`OpenTaverns server listening on http://localhost:${port}`); console.log(`Host management (private): http://localhost:${port}/manage#key=${encodeURIComponent(store.adminKey)}`); console.log(`Table storage: ${store.directory} (${rooms.size} restored)`); });
 if(asyncStore&&process.env.OPENTAVERNS_ASYNC_MOSAIC_TIMER_PREVIEW==='1'){
   let after:string|null=null;
   const sweep=()=>{
