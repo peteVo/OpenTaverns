@@ -53,12 +53,17 @@ describe('Game Night party domain',()=>{
     expect(()=>applyPartyCommand(full,'s0',{type:'role',epoch:full.epoch,role:'player'})).toThrow('role is full');
   });
 
-  it('keeps new game previews out of compatible parties and ballots',()=>{
-    const party=join(join(join(create(),'a'),'b'),'c');
-    expect(compatiblePartyGames(party)).toContain('mosaic');
+  it('admits Cipher and Guildforge into compatible Game Night lineups and ballots by seat count',()=>{
+    const three=join(join(create(),'a'),'b');
+    expect(compatiblePartyGames(three)).toContain('guildforge');
+    expect(compatiblePartyGames(three)).not.toContain('cipher');
+    expect(()=>applyPartyCommand(three,'h',{type:'vote',epoch:three.epoch,version:0,gameId:'cipher'})).toThrow('does not fit');
+    const four=join(three,'c');
+    expect(compatiblePartyGames(four)).toContain('mosaic');
     for(const gameId of ['cipher','guildforge'] as const){
-      expect(compatiblePartyGames(party)).not.toContain(gameId);
-      expect(()=>applyPartyCommand(party,'h',{type:'vote',epoch:party.epoch,version:0,gameId})).toThrow('does not fit');
+      expect(compatiblePartyGames(four)).toContain(gameId);
+      const voted=applyPartyCommand(four,'h',{type:'vote',epoch:four.epoch,version:0,gameId});
+      expect(projectParty(voted,'h').self.vote).toBe(gameId);
     }
   });
 
