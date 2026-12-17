@@ -28,7 +28,7 @@ import { ClubLobby, ConnectionNotice } from './ClubLobby';
 import { ClubWordmark, useClubPreferences } from './ClubPreferences';
 import { lobbyText } from './lobby-text';
 import { gameNightEnabled, gameNightLabel, gameNightReturn } from './game-night-preview';
-import { starloomPracticeEnabled, tidecallPracticeEnabled, cipherTutorialEnabled, cipherPracticeEnabled, guildforgePracticeEnabled, guildforgeTutorialEnabled, hearthlandsPracticeEnabled, hearthlandsTutorialEnabled, mosaicPracticeEnabled, saigonGridTutorialEnabled, saigonGridPracticeEnabled, werewolfTutorialEnabled, blackoutTutorialEnabled, blackoutPracticeEnabled, clockworkPracticeEnabled, clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitPracticeEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysPracticeEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
+import { learningDisabled, starloomPracticeEnabled, tidecallPracticeEnabled, cipherTutorialEnabled, cipherPracticeEnabled, guildforgePracticeEnabled, guildforgeTutorialEnabled, hearthlandsPracticeEnabled, hearthlandsTutorialEnabled, mosaicPracticeEnabled, saigonGridTutorialEnabled, saigonGridPracticeEnabled, werewolfTutorialEnabled, blackoutTutorialEnabled, blackoutPracticeEnabled, clockworkPracticeEnabled, clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitPracticeEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysPracticeEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
 
 const sharedLobbies = import.meta.env.VITE_LEGACY_LOBBIES !== '1';
 
@@ -403,6 +403,23 @@ const Lesson = location.pathname === '/learn/mosaic' ? MosaicTutorial
 const lessonLanguage = new URLSearchParams(location.search).get('lang');
 const lessonLocale = lessonLanguage === 'de' || lessonLanguage === 'vi' ? lessonLanguage : 'en';
 const lessonOpening = { en: 'Opening the lesson…', de: 'Die Lektion wird geöffnet…', vi: 'Đang mở bài học…' };
+const werewolfPracticeCopy = {
+  en: { title: 'Werewolf solo practice is unavailable', body: 'Werewolf depends on live group deduction and spoken accusations rather than deterministic solo bots. Play the guided Werewolf lesson or host a live table of 8–18 players.', learn: 'Learn Werewolf', shelf: 'Back to game shelf' },
+  de: { title: 'Keine Werwolf-Soloübung verfügbar', body: 'Werwolf lebt von echter Gruppen-Deduktion und offenen Diskussionen statt vorgefertigter Bots. Nutze die geführte Lektion oder eröffne einen Live-Tisch für 8–18 Personen.', learn: 'Werwolf lernen', shelf: 'Zurück zum Spieleregal' },
+  vi: { title: 'Không có chế độ tập chơi Ma Sói một mình', body: 'Ma Sói dựa vào suy luận và tranh luận trực tiếp giữa người chơi thay vì máy đơn lẻ. Hãy mở bài học hướng dẫn hoặc tạo bàn chơi trực tiếp cho 8–18 người.', learn: 'Học chơi Ma Sói', shelf: 'Quay lại kệ trò chơi' },
+};
+function WerewolfPracticeNotice({ initialLocale }: { initialLocale: 'en' | 'de' | 'vi' }) {
+  const { afterHours, locale } = useClubPreferences(true, initialLocale);
+  const copy = werewolfPracticeCopy[locale];
+  return <main className="club-surface club-table-status" data-theme={afterHours ? 'after-hours' : 'daylight'} lang={locale}>
+    <header className="club-masthead"><div className="club-header-inner"><ClubWordmark/></div></header>
+    <section className="club-opening">
+      <h1>{copy.title}</h1>
+      <p>{copy.body}</p>
+      <p className="club-table-actions">{werewolfTutorialEnabled && <a className="club-button" href={`/learn/werewolf?lang=${locale}`}>{copy.learn}</a>} <a className="club-button" href="/">{copy.shelf}</a></p>
+    </section>
+  </main>;
+}
 
 const inboxPartyId=location.pathname.match(/^\/party-inbox\/([a-f0-9]{48})$/)?.[1];
 const asyncPartyId=location.pathname.match(/^\/async-mosaic\/([a-f0-9]{48})$/)?.[1];
@@ -423,5 +440,6 @@ createRoot(document.getElementById('root')!).render(
     : NightTransitHistory && nightHistoryPartyId ? <Suspense><NightTransitHistoryRoute partyId={nightHistoryPartyId}/></Suspense>
     : GameNight && /^\/game-night(?:\/[a-f0-9]{48})?$/.test(location.pathname) ? <Suspense><GameNight/></Suspense>
     : Lesson ? <Suspense fallback={<p className="ot-loading" role="status" lang={lessonLocale}>{lessonOpening[lessonLocale]}</p>}><Lesson initialLocale={lessonLocale}/></Suspense>
+    : !learningDisabled && location.pathname === '/practice/werewolf' ? <WerewolfPracticeNotice initialLocale={lessonLocale}/>
     : <App/>
 );

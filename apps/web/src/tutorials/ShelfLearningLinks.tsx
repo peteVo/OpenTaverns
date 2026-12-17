@@ -22,16 +22,19 @@ const copy = {
     learn: (name: string) => 'Learn ' + name, blackout: 'Blackout: Seal a response',
     play: (name: string) => 'Practice ' + name + ' solo', short: 'Short guided lesson',
     full: 'Full match against local bots', detective: 'Full pursuit as the Detectives', reader: 'Full match as the field reader',
+    noSoloWerewolf: 'No solo practice — Werewolf relies on live discussion; use the guided lesson or host a live table.',
   },
   de: {
     learn: (name: string) => name + ' lernen', blackout: 'Blackout: Antwort versiegeln',
     play: (name: string) => name + ' allein üben', short: 'Kurze geführte Lektion',
     full: 'Ganze Partie gegen lokale Bots', detective: 'Ganze Verfolgung als Ermittlerteam', reader: 'Ganze Partie als Rateteam',
+    noSoloWerewolf: 'Keine Soloübung — Werwolf lebt von echter Diskussion; nutze die Lektion oder einen Spieltisch.',
   },
   vi: {
     learn: (name: string) => 'Học chơi ' + name, blackout: 'Blackout: Niêm phong phản hồi',
     play: (name: string) => 'Tập chơi ' + name + ' một mình', short: 'Bài học ngắn có hướng dẫn',
     full: 'Chơi trọn ván với máy', detective: 'Chơi trọn ván với vai thám tử', reader: 'Chơi trọn ván với vai người đoán',
+    noSoloWerewolf: 'Chưa có tập chơi một mình — Ma Sói cần thảo luận trực tiếp; hãy mở bài học hoặc tạo bàn chơi.',
   },
 };
 
@@ -48,5 +51,6 @@ export function ShelfLearningLinks({ gameId, locale }: { gameId: GameId; locale:
   return <>
     {lessons[gameId] && link('learn', gameId === 'blackout' ? text.blackout : text.learn(name), text.short)}
     {practice[gameId] && link('practice', text.play(name), gameId === 'night-transit' ? text.detective : gameId === 'cipher' ? text.reader : text.full)}
+    {gameId === 'werewolf' && !practice.werewolf && lessons.werewolf && <p className="edition-learning-note">{text.noSoloWerewolf}</p>}
   </>;
 }

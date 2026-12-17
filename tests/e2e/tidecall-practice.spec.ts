@@ -1,6 +1,6 @@
 import {expect,test} from '@playwright/test';
 
-const enabled=process.env.VITE_TIDECALL_PRACTICE==='1';
+const enabled=process.env.VITE_DISABLE_LEARNING!=='1'&&process.env.VITE_TIDECALL_PRACTICE!=='0';
 test('the default route does not expose Tidecall solo practice',async({page})=>{
  test.skip(enabled);
  await page.goto('/practice/tidecall');

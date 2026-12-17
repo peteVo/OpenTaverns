@@ -12,7 +12,7 @@ const production={
   vi:{draw:'Rút số sản xuất',done:'Đã hoàn thành lượt sản xuất đầu tiên',received:'Vật liệu nhận từ lượt này',total:'Vật liệu của bạn sau sản xuất'},
 };
 
-const preview=process.env.OPENTAVERNS_HEARTHLANDS_PREVIEW==='1';
+const preview=process.env.VITE_DISABLE_LEARNING!=='1'&&process.env.VITE_HEARTHLANDS_TUTORIAL!=='0';
 const route='/learn/hearthlands';
 
 test('Hearthlands lesson is absent from the default build',async({page})=>{

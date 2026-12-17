@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const preview = process.env.OPENTAVERNS_STARLOOM_PREVIEW === '1';
+const preview = process.env.VITE_DISABLE_LEARNING !== '1' && process.env.VITE_STARLOOM_TUTORIAL !== '0';
 const route = '/learn/starloom';
 
 test('Starloom lesson is absent from the default build', async ({ page }) => {

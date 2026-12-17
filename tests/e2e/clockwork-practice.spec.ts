@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const enabled=process.env.VITE_CLOCKWORK_PRACTICE==='1';
+const enabled=process.env.VITE_DISABLE_LEARNING!=='1'&&process.env.VITE_CLOCKWORK_PRACTICE!=='0';
 const practicePath='/practice/clockwork-couriers';
 
 test('the default shelf and direct route keep Clockwork Couriers practice off',async({page})=>{

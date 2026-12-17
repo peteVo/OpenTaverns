@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const preview = process.env.OPENTAVERNS_TIDECALL_PREVIEW === '1';
+const preview = process.env.VITE_DISABLE_LEARNING !== '1' && process.env.VITE_TIDECALL_TUTORIAL !== '0';
 const route = '/learn/tidecall';
 
 test('Tidecall lesson is absent from the default build', async ({ page }) => {

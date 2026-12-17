@@ -3,7 +3,7 @@ import { applyAction,createFixture,nextBotAction,project } from '@opentaverns/ci
 import { cipherText } from '../../apps/web/src/cipher-text';
 import { packs,fold } from '../../packages/cipher/src/packs';
 
-const preview=process.env.VITE_CIPHER_PRACTICE==='1';
+const preview=process.env.VITE_DISABLE_LEARNING!=='1'&&process.env.VITE_CIPHER_PRACTICE!=='0';
 const route='/practice/cipher';
 const fixtureSeats=['amber-writer','indigo-writer','field-reader','indigo-reader'].map(id=>({id,name:id}));
 async function seed(page:Page,key:number){

@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-const active=process.env.VITE_CIPHER_TUTORIAL==='1';
+const active=process.env.VITE_DISABLE_LEARNING!=='1'&&process.env.VITE_CIPHER_TUTORIAL!=='0';
 test.use({hasTouch:true});
 test('the ordinary build does not expose the Cipher lesson',async({page})=>{
   test.skip(active);

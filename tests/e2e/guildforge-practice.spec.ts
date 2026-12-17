@@ -1,15 +1,15 @@
 import {expect,test} from '@playwright/test';
 
-const enabled=process.env.VITE_GUILDFORGE_PRACTICE==='1';
+const enabled=process.env.VITE_DISABLE_LEARNING!=='1'&&process.env.VITE_GUILDFORGE_PRACTICE!=='0';
 test.use({actionTimeout:7000,viewport:{width:320,height:760},hasTouch:true,reducedMotion:'reduce'});
-test('Guildforge solo practice route is off in the ordinary build',async({page})=>{
+test('Guildforge solo practice route is off when disabled',async({page})=>{
   test.skip(enabled);
   await page.goto('/practice/guildforge');
   await expect(page.getByRole('heading',{name:'Guildforge solo practice',exact:true})).toHaveCount(0);
   await expect(page.getByRole('button',{name:'Choose Mosaic',exact:true})).toBeVisible();
 });
 test('Guildforge shelf link follows the practice flag',async({page})=>{
-  test.skip(process.env.VITE_NEW_GAMES_PREVIEW!=='1'||process.env.OPENTAVERNS_NEW_GAMES_PREVIEW!=='1');
+  test.skip(process.env.VITE_DISABLE_NEW_GAMES==='1'||process.env.OPENTAVERNS_DISABLE_NEW_GAMES==='1');
   await page.goto('/');
   await expect(page.getByRole('button',{name:'Choose Guildforge',exact:true})).toBeVisible();
   const link=page.getByRole('link',{name:'Practice Guildforge solo',exact:true});

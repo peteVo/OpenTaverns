@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-const enabled = process.env.OPENTAVERNS_BLACKOUT_PREVIEW === '1';
+const enabled = process.env.VITE_DISABLE_LEARNING !== '1' && process.env.VITE_BLACKOUT_TUTORIAL !== '0';
 const route = '/learn/blackout', label = 'Blackout: Seal a response';
 test('Blackout training dispatch is absent by default', async ({page}) => {
   test.skip(enabled, 'Checks the default-off build.');

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const preview = process.env.OPENTAVERNS_HEARTHLANDS_PRACTICE === '1';
+const preview = process.env.VITE_DISABLE_LEARNING !== '1' && process.env.VITE_HEARTHLANDS_PRACTICE !== '0';
 const route = '/practice/hearthlands';
 
 async function instrumentOfflinePage(page: Page, seedValue: number) {

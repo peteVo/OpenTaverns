@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-const preview = process.env.OPENTAVERNS_TUTORIAL_PREVIEW === '1';
+const preview = process.env.VITE_DISABLE_LEARNING !== '1' && process.env.VITE_MOSAIC_TUTORIAL !== '0';
 
-test('Mosaic lesson is absent from the default build', async ({ page }) => {
+test('Mosaic lesson is absent when learning is disabled', async ({ page }) => {
   test.skip(preview, 'Checks the default-off build.');
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Learn Mosaic' })).toHaveCount(0);

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const preview = process.env.OPENTAVERNS_CLOCKWORK_PREVIEW === '1';
+const preview = process.env.VITE_DISABLE_LEARNING !== '1' && process.env.VITE_CLOCKWORK_TUTORIAL !== '0';
 const route = '/learn/clockwork-couriers';
 
 async function enterProgram(page: Page, commands: readonly string[]) {

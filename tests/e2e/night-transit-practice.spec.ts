@@ -1,6 +1,6 @@
 import {expect,test} from '@playwright/test';
 
-const enabled=process.env.VITE_NIGHT_TRANSIT_PRACTICE==='1';
+const enabled=process.env.VITE_DISABLE_LEARNING!=='1'&&process.env.VITE_NIGHT_TRANSIT_PRACTICE!=='0';
 test.use({viewport:{width:320,height:760},hasTouch:true,reducedMotion:'reduce',actionTimeout:7000});
 test('Night Transit solo practice route and shelf link default off',async({page})=>{
  test.skip(enabled);

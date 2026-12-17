@@ -1,32 +1,96 @@
 import { expect, test } from '@playwright/test';
 
-const mosaicLesson = process.env.VITE_MOSAIC_TUTORIAL === '1', mosaicSolo = process.env.VITE_MOSAIC_PRACTICE === '1';
-const nightSolo = process.env.VITE_NIGHT_TRANSIT_PRACTICE === '1', blackoutLesson = process.env.VITE_BLACKOUT_TUTORIAL === '1';
+const learningDisabled = process.env.VITE_DISABLE_LEARNING === '1';
+const newGamesDisabled = process.env.VITE_DISABLE_NEW_GAMES === '1' || process.env.OPENTAVERNS_DISABLE_NEW_GAMES === '1';
+const on = (flag: string | undefined) => !learningDisabled && flag !== '0';
 
-test('the shelf shows only the learning modes built for a title', async ({ page }) => {
-  await page.goto('/');
-  const mosaic = page.locator('article[data-game="mosaic"]');
-  await expect(mosaic).toBeVisible();
-  for (const [label, enabled] of [['Learn Mosaic', mosaicLesson], ['Practice Mosaic solo', mosaicSolo]] as const) {
-    await expect(mosaic.getByRole('link', { name: label, exact: true })).toHaveCount(enabled ? 1 : 0);
+const titles = [
+  { id: 'mosaic', name: 'Mosaic', practice: 'Full match against local bots' },
+  { id: 'wildways', name: 'Wildways', practice: 'Full match against local bots' },
+  { id: 'clockwork-couriers', name: 'Clockwork Couriers', practice: 'Full match against local bots' },
+  { id: 'starloom', name: 'Starloom', practice: 'Full match against local bots' },
+  { id: 'tidecall', name: 'Tidecall', practice: 'Full match against local bots' },
+  { id: 'night-transit', name: 'Night Transit', practice: 'Full pursuit as the Detectives' },
+  { id: 'hearthlands', name: 'Hearthlands', practice: 'Full match against local bots' },
+  { id: 'saigon-grid', name: 'Saigon Grid', practice: 'Full match against local bots' },
+  { id: 'werewolf', name: 'Werewolf', practice: null },
+  { id: 'blackout', name: 'Blackout', lesson: 'Blackout: Seal a response', practice: 'Full match against local bots' },
+  { id: 'cipher', name: 'Cipher', practice: 'Full match as the field reader' },
+  { id: 'guildforge', name: 'Guildforge', practice: 'Full match against local bots' },
+] as const;
+
+const envKey: Record<(typeof titles)[number]['id'], { lesson: string; practice?: string }> = {
+  mosaic: { lesson: 'VITE_MOSAIC_TUTORIAL', practice: 'VITE_MOSAIC_PRACTICE' },
+  wildways: { lesson: 'VITE_WILDWAYS_TUTORIAL', practice: 'VITE_WILDWAYS_PRACTICE' },
+  'clockwork-couriers': { lesson: 'VITE_CLOCKWORK_TUTORIAL', practice: 'VITE_CLOCKWORK_PRACTICE' },
+  starloom: { lesson: 'VITE_STARLOOM_TUTORIAL', practice: 'VITE_STARLOOM_PRACTICE' },
+  tidecall: { lesson: 'VITE_TIDECALL_TUTORIAL', practice: 'VITE_TIDECALL_PRACTICE' },
+  'night-transit': { lesson: 'VITE_NIGHT_TRANSIT_TUTORIAL', practice: 'VITE_NIGHT_TRANSIT_PRACTICE' },
+  hearthlands: { lesson: 'VITE_HEARTHLANDS_TUTORIAL', practice: 'VITE_HEARTHLANDS_PRACTICE' },
+  'saigon-grid': { lesson: 'VITE_SAIGON_GRID_TUTORIAL', practice: 'VITE_SAIGON_GRID_PRACTICE' },
+  werewolf: { lesson: 'VITE_WEREWOLF_TUTORIAL' },
+  blackout: { lesson: 'VITE_BLACKOUT_TUTORIAL', practice: 'VITE_BLACKOUT_PRACTICE' },
+  cipher: { lesson: 'VITE_CIPHER_TUTORIAL', practice: 'VITE_CIPHER_PRACTICE' },
+  guildforge: { lesson: 'VITE_GUILDFORGE_TUTORIAL', practice: 'VITE_GUILDFORGE_PRACTICE' },
+};
+
+test('the shelf shows the 12 lessons, 11 solo practice modes, and Werewolf limitation (and hides them when disabled)', async ({ page }, info) => {
+  if (learningDisabled) {
+    await page.goto('/');
+    await expect(page.locator('a[href^="/learn/"]')).toHaveCount(0);
+    await expect(page.locator('a[href^="/practice/"]')).toHaveCount(0);
+    for (const path of ['/learn/mosaic', '/practice/mosaic', '/practice/werewolf']) {
+      await page.goto(path);
+      await expect(page.getByRole('button', { name: 'Choose Mosaic', exact: true })).toBeVisible();
+    }
+    return;
   }
-  const night = page.locator('article[data-game="night-transit"]');
-  await expect(night.getByText('Full pursuit as the Detectives', { exact: true })).toHaveCount(nightSolo ? 1 : 0);
-  const blackout = page.locator('article[data-game="blackout"]');
-  await expect(blackout.getByText('Short guided lesson', { exact: true })).toHaveCount(blackoutLesson ? 1 : 0);
-  await expect(blackout.locator('a[href^="/practice/"]')).toHaveCount(0);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  for (const title of titles) {
+    if (newGamesDisabled && (title.id === 'cipher' || title.id === 'guildforge')) continue;
+    const card = page.locator(`article[data-game="${title.id}"]`);
+    await expect(card).toBeVisible();
+    const keys = envKey[title.id];
+    const lessonEnabled = on(process.env[keys.lesson]);
+    const lessonLabel = 'lesson' in title ? title.lesson : `Learn ${title.name}`;
+    const lessonLink = card.getByRole('link', { name: lessonLabel, exact: true });
+    await expect(lessonLink).toHaveCount(lessonEnabled ? 1 : 0);
+    if (lessonEnabled) {
+      await expect(lessonLink).toHaveAttribute('href', `/learn/${title.id}?lang=en`);
+      await expect(lessonLink).toHaveAccessibleDescription('Short guided lesson');
+    }
+    if (title.practice && keys.practice) {
+      const soloEnabled = on(process.env[keys.practice]);
+      const soloLink = card.getByRole('link', { name: `Practice ${title.name} solo`, exact: true });
+      await expect(soloLink).toHaveCount(soloEnabled ? 1 : 0);
+      if (soloEnabled) {
+        await expect(soloLink).toHaveAttribute('href', `/practice/${title.id}?lang=en`);
+        await expect(soloLink).toHaveAccessibleDescription(title.practice);
+      }
+    }
+  }
+  const werewolf = page.locator('article[data-game="werewolf"]');
+  await expect(werewolf.locator('a[href^="/practice/"]')).toHaveCount(0);
+  await expect(werewolf.locator('.edition-learning-note')).toContainText('No solo practice');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath('shelf-learning-1440-daylight.png'), fullPage: true });
 });
 
-test('guests can distinguish and enter a guided lesson or complete practice match', async ({ page }, info) => {
-  test.skip(!mosaicLesson || !mosaicSolo, 'Needs both independently enabled Mosaic modes');
+test('guests can distinguish and enter a guided lesson or complete practice match across EN/DE/VI', async ({ page }, info) => {
+  const mosaicLesson = on(process.env.VITE_MOSAIC_TUTORIAL);
+  const mosaicSolo = on(process.env.VITE_MOSAIC_PRACTICE);
+  test.skip(!mosaicLesson || !mosaicSolo, 'Needs both Mosaic learning modes enabled');
   const locales = [
-    ['en', 'Learn Mosaic', 'Practice Mosaic solo', 'Short guided lesson', 'Full match against local bots', 'Build your first Mosaic', 'Mosaic practice table'],
-    ['de', 'Mosaic lernen', 'Mosaic allein üben', 'Kurze geführte Lektion', 'Ganze Partie gegen lokale Bots', 'Lege dein erstes Mosaik', 'Mosaic am Übungstisch'],
-    ['vi', 'Học chơi Mosaic', 'Tập chơi Mosaic một mình', 'Bài học ngắn có hướng dẫn', 'Chơi trọn ván với máy', 'Ghép bức khảm Mosaic đầu tiên', 'Bàn tập Mosaic'],
+    ['en', 'Learn Mosaic', 'Practice Mosaic solo', 'Short guided lesson', 'Full match against local bots', 'Build your first Mosaic', 'Mosaic practice table', 'No solo practice'],
+    ['de', 'Mosaic lernen', 'Mosaic allein üben', 'Kurze geführte Lektion', 'Ganze Partie gegen lokale Bots', 'Lege dein erstes Mosaik', 'Mosaic am Übungstisch', 'Keine Soloübung'],
+    ['vi', 'Học chơi Mosaic', 'Tập chơi Mosaic một mình', 'Bài học ngắn có hướng dẫn', 'Chơi trọn ván với máy', 'Ghép bức khảm Mosaic đầu tiên', 'Bàn tập Mosaic', 'Chưa có tập chơi một mình'],
   ] as const;
   const shelf = page.locator('article[data-game="mosaic"]');
+  const werewolfNote = page.locator('article[data-game="werewolf"] .edition-learning-note');
   await page.goto('/');
-  for (const [locale, learn, play, short, full, learnTitle, playTitle] of locales) {
+  for (const [locale, learn, play, short, full, learnTitle, playTitle, wolfNote] of locales) {
     await page.setViewportSize({ width: locale === 'en' ? 1440 : 320, height: 800 });
     await page.locator('select.club-language').selectOption(locale);
     const lesson = shelf.getByRole('link', { name: learn, exact: true });
@@ -35,17 +99,75 @@ test('guests can distinguish and enter a guided lesson or complete practice matc
     await expect(practice).toHaveAccessibleDescription(full);
     await expect(shelf.getByText(short, { exact: true })).toBeVisible();
     await expect(shelf.getByText(full, { exact: true })).toBeVisible();
+    await expect(werewolfNote).toContainText(wolfNote);
     await lesson.focus();
     await page.keyboard.press('Tab');
     await expect(practice).toBeFocused();
     expect((await practice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    if (locale === 'vi') await shelf.screenshot({ path: info.outputPath('mosaic-learning-320-vi.png') });
+    if (locale === 'vi') {
+      await page.locator('button.club-theme').click();
+      await page.screenshot({ path: info.outputPath('shelf-learning-320-afterhours.png'), fullPage: true });
+      await page.locator('button.club-theme').click();
+    }
     await practice.press('Enter');
     await expect(page.getByRole('heading', { name: playTitle, exact: true })).toBeVisible();
     await page.goBack();
     await lesson.click();
     await expect(page.getByRole('heading', { name: learnTitle, exact: true })).toBeVisible();
     await page.goBack();
+  }
+});
+
+test('Werewolf direct practice route explains the limitation across EN/DE/VI without network or storage', async ({ browser, baseURL }, info) => {
+  test.skip(learningDisabled, 'Learning disabled');
+  const cases = [
+    { locale: 'en', width: 320, heading: 'Werewolf solo practice is unavailable', learn: 'Learn Werewolf', shelf: 'Back to game shelf' },
+    { locale: 'de', width: 320, heading: 'Keine Werwolf-Soloübung verfügbar', learn: 'Werwolf lernen', shelf: 'Zurück zum Spieleregal' },
+    { locale: 'vi', width: 1440, heading: 'Không có chế độ tập chơi Ma Sói một mình', learn: 'Học chơi Ma Sói', shelf: 'Quay lại kệ trò chơi' },
+  ] as const;
+
+  for (const item of cases) {
+    const context = await browser.newContext({ baseURL, viewport: { width: item.width, height: 760 } });
+    try {
+      const page = await context.newPage();
+      const network: string[] = [];
+      page.on('request', req => {
+        if (['fetch', 'xhr'].includes(req.resourceType()) || new URL(req.url()).pathname.startsWith('/api/')) network.push(req.url());
+      });
+      page.on('websocket', ws => network.push(ws.url()));
+      await page.addInitScript(() => {
+        const calls: string[] = [];
+        Reflect.set(window, 'wolfNoticeStorage', calls);
+        for (const method of ['getItem', 'setItem', 'removeItem', 'clear'] as const) {
+          const base = Storage.prototype[method] as (...args: string[]) => unknown;
+          Object.defineProperty(Storage.prototype, method, {
+            configurable: true,
+            value: function (this: Storage, ...args: string[]) {
+              calls.push(method);
+              return base.apply(this, args);
+            },
+          });
+        }
+      });
+      const cookiesBefore = await context.cookies();
+      await page.goto(`/practice/werewolf?lang=${item.locale}`);
+      await expect(page.getByRole('heading', { name: item.heading, exact: true })).toBeVisible();
+      const learnLink = page.getByRole('link', { name: item.learn, exact: true });
+      const shelfLink = page.getByRole('link', { name: item.shelf, exact: true });
+      await expect(learnLink).toHaveAttribute('href', `/learn/werewolf?lang=${item.locale}`);
+      await expect(shelfLink).toHaveAttribute('href', '/');
+      expect((await learnLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect((await shelfLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      expect(network).toEqual([]);
+      expect(await context.cookies()).toEqual(cookiesBefore);
+      expect(await page.evaluate(() => Reflect.get(window, 'wolfNoticeStorage'))).toEqual([]);
+      if (item.locale === 'en') {
+        await page.screenshot({ path: info.outputPath('werewolf-practice-unavailable-320.png'), fullPage: true });
+      }
+    } finally {
+      await context.close();
+    }
   }
 });

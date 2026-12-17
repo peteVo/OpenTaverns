@@ -1,7 +1,7 @@
 import {expect,test,type Page,type BrowserContext} from '@playwright/test';
 
-const active=process.env.VITE_STARLOOM_PRACTICE==='1';
-const tidecall=process.env.VITE_TIDECALL_PRACTICE==='1';
+const active=process.env.VITE_DISABLE_LEARNING!=='1'&&process.env.VITE_STARLOOM_PRACTICE!=='0';
+const tidecall=process.env.VITE_DISABLE_LEARNING!=='1'&&process.env.VITE_TIDECALL_PRACTICE!=='0';
 test.use({viewport:{width:320,height:760},hasTouch:true});
 async function watch(page:Page,context:BrowserContext){
   const cookies=await context.cookies(),calls:string[]=[];

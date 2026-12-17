@@ -1,6 +1,6 @@
 import {expect,test} from '@playwright/test';
-const enabled=process.env.OPENTAVERNS_MOSAIC_PRACTICE==='1';
-test('the default shelf and direct route do not expose Mosaic practice',async({page})=>{
+const enabled=process.env.VITE_DISABLE_LEARNING!=='1'&&process.env.VITE_MOSAIC_PRACTICE!=='0';
+test('the shelf and direct route hide Mosaic practice when disabled',async({page})=>{
   test.skip(enabled);
   await page.goto('/');
   await expect(page.locator('a[href^="/practice/mosaic"]')).toHaveCount(0);

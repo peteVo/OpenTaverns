@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const preview = process.env.OPENTAVERNS_SAIGON_GRID_PREVIEW === '1';
+const preview = process.env.VITE_DISABLE_LEARNING !== '1' && process.env.VITE_SAIGON_GRID_TUTORIAL !== '0';
 const route = '/learn/saigon-grid';
 
 test('Saigon Grid lesson stays off in the ordinary build', async ({ page }) => {

@@ -1,6 +1,6 @@
 import { expect,test, type Page } from '@playwright/test';
 
-const preview=process.env.OPENTAVERNS_BLACKOUT_PRACTICE==='1';
+const preview=process.env.VITE_DISABLE_LEARNING!=='1'&&process.env.VITE_BLACKOUT_PRACTICE!=='0';
 const route='/practice/blackout';
 const seed=async(page:Page,value:number)=>page.addInitScript(seed=>{
   if(location.pathname!=='/practice/blackout')return;

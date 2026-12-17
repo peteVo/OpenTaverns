@@ -2,7 +2,7 @@ import {expect,test} from '@playwright/test';
 
 test.use({viewport:{width:320,height:760},hasTouch:true});
 
-const preview=process.env.VITE_GUILDFORGE_TUTORIAL==='1';
+const preview=process.env.VITE_DISABLE_LEARNING!=='1'&&process.env.VITE_GUILDFORGE_TUTORIAL!=='0';
 test('Guildforge lesson is not available in a default build',async({page})=>{
   test.skip(preview,'Checks the default-off build.');
   await page.goto('/learn/guildforge');

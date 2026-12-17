@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const preview = process.env.OPENTAVERNS_WEREWOLF_PREVIEW === '1';
+const preview = process.env.VITE_DISABLE_LEARNING !== '1' && process.env.VITE_WEREWOLF_TUTORIAL !== '0';
 const route = '/learn/werewolf';
 test('Werewolf tutorial is absent by default', async ({page}) => {
   test.skip(preview, 'Default-off build only');

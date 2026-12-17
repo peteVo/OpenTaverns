@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const preview = process.env.OPENTAVERNS_SAIGON_GRID_PRACTICE === '1';
+const preview = process.env.VITE_DISABLE_LEARNING !== '1' && process.env.VITE_SAIGON_GRID_PRACTICE !== '0';
 const route = '/practice/saigon-grid';
 
 test('Saigon Grid solo is not offered in the ordinary build', async ({ page }) => {

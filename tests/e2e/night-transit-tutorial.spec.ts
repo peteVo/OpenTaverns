@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const preview = process.env.OPENTAVERNS_NIGHT_TRANSIT_PREVIEW === '1';
+const preview = process.env.VITE_DISABLE_LEARNING !== '1' && process.env.VITE_NIGHT_TRANSIT_TUTORIAL !== '0';
 const route = '/learn/night-transit';
 
 test('Night Transit lesson is absent from the default build', async ({ page }) => {

@@ -187,3 +187,4 @@
 .edition-lesson > span { text-decoration: underline; text-underline-offset: .22em; }
 .edition-lesson > small { color: var(--club-muted); font-size: .8rem; line-height: 1.3; }
 .club-cover-details > .edition-lesson:focus-visible { outline: 2px solid var(--club-ink); outline-offset: 3px; }
+.club-cover-details > .edition-learning-note { margin: 4px 0 0; color: var(--club-muted); font-size: .78rem; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }

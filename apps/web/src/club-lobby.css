@@ -39,7 +39,7 @@
 .club-table-actions > button { flex: 1 1 auto; }
 .club-table-actions > button:only-child { flex: 0 1 auto; }
 .club-button, .club-table-actions .club-primary, .club-setup-fields button { min-height: 44px; padding: 8px 12px; line-height: 1.2; font-weight: 680; }
-.club-button { border: 1px solid var(--club-control-line); color: var(--club-ink); background: var(--club-field); }
+.club-button { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--club-control-line); color: var(--club-ink); background: var(--club-field); }
 .club-party-link { display: inline-flex; align-items: center; }
 .club-match-party { padding-inline: var(--club-gutter); background: var(--club-paper); border-bottom: 1px solid var(--club-line); }
 .club-match-party .club-party-link { border-color: transparent; background: transparent; }
