@@ -132,6 +132,8 @@
 .club-edition[data-game='night-transit'] { --cover-ground: #203738; --cover-ink: #f4d8a4; }
 .club-edition[data-game='starloom'] { --cover-ground: #232e4a; --cover-ink: #f0ce8b; }
 .club-edition[data-game='wildways'] { --cover-ground: #c6c995; --cover-ink: #2e4639; }
+.club-edition[data-game='cipher'] { --cover-ground: #182739; --cover-ink: #f3e4c3; }
+.club-edition[data-game='guildforge'] { --cover-ground: #213b36; --cover-ink: #f2dfb8; }
 .club-home .club-cover {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);

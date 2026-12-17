@@ -5,6 +5,7 @@ const teams={
   blackout:['OPERATOR','DISRUPTOR'],
   'night-transit':['DETECTIVES','SHADOW'],
   werewolf:['VILLAGE','WEREWOLVES','LOVERS'],
+  cipher:['amber','indigo'],
 } as const;
 const teamNames=[...teams.blackout,...teams['night-transit'],...teams.werewolf] as const;
 
@@ -26,12 +27,13 @@ type FinishedGame={
 export function validPartyResult(gameId:GameId,result:PartyResult) {
   const gameTeams:readonly string[]|undefined=Object.hasOwn(teams,gameId)?teams[gameId as keyof typeof teams]:undefined;
   if(result.type==='team')return gameTeams?.includes(result.winner)??false;
-  return result.type==='no-winner'?gameId==='werewolf':!gameTeams;
+  return result.type==='no-winner'?gameId==='werewolf'||gameId==='cipher':!gameTeams;
 }
 
 export function getPartyResult(gameId:GameId,game:FinishedGame):PartyResult|null {
   if(game.phase!=='GAME_OVER'&&game.phase!=='MATCH_OVER')return null;
   if(gameId==='werewolf'&&game.outcome?.team==='NO_WINNER')return {type:'no-winner'};
+  if(gameId==='cipher'&&!game.winner)return {type:'no-winner'};
   if(Object.hasOwn(teams,gameId)) {
     const result=partyResultSchema.parse({type:'team',winner:gameId==='werewolf'?game.outcome?.team:game.winner});
     if(!validPartyResult(gameId,result))throw Error('Invalid winning side for the game.');

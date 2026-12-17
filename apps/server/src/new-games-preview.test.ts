@@ -22,12 +22,12 @@ function fixtureTime(ms:number){
 }
 let child:ChildProcess|undefined,base:string;
 const sockets=new Set<WebSocket>();
-async function start(development:boolean,enabled:boolean,replay=false,dataDir=directory,replayKey=Buffer.alloc(32,43).toString('base64url'),guildReplay=false,useClock=false){
+async function start(development:boolean,enabled:boolean,replay=false,dataDir=directory,replayKey=Buffer.alloc(32,43).toString('base64url'),guildReplay=false,useClock=false,legacyPreview=development&&enabled){
   const lease=createServer();lease.listen(0,'127.0.0.1');await once(lease,'listening');
   const port=(lease.address() as {port:number}).port;await new Promise<void>(r=>lease.close(()=>r()));
   base='http://127.0.0.1:'+port;
   child=spawn(process.execPath,[...(useClock?['--import',clockModule]:[]),resolve(directory,'server.mjs'),'--port='+port,...(development?['--development']:[])],{
-    env:{...process.env,REPLAY_FIXTURE_CLOCK:clockFile,OPENTAVERNS_DATA_DIR:dataDir,OPENTAVERNS_ADMIN_KEY:'synthetic-preview-test-only-000000000000',OPENTAVERNS_PARTY_LOCAL_PREVIEW:'',OPENTAVERNS_NEW_GAMES_PREVIEW:enabled?'1':'0',OPENTAVERNS_CIPHER_REPLAY_PREVIEW:replay?'1':'0',OPENTAVERNS_CIPHER_REPLAY_KEY:replayKey,OPENTAVERNS_GUILDFORGE_REPLAY_PREVIEW:guildReplay?'1':'0',OPENTAVERNS_GUILDFORGE_REPLAY_KEY:Buffer.alloc(32,45).toString('base64url')},stdio:'ignore'});
+    env:{...process.env,REPLAY_FIXTURE_CLOCK:clockFile,OPENTAVERNS_DATA_DIR:dataDir,OPENTAVERNS_ADMIN_KEY:'synthetic-preview-test-only-000000000000',OPENTAVERNS_PARTY_LOCAL_PREVIEW:'',OPENTAVERNS_DISABLE_NEW_GAMES:enabled?'0':'1',OPENTAVERNS_NEW_GAMES_PREVIEW:legacyPreview?'1':'0',OPENTAVERNS_CIPHER_REPLAY_PREVIEW:replay?'1':'0',OPENTAVERNS_CIPHER_REPLAY_KEY:replayKey,OPENTAVERNS_GUILDFORGE_REPLAY_PREVIEW:guildReplay?'1':'0',OPENTAVERNS_GUILDFORGE_REPLAY_KEY:Buffer.alloc(32,45).toString('base64url')},stdio:'ignore'});
   await expect.poll(async()=>{if(child?.exitCode!==null)throw Error('Server exited.');try{return(await fetch(base+'/health')).ok;}catch{return false;}},{timeout:10000}).toBe(true);
 }
 async function stop(){if(child?.exitCode===null){const exited=once(child,'exit');child.kill();await exited;}for(const ws of sockets)ws.terminate();sockets.clear();}
@@ -48,7 +48,7 @@ async function act(ws:WebSocket,matchId:string,expectedRevision:number,action:ob
 // Copy only the stopped synthetic table and its authenticated private archive.
 async function verifyIdleRetention(game:'cipher'|'guildforge',code:string,matchId:string,cookie:string){
   const copy=mkdtempSync(resolve(root,'new-games-retention-'));
-  const table=code+'.preview.json',archive=game+'-history';
+  const table=code+'.json',archive=game+'-history';
   const originalTable=readFileSync(resolve(directory,table));
   const originalArchive=readFileSync(resolve(directory,archive,'history.json'));
   try{
@@ -86,10 +86,11 @@ async function verifyIdleRetention(game:'cipher'|'guildforge',code:string,matchI
 beforeAll(async()=>{await build({entryPoints:['apps/server/src/index.ts'],bundle:true,platform:'node',format:'esm',external:['ws','zod','cookie'],outfile:resolve(directory,'server.mjs')});});
 afterAll(async()=>{await stop();rmSync(directory,{recursive:true,force:true});});
 
-test.each(['cipher','guildforge'] as const)('%s requires explicit opt-in, fences actions and retains private state across rollback',async gameId=>{
+test.each(['cipher','guildforge'] as const)('%s runs in normal production mode, fences actions and seals tables on rollback',async gameId=>{
  try{
-  await start(true,true);
-  const capabilities=await api('/api/previews/new-games');expect(capabilities.data).toEqual({enabled:true});expect(capabilities.response.headers.get('cache-control')).toBe('no-store');expect(capabilities.cookie).toBe('');
+  await start(false,true);
+  const capabilities=await api('/api/capabilities');expect(capabilities.data.games).toContain(gameId);expect(capabilities.response.headers.get('cache-control')).toBe('no-store');expect(capabilities.cookie).toBe('');
+  expect((await api('/api/previews/new-games')).data).toEqual({enabled:false});
   expect((await api('/api/tables','',{name:'Host',gameId,seed:1})).response.ok).toBe(false);
   const owner=await api('/api/tables','',{gameId,name:'Host',...(gameId==='cipher'?{cipherLocale:'vi'}:{})});expect(owner.response.status).toBe(201);
   const code=owner.data.code,path='/api/tables/'+code;
@@ -112,20 +113,20 @@ test.each(['cipher','guildforge'] as const)('%s requires explicit opt-in, fences
   expect((await act(ws,match,0,action,retry)).type).toBe('STATE');
   expect((await act(ws,match,0,action,retry,true)).type).toBe('ACTION_ACK');
   const after=(await api(path,cookies[idx])).data;
-  for(const [dev,flag] of [[true,false],[false,true]] as const){
-    await stop();await start(dev,flag);expect((await api('/api/previews/new-games')).data).toEqual({enabled:false});
-    expect((await api(path,cookies[idx])).response.ok).toBe(false);expect((await api('/api/tables','',{name:'Host',gameId})).response.status).toBe(404);
-  }
-  await stop();await start(true,true);
+  await stop();await start(false,false);
+  expect((await api('/api/capabilities')).data.games).not.toContain(gameId);
+  expect((await api('/api/previews/new-games')).data).toEqual({enabled:false});
+  expect((await api(path,cookies[idx])).response.ok).toBe(false);expect((await api('/api/tables','',{name:'Host',gameId})).response.status).toBe(404);
+  await stop();await start(false,true);
   const restored=(await api(path,cookies[idx])).data;
   expect(restored.matchId).toBe(match);expect(restored.game.self).toEqual(after.game.self);expect(restored.game.revision).toBe(1);
   const reconnected=await wire(code,cookies[idx]!);expect((await act(reconnected,match,0,action,retry,true)).type).toBe('ACTION_ACK');
  }finally{await stop();}
 },35000);
 
-test.each(['cipher','guildforge'] as const)('%s bots can finish and rematch without leaking host-only private state',async gameId=>{
+test.each(['cipher','guildforge'] as const)('%s bots finish and rematch in normal mode without leaking host-only state',async gameId=>{
  try{
-  await start(true,true,gameId==='cipher');const owner=await api('/api/tables','',{name:'Director',gameId,hostOnly:true}),path='/api/tables/'+owner.data.code;
+  await start(false,true);const owner=await api('/api/tables','',{name:'Director',gameId,hostOnly:true}),path='/api/tables/'+owner.data.code;
   for(let i=0;i<(gameId==='cipher'?4:2);i++)expect((await api(path+'/bots',owner.cookie,{})).response.ok).toBe(true);
   const started=await api(path+'/start',owner.cookie,{});expect(started.response.ok).toBe(true);
   let state=started.data;for(let i=0;i<800&&state.game.phase!=='GAME_OVER';i++){await delay(60);state=(await api(path,owner.cookie)).data;}
@@ -196,7 +197,7 @@ test('Cipher replay admits only frozen human roles after terminal save, backup r
     expect((await api(replay+'2',guests[guesser])).data).toEqual(finish.data);
     await stop();
     expect(existsSync(resolve(directory,'server.lock'))).toBe(false);
-    const regular=code+'.preview.json',archive='cipher-history';
+    const regular=code+'.json',archive='cipher-history';
     const originalTable=readFileSync(resolve(directory,regular));
     const originalHistory=readFileSync(resolve(directory,archive,'history.json'));
     // Restore only the stopped synthetic fixture into a fresh private directory.

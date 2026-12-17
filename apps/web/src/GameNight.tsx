@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { gameCatalog } from '@opentaverns/game-catalog';
+import { gameCatalog, isNewGame } from '@opentaverns/game-catalog';
+import { useNewGamesAccess } from './new-games-preview';
 import type { PartyCommand, PartyRole, projectParty } from '../../server/src/party-model';
 import type { PartyResult } from '../../server/src/party-result';
 import { ClubPreferenceControls, ClubWordmark, useClubPreferences } from './ClubPreferences';
@@ -46,6 +47,7 @@ async function request<T>(path: string, body?: object, signal?: AbortSignal): Pr
 
 export default function GameNight() {
   const allowed = useGameNightAccess();
+  const newGamesAccess = useNewGamesAccess();
   const tidecallScorecardAllowed=useTidecallScorecardAccess();
   const blackoutRecapAllowed=useBlackoutRecapAccess();
   const inboxAllowed=usePartyInboxAccess();
@@ -304,7 +306,7 @@ export default function GameNight() {
                 </div> : <button className="night-party-button" type="button" onClick={() => setConfirmCancel(true)}>{text.cancelTable}</button>}
               </div>}
             </> : <>
-              {party.tally.length ? <ul className="night-party-ballot">{party.tally.map(({ gameId, votes }) => <li key={gameId}>
+              {party.tally.length ? <ul className="night-party-ballot">{party.tally.filter(({ gameId }) => !isNewGame(gameId) || newGamesAccess !== false).map(({ gameId, votes }) => <li key={gameId}>
                 <button type="button" aria-pressed={party.self.vote === gameId} onClick={() => void command({ type: 'vote', epoch: party.epoch, version: party.self.voteVersion, gameId })}>
                   <strong>{gameCatalog[gameId].name}</strong><span>{party.winner === gameId && <b>{text.leading} · </b>}{text.voteCount(votes)}</span>
                 </button>

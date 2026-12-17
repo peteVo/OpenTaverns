@@ -86,11 +86,11 @@ npm start -w @opentaverns/server -- --loopback
 
 Open `http://127.0.0.1:3000`. The server serves the built client and WebSockets from one origin on this computer only. For LAN play, use the separate Wi-Fi instructions below.
 
-The three new games also support nonplaying hosts. See the [ten-game synchronization record](docs/integration-publish-validation.md) for the integration checks and current publication scope.
+The normal shelf now serves all twelve titles (including **Cipher** and **Guildforge**) with shared host-only lobbies, invitations, Rules, localized views, and rollback protection (`OPENTAVERNS_DISABLE_NEW_GAMES=1` on the server or `VITE_DISABLE_NEW_GAMES=1` on the client seals saved tables without deleting them and returns the shelf to the original ten games). See the [ten-game synchronization record](docs/integration-publish-validation.md) for the earlier baseline.
 
 ## Saved tables and host management
 
-All ten games save tables automatically to `data/` after every accepted action and room change, before sending the new state. Restart with the same data directory and players can reopen their original links using the same browser cookies. Private hands, roles, locked choices, scores, bots and retry IDs are retained. Human seats begin Away; timed matches pause until a seated player or the dedicated host-only owner reconnects, with at least 30 seconds to resume.
+All twelve games save tables automatically to `data/` after every accepted action and room change, before sending the new state. Restart with the same data directory and players can reopen their original links using the same browser cookies. Private hands, roles, locked choices, scores, bots and retry IDs are retained. Human seats begin Away; timed matches pause until a seated player or the dedicated host-only owner reconnects, with at least 30 seconds to resume.
 
 The server prints a **private Host management link** at startup. Open it to list all saved tables, reopen invitations and permanently delete tables. The collection footer also links to **Host register** at `/manage`; it requires the key from the private link. A deletion confirmation identifies the table and connected players. Deleting closes connected clients and removes the saved snapshot.
 

@@ -1,7 +1,8 @@
 import {expect,test,type Browser,type BrowserContext,type Page} from '@playwright/test';
 
-const preview=process.env.OPENTAVERNS_NEW_GAMES_PREVIEW==='1'&&process.env.VITE_NEW_GAMES_PREVIEW==='1';
-const capability='/api/previews/new-games';
+const enabled=process.env.VITE_DISABLE_NEW_GAMES!=='1'&&process.env.OPENTAVERNS_DISABLE_NEW_GAMES!=='1';
+const capability='/api/capabilities';
+const legacyCapability='/api/previews/new-games';
 type Title='cipher'|'guildforge';
 type Row={id:string;name:string;master?:boolean;team?:string;handCount?:number;score?:number|null};
 type View={
@@ -49,26 +50,40 @@ async function setup(browser:Browser,baseURL:string|undefined,gameId:Title,seats
 const end=async(contexts:BrowserContext[])=>Promise.all(contexts.map(context=>context.close()));
 const selectTitle=(page:Page,title:string)=>page.getByRole('button',{name:'Choose '+title,exact:true});
 
-test('the ordinary shelf does not offer either new game or admit new preview rooms',async({page,context})=>{
-  test.skip(preview);
+test('the shelf hides Cipher and Guildforge and refuses tables when rolled back',async({page,context})=>{
+  test.skip(enabled);
   await page.goto('/');
   await expect(selectTitle(page,'Cipher')).toHaveCount(0);
   await expect(selectTitle(page,'Guildforge')).toHaveCount(0);
   const c=await context.request.get(capability);
-  expect(await c.json()).toEqual({enabled:false});
+  expect((await c.json()).games).not.toContain('cipher');
   expect(c.headers()['set-cookie']).toBeUndefined();
+  expect(await (await context.request.get(legacyCapability)).json()).toEqual({enabled:false});
   for(const gameId of ['cipher','guildforge']){
     const response=await context.request.post('/api/tables',{data:{gameId,name:'Host'}});
     expect(response.ok()).toBe(false);
   }
 });
 
-test('Cipher previews the localized board, learner actions and role-separated terminal state',async({browser,baseURL,page})=>{
-  test.skip(!preview);
+test('the ordinary shelf serves Cipher and Guildforge with localized boards and role-separated terminal state',async({browser,baseURL,page},info)=>{
+  test.skip(!enabled);
+  await page.setViewportSize({width:1440,height:960});
   await page.goto('/');
+  const cap=await page.request.get(capability);
+  expect(cap.headers()['cache-control']).toBe('no-store');
+  expect(cap.headers()['set-cookie']).toBeUndefined();
+  expect((await cap.json()).games).toEqual(expect.arrayContaining(['cipher','guildforge']));
+  expect(await (await page.request.get(legacyCapability)).json()).toEqual({enabled:false});
   await expect(selectTitle(page,'Cipher')).toBeVisible();
+  await expect(selectTitle(page,'Guildforge')).toBeVisible();
+  await page.screenshot({path:info.outputPath('shelf-12-1440-daylight.png'),fullPage:true});
+  await page.setViewportSize({width:320,height:800});
+  await page.getByRole('button',{name:/After Hours/i}).click();
+  await page.screenshot({path:info.outputPath('shelf-12-320-afterhours.png'),fullPage:true});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   const {contexts,pages,code}=await setup(browser,baseURL,'cipher',4);
   try{
+    await expect(pages[0]!.getByRole('button',{name:'Add a bot',exact:true})).toBeVisible();
     await pages[0]!.getByRole('button',{name:'Begin Cipher',exact:true}).click();
     await Promise.all(pages.map(p=>expect(p.locator('.cipher-sheet')).toBeVisible()));
     const views=await Promise.all(contexts.map(c=>getView(c,code)));
@@ -102,7 +117,7 @@ test('Cipher previews the localized board, learner actions and role-separated te
 });
 
 for(const seats of [2,3,4])test(`Guildforge plays twelve rounds for ${seats} seats from the phone and keeps other hands private`,async({browser,baseURL,page})=>{
-  test.skip(!preview);
+  test.skip(!enabled);
   await page.goto('/');
   await expect(selectTitle(page,'Guildforge')).toBeVisible();
   const {contexts,pages,code}=await setup(browser,baseURL,'guildforge',seats);

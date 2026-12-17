@@ -48,16 +48,22 @@ test('party-linked rooms keep a distinct file and cannot shadow an ordinary room
     expect(store.load()).toEqual([{code:'ABC234'},ordinary]);
   }finally{store.close();}
 });
-test('private development titles use separate snapshots that older releases ignore',()=>{
+test('promoted new titles use normal snapshots while still loading and cleaning legacy preview files',()=>{
   const path=directory(),store=new TableStore<{code:string;gameId:'cipher';partyLink?:object}>(path);
   try{
-    const preview={code:'ABC234',gameId:'cipher'} as const;
-    store.save(preview);
-    const bytes=readFileSync(resolve(path,'ABC234.preview.json'),'utf8');
-    expect(store.load()).toEqual([preview]);
-    expect(()=>store.save({...preview,partyLink:{partyId:'synthetic'}})).toThrow('cannot be linked');
-    writeFileSync(resolve(path,'ABC234.json'),bytes);
+    const ordinary={code:'ABC234',gameId:'cipher'} as const;
+    store.save(ordinary);
+    const bytes=readFileSync(resolve(path,'ABC234.json'),'utf8');
+    expect(store.load()).toEqual([ordinary]);
+    store.save({...ordinary,partyLink:{partyId:'synthetic'}});
     expect(()=>store.load()).toThrow('Unsupported or damaged');
-    store.delete(preview.code);store.delete(preview.code,false,true);expect(store.load()).toEqual([]);
+    store.delete(ordinary.code,true);
+    expect(store.load()).toEqual([ordinary]);
+    writeFileSync(resolve(path,'ABC234.preview.json'),bytes);
+    expect(()=>store.load()).toThrow('Unsupported or damaged');
+    store.delete(ordinary.code);
+    expect(store.load()).toEqual([ordinary]);
+    store.delete(ordinary.code);
+    expect(store.load()).toEqual([]);
   }finally{store.close();}
 });

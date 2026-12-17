@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { View } from '@opentaverns/guildforge/client';
 
-const gamePreview = process.env.OPENTAVERNS_NEW_GAMES_PREVIEW === '1' && process.env.VITE_NEW_GAMES_PREVIEW === '1';
+const gamePreview = process.env.VITE_DISABLE_NEW_GAMES !== '1' && process.env.OPENTAVERNS_DISABLE_NEW_GAMES !== '1';
 
 const cases = [
   {
@@ -21,8 +21,8 @@ const cases = [
   },
 ] as const;
 
-test('Guildforge keeps new-game tables disabled in the default build', async ({ page }) => {
-  test.skip(gamePreview, 'Default-off safeguard.');
+test('Guildforge keeps new-game tables disabled when rolled back', async ({ page }) => {
+  test.skip(gamePreview, 'Rollback safeguard.');
   const res = await page.request.post('/api/tables', { data: { gameId: 'guildforge', name: 'Host' } });
   expect(res.status()).toBe(404);
 });

@@ -12,6 +12,8 @@ const games = [
   { id: 'clockwork-couriers', name: 'Clockwork Couriers', min: 2, max: 5, begin: /Begin deliveries/ },
   { id: 'starloom', name: 'Starloom', min: 2, max: 5, begin: /Start observing/ },
   { id: 'night-transit', name: 'Night Transit', min: 2, max: 6, begin: /Begin pursuit/ },
+  { id: 'cipher', name: 'Cipher', min: 4, max: 10, begin: /Begin Cipher/ },
+  { id: 'guildforge', name: 'Guildforge', min: 2, max: 4, begin: /Begin Guildforge/ },
 ] as const;
 
 type Room = { code: string; matchId: string; self: string | null; host: string; hostOnly: boolean; isHost: boolean; spectator: boolean; seats: { id: string; bot: boolean; connected: boolean }[]; game: { phase?: string } | null; werewolfSettings?: { nightSeconds: number; [key: string]: unknown } };
@@ -33,7 +35,7 @@ async function deniedSocketAction(page: Page, code: string) {
   }), code);
 }
 
-test('host-only creator controls all ten games without occupying a seat', async ({ page }) => {
+test('host-only creator controls all twelve games without occupying a seat', async ({ page }) => {
   test.setTimeout(180000);
   mkdirSync('.test-data/host-only', { recursive: true });
   for (const [index, game] of games.entries()) {
@@ -42,7 +44,7 @@ test('host-only creator controls all ten games without occupying a seat', async 
     await page.getByPlaceholder('What should friends call you?').fill(`Keeper ${game.name}`);
     await page.getByLabel('Choose a game').selectOption(game.id);
     await expect(page.getByLabel('Choose a game').locator('option:checked')).toHaveText(`${game.name} · ${game.min}–${game.max} players`);
-    if (game.id === 'hearthlands' || game.id === 'saigon-grid') await expect(page.getByLabel('Table pace')).toBeHidden();
+    if (['hearthlands', 'saigon-grid', 'cipher', 'guildforge'].includes(game.id)) await expect(page.getByLabel('Table pace')).toBeHidden();
     else await expect(page.getByLabel('Table pace')).toBeVisible();
     await page.getByLabel(/Host only/i).check();
     if (index === 0) {
@@ -103,7 +105,7 @@ test('host-only creator controls all ten games without occupying a seat', async 
       expect(room.game).not.toBeNull();
       expect(room.self).toBeNull();
       expect(room.spectator).toBe(true);
-      if (['blackout','tidecall','werewolf','clockwork-couriers','night-transit'].includes(game.id)) {
+      if (['blackout','tidecall','werewolf','clockwork-couriers','night-transit','cipher','guildforge'].includes(game.id)) {
         expect((room.game as { self?: unknown }).self).toBeNull();
       }
       if(game.id==='night-transit'){const view=room.game as {team:unknown;truth:unknown};expect(view.team).toBeNull();expect(view.truth).toBeNull();}

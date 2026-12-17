@@ -18,11 +18,11 @@ async function wire(code:string,cookie:string){const ws=new WebSocket(`${base.re
 async function action(ws:WebSocket,value:object,matchId:string,id:string=crypto.randomUUID(),expectedRevision?:number,ackOnly=false){const received=new Promise<{type:string;error?:string}>(resolve=>{const listener=(data:Buffer)=>{const message=JSON.parse(data.toString());if(message.type==='ACTION_ACK'||message.type==='ACTION_REJECTED'||!ackOnly&&message.type==='STATE'){ws.off('message',listener);resolve(message);}};ws.on('message',listener);});ws.send(JSON.stringify({type:'GAME_ACTION',matchId,id,action:value,expectedRevision}));return received;}
 beforeAll(async()=>{await build({entryPoints:['apps/server/src/index.ts'],bundle:true,platform:'node',format:'esm',external:['ws','zod','cookie'],outfile:resolve(directory,'server.mjs')});await start();},20000);afterAll(async()=>{await stop();if(directory.startsWith(root+sep))rmSync(directory,{recursive:true,force:true});});
 
-test('all ten games, private locks, cookies and retries survive process restart',async()=>{
+test('all twelve games, private locks, cookies and retries survive process restart',async()=>{
   const fixtures=[];
-  for(const gameId of ['hearthlands','saigon-grid','blackout','tidecall','werewolf','mosaic','wildways','clockwork-couriers','starloom','night-transit']){
+  for(const gameId of ['hearthlands','saigon-grid','blackout','tidecall','werewolf','mosaic','wildways','clockwork-couriers','starloom','night-transit','cipher','guildforge']){
     const created=await call('/api/tables','','POST',{name:'Host',gameId,seed:42,pacing:'FAST'});expect(created.response.status).toBe(201);const code=created.data.code as string;const cookies=[created.cookie];
-    const count=(gameId==='mosaic'||gameId==='wildways'||gameId==='clockwork-couriers'||gameId==='starloom'||gameId==='night-transit')?2:gameId==='werewolf'?8:gameId==='blackout'?5:3;
+    const count=(gameId==='mosaic'||gameId==='wildways'||gameId==='clockwork-couriers'||gameId==='starloom'||gameId==='night-transit'||gameId==='guildforge')?2:gameId==='cipher'?4:gameId==='werewolf'?8:gameId==='blackout'?5:3;
     for(let i=1;i<count;i++)cookies.push((await call(`/api/tables/${code}/join`,'','POST',{name:`Player ${i}`})).cookie);
     const connections=[];for(const cookie of cookies)connections.push(await wire(code,cookie));
     expect((await call(`/api/tables/${code}/start`,cookies[0],'POST',{})).response.ok).toBe(true);
@@ -54,7 +54,7 @@ test('all ten games, private locks, cookies and retries survive process restart'
     const expected=structuredClone(fixture.game);for(const p of expected.players)p.connected=restored.data.seats.find((s:{id:string})=>s.id===p.id).bot;
     expect(restored.data.game).toEqual(expected);
     const spectator=await call(`/api/tables/${fixture.code}`,fixture.spectator);expect(spectator.response.ok).toBe(true);expect(spectator.data.self).toBeNull();
-    if(fixture.gameId==='blackout'||fixture.gameId==='tidecall'||fixture.gameId==='werewolf'||fixture.gameId==='clockwork-couriers'){expect(spectator.data.game.self).toBeNull();expect(restored.data.deadlineAt).toBeNull();}
+    if(fixture.gameId==='blackout'||fixture.gameId==='tidecall'||fixture.gameId==='werewolf'||fixture.gameId==='clockwork-couriers'||fixture.gameId==='cipher'||fixture.gameId==='guildforge'){expect(spectator.data.game.self).toBeNull();if(fixture.gameId!=='cipher'&&fixture.gameId!=='guildforge')expect(restored.data.deadlineAt).toBeNull();}
     if(fixture.gameId==='night-transit'){expect(restored.data.game.team).toBeNull();expect(spectator.data.game.self).toBeNull();expect(spectator.data.game.team).toBeNull();const detective=await call(`/api/tables/${fixture.code}`,fixture.cookies[1]);expect(Object.values(detective.data.game.team.notes)).toContain('Persistent team-only clue');expect(detective.data.game.self.station).toBeNull();}
     if(fixture.retryId){const ws=await wire(fixture.code,fixture.retryCookie);expect((await action(ws,fixture.retryAction||{type:'LOCK_FORECAST',round:1,value:2},fixture.matchId,fixture.retryId,undefined,true)).type).toBe('ACTION_ACK');expect((await call(`/api/tables/${fixture.code}`,fixture.cookies[0])).data.deadlineAt).toBeGreaterThan(Date.now()+25000);}
   }
@@ -64,13 +64,13 @@ test('only the server host can list and delete; deleted tables stay deleted afte
   expect((await call('/api/admin/tables')).response.status).toBe(403);
   expect((await call('/api/admin/login','','POST',{key:'wrong'})).response.status).toBe(403);
   const login=await call('/api/admin/login','','POST',{key});expect(login.response.ok).toBe(true);expect(login.response.headers.get('set-cookie')).toContain('HttpOnly');
-  const listed=await call('/api/admin/tables',login.cookie);expect(listed.data.tables).toHaveLength(13);
+  const listed=await call('/api/admin/tables',login.cookie);expect(listed.data.tables).toHaveLength(15);
   const text=JSON.stringify(listed.data);for(const forbidden of ['token','faction','forecast','rng','actionLog','hand'])expect(text).not.toContain(`"${forbidden}"`);
   const code=listed.data.tables.find((t:{gameId:string})=>t.gameId==='tidecall').code;
   expect((await call(`/api/admin/tables/${code}`,'','DELETE')).response.status).toBe(403);
   const cross=await fetch(`${base}/api/admin/tables/${code}`,{method:'DELETE',headers:{cookie:login.cookie,origin:'https://another.example'}});expect(cross.status).toBe(403);
   expect((await call(`/api/admin/tables/${code}`,login.cookie,'DELETE')).response.ok).toBe(true);
-  await stop();await start();expect((await call('/api/admin/tables',login.cookie)).data.tables).toHaveLength(12);
+  await stop();await start();expect((await call('/api/admin/tables',login.cookie)).data.tables).toHaveLength(14);
   expect((await call(`/api/tables/${code}/join`,'','POST',{name:'Late'})).response.ok).toBe(false);
   const saved=JSON.parse(readFileSync(resolve(directory,`${(await call('/api/admin/tables',login.cookie)).data.tables[0].code}.json`),'utf8'));expect(saved.version).toBe(1);
 },20000);
@@ -80,7 +80,7 @@ test('host-only ownership, empty lobbies and private spectator views survive res
   const fixtures: { code: string; cookie: string; host: string; gameId: string }[] = [];
   const empty = await call('/api/tables', '', 'POST', { name: 'Hosting laptop', gameId: 'wildways', hostOnly: true });
   expect(empty.data.seats).toHaveLength(0);
-  for (const [gameId, count] of [['hearthlands', 3], ['saigon-grid', 2], ['blackout', 5], ['tidecall', 3], ['werewolf', 8], ['mosaic', 2], ['wildways', 2], ['clockwork-couriers', 2], ['starloom', 2], ['night-transit', 2]] as const) {
+  for (const [gameId, count] of [['hearthlands', 3], ['saigon-grid', 2], ['blackout', 5], ['tidecall', 3], ['werewolf', 8], ['mosaic', 2], ['wildways', 2], ['clockwork-couriers', 2], ['starloom', 2], ['night-transit', 2], ['cipher', 4], ['guildforge', 2]] as const) {
     const owner = await call('/api/tables', '', 'POST', { name: 'Hosting laptop', gameId, hostOnly: true, seed: 42 });
     expect(owner.response.status).toBe(201);
     const code = owner.data.code as string;
@@ -106,7 +106,7 @@ test('host-only ownership, empty lobbies and private spectator views survive res
     expect(restored.data).toMatchObject({ host: fixture.host, isHost: true, hostOnly: true, self: null, spectator: true, hostName: 'Hosting laptop' });
     expect(restored.data.seats.some((seat: { id: string }) => seat.id === fixture.host)).toBe(false);
     expect(restored.data.game.players.some((player: { id: string }) => player.id === fixture.host)).toBe(false);
-    if (['blackout', 'tidecall', 'werewolf', 'clockwork-couriers', 'night-transit'].includes(fixture.gameId)) expect(restored.data.game.self).toBeNull();
+    if (['blackout', 'tidecall', 'werewolf', 'clockwork-couriers', 'night-transit', 'cipher', 'guildforge'].includes(fixture.gameId)) expect(restored.data.game.self).toBeNull();
     if (fixture.gameId === 'night-transit') { expect(restored.data.game.team).toBeNull(); expect(restored.data.game.truth).toBeNull(); }
     if (fixture.gameId === 'hearthlands') expect(restored.data.game.private).toBeNull();
     const text = JSON.stringify(restored.data);

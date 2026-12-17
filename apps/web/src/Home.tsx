@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { gameNightEnabled, gameNightLabel, useGameNightAccess } from './game-night-preview';
-import { gameCatalog, gameIds, releasedGameIds, type GameId } from '@opentaverns/game-catalog';
+import { gameCatalog, gameIds, isNewGame, type GameId } from '@opentaverns/game-catalog';
 import { CatalogueArt } from './CatalogueArt';
 import { catalogueGenres, catalogueText } from './catalogue-text';
 import { RulesButton } from './Rules';
@@ -35,7 +35,7 @@ export default function Home(props: Props) {
   const codeRef = useRef<HTMLInputElement>(null);
   const isHost = !code && entry === 'host';
   const selected = gameCatalog[gameId];
-  const visibleGames: readonly GameId[] = props.previewAccess ? gameIds : releasedGameIds;
+  const visibleGames: readonly GameId[] = props.previewAccess ? gameIds : gameIds.filter(id => !isNewGame(id));
   const compatible = visibleGames.filter(id => {
     const { minPlayers, maxPlayers } = gameCatalog[id];
     return !groupSize || groupSize >= minPlayers && groupSize <= maxPlayers;

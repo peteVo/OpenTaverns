@@ -10,7 +10,7 @@ import { nightTransitHistoryBuild, useNightTransitHistoryAccess } from './night-
 import { newGamesBuild, useNewGamesAccess } from './new-games-preview';
 import type { Action as CipherAction, View as CipherView } from '@opentaverns/cipher/client';
 import type { Action as GuildforgeAction, View as GuildforgeView } from '@opentaverns/guildforge/client';
-import { gameCatalog, isPreviewGame, type GameId } from '@opentaverns/game-catalog';
+import { gameCatalog, isNewGame, type GameId } from '@opentaverns/game-catalog';
 import type { Action, View } from '@opentaverns/hearthlands/client';
 import type { Action as GridAction, View as GridView } from '@opentaverns/saigon-grid/client';
 import type { Action as BlackoutAction, View as BlackoutView } from '@opentaverns/blackout/client';
@@ -311,7 +311,7 @@ function App() {
       connection?.close();
     };
   }, [code, room?.self, room?.spectator]);
-  async function create() { if (isPreviewGame(gameId) && !previewAccess) return; if (!name.trim()) { setError('Enter a display name.'); return; } setLoading(true); setError(''); try { localStorage.setItem('opentaverns_name', name); const data = await post<RoomView>('/api/tables', { name, gameId, hostOnly, ...(gameId === 'cipher' ? {cipherLocale: preferences.locale} : {}), ...(gameCatalog[gameId].pacing ? { pacing } : {}) }); history.pushState({}, '', `/t/${data.code}`); window.scrollTo(0, 0); receiveRoom(data); } catch (e) { setError((e as Error).message); } finally { setLoading(false); } }
+  async function create() { if (isNewGame(gameId) && !previewAccess) return; if (!name.trim()) { setError('Enter a display name.'); return; } setLoading(true); setError(''); try { localStorage.setItem('opentaverns_name', name); const data = await post<RoomView>('/api/tables', { name, gameId, hostOnly, ...(gameId === 'cipher' ? {cipherLocale: preferences.locale} : {}), ...(gameCatalog[gameId].pacing ? { pacing } : {}) }); history.pushState({}, '', `/t/${data.code}`); window.scrollTo(0, 0); receiveRoom(data); } catch (e) { setError((e as Error).message); } finally { setLoading(false); } }
   async function join() { const target = (code || codeInput).trim().toUpperCase(); if (!/^[A-Z0-9]{6}$/.test(target) || !name.trim()) { setError('Enter your name and a six character table code.'); return; } setLoading(true); setError(''); try { localStorage.setItem('opentaverns_name', name); const data = await post<RoomView>(`/api/tables/${target}/join`, { name, spectator }); history.pushState({}, '', `/t/${target}`); window.scrollTo(0, 0); receiveRoom(data); } catch (e) { setError((e as Error).message); } finally { setLoading(false); } }
   function send(action: Action | GridAction | BlackoutAction | TidecallAction | WerewolfAction | MosaicAction | WildwaysAction | ClockworkAction | StarloomAction | CipherAction | GuildforgeAction | NightAction) { setError(''); const message: GameMessage = { type: 'GAME_ACTION', matchId: room?.matchId, id: actionId(), action, expectedRevision: room?.gameId === 'saigon-grid' || room?.gameId === 'blackout' || room?.gameId === 'tidecall' || room?.gameId === 'mosaic' || room?.gameId === 'wildways' || room?.gameId === 'clockwork-couriers' || room?.gameId === 'starloom' || room?.gameId === 'night-transit' || room?.gameId === 'cipher' || room?.gameId === 'guildforge' ? room.game?.revision : undefined }; if (!transmit(socket.current, message)) pendingActions.current.push(message); }
   async function start() { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/start`, {})); } catch (e) { setError((e as Error).message); } }
@@ -326,12 +326,12 @@ function App() {
   }
 
   const retry = waitingRetry ? () => retryConnection.current() : undefined;
-  const lobby = room && !room.game && (sharedLobbies || room.partyId || isPreviewGame(room.gameId)) ? { preferences, connected, retry } : undefined;
+  const lobby = room && !room.game && (sharedLobbies || room.partyId || isNewGame(room.gameId)) ? { preferences, connected, retry } : undefined;
   const activeRetry = !!room?.game && reconnectingSocket;
   const recover = !connected && <ConnectionNotice preferences={preferences}
     retry={activeRetry ? () => retryConnection.current() : retry} retrying={activeRetry && !waitingRetry}/>;
   if (room) {
-    if (isPreviewGame(room.gameId) && !previewAccess) return <main className="club-surface" lang={preferences.locale}><p role="status">{previewAccess === null ? lobbyText[preferences.locale].openingTable : {en:'This preview is unavailable.',de:'Diese Vorschau ist nicht verfügbar.',vi:'Bản xem trước này không khả dụng.'}[preferences.locale]}</p><a href="/">{lobbyText[preferences.locale].back}</a></main>;
+    if (isNewGame(room.gameId) && !previewAccess) return <main className="club-surface" lang={preferences.locale}><p role="status">{previewAccess === null ? lobbyText[preferences.locale].openingTable : {en:'This game is unavailable.',de:'Dieses Spiel ist nicht verfügbar.',vi:'Trò chơi này không khả dụng.'}[preferences.locale]}</p><a href="/">{lobbyText[preferences.locale].back}</a></main>;
     const actions = { send, start, rematch, manageBot, error };
     if (lobby && room.gameId !== 'werewolf' && room.gameId !== 'night-transit') {
       return <ClubLobby {...lobby} room={room} error={error} start={start} manageBot={manageBot}/>;
