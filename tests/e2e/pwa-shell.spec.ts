@@ -2,7 +2,7 @@ import {expect,test} from '@playwright/test';
 import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
-const active=process.env.VITE_PWA_SHELL==='1';
+const active=process.env.VITE_DISABLE_PWA_SHELL!=='1'&&process.env.VITE_PWA_SHELL!=='0';
 test('the ordinary build does not register the offline shell',async({page})=>{
   test.skip(active);
   await page.goto('/');
@@ -79,7 +79,7 @@ test('installable shelf has an offline fallback but never records private routes
     return [names,(await c.keys()).map(x=>new URL(x.url).pathname),await (await c.match('/pwa/offline-document-v1'))?.text()];
   })).toEqual([['opentaverns:neutral-shell:1','unrelated-demo-cache'],['/pwa/offline-document-v1'],expect.not.stringContaining(marker)]);
   await context.setOffline(true);
-  for(const path of ['/api/parties/'+marker,'/t/ABC123','/game-night/'+marker,'/?private='+marker]){
+  for(const path of ['/api/parties/'+marker,'/t/ABC123','/game-night/'+marker,'/archive','/?private='+marker]){
     const privatePage=await context.newPage();
     await expect(privatePage.goto(baseURL+path,{timeout:8000})).rejects.toThrow();
     await privatePage.close();

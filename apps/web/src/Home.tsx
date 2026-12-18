@@ -70,7 +70,8 @@ export default function Home(props: Props) {
       <div className="club-header-inner">
         <ClubWordmark/>
         <nav aria-label={text.navigation}>
-          <a href={code ? '/' : '#collection'}>{text.shelf}</a>
+          <a className="club-nav-shelf" href={code ? '/' : '#collection'} aria-current={!code ? 'page' : undefined}>{text.shelf}</a>
+          {!code && <ClubMastheadLinks locale={locale} archiveLabel={text.archive}/>}
           <ClubPreferenceControls preferences={props.preferences}/>
         </nav>
       </div>
@@ -108,7 +109,6 @@ export default function Home(props: Props) {
           </>}
           {error && <p className="club-error" id="entry-error" role="alert">{error}</p>}
         </form>
-        {!code && <ClubSecondaryLinks locale={locale} archiveLabel={text.archive}/>}
       </section>
 
       {!code && <section className="club-shelf" id="collection" aria-labelledby="shelf-title">
@@ -140,14 +140,13 @@ export default function Home(props: Props) {
   </main>;
 }
 
-function ClubSecondaryLinks({ locale, archiveLabel }: { locale: keyof typeof gameNightLabel; archiveLabel: string }) {
+function ClubMastheadLinks({ locale, archiveLabel }: { locale: keyof typeof gameNightLabel; archiveLabel: string }) {
   const gameNightAccess = useGameNightAccess();
   const showGameNight = gameNightEnabled && gameNightAccess;
-  if (!showGameNight && !archiveEnabled) return null;
   return (
-    <p className="entry-game-note">
+    <>
       {showGameNight && <a href="/game-night">{gameNightLabel[locale]}</a>}
       {archiveEnabled && <a href="/archive">{archiveLabel}</a>}
-    </p>
+    </>
   );
 }

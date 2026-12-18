@@ -2,6 +2,7 @@ import type { RulesLocale } from './Rules';
 
 const en = {
   pageTitle: 'Club Archive',
+  navArchive: 'Archive',
   shelf: 'Game shelf',
   gameNight: 'Game Night',
   intro: 'Your recent live tables, per-game record, and unlocked milestones for this browser.',
@@ -101,6 +102,7 @@ export const archiveText: Record<RulesLocale, ArchiveText> = {
   en,
   de: {
     pageTitle: 'Club-Archiv',
+    navArchive: 'Archiv',
     shelf: 'Spieleregal',
     gameNight: 'Spieleabend',
     intro: 'Deine letzten Live-Partien, Spielbilanzen und Meilensteine für diesen Browser.',
@@ -195,6 +197,7 @@ export const archiveText: Record<RulesLocale, ArchiveText> = {
   },
   vi: {
     pageTitle: 'Kho lưu trữ câu lạc bộ',
+    navArchive: 'Kho lưu trữ',
     shelf: 'Kệ trò chơi',
     gameNight: 'Đêm trò chơi',
     intro: 'Lịch sử bàn chơi trực tiếp, thống kê từng trò và cột mốc của trình duyệt này.',

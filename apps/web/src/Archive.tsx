@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { gameCatalog, gameIds, type GameId } from '@opentaverns/game-catalog';
 import { ClubPreferenceControls, ClubWordmark, useClubPreferences } from './ClubPreferences';
 import { archiveEnabled } from './archive-flags';
+import { gameNightEnabled, useGameNightAccess } from './game-night-preview';
 import { archiveText } from './archive-text';
 import {
   clearLearningMilestones,
@@ -115,6 +116,8 @@ function OutcomeMark({ outcome }: { outcome: ArchiveOutcome }) {
 
 export default function Archive() {
   const preferences = useClubPreferences();
+  const gameNightAccess = useGameNightAccess();
+  const showGameNight = gameNightEnabled && gameNightAccess;
   const { locale, afterHours } = preferences;
   const t = archiveText[locale];
 
@@ -264,6 +267,8 @@ export default function Archive() {
             <ClubWordmark />
             <nav aria-label={t.pageTitle}>
               <a href="/">{t.shelf}</a>
+              {showGameNight && <a href="/game-night">{t.gameNight}</a>}
+              <a href="/archive" aria-current="page">{t.navArchive}</a>
               <ClubPreferenceControls preferences={preferences} />
             </nav>
           </div>
@@ -282,7 +287,8 @@ export default function Archive() {
           <ClubWordmark />
           <nav aria-label={t.pageTitle}>
             <a href="/">{t.shelf}</a>
-            <a href="/game-night">{t.gameNight}</a>
+            {showGameNight && <a href="/game-night">{t.gameNight}</a>}
+            <a href="/archive" aria-current="page">{t.navArchive}</a>
             <ClubPreferenceControls preferences={preferences} />
           </nav>
         </div>

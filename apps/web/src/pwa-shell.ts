@@ -16,7 +16,8 @@ function locale(){
 }
 async function boot(){
  if(window.top!==window||!('serviceWorker' in navigator)||!window.isSecureContext)return;
- if(import.meta.env.VITE_PWA_SHELL!=='1'){
+ const pwaDisabled=import.meta.env.VITE_DISABLE_PWA_SHELL==='1'||import.meta.env.VITE_PWA_SHELL==='0';
+ if(pwaDisabled){
    const old=await navigator.serviceWorker.getRegistration('/');
    if(old&&!ours(old))return;
    if(old)await old.unregister();
@@ -38,13 +39,16 @@ async function boot(){
  let installed=false, helpOpen=false;
  const tray=document.createElement('aside');
  tray.className='pwa-shelf-tools';
+ function activeTheme(){
+  return document.querySelector('main[data-theme]')?.getAttribute('data-theme')==='after-hours'?'after-hours':'daylight';
+ }
  function render(){
-   // The native toggle event is queued. A language render can replace the
-   // disclosure first, so preserve the current DOM state synchronously.
-   const previous=tray.querySelector('details');
-   if(previous)helpOpen=previous.open;
-   const statusFocused=document.activeElement===status;
-   const t=langs[locale()];tray.lang=locale();tray.setAttribute('aria-label',t.tools);tray.replaceChildren();
+  // The native toggle event is queued. A language render can replace the
+  // disclosure first, so preserve the current DOM state synchronously.
+  const previous=tray.querySelector('details');
+  if(previous)helpOpen=previous.open;
+  const statusFocused=document.activeElement===status;
+  const t=langs[locale()];tray.lang=locale();tray.dataset.theme=activeTheme();tray.setAttribute('aria-label',t.tools);tray.replaceChildren();
    if(!shelf()){tray.remove();return;}
    function add(label:string,action:()=>void){
      const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;tray.append(b);
@@ -101,9 +105,9 @@ async function boot(){
    update();
  });
  window.addEventListener('popstate',render);
- const sync=()=>{if((tray.isConnected&&!shelf())||tray.lang!==locale()||(!tray.isConnected&&shelf()&&!installed&&!standalone.matches))render();};
+ const sync=()=>{if((tray.isConnected&&!shelf())||tray.lang!==locale()||tray.dataset.theme!==activeTheme()||(!tray.isConnected&&shelf()&&!installed&&!standalone.matches))render();};
  const observer=new MutationObserver(sync);
  observer.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
- observer.observe(document.getElementById('root')!,{subtree:true,childList:true});
+ observer.observe(document.getElementById('root')!,{subtree:true,childList:true,attributes:true,attributeFilter:['data-theme']});
 }
 void boot().catch(()=>{/* Optional install/offline support must never impair a table. */});

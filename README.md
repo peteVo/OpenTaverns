@@ -1,6 +1,6 @@
 # OpenTaverns
 
-OpenTaverns is a browser-based multiplayer game table for friends. It includes ten games: **Hearthlands** (3–6 players), an illustrated frontier strategy game; **Saigon Grid** (2–6), a city game about auctions, development, negotiation, and debt; **Blackout** (5–10), hidden-role infrastructure crisis; **Tidecall** (3–6), prediction and trick-taking with private hands; **Werewolf** (8–18), a digital adaptation of *The Werewolves of Miller’s Hollow Classic* with an automatic moderator and optional Defender/Village Idiot roles; **Mosaic** (2–4), original ceramic tile drafting and composition; **Clockwork Couriers** (2–5), simultaneous secret movement programs and competitive robot deliveries; **Starloom** (2–5), competitive dice drafting and astronomical engine building; **Night Transit** (2–6), one Shadow against a cooperative team controlling five Detective agents; and **Wildways** (2–5), a shared landscape game about habitats, route networks, influence and public milestones. Players create or join a table by code, invitation link, or QR code and choose a display name. No account is needed.
+OpenTaverns is a browser-based multiplayer game table for friends. It includes twelve games: **Hearthlands** (3–6 players), an illustrated frontier strategy game; **Saigon Grid** (2–6), a city game about auctions, development, negotiation, and debt; **Blackout** (5–10), hidden-role infrastructure crisis; **Tidecall** (3–6), prediction and trick-taking with private hands; **Werewolf** (8–18), a digital adaptation of *The Werewolves of Miller’s Hollow Classic* with an automatic moderator and optional Defender/Village Idiot roles; **Mosaic** (2–4), original ceramic tile drafting and composition; **Clockwork Couriers** (2–5), simultaneous secret movement programs and competitive robot deliveries; **Starloom** (2–5), competitive dice drafting and astronomical engine building; **Night Transit** (2–6), one Shadow against a cooperative team controlling five Detective agents; **Wildways** (2–5), a shared landscape game about habitats, route networks, influence and public milestones; **Cipher** (4–10), team word deduction; and **Guildforge** (2–4), competitive workshop deck building. Players create or join a table by code, invitation link, or QR code and choose a display name. No account is needed.
 
 The application uses React, TypeScript, Vite, and a Node.js/WebSocket server. Each game has a separate rules engine; the server validates actions and sends each player only the state they are allowed to see. Tables are saved locally so a single server can restore them after restart.
 
@@ -77,16 +77,15 @@ The web development server listens on all network interfaces for local Wi-Fi tes
 
 For local diagnosis, the development server exposes full table state at `http://localhost:3000/api/debug/tables/CODE`. It is disabled in production and restricted to loopback access.
 
-For a production-style local run:
+For an ordinary production-style run (loopback and private LAN Wi-Fi, with no required feature flags):
 
 ```sh
+npm ci
 npm run build
-npm start -w @opentaverns/server -- --loopback
+npm start -w @opentaverns/server
 ```
 
-Open `http://127.0.0.1:3000`. The server serves the built client and WebSockets from one origin on this computer only. For LAN play, use the separate Wi-Fi instructions below.
-
-The normal shelf now serves all twelve titles (including **Cipher** and **Guildforge**) with shared host-only lobbies, invitations, Rules, localized views, and rollback protection (`OPENTAVERNS_DISABLE_NEW_GAMES=1` on the server or `VITE_DISABLE_NEW_GAMES=1` on the client seals saved tables without deleting them and returns the shelf to the original ten games). See the [ten-game synchronization record](docs/integration-publish-validation.md) for the earlier baseline.
+Open `http://localhost:3000` (or pass `--loopback` to restrict the server to `127.0.0.1`). One origin serves the built retro client, WebSockets, all twelve normal multiplayer games, twelve guided lessons and eleven solo modes, private **Game Night**, post-match **Match archive** replays/recaps, the browser **Club Archive** (`/archive`), and the safe static PWA install/offline shell (`Web Push` remains off; live play always requires an active connection). Roll back individual surfaces safely if needed via `VITE_DISABLE_LEARNING=1`, `VITE_DISABLE_NEW_GAMES=1` / `OPENTAVERNS_DISABLE_NEW_GAMES=1`, `VITE_DISABLE_GAME_NIGHT=1` / `OPENTAVERNS_DISABLE_GAME_NIGHT=1`, `VITE_DISABLE_HISTORY=1` / `OPENTAVERNS_DISABLE_HISTORY=1`, `VITE_DISABLE_ARCHIVE=1` / `OPENTAVERNS_DISABLE_ARCHIVE=1`, or `VITE_DISABLE_PWA_SHELL=1`. See the [ten-game synchronization record](docs/integration-publish-validation.md) for the earlier baseline.
 
 ## Saved tables and host management
 
@@ -233,9 +232,9 @@ Tables survive process restarts using their saved data directory. Deployment rep
 
 ## OpenTaverns 2.0 — The Retro Board Game Club
 
-The implementation branch ships the illustrated catalogue, guest entry and shared lobbies for the ten existing games. Daylight, After Hours and English, German or Vietnamese preferences carry between those screens. To restore the original lobby renderers, rebuild with `VITE_LEGACY_LOBBIES=1`. Existing invitation links and table snapshots work with either lobby.
+The OpenTaverns 2.0 guest experience connects the illustrated **Game shelf** (`/`), **Game Night** (`/game-night`), and **Club Archive** (`/archive`) through shared Daylight (`#f3e8d0` / `#292923` / `#993b25`) and After Hours (`#292923` / `#f3e8d0` / `#d9ad42`) navigation across English, German, and Vietnamese. To restore the original lobby renderers, rebuild with `VITE_LEGACY_LOBBIES=1`. Existing invitation links and table snapshots work with either lobby.
 
-The remaining roadmap covers mobile gameplay, interactive tutorials and practice, Game Night parties, optional club accounts, match history and replays, achievements, PWA installation, asynchronous play and public matchmaking. It also adds Cipher and Guildforge.
+The public shelf includes safe static **PWA install guidance and an inert offline fallback document** (`/ot-offline-sw.js` + `/pwa/club.webmanifest`, stating clearly across EN/DE/VI that live games require a connection). The service worker caches only its static fallback response for `GET /` navigations—never `/t/*`, `/game-night/*`, `/archive`, `/manage`, `/api/*`, or query URLs—and **Web Push** stays strictly disabled. Rebuilding with `VITE_DISABLE_PWA_SHELL=1` (or `VITE_PWA_SHELL=0`) unregisters the worker and clears only `opentaverns:neutral-shell:*` caches.
 
 First lessons and solo practice modes run in browser memory and are enabled on the normal shelf across English, German, and Vietnamese (all 12 guided lessons plus 11 full solo modes; Werewolf keeps its guided lesson with an explicit solo limitation notice on the shelf and `/practice/werewolf`). None of these routes create live rooms, access cookies/storage, or save competitive standings. Rebuild with `VITE_DISABLE_LEARNING=1` to hide all learning routes, or set any single flag in [learning flags](apps/web/src/tutorials/preview-flags.ts) to `0` (`VITE_*_TUTORIAL=0` / `VITE_*_PRACTICE=0`) to turn off an individual mode.
 

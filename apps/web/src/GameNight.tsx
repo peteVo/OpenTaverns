@@ -243,7 +243,12 @@ export default function GameNight() {
     <header className="club-masthead">
       <div className="club-header-inner">
         <ClubWordmark/>
-        <nav aria-label={text.title}><ClubPreferenceControls preferences={preferences}/></nav>
+        <nav aria-label={text.title}>
+          <a href="/">{text.shelf}</a>
+          <a href="/game-night" aria-current="page">{text.title}</a>
+          {archiveEnabled && <a href="/archive">{text.archiveLink}</a>}
+          <ClubPreferenceControls preferences={preferences}/>
+        </nav>
       </div>
     </header>
     <div className="night-party-page">
@@ -376,6 +381,6 @@ export default function GameNight() {
         {!launched && <p className="night-party-note">{text.resets}</p>}
       </>}
     </div>
-    <footer className="club-footer"><a href="/">{text.shelf}</a>{archiveEnabled && <a href="/archive">{text.archiveLink}</a>}</footer>
+    <footer className="club-footer"><a href="/">{text.shelf}</a></footer>
   </main>;
 }
