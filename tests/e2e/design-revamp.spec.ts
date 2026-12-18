@@ -86,10 +86,11 @@ test('catalogue filters groups and remembers language and theme', async ({ page 
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto('/');
   const shelf = page.getByRole('region', { name: 'Game shelf', exact: true });
-  await expect(shelf.getByRole('article')).toHaveCount(10);
+  await expect(shelf.getByRole('article')).toHaveCount(12);
   await page.getByLabel('Players', { exact: true }).selectOption('8');
-  await expect(shelf.getByRole('article')).toHaveCount(2);
+  await expect(shelf.getByRole('article')).toHaveCount(3);
   await expect(shelf.getByRole('button', { name: 'Choose Blackout' })).toBeVisible();
+  await expect(shelf.getByRole('button', { name: 'Choose Cipher' })).toBeVisible();
   await shelf.getByRole('button', { name: 'Choose Werewolf' }).click();
   await expect(page.getByLabel('Choose a game')).toHaveValue('werewolf');
   await expect(page.getByLabel('Your name')).toBeFocused();

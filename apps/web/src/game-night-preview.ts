@@ -15,6 +15,7 @@ export function useGameNightAccess() {
     void fetch('/api/parties', { cache: 'no-store', signal: controller.signal })
       .then(response => {
         const transportMatches = !isTailnetHost || response.headers.get('x-opentaverns-party-tailnet') === '1';
+        void response.text().catch(() => {});
         if (!controller.signal.aborted) setAvailable(response.status === 204 && transportMatches &&
           { canLaunch: response.headers.get('x-opentaverns-party-launch') === '1' });
       })

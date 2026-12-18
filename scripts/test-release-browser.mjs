@@ -26,11 +26,11 @@ if(args.includes('--list')) {
 // Reject rather than inspect values that may be private.
 for(const prefix of [root,resolve(root,'apps/web')]){
   for(const name of ['.env','.env.local','.env.production','.env.production.local']){
-    if(existsSync(resolve(prefix,name)))throw Error('Use a clean checkout without dotenv files for this default-off run.');
+    if(existsSync(resolve(prefix,name)))throw Error('Use a clean checkout without dotenv files for this default-enabled run.');
   }
 }
 const overrides=Object.keys(process.env).filter(key=>(key.startsWith('VITE_')||key.startsWith('OPENTAVERNS_'))&&key!=='OPENTAVERNS_BROWSER_PATH');
-if(overrides.length)throw Error('Unset OpenTaverns runtime or Vite overrides for the default-off run: '+overrides.sort().join(', '));
+if(overrides.length)throw Error('Unset OpenTaverns runtime or Vite overrides for the default-enabled run: '+overrides.sort().join(', '));
 const dataRoot=resolve(root,'.test-data');
 if(existsSync(dataRoot)&&lstatSync(dataRoot).isSymbolicLink())throw Error('.test-data must be a local directory, not a symlink.');
 mkdirSync(dataRoot,{recursive:true});
@@ -72,7 +72,7 @@ try{
     return code;
   }));
   if(interrupted||codes.some(code=>code!==0))throw Error('Release browser matrix did not pass. See '+dir);
-  console.log('Default-off matrix passed across '+specs.length+' browser specs. Development scenarios were enabled only in the isolated test servers.');
+  console.log('Default-enabled matrix passed across '+specs.length+' browser specs. Development scenarios were enabled only in the isolated test servers.');
 }finally{
   process.off('SIGINT',stop);
   process.off('SIGTERM',stop);
