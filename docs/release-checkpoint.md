@@ -175,3 +175,44 @@ Runtime revision: [`36132ea`](https://github.com/peteVo/OpenTaverns/commit/36132
   2. **Physical devices & assistive technology (M03/M04/M10):** Real-phone/tablet touch, desktop cross-browser matrix, manual screen-reader pass, and real PWA install/offline cache lifecycle.
   3. **Identity & personal data (M08):** Real approved OIDC issuer/client & HTTPS origin, crash-safe erasure policy, backup retention policy, and two-device sign-in/revocation.
   4. **Hosted async, push & public matchmaking (M11/M12):** Persistent private hosting/scheduler recovery, push consent/unsubscribe & real delivery test, and staffed moderation/rate/retention policy.
+
+## December 18 OpenTaverns 2.0 default-enabled local release candidate
+
+Exact verified runtime SHA on `opentaverns-2.0/implementation`: [`3469d23f911152c414c76c574ece5a18500debde`](https://github.com/peteVo/OpenTaverns/commit/3469d23f911152c414c76c574ece5a18500debde) (covering promoted default-enabled slices L01–L08 across commits `9821d3e`, `90776ac`, `3b89550`, `886cbe2`, `c84b015`, `3c09107`, and `3469d23`). Previous default-off checkpoints (`a180c41`, `d51e4ba`, `36132ea`) remain preserved above as historical evidence.
+
+### Uninterrupted verification on runtime `3469d23`
+
+- **Lint, strict typecheck & browser-runner check:** `npm run lint -- --ignore-pattern '.test-data/**'`, `npm run typecheck`, and `npm run check:e2e-runner` all passed.
+- **Unit & integration suite (`npm test -- --maxWorkers=2`):** **85 files passed, 850 passed** (`74.13s`), zero failures.
+- **Production build (`npm run build`):** `dist/assets/index-COci9LoM.js` (`459.63 kB` / `152.79 kB` gzip), `dist/assets/index-BeR0EMIp.css` (`56.68 kB` / `12.34 kB` gzip), lazy `Archive-DXNkETVE.js` (`8.33 kB` gzip), lazy `GameNight-BY0luFRW.js` (`8.16 kB` gzip), and server bundle `dist/index.js` (`692.7kb`).
+- **Full 102-spec browser regression (`npm run check:release-browser` with `chrome-headless-shell`):** **223 passed, 66 intentional skips, 0 failures** across four isolated loopback shards (`Group 1`: `42 passed, 19 skipped`, `1.7m`; `Group 2`: `56 passed, 12 skipped`, `6.4m`; `Group 3`: `63 passed, 13 skipped`, `6.0m`; `Group 4`: `62 passed, 22 skipped`, `13.0m`). Development scenarios were enabled only in those isolated test servers.
+- **Production-mode safeguards (`node scripts/test-e2e.mjs --grep production --reporter=line`):** **6 passed**, zero skips/failures (`3.0s`).
+- **Rollback checks:**
+  - Server-only rollback (`OPENTAVERNS_DISABLE_NEW_GAMES=1 OPENTAVERNS_DISABLE_GAME_NIGHT=1 OPENTAVERNS_DISABLE_HISTORY=1 OPENTAVERNS_DISABLE_ARCHIVE=1`): **11 passed, 9 skipped, 0 failures** across `new-games-preview`, `game-night-local`, `local-archive`, `party-reviews-l04`, and `table` (`26.7s`, after fixing `/api/parties` response body drain in `3469d23`).
+  - Client+server rollback (`VITE_DISABLE_LEARNING=1 VITE_DISABLE_GAME_NIGHT=1 VITE_DISABLE_HISTORY=1 VITE_DISABLE_ARCHIVE=1 VITE_DISABLE_PWA_SHELL=1` + matching server flags): **5 passed, 9 skipped** across `shelf-learning`, `game-night-local`, `local-archive`, and `pwa-shell` (`2.7s`), plus **1 passed, 1 skipped** on `party-reviews-l04` (`963ms`), followed by clean default rebuild.
+- **Impeccable UI & asset audit:** Verified `apps/web/dist` contains only the inventoried SVG/PNG/WOFF2/OFL assets documented in [web asset inventory](web-asset-inventory.md) and visually inspected 6 rendered desktop/mobile (`1440px`, `390px`, `360px`, `320px`) EN/DE/VI Daylight and After Hours PNGs on `3469d23` with zero horizontal overflow, contrast flicker, or clipped elements.
+
+### Rollback switches (all features default-enabled in 2.0)
+
+| Feature area | Server rollback env var (runtime) | Client rollback env var (build-time) | Rollback effect |
+|---|---|---|---|
+| Learn & Practice (L01/L06) | `n/a` (client-only routes) | `VITE_DISABLE_LEARNING=1` | Hides all shelf/lobby lesson and solo links and removes `/learn/*` and `/practice/*` exposure cleanly. |
+| Cipher & Guildforge (L02) | `OPENTAVERNS_DISABLE_NEW_GAMES=1` | `VITE_DISABLE_NEW_GAMES=1` | Removes Cipher and Guildforge from `/api/capabilities` & shelf and seals existing tables without deleting data. |
+| Private Game Night (L03) | `OPENTAVERNS_DISABLE_GAME_NIGHT=1` | `VITE_DISABLE_GAME_NIGHT=1` | Disables `/api/parties` and masthead/shelf entry while preserving stored snapshots and ordinary tables. |
+| Match replays & recaps (L04) | `OPENTAVERNS_DISABLE_HISTORY=1` | `VITE_DISABLE_HISTORY=1` | Disables all 12 Game Night replay/scorecard/recap routes (also disables `/api/archive` & `OPENTAVERNS_DISABLE_ARCHIVE`). |
+| Unified Club Archive (L05) | `OPENTAVERNS_DISABLE_ARCHIVE=1` | `VITE_DISABLE_ARCHIVE=1` | Hides `/archive` and returns `404` for archive list/export/clear while leaving Workshop `localStorage` dormant. |
+| Static PWA shell (L07) | `n/a` (static worker) | `VITE_DISABLE_PWA_SHELL=1` (or `VITE_PWA_SHELL=0`) | Unregisters `/ot-offline-sw.js` and deletes only `opentaverns:neutral-shell:*` caches; Web Push stays off regardless. |
+
+### Backup/restore & private deployment limitations
+
+- **Single-writer storage & keys:** Quiesce/stop the server before backing up `OPENTAVERNS_DATA_DIR` (`data/`) cleanly; omit runtime locks when restoring to a fresh volume and preserve matching `0o600` key files `data/party-identity-key` and `data/history-master-key` (or supply `OPENTAVERNS_PARTY_IDENTITY_KEY`), as the server refuses silent key regeneration alongside existing snapshots ([private-game-night-pilot.md](private-game-night-pilot.md), [table-storage.md](table-storage.md)).
+- **Private host & guest identity boundaries:** Default admission binds for direct loopback and private RFC1918/link-local/ULA LAN clients (`privatePartyOrigin`), rejecting untrusted proxies and public IPs. Competitive Archive results bind only to the browser's server-issued `ot_session` cookie (90-day retention, 200 entries/owner, 500 owners) and active Game Night party seats; clearing browser cookies or changing devices starts a fresh guest ledger without account sync (2.1). Live multiplayer and reloads beyond `/` require connectivity; Web Push remains disabled.
+- **No public exposure or unauthorized deployment:** No changes were merged to `master`, and no live hosting, Funnel, or deployment was performed.
+
+### Remaining external/owner gates (held separate; never inferred from Chromium)
+
+1. **Physical devices & manual assistive technology:** Real phone/tablet touch, desktop Safari/Firefox/Edge verification, real PWA Home-Screen install/update cache lifecycle, and manual screen-reader speech walkthrough across EN/DE/VI.
+2. **Human gameplay & balance:** Live multi-person sessions for all 12 games (especially Cipher clue quality, Guildforge balance, and Werewolf discussion/moderator ergonomics).
+3. **Owner-controlled Tailscale pilot:** Live Tailscale Serve mount, narrow tailnet ACL policy, unlisted-identity denial, and real second-device walkthrough with cold restore verification.
+4. **Release & rights approval:** Formal license/notice & dependency clearance plus explicit owner approval before merging `opentaverns-2.0/implementation` to `master` or deploying.
+5. **OpenTaverns 2.1 online services (deferred):** Approved OIDC issuer/HTTPS origin, account lifecycle & erasure policy, cross-device archive sync, durable hosted async & Web Push consent/delivery, and staffed public matchmaking/moderation.

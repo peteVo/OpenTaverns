@@ -1,6 +1,6 @@
 # OpenTaverns web asset inventory
 
-Checked December 15, 2026 on the Omarchy development candidate. This records the checked-in source and public build, not a rights clearance or a dependency list.
+Checked December 18, 2026 on the OpenTaverns 2.0 default-enabled local release candidate ([`3469d23`](https://github.com/peteVo/OpenTaverns/commit/3469d23f911152c414c76c574ece5a18500debde)). This records the checked-in source and public build (`apps/web/dist`), not a rights clearance or a dependency list.
 
 | Shipped asset | Repository evidence |
 | --- | --- |
@@ -9,4 +9,4 @@ Checked December 15, 2026 on the Omarchy development candidate. This records the
 | Typefaces | Five same-origin WOFF2 subsets and two OFL notices are listed in [Font provenance](font-provenance.md). |
 | Shelf covers and game illustrations | The cover SVG components are in [`CatalogueArt.tsx`](../apps/web/src/CatalogueArt.tsx), first tracked at [f83a45a](https://github.com/peteVo/OpenTaverns/commit/f83a45a41dbebb6d2c26011335e336225164d444). Board illustrations are rendered by the code described in the [design system](design-system.md). These do not add separate raster files to the web build. |
 
-The default web bundle contains exactly those two PNGs, one standalone SVG, five fonts and their two notices, in addition to HTML, scripts, styles and web manifests. Documentation screenshots are outside the web bundle. The [release checklist](release-checkpoint.md) still requires confirmation of project license/notice terms, rights and attribution for externally published game adaptations and artwork, and a separate dependency review. No permission or release decision is inferred from this inventory.
+The default web bundle contains exactly those two PNGs, one standalone SVG, five WOFF2 fonts and their two OFL notices, in addition to HTML, scripts, styles, the static offline shelf service worker ([`ot-offline-sw.js`](../apps/web/public/ot-offline-sw.js)), and the default-enabled club web manifest ([`club.webmanifest`](../apps/web/public/pwa/club.webmanifest)) alongside [`manifest.webmanifest`](../apps/web/public/manifest.webmanifest). Documentation screenshots stay outside the web bundle (`docs/images/`). The [release checklist](release-checkpoint.md) still requires confirmation of project license/notice terms, rights and attribution for externally published game adaptations and artwork, and a separate dependency audit. No permission or release decision is inferred from this inventory.
