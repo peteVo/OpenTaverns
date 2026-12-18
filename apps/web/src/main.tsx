@@ -28,6 +28,7 @@ import { ClubLobby, ConnectionNotice } from './ClubLobby';
 import { ClubWordmark, useClubPreferences } from './ClubPreferences';
 import { lobbyText } from './lobby-text';
 import { gameNightEnabled, gameNightLabel, gameNightReturn } from './game-night-preview';
+import { archiveEnabled } from './archive-flags';
 import { learningDisabled, starloomPracticeEnabled, tidecallPracticeEnabled, cipherTutorialEnabled, cipherPracticeEnabled, guildforgePracticeEnabled, guildforgeTutorialEnabled, hearthlandsPracticeEnabled, hearthlandsTutorialEnabled, mosaicPracticeEnabled, saigonGridTutorialEnabled, saigonGridPracticeEnabled, werewolfTutorialEnabled, blackoutTutorialEnabled, blackoutPracticeEnabled, clockworkPracticeEnabled, clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitPracticeEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysPracticeEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
 
 const sharedLobbies = import.meta.env.VITE_LEGACY_LOBBIES !== '1';
@@ -45,6 +46,7 @@ const Wildways = lazy(() => import('./Wildways'));
 const Werewolf = lazy(() => import('./Werewolf'));
 const Tidecall = lazy(() => import('./Tidecall'));
 const ManageTables = lazy(() => import('./ManageTables'));
+const LocalArchive = archiveEnabled ? lazy(() => import('./Archive')) : null;
 const PartyInbox = partyInboxBuild ? lazy(() => import('./PartyInbox')) : null;
 function PartyInboxRoute({partyId}:{partyId:string}){
   const allowed=usePartyInboxAccess();
@@ -430,6 +432,7 @@ const clockworkHistoryPartyId = location.pathname.match(/^\/clockwork-history\/(
 const nightHistoryPartyId=location.pathname.match(/^\/night-transit-history\/([a-f0-9]{48})$/)?.[1];
 createRoot(document.getElementById('root')!).render(
   location.pathname === '/manage' ? <Suspense fallback={<p className="ot-loading" role="status">Opening the host register…</p>}><ManageTables/></Suspense>
+    : LocalArchive && location.pathname === '/archive' ? <Suspense fallback={<p className="ot-loading" role="status">Opening archive…</p>}><LocalArchive/></Suspense>
     : PartyInbox && inboxPartyId ? <Suspense><PartyInboxRoute partyId={inboxPartyId}/></Suspense>
     : AsyncMosaicQueue && location.pathname==='/async-mosaic-queue' ? <Suspense><AsyncMosaicQueueRoute/></Suspense>
     : AsyncMosaic && asyncPartyId ? <Suspense><AsyncMosaicRoute partyId={asyncPartyId}/></Suspense>

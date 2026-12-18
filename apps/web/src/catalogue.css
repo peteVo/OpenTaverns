@@ -76,7 +76,7 @@
 .club-primary:disabled { opacity: .7; }
 .club-home :is(.entry-game-note, .club-cover-details) > button { min-height: 44px; color: var(--club-ink); border: 0; background: none; padding: 4px 0; text-align: left; text-decoration: underline; text-underline-offset: 4px; font: 650 .85rem/1.25 var(--ot-body); }
 .club-error { margin: 0; color: var(--club-accent); font-weight: 650; }
-.club-entry > .entry-game-note { margin: 14px 0 0; border-top: 1px solid var(--club-line); }
+.club-entry > .entry-game-note { margin: 14px 0 0; border-top: 1px solid var(--club-line); display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .club-entry > .entry-game-note a { display: inline-flex; min-height: 44px; align-items: center; text-decoration: underline; text-underline-offset: 4px; font-weight: 650; }
 
 :is(.club-home, .club-lobby) .ot-rules {
@@ -156,7 +156,7 @@
 .club-cover:hover:not(:disabled) .club-cover-art { transform: scale(1.035); }
 .club-cover-details { padding-top: 10px; }
 .club-cover-details p { margin: 0; color: var(--club-muted); font-size: .83rem; font-weight: 650; line-height: 1.35; }
-.club-footer { padding-block: 20px 35px; border-top: 1px solid var(--club-line); }
+.club-footer { padding-block: 20px 35px; border-top: 1px solid var(--club-line); display: flex; flex-wrap: wrap; gap: 6px 20px; }
 .club-footer a { display: inline-grid; min-height: 44px; align-items: center; text-decoration: underline; text-underline-offset: 4px; }
 
 @media (max-width: 1020px) { .club-editions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

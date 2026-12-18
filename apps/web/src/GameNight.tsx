@@ -6,6 +6,7 @@ import type { PartyResult } from '../../server/src/party-result';
 import { ClubPreferenceControls, ClubWordmark, useClubPreferences } from './ClubPreferences';
 import { CopyInviteButton } from './InvitationCopy';
 import { useGameNightAccess } from './game-night-preview';
+import { archiveEnabled } from './archive-flags';
 import { gameNightText } from './game-night-text';
 import { partyInboxLabel, usePartyInboxAccess } from './party-inbox-preview';
 import { asyncMosaicLabel, useAsyncMosaicAccess } from './async-mosaic-preview';
@@ -375,6 +376,6 @@ export default function GameNight() {
         {!launched && <p className="night-party-note">{text.resets}</p>}
       </>}
     </div>
-    <footer className="club-footer"><a href="/">{text.shelf}</a></footer>
+    <footer className="club-footer"><a href="/">{text.shelf}</a>{archiveEnabled && <a href="/archive">{text.archiveLink}</a>}</footer>
   </main>;
 }

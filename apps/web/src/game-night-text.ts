@@ -1,7 +1,7 @@
 import { gameNightLabel } from './game-night-preview';
 
 const en = {
-  title: gameNightLabel.en, shelf: 'Game shelf', loading: 'Opening Game Night…', unavailable: 'Game Night is unavailable here.',
+  title: gameNightLabel.en, shelf: 'Game shelf', archiveLink: 'Archive', loading: 'Opening Game Night…', unavailable: 'Game Night is unavailable here.',
   welcome: 'Gather friends, choose a game, and get ready together.',
   scope: 'This preview covers invitations, the roster, and voting. Open a game table from the shelf.',
   matchScope: 'Vote and mark your readiness so the host can open the table.',
@@ -30,7 +30,7 @@ const en = {
 export const gameNightText: Record<keyof typeof gameNightLabel, typeof en> = {
   en,
   de: {
-    title: gameNightLabel.de, shelf: 'Spieleregal', loading: 'Spieleabend wird geöffnet…', unavailable: 'Der Spieleabend ist hier nicht verfügbar.',
+    title: gameNightLabel.de, shelf: 'Spieleregal', archiveLink: 'Archiv', loading: 'Spieleabend wird geöffnet…', unavailable: 'Der Spieleabend ist hier nicht verfügbar.',
     welcome: 'Sammelt eure Runde, wählt ein Spiel und macht euch gemeinsam bereit.',
     scope: 'Diese Vorschau umfasst Einladungen, die Runde und Abstimmungen. Spieltische öffnet ihr im Spieleregal.',
     matchScope: 'Stimmt ab und meldet euch bereit, damit die Spielleitung den Tisch öffnen kann.',
@@ -56,7 +56,7 @@ export const gameNightText: Record<keyof typeof gameNightLabel, typeof en> = {
     confirmClose: 'Diese Runde für alle schließen?', cancel: 'Abbrechen',
   },
   vi: {
-    title: gameNightLabel.vi, shelf: 'Kệ trò chơi', loading: 'Đang mở đêm trò chơi…', unavailable: 'Đêm trò chơi không khả dụng tại đây.',
+    title: gameNightLabel.vi, shelf: 'Kệ trò chơi', archiveLink: 'Kho lưu trữ', loading: 'Đang mở đêm trò chơi…', unavailable: 'Đêm trò chơi không khả dụng tại đây.',
     welcome: 'Rủ bạn bè, chọn trò chơi và cùng sẵn sàng.',
     scope: 'Bản xem trước hỗ trợ lời mời, danh sách thành viên và bình chọn. Mở bàn chơi từ kệ trò chơi.',
     matchScope: 'Hãy bình chọn và báo đã sẵn sàng để trưởng nhóm mở bàn chơi.',

@@ -30,6 +30,7 @@ import { HearthlandsReviewStore, hearthlandsReviewLifetimeMs } from './hearthlan
 import { SaigonGridReviewStore, saigonGridReviewLifetimeMs } from './saigon-grid-review-store';
 import { WerewolfReviewStore, werewolfReviewLifetimeMs } from './werewolf-review-store';
 import { resolveHistoryKey } from './history-keys';
+import { extractPlayerOutcomes, LocalHistoryStore, localHistoryLifetimeMs, maxEntriesPerOwner, summarizeLocalHistory } from './local-history-store';
 import { linkedRoomActor, localPartyHandler, privatePartyOrigin, resolvePartyIdentityKey, type PartyRoomBridge } from './party-http';
 import { matchesCompletedPartyRoom, matchesPartyRoom, partyLinkSchema, partyRosterDigest, partySeatId, type PartyLink } from './party-room';
 import { getPartyResult } from './party-result';
@@ -107,6 +108,7 @@ const partyPreviewKey = resolvePartyIdentityKey(store.directory, store.adminKey,
 });
 const partyKeyRaw = partyPreviewKey?.toString('base64url') ?? process.env.OPENTAVERNS_PARTY_IDENTITY_KEY ?? '';
 const historyDisabled = !!tailnetPilot || process.env.OPENTAVERNS_DISABLE_HISTORY === '1';
+const localArchiveDisabled = historyDisabled || process.env.OPENTAVERNS_DISABLE_ARCHIVE === '1';
 const archiveOn = (flag: string | undefined) => !historyDisabled && flag !== '0';
 const otherConfiguredKeys = [
   store.adminKey,
@@ -119,6 +121,7 @@ const otherConfiguredKeys = [
   process.env.OPENTAVERNS_TIDECALL_SCORECARD_KEY ?? '',
   process.env.OPENTAVERNS_CIPHER_REPLAY_KEY ?? '',
   process.env.OPENTAVERNS_GUILDFORGE_REPLAY_KEY ?? '',
+  process.env.OPENTAVERNS_LOCAL_HISTORY_KEY ?? '',
 ];
 function otherKeysExcept(ownEnv: string | undefined) {
   return otherConfiguredKeys.filter(k => k && k !== ownEnv);
@@ -227,6 +230,17 @@ const werewolfReviews=(()=>{
     reviews.prune();
     return reviews;
   }catch{console.error('Local Werewolf review storage is unavailable.');return null;}
+})();
+const localHistory=(()=>{
+  if(localArchiveDisabled)return null;
+  try{
+    const raw=process.env.OPENTAVERNS_LOCAL_HISTORY_KEY;
+    const key=resolveHistoryKey(store.directory,'local-history',{disabled:false,configuredKey:raw,forbiddenKeys:otherKeysExcept(raw)});
+    if(!key)return null;
+    const history=new LocalHistoryStore(store.directory,key);
+    history.prune();
+    return history;
+  }catch{console.error('Local archive storage is unavailable.');return null;}
 })();
 const cipherReplayPreview=(()=>{
   if(!newGamesAllowed||!archiveOn(process.env.OPENTAVERNS_CIPHER_REPLAY_PREVIEW))return null;
@@ -657,6 +671,35 @@ function roomView(room: Room, sessionToken: string): { matchId: string; partyId?
 const phaseSeconds: Record<blackout.Pacing, number[]> = { RELAXED: [240,240,480,240,180,180,120,180], STANDARD: [120,120,240,120,90,90,60,90], FAST: [60,60,90,60,45,45,35,45] };
 const timedPhases: blackout.Phase[] = ['ROLE_REVEAL','INCIDENT_REVEAL','BRIEFING','ASSIGNMENT','SECRET_ACTION','RESOLUTION','AUDIT_VOTE','ROUND_END'];
 function setDeadline(room: Room) { if (!room.game) return; if (room.gameId === 'guildforge') {room.deadlineAt=null;return;} if (room.gameId === 'cipher' || room.gameId === 'night-transit') {const seconds=room.game.phase==='GAME_OVER'?null:({RELAXED:180,STANDARD:90,FAST:45}[room.pacing]);room.deadlineAt=seconds===null?null:Date.now()+seconds*1000;room.graceUsed=false;return;} if (room.gameId === 'starloom') { const seconds=room.game.phase==='GAME_OVER'?null:room.game.phase==='ROUND_RESULTS'?3:({RELAXED:180,STANDARD:90,FAST:45}[room.pacing]);room.deadlineAt=seconds===null?null:Date.now()+seconds*1000;room.graceUsed=false;return; } if (room.gameId === 'clockwork-couriers') { const phase=room.game.phase; const seconds=phase==='MATCH_OVER'?null:phase==='PLANNING'?({RELAXED:180,STANDARD:90,FAST:45}[room.pacing]):phase==='ROUND_RESULTS'?4:2; room.deadlineAt=seconds===null?null:Date.now()+seconds*1000;room.graceUsed=false;return; } if (room.gameId === 'wildways' || room.gameId === 'mosaic') { room.deadlineAt=room.game.phase==='GAME_OVER'?null:Date.now()+({RELAXED:300,STANDARD:180,FAST:60}[room.pacing])*1000;room.graceUsed=false;return; } if (room.gameId === 'werewolf') { const g=room.game as werewolf.Game; const seconds=g.phase==='GAME_OVER'?null:g.phase==='NIGHT'?g.settings.nightSeconds:g.phase==='DAY_DISCUSSION'?(g.settings.discussionSeconds||null):['DAWN','VOTE_RESULT'].includes(g.phase)?8:({RELAXED:180,STANDARD:90,FAST:30}[g.settings.pacing]); room.deadlineAt=seconds===null?null:Date.now()+seconds*1000;room.graceUsed=false;return; } if (room.gameId === 'tidecall') { const phase = room.game.phase; const decisions = room.pacing === 'RELAXED' ? [180,120,90] : room.pacing === 'STANDARD' ? [90,60,45] : [45,30,20]; const seconds = phase === 'MATCH_OVER' ? null : phase === 'FORECAST_REQUIRED' ? decisions[0]! : phase === 'COMPASS_REQUIRED' ? decisions[1]! : phase === 'TRICK_PLAY' ? decisions[2]! : phase === 'ROUND_SCORING' ? 25 : 2; room.deadlineAt = seconds === null ? null : Date.now()+seconds*1000; room.graceUsed = false; return; } if (room.gameId !== 'blackout') return; const index = timedPhases.indexOf(room.game.phase as blackout.Phase); room.deadlineAt = index < 0 ? null : Date.now() + phaseSeconds[room.pacing][index]! * 1000; room.graceUsed = false; }
+const recordedHistoryMatch = new WeakMap<Room, string>();
+function recordLocalHistory(room: Room, completedAt = Date.now()) {
+  if (!localHistory || !room.game || room.debugSeed || recordedHistoryMatch.get(room) === room.matchId) return;
+  if (room.game.phase !== 'GAME_OVER' && room.game.phase !== 'MATCH_OVER') return;
+  if (room.partyLink && !admittedPartyRooms.has(room)) return;
+  const outcomes = extractPlayerOutcomes(room.gameId, room.game, room.seats);
+  if (!outcomes) return;
+  recordedHistoryMatch.set(room, room.matchId);
+  const playerCount = room.seats.length;
+  const botCount = room.seats.filter(s => s.bot).length;
+  const source = room.partyLink ? 'game-night' as const : 'table' as const;
+  const partyId = room.partyLink?.partyId;
+  try {
+    localHistory.recordMatch(outcomes.map(item => ({
+      ownerKey: partyId ? localHistory.ownerForPartyMember(partyId, item.seatToken) : localHistory.ownerForGuest(item.seatToken),
+      entry: {
+        matchId: room.matchId,
+        gameId: room.gameId,
+        completedAt,
+        source,
+        ...(partyId ? { partyId } : {}),
+        playerCount,
+        botCount,
+        outcome: item.outcome,
+        ...(item.winningTeam ? { winningTeam: item.winningTeam } : {}),
+      },
+    })));
+  } catch { /* Local archive persistence must not interrupt gameplay or room updates. */ }
+}
 function broadcast(room: Room) {
   if (rooms.get(room.code) !== room) return;
   persist(room);
@@ -666,6 +709,7 @@ function broadcast(room: Room) {
       finishedPartyRooms.add(room);
     }catch(error){console.error(`Could not record the result for table ${room.code}.`,error);}
   }
+  recordLocalHistory(room);
   for (const [sessionToken, sockets] of room.sockets) {
     const message = JSON.stringify({ type: 'STATE', state: roomView(room, sessionToken) });
     for (const ws of sockets) if (ws.readyState === WebSocket.OPEN) ws.send(message);
@@ -892,6 +936,9 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
 }
 const dist = resolve(fileURLToPath(new URL('../../web/dist', import.meta.url)));
 const partyApi = localPartyHandler(store.directory, partyPreviewKey, store.adminKey, undefined, partyRooms, partyOrigin);
+if (localHistory) {
+  for (const room of rooms.values()) recordLocalHistory(room);
+}
 const asyncStore=(()=>{
   if(!partyPreviewKey||process.env.OPENTAVERNS_ASYNC_MOSAIC_PREVIEW!=='1')return null;
   try{return new AsyncMatchStore(store.directory);}catch{console.error('Local async Mosaic storage is unavailable.');return null;}
@@ -1065,6 +1112,100 @@ function servePartyReview(req:IncomingMessage,res:ServerResponse){
     send(res,200,result);return true;
   }catch{return absent();}
 }
+function readStrictGuestCookie(req: IncomingMessage): { ok: boolean; token?: string } {
+  const names = req.rawHeaders.filter((_, i) => !(i % 2)).map(k => k.toLowerCase());
+  if (['host', 'origin', 'cookie', 'sec-fetch-site'].some(n => names.filter(k => k === n).length > 1)) return { ok: false };
+  const values = (req.headers.cookie ?? '').split(';').map(p => p.trim()).filter(p => p.split('=', 1)[0]?.trim() === 'ot_session');
+  if (!values.length) return { ok: true };
+  const raw = values[0]!.slice('ot_session='.length);
+  if (values.length !== 1 || !values[0]!.startsWith('ot_session=') || !/^[A-Za-z0-9_-]{43}$/.test(raw) ||
+    Buffer.from(raw, 'base64url').toString('base64url') !== raw) {
+    return { ok: false };
+  }
+  return { ok: true, token: raw };
+}
+async function serveLocalArchive(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean> {
+  if (url.pathname === '/api/previews/local-archive') {
+    if (req.url !== url.pathname) { send(res, 404, { error: 'Archive not found.' }); return true; }
+    send(res, req.method === 'GET' ? 200 : 405, req.method === 'GET' ? { enabled: !!localHistory } : { error: 'Method not allowed.' });
+    return true;
+  }
+  if (!['/api/archive', '/api/archive/export', '/api/archive/clear'].includes(url.pathname)) return false;
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  if (!localHistory || url.search || req.url !== url.pathname || req.headers.upgrade) {
+    send(res, 404, { error: 'Archive not found.' });
+    return true;
+  }
+  const clearing = url.pathname === '/api/archive/clear';
+  if (req.method !== (clearing ? 'POST' : 'GET')) {
+    send(res, 405, { error: 'Method not allowed.' });
+    return true;
+  }
+  const site = req.headers['sec-fetch-site'];
+  if ((site !== undefined && site !== 'same-origin') ||
+    (clearing ? (!req.headers.origin || !sameOrigin(req)) : (req.headers.origin !== undefined && !sameOrigin(req)))) {
+    send(res, 403, { error: 'This request came from another site.' });
+    return true;
+  }
+  if (clearing && !/^application\/json(?:;\s*charset=utf-8)?$/i.test(req.headers['content-type'] ?? '')) {
+    send(res, 415, { error: 'Use JSON.' });
+    return true;
+  }
+  const cookieCheck = readStrictGuestCookie(req);
+  if (!cookieCheck.ok) {
+    send(res, 400, { error: 'Invalid guest session.' });
+    return true;
+  }
+  if (clearing) {
+    try { z.object({}).strict().parse(await body(req)); }
+    catch { send(res, 400, { error: 'Invalid request.' }); return true; }
+    if (!cookieCheck.token) { send(res, 200, { cleared: 0 }); return true; }
+    const parties = partyApi.listForGuest(req);
+    const ownerKeys = [localHistory.ownerForGuest(cookieCheck.token), ...parties.map(p => localHistory.ownerForPartyMember(p.partyId, p.memberId))];
+    send(res, 200, { cleared: localHistory.clearOwners(ownerKeys) });
+    return true;
+  }
+  const retentionDays = Math.round(localHistoryLifetimeMs / (24 * 60 * 60 * 1000));
+  if (!cookieCheck.token) {
+    const empty = {
+      version: 1 as const,
+      hasSession: false,
+      retentionDays,
+      maxEntries: maxEntriesPerOwner,
+      entries: [],
+      stats: summarizeLocalHistory([]),
+      parties: [],
+    };
+    if (url.pathname === '/api/archive/export') {
+      res.setHeader('Content-Disposition', 'attachment; filename="opentaverns-local-archive.json"');
+      send(res, 200, { version: 1 as const, scope: 'browser-session-local' as const, exportedAt: Date.now(), retentionDays, maxEntries: maxEntriesPerOwner, entries: [], stats: empty.stats });
+      return true;
+    }
+    send(res, 200, empty);
+    return true;
+  }
+  const parties = partyApi.listForGuest(req);
+  const ownerKeys = [localHistory.ownerForGuest(cookieCheck.token), ...parties.map(p => localHistory.ownerForPartyMember(p.partyId, p.memberId))];
+  const entries = localHistory.readForOwners(ownerKeys);
+  const stats = summarizeLocalHistory(entries);
+  if (url.pathname === '/api/archive/export') {
+    res.setHeader('Content-Disposition', 'attachment; filename="opentaverns-local-archive.json"');
+    send(res, 200, { version: 1 as const, scope: 'browser-session-local' as const, exportedAt: Date.now(), retentionDays, maxEntries: maxEntriesPerOwner, entries, stats });
+    return true;
+  }
+  send(res, 200, {
+    version: 1 as const,
+    hasSession: true,
+    retentionDays,
+    maxEntries: maxEntriesPerOwner,
+    entries,
+    stats,
+    parties: parties.map(({ partyId, role, resultCount, lastResultAt }) => ({ partyId, role, resultCount, lastResultAt })),
+  });
+  return true;
+}
+
 const server = createServer(async (req, res) => {
   if (tailnetPilot) {
     res.setHeader('Cache-Control', 'no-store');
@@ -1083,6 +1224,7 @@ const server = createServer(async (req, res) => {
   if(serveNightHistory(req,res)||serveStarloomHistory(req,res)||serveWildwaysHistory(req,res)||serveClockworkHistory(req,res)||serveBlackoutRecap(req,res)||serveTidecallScorecard(req,res)||servePartyReview(req,res))return;
   if(handleGuildforgeReplayPreview(guildforgeReplayPreview,req,res,code=>{const room=rooms.get(code);return room&&guildforgeReplayRoom(room);}))return;
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+  if (await serveLocalArchive(req, res, url)) return;
   if (url.pathname === '/api/capabilities') {
     const games = newGamesAllowed ? gameIds : gameIds.filter(id => !isNewGame(id));
     send(res, req.method === 'GET' ? 200 : 405, req.method === 'GET' ? { games } : { error: 'Method not allowed.' });
@@ -1332,6 +1474,7 @@ const replayArchives = [
   {archive:werewolfReviews,label:'Werewolf'},
   {archive:cipherReplayPreview,label:'Cipher'},
   {archive:guildforgeReplayPreview,label:'Guildforge'},
+  {archive:localHistory,label:'Local Archive'},
 ].filter(entry=>entry.archive!=null);
 let nextReplaySweep = replayArchives.length ? Date.now() + replaySweepMs : Infinity;
 let nextInboxSweep=partyInbox?Date.now()+10_000:Infinity,inboxAfter:string|null=null;

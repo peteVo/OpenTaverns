@@ -354,5 +354,26 @@ export function localPartyHandler(directory:string,key:Buffer|null,adminKey:stri
   },recordCompleted(partyId:string,matchId:string){
     const snapshot=store?.read(partyId);
     if(snapshot?.reservation?.status==='committed'&&snapshot.reservation.matchId===matchId)resolveRoom(snapshot);
+  },listForGuest(req:IncomingMessage){
+    if(!store||!key||!requestTransport(req))return [];
+    let sessionToken:string|undefined;
+    try{sessionToken=guest(req);}catch{return [];}
+    if(!sessionToken)return [];
+    const joined:{partyId:string;memberId:string;role:'player'|'spectator';resultCount:number;lastResultAt:number|null}[]=[];
+    for(const snapshot of store.load()){
+      const party=snapshot.party;
+      if(party.phase==='dissolved')continue;
+      const memberId=partyActorId(key,party.id,sessionToken);
+      const member=party.members.find(m=>m.id===memberId);
+      if(!member)continue;
+      joined.push({
+        partyId:party.id,
+        memberId,
+        role:member.role,
+        resultCount:snapshot.history?.length??0,
+        lastResultAt:snapshot.history?.at(-1)?.completedAt??null,
+      });
+    }
+    return joined;
   }});
 }

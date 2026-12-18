@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { gameNightEnabled, gameNightLabel, useGameNightAccess } from './game-night-preview';
+import { archiveEnabled } from './archive-flags';
 import { gameCatalog, gameIds, isNewGame, type GameId } from '@opentaverns/game-catalog';
 import { CatalogueArt } from './CatalogueArt';
 import { catalogueGenres, catalogueText } from './catalogue-text';
@@ -107,7 +108,7 @@ export default function Home(props: Props) {
           </>}
           {error && <p className="club-error" id="entry-error" role="alert">{error}</p>}
         </form>
-        {gameNightEnabled && !code && <GameNightEntry locale={locale}/>}
+        {!code && <ClubSecondaryLinks locale={locale} archiveLabel={text.archive}/>}
       </section>
 
       {!code && <section className="club-shelf" id="collection" aria-labelledby="shelf-title">
@@ -139,6 +140,14 @@ export default function Home(props: Props) {
   </main>;
 }
 
-function GameNightEntry({ locale }: { locale: keyof typeof gameNightLabel }) {
-  return useGameNightAccess() ? <p className="entry-game-note"><a href="/game-night">{gameNightLabel[locale]}</a></p> : null;
+function ClubSecondaryLinks({ locale, archiveLabel }: { locale: keyof typeof gameNightLabel; archiveLabel: string }) {
+  const gameNightAccess = useGameNightAccess();
+  const showGameNight = gameNightEnabled && gameNightAccess;
+  if (!showGameNight && !archiveEnabled) return null;
+  return (
+    <p className="entry-game-note">
+      {showGameNight && <a href="/game-night">{gameNightLabel[locale]}</a>}
+      {archiveEnabled && <a href="/archive">{archiveLabel}</a>}
+    </p>
+  );
 }
