@@ -1,0 +1,11 @@
+OpenTaverns
+Copyright 2026 Phat Vo
+
+This product includes software licensed under the Apache License, Version 2.0.
+
+Bundled typefaces (SIL Open Font License 1.1):
+- DM Sans (see apps/web/public/fonts/dmsans-OFL.txt)
+- Fraunces (see apps/web/public/fonts/fraunces-OFL.txt)
+
+Third-party runtime dependencies are licensed under permissive MIT and ISC licenses
+as recorded in package-lock.json and docs/web-asset-inventory.md.

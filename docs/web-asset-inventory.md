@@ -13,10 +13,10 @@ The default web bundle contains exactly those two PNGs, one standalone SVG, five
 
 ## Dependency and vulnerability audit (2026-12-20)
 
-Checked against `package-lock.json` on 2026-12-20 without altering dependencies (`vitest` remains an undecided local unstaged edit in `package.json` / `package-lock.json`):
+Checked against `package-lock.json` on 2026-12-20 with owner-selected Apache-2.0 licensing (`LICENSE`, `NOTICE`) and committed `vitest` (`^5.1.2`) metadata:
 
 - **Vulnerability scan:** Both `npm audit --omit=dev` and `npm audit` reported **`found 0 vulnerabilities`**.
 - **Runtime (non-dev) third-party packages (10 packages, all MIT or ISC):** `cookie` `1.1.1` (MIT), `jose` `6.3.1` (MIT), `oauth4webapi` `3.8.9` (MIT), `openid-client` `6.9.1` (MIT), `qrcode.react` `4.2.0` (ISC), `react` `19.3.0` (MIT), `react-dom` `19.3.0` (MIT), `scheduler` `0.28.0` (MIT), `ws` `8.23.2` (MIT), `zod` `4.6.7` (MIT).
 - **Development/build/test third-party packages (218 packages):** `0BSD` (`1`), `Apache-2.0` (`19`), `BSD-2-Clause` (`6`), `BSD-3-Clause` (`2`), `BlueOak-1.0.0` (`2`), `ISC` (`11`), `MIT` (`176`), `Python-2.0` (`1`). The only `15` entries in `package-lock.json` without a `license` field are the internal `@opentaverns/*` workspace symlinks; zero third-party packages are copyleft or unlicensed.
 
-The [release checklist](release-checkpoint.md) still requires owner confirmation of a top-level project `LICENSE` / notice file and rights/attribution clearance for externally published game adaptations and artwork. No permission or release decision is inferred from this inventory.
+The repository now includes a top-level [Apache-2.0 LICENSE](../LICENSE) and [NOTICE](../NOTICE) covering the codebase, bundled font OFL 1.1 notices, and third-party dependency inventory. External attribution/rights clearance for any published game adaptations remains a separate owner verification item in [release checkpoint](release-checkpoint.md). No operational hosting or external certification is inferred from this inventory.

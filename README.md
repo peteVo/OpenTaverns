@@ -267,3 +267,7 @@ For local development in either Codex or Antigravity, follow [APPLY.md](APPLY.md
 ## Release direction: private 2.0, online 2.1
 
 The current development target is a usable guest-first private product with all twelve games, learning modes, Game Night, local history/achievements and safe PWA behavior. Online accounts, cross-device history, hosted async, Web Push and public matchmaking remain the next release scope. See [the approved release split and implementation checklist](docs/release-scope.md). Follow [APPLY.md](APPLY.md) with the appropriate Codex or Antigravity profile.
+
+## License
+
+OpenTaverns source code is licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE) and [docs/web-asset-inventory.md](docs/web-asset-inventory.md) for bundled typeface OFL 1.1 notices and third-party dependency licenses.

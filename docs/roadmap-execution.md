@@ -28,11 +28,11 @@ Keep pushing completed verified slices as required by the shared protocol. Prese
 
 ## Development status and sequenced plan
 
-### Phase 1 — Ship OpenTaverns 2.0 private release (immediate)
+### Phase 1 — Ship OpenTaverns 2.0 private release (approved for `master` / `v2.0.0`)
 
-1. **Repo & release-prep hygiene:** Vulnerability (`0` CVEs) and dependency license (`10` MIT/ISC runtime, `218` permissive dev) checks are recorded on `2026-12-20`. Owner decisions still open before merging to `master`: accept or revert the unstaged `vitest` (`^5.1.2`) bump in `package.json` / `package-lock.json`, add a chosen top-level `LICENSE` / attribution notice, and verify external Render auto-deploy behavior ([render.yaml](../render.yaml)).
-2. **Owner-attended verification:** Walk through physical phone/tablet & desktop browsers, manual screen-reader speech, real PWA install/update, human playtests across Cipher/Guildforge/Werewolf, live Tailscale Serve (`--check-tailnet-pilot`), and a stopped cold backup/restore of `data/` using the checklist in [release checkpoint](release-checkpoint.md#december-20-release-prep-audit--owner-acceptance-walkthrough). Fix any discovered hardware/AT issues on `opentaverns-2.0/implementation`.
-3. **Fast-forward promotion:** Once owner gates and external Render behavior are confirmed, fast-forward `master` (clean ancestor at `a2fdc88`) from `opentaverns-2.0/implementation` and tag `v2.0.0`.
+1. **Repo & release-prep hygiene (complete):** Vulnerability (`0` CVEs), dependency license (`10` MIT/ISC runtime, `218` permissive dev), owner-selected Apache-2.0 `LICENSE` / `NOTICE`, and `vitest` (`^5.1.2`) lockfile update are committed alongside `3469d23` / `4e6114f` / `e7c06b9` verification.
+2. **Fast-forward promotion:** With owner approval, `master` is fast-forwarded from `opentaverns-2.0/implementation` and tagged `v2.0.0`. External Render auto-deploy settings ([render.yaml](../render.yaml)) remain owner-verified outside GitHub.
+3. **Owner-attended real-world checks (never inferred from headless Chromium):** Physical phone/tablet & desktop browsers, manual screen-reader speech, real PWA install/update, human playtests across Cipher/Guildforge/Werewolf, live Tailscale Serve (`--check-tailnet-pilot`), and a stopped cold backup/restore of `data/` using [release checkpoint](release-checkpoint.md#december-20-release-prep-audit--owner-acceptance-walkthrough). Fix any discovered hardware/AT issues as follow-up patch releases.
 
 ### Phase 2 — OpenTaverns 2.1 online services (after 2.0 approval)
 
