@@ -214,5 +214,17 @@ Exact verified runtime SHA on `opentaverns-2.0/implementation`: [`3469d23f911152
 1. **Physical devices & manual assistive technology:** Real phone/tablet touch, desktop Safari/Firefox/Edge verification, real PWA Home-Screen install/update cache lifecycle, and manual screen-reader speech walkthrough across EN/DE/VI.
 2. **Human gameplay & balance:** Live multi-person sessions for all 12 games (especially Cipher clue quality, Guildforge balance, and Werewolf discussion/moderator ergonomics).
 3. **Owner-controlled Tailscale pilot:** Live Tailscale Serve mount, narrow tailnet ACL policy, unlisted-identity denial, and real second-device walkthrough with cold restore verification.
-4. **Release & rights approval:** Formal license/notice & dependency clearance plus explicit owner approval before merging `opentaverns-2.0/implementation` to `master` or deploying.
+4. **Release & rights approval:** Formal license/notice clearance plus explicit owner approval before merging `opentaverns-2.0/implementation` to `master` or deploying.
 5. **OpenTaverns 2.1 online services (deferred):** Approved OIDC issuer/HTTPS origin, account lifecycle & erasure policy, cross-device archive sync, durable hosted async & Web Push consent/delivery, and staffed public matchmaking/moderation.
+
+### December 20 release-prep audit & owner acceptance walkthrough
+
+- **Verified release-prep checks (2026-12-20, zero runtime changes from `3469d23`):**
+  - **Dependencies & licenses:** `npm audit --omit=dev` and `npm audit` both passed with **`found 0 vulnerabilities`**. All `10` runtime third-party dependencies are MIT/ISC and all `218` dev/build dependencies carry permissive OSI/BlueOak/Python-2.0/0BSD licenses ([web asset & dependency inventory](web-asset-inventory.md#dependency-and-vulnerability-audit-2026-12-20)). Pre-existing unstaged local `vitest` bump (`^3.2.4` → `^5.1.2`) in `package.json` / `package-lock.json` and top-level `LICENSE` choice remain undecided by the owner.
+  - **Branch & deployment ancestry:** `origin/master` is at `a2fdc88cc4fe7b848280296c5d15c53d02023961` (`protected: false`), GitHub API reports `deployments: []` and `environments: []`, and `opentaverns-2.0/implementation` is a clean fast-forward descendant of `origin/master`. External Render auto-deploy status ([render.yaml](../render.yaml)) cannot be verified via GitHub API and must be confirmed by the owner before merging to `master`.
+- **Owner-attended acceptance walkthrough before tagging `v2.0.0`:**
+  1. Build and start cleanly on a real private LAN host (`npm ci && npm run build && npm start -w @opentaverns/server`) or verify the Tailscale pilot config (`npm start -w @opentaverns/server -- --check-tailnet-pilot`).
+  2. Test across at least one physical phone + one desktop browser: Shelf (`12` games, Daylight/After Hours, EN/DE/VI) → Learn/Practice → live Cipher & Guildforge tables → Game Night 2-game sequence + `Match archive` reviews → `/archive` JSON export & clear → offline `/` fallback & real PWA install/update.
+  3. Complete a manual screen-reader pass (VoiceOver / TalkBack / NVDA) across lobby invites, private role prompts, inline retry alerts, and `/archive`.
+  4. Stop the server and execute one real cold backup & restore of `data/` (omitting runtime lock files, preserving `0o600` `data/party-identity-key` and `data/history-master-key`).
+  5. Decide on the unstaged `vitest` update, add a chosen top-level `LICENSE`, confirm Render auto-deploy settings, and—only with explicit release approval—fast-forward `master` and tag `v2.0.0`.

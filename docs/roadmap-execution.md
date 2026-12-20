@@ -1,6 +1,6 @@
 # OpenTaverns 2.0: remaining execution checklist
 
-Updated December 18, 2026. **Current execution order: [L01–L08 in the approved release split](release-scope.md).** Slices L01–L08 of the guest-first private 2.0 scope are now promoted by default and locally verified at candidate [`3469d23`](https://github.com/peteVo/OpenTaverns/commit/3469d23f911152c414c76c574ece5a18500debde). External 2.1 online gates remain deferred, and owner/device/human/private-network acceptance gates remain explicitly open. Keep each independently tested improvement on `opentaverns-2.0/implementation` until separate merge/release approval.
+Updated December 20, 2026. **Current execution order: [L01–L08 in the approved release split](release-scope.md).** Slices L01–L08 of the guest-first private 2.0 scope are now promoted by default and locally verified at candidate [`3469d23`](https://github.com/peteVo/OpenTaverns/commit/3469d23f911152c414c76c574ece5a18500debde) (with [`4e6114f`](https://github.com/peteVo/OpenTaverns/commit/4e6114f809dd59a8fd772530d7e2c8035a4b5aeb) documentation verified by CI [`50316811338`](https://github.com/peteVo/OpenTaverns/actions/runs/50316811338) and zero runtime dependency vulnerabilities). External 2.1 online gates remain deferred, and owner/device/human/private-network acceptance gates remain explicitly open. Keep each independently tested improvement on `opentaverns-2.0/implementation` until separate merge/release approval.
 
 | Milestone | Evidence already in the repository | Next acceptance work |
 |---|---|---|
@@ -26,8 +26,21 @@ Both Codex and Antigravity follow [ORCHESTRATOR.md](../ORCHESTRATOR.md) and the 
 
 Keep pushing completed verified slices as required by the shared protocol. Preserve the existing release-branch workflow and separate release/deployment approvals.
 
-## Development status
+## Development status and sequenced plan
 
-L01–L08 for the private 2.0 local release candidate are complete and locally verified at [`3469d23`](https://github.com/peteVo/OpenTaverns/commit/3469d23f911152c414c76c574ece5a18500debde). Prior default-off runs (`2872e60`, `36132ea`) remain preserved as historical baseline evidence in the [development ledger](development-progress.md). Next work outside code verification belongs to owner/device/network acceptance (physical phone/tablet touch, manual screen-reader speech, real Tailscale Serve + second device, rights/dependency clearance, and separate `master` merge approval) or deferred **OpenTaverns 2.1** online services (`M08`/`M10`-push/`M11`/`M12`).
+### Phase 1 — Ship OpenTaverns 2.0 private release (immediate)
 
-The [development ledger](development-progress.md) is the chronology of concrete commits, tests and limitations. Update this checklist when the next gate actually changes, not for routine test reruns.
+1. **Repo & release-prep hygiene:** Vulnerability (`0` CVEs) and dependency license (`10` MIT/ISC runtime, `218` permissive dev) checks are recorded on `2026-12-20`. Owner decisions still open before merging to `master`: accept or revert the unstaged `vitest` (`^5.1.2`) bump in `package.json` / `package-lock.json`, add a chosen top-level `LICENSE` / attribution notice, and verify external Render auto-deploy behavior ([render.yaml](../render.yaml)).
+2. **Owner-attended verification:** Walk through physical phone/tablet & desktop browsers, manual screen-reader speech, real PWA install/update, human playtests across Cipher/Guildforge/Werewolf, live Tailscale Serve (`--check-tailnet-pilot`), and a stopped cold backup/restore of `data/` using the checklist in [release checkpoint](release-checkpoint.md#december-20-release-prep-audit--owner-acceptance-walkthrough). Fix any discovered hardware/AT issues on `opentaverns-2.0/implementation`.
+3. **Fast-forward promotion:** Once owner gates and external Render behavior are confirmed, fast-forward `master` (clean ancestor at `a2fdc88`) from `opentaverns-2.0/implementation` and tag `v2.0.0`.
+
+### Phase 2 — OpenTaverns 2.1 online services (after 2.0 approval)
+
+Unmounted 2.1 groundwork (`club-*`, `async-mosaic`, `party-inbox`, `matchmaking-model`) remains tested in isolation. Before enabling any online service, lock policy and infrastructure prerequisites in this order:
+
+1. **M08 — Accounts, OIDC identity & erasure (prerequisite):** Choose an approved OIDC provider, production HTTPS origin, durable backup/retention rules, and crash-safe erasure semantics ([club design](club-identity-design.md), [erasure contract](club-account-erasure.md)). Extract focused route modules out of [apps/server/src/index.ts](../apps/server/src/index.ts) (~1.5k lines) before mounting account/session/profile/consent routes.
+2. **M09 (2.1) — Cross-device Archive & consented migration:** Link opted-in guest `ot_session` ledgers to verified M08 accounts with explicit consent, export, and full deletion parity.
+3. **M11 + M10 (2.1) — Hosted async multiplayer & opt-in Web Push:** Provision persistent storage and scheduler recovery for async turns and inboxes; add VAPID Web Push only after opt-in UI, quiet hours, unsubscribe, and real-device delivery tests pass.
+4. **M12 — Private-to-public matchmaking & moderation:** Require verified M08 identity, rate/retention rules, and staffed moderation before opening public queues.
+
+Prior default-off runs (`2872e60`, `36132ea`) and the current 2.0 candidate (`3469d23`) remain tracked chronologically in the [development ledger](development-progress.md). Update this checklist when the next gate actually changes, not for routine test reruns.

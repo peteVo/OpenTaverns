@@ -1,3 +1,13 @@
+# OpenTaverns 2.0 local release candidate — 2026-12-20
+
+The [OpenTaverns 2.0 release split](release-scope.md) (L01–L08) is locally implemented and verified on `opentaverns-2.0/implementation` (exact verified runtime [`3469d23`](https://github.com/peteVo/OpenTaverns/commit/3469d23f911152c414c76c574ece5a18500debde), L08 docs [`4e6114f`](https://github.com/peteVo/OpenTaverns/commit/4e6114f809dd59a8fd772530d7e2c8035a4b5aeb), Node 22 GitHub Actions CI [`50316811338`](https://github.com/peteVo/OpenTaverns/actions/runs/50316811338)).
+
+- **Guest-first private product (default-enabled):** Twelve multiplayer games (including Cipher and Guildforge), 12 interactive starter lessons and 11 solo practice modes (with localized EN/DE/VI explanation for Werewolf), loopback/private-LAN Game Night with `0o600` key persistence, 12 role-limited Game Night post-match reviews/recaps, unified `/archive` local history/stats/achievements (`ot_session` HMAC ledger + isolated browser-only Workshop milestones), Daylight/After Hours retro styling in EN/DE/VI with same-origin bundled fonts, static `/` offline fallback (`Web Push` off), and documented runtime/build rollback flags.
+- **Verification & release-prep baseline:** `npm run lint`, `npm run typecheck`, `npm run check:e2e-runner`, `85` Vitest files / `850` unit & integration tests, `223 passed / 66 intentional skips / 0 failures` across all `102` Playwright specs (`npm run check:release-browser`), `6/6` production safeguards, server + client/server rollbacks, `npm audit --omit=dev` & `npm audit` (`0` vulnerabilities), and SPDX runtime license inventory (`10` MIT/ISC packages).
+- **Still gating release / merge to `master`:** Physical phone/tablet & cross-browser QA, manual assistive-technology speech pass, real human play/balance, owner-controlled Tailscale Serve & cold backup/restore walkthrough, top-level project `LICENSE` decision, pre-existing local `vitest` dependency choice, and confirming external Render auto-deploy behavior (`render.yaml`). Online account/async/push/matchmaking services remain deferred to **OpenTaverns 2.1**. See [release checkpoint](release-checkpoint.md), [remaining execution checklist](roadmap-execution.md), and [development ledger](development-progress.md).
+
+The earlier December 10 and historical checkpoints below are preserved as baseline evidence.
+
 # OpenTaverns 2.0 baseline — 2026-12-10
 
 The 2.0 implementation branch starts from the synchronized ten-game platform. The [development ledger](development-progress.md) records current implementation scope, browser captures, test results and milestone status. The roadmap adds Cipher and Guildforge and retains all ten existing games.
