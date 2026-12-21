@@ -11,6 +11,7 @@ const lessons: Record<GameId, boolean> = {
   cipher: flags.cipherTutorialEnabled, guildforge: flags.guildforgeTutorialEnabled,
   collector: flags.collectorTutorialEnabled,
   labyrinth: flags.labyrinthTutorialEnabled,
+  deepvault: flags.deepvaultTutorialEnabled,
 };
 const practice: Partial<Record<GameId, boolean>> = {
   mosaic: flags.mosaicPracticeEnabled, wildways: flags.wildwaysPracticeEnabled,
@@ -20,6 +21,7 @@ const practice: Partial<Record<GameId, boolean>> = {
   hearthlands: flags.hearthlandsPracticeEnabled,
   collector: flags.collectorPracticeEnabled,
   labyrinth: flags.labyrinthPracticeEnabled,
+  deepvault: flags.deepvaultPracticeEnabled,
 };
 const copy = {
   en: {

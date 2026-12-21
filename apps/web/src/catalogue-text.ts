@@ -42,6 +42,7 @@ export const catalogueGenres: Record<GameId, Record<RulesLocale, string>> = {
   guildforge: {en:'Workshop deck building',de:'Deckbau in der Werkstatt',vi:'Xây bộ bài xưởng nghề'},
   collector: {en:'Set-collection drafting',de:'Sammlung & Auswahl',vi:'Sưu tập & chọn mẫu vật'},
   labyrinth: {en:'Sliding-tile navigation',de:'Schiebelabyrinth',vi:'Mê cung trượt gạch'},
+  deepvault: {en:'Push-your-luck delving',de:'Risiko-Expedition',vi:'Thám hiểm mạo hiểm'},
   hearthlands: { en: 'Frontier strategy', de: 'Siedlungsstrategie', vi: 'Chiến thuật khai phá' },
   'saigon-grid': { en: 'City & negotiation', de: 'Stadt und Verhandlung', vi: 'Đô thị và thương lượng' },
   blackout: { en: 'Hidden-role crisis', de: 'Krise mit geheimen Rollen', vi: 'Khủng hoảng ẩn vai' },

@@ -3,6 +3,7 @@ import type { Action as CipherAction } from '@opentaverns/cipher';
 import { cardIds, type Action as GuildAction } from '@opentaverns/guildforge';
 import type { Action as CollectorAction } from '@opentaverns/collector';
 import type { Action as LabyrinthAction } from '@opentaverns/labyrinth';
+import type { Action as DeepvaultAction } from '@opentaverns/deepvault';
 
 const revision=z.number().int().nonnegative();
 const card=z.enum(cardIds);
@@ -25,7 +26,9 @@ const labyrinthIntent=z.union([
   z.object({type:z.literal('SHIFT'),revision,axis:z.enum(['row','col']),index:z.union([z.literal(1),z.literal(3)]),dir:z.union([z.literal(1),z.literal(-1)]),orientation:z.union([z.literal(0),z.literal(1),z.literal(2),z.literal(3)])}).strict(),
   z.object({type:z.literal('MOVE'),revision,row:z.number().int().min(0).max(4),col:z.number().int().min(0).max(4)}).strict(),
 ]);
+const deepvaultIntent=z.object({type:z.literal('DECIDE'),revision,choice:z.enum(['PRESS','RETREAT'])}).strict();
 export const parseCipherAction=(raw:unknown):CipherAction=>cipherIntent.parse(raw);
 export const parseGuildAction=(raw:unknown):GuildAction=>guildIntent.parse(raw);
 export const parseCollectorAction=(raw:unknown):CollectorAction=>collectorIntent.parse(raw);
 export const parseLabyrinthAction=(raw:unknown):LabyrinthAction=>labyrinthIntent.parse(raw);
+export const parseDeepvaultAction=(raw:unknown):DeepvaultAction=>deepvaultIntent.parse(raw);

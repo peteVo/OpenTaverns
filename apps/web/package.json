@@ -11,6 +11,7 @@
     "@opentaverns/guildforge": "*",
     "@opentaverns/collector": "*",
     "@opentaverns/labyrinth": "*",
+    "@opentaverns/deepvault": "*",
     "@opentaverns/game-catalog": "*",
     "@opentaverns/hearthlands": "*",
     "@opentaverns/saigon-grid": "*",

@@ -19,6 +19,7 @@ const titles = [
   { id: 'guildforge', name: 'Guildforge', practice: 'Full match against local bots' },
   { id: 'collector', name: 'Collector', practice: 'Full match against local bots' },
   { id: 'labyrinth', name: 'Labyrinth', practice: 'Full match against local bots' },
+  { id: 'deepvault', name: 'Deepvault', practice: 'Full match against local bots' },
 ] as const;
 
 const envKey: Record<(typeof titles)[number]['id'], { lesson: string; practice?: string }> = {
@@ -36,9 +37,10 @@ const envKey: Record<(typeof titles)[number]['id'], { lesson: string; practice?:
   guildforge: { lesson: 'VITE_GUILDFORGE_TUTORIAL', practice: 'VITE_GUILDFORGE_PRACTICE' },
   collector: { lesson: 'VITE_COLLECTOR_TUTORIAL', practice: 'VITE_COLLECTOR_PRACTICE' },
   labyrinth: { lesson: 'VITE_LABYRINTH_TUTORIAL', practice: 'VITE_LABYRINTH_PRACTICE' },
+  deepvault: { lesson: 'VITE_DEEPVAULT_TUTORIAL', practice: 'VITE_DEEPVAULT_PRACTICE' },
 };
 
-test('the shelf shows the 14 lessons, 13 solo practice modes, and Werewolf limitation (and hides them when disabled)', async ({ page }, info) => {
+test('the shelf shows the 15 lessons, 14 solo practice modes, and Werewolf limitation (and hides them when disabled)', async ({ page }, info) => {
   if (learningDisabled) {
     await page.goto('/');
     await expect(page.locator('a[href^="/learn/"]')).toHaveCount(0);

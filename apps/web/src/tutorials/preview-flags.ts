@@ -28,3 +28,5 @@ export const collectorTutorialEnabled = on(import.meta.env.VITE_COLLECTOR_TUTORI
 export const collectorPracticeEnabled = on(import.meta.env.VITE_COLLECTOR_PRACTICE);
 export const labyrinthTutorialEnabled = on(import.meta.env.VITE_LABYRINTH_TUTORIAL);
 export const labyrinthPracticeEnabled = on(import.meta.env.VITE_LABYRINTH_PRACTICE);
+export const deepvaultTutorialEnabled = on(import.meta.env.VITE_DEEPVAULT_TUTORIAL);
+export const deepvaultPracticeEnabled = on(import.meta.env.VITE_DEEPVAULT_PRACTICE);
