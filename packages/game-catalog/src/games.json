@@ -11,5 +11,6 @@
   "wildways": { "name": "Wildways", "minPlayers": 2, "maxPlayers": 5, "pacing": true, "rematch": true, "botTakeover": true },
   "cipher": { "name": "Cipher", "minPlayers": 4, "maxPlayers": 10, "pacing": false, "rematch": true, "botTakeover": false },
   "guildforge": { "name": "Guildforge", "minPlayers": 2, "maxPlayers": 4, "pacing": false, "rematch": true, "botTakeover": false },
-  "collector": { "name": "Collector", "minPlayers": 2, "maxPlayers": 4, "pacing": false, "rematch": true, "botTakeover": true }
+  "collector": { "name": "Collector", "minPlayers": 2, "maxPlayers": 4, "pacing": false, "rematch": true, "botTakeover": true },
+  "labyrinth": { "name": "Labyrinth", "minPlayers": 2, "maxPlayers": 4, "pacing": false, "rematch": true, "botTakeover": true }
 }

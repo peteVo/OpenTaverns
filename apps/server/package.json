@@ -25,6 +25,7 @@
     "@opentaverns/night-transit": "*",
     "@opentaverns/cipher": "*",
     "@opentaverns/guildforge": "*",
-    "@opentaverns/collector": "*"
+    "@opentaverns/collector": "*",
+    "@opentaverns/labyrinth": "*"
   }
 }

@@ -1,0 +1,18 @@
+export {
+  boardSize,
+  maxRounds,
+  movableIndices,
+  relicIds,
+  tileOpenings,
+  reachableCells,
+  type RelicId,
+  type Shape,
+  type Orientation,
+  type Axis,
+  type ShiftDir,
+  type Pos,
+  type Tile,
+  type LastShift,
+  type Action,
+  type View,
+} from './index';

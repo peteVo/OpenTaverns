@@ -26,3 +26,5 @@ export const blackoutPracticeEnabled = on(import.meta.env.VITE_BLACKOUT_PRACTICE
 export const cipherPracticeEnabled = on(import.meta.env.VITE_CIPHER_PRACTICE);
 export const collectorTutorialEnabled = on(import.meta.env.VITE_COLLECTOR_TUTORIAL);
 export const collectorPracticeEnabled = on(import.meta.env.VITE_COLLECTOR_PRACTICE);
+export const labyrinthTutorialEnabled = on(import.meta.env.VITE_LABYRINTH_TUTORIAL);
+export const labyrinthPracticeEnabled = on(import.meta.env.VITE_LABYRINTH_PRACTICE);

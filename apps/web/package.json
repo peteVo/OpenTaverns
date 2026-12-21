@@ -10,6 +10,7 @@
     "@opentaverns/cipher": "*",
     "@opentaverns/guildforge": "*",
     "@opentaverns/collector": "*",
+    "@opentaverns/labyrinth": "*",
     "@opentaverns/game-catalog": "*",
     "@opentaverns/hearthlands": "*",
     "@opentaverns/saigon-grid": "*",

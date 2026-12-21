@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { gameIds } from '@opentaverns/game-catalog';
 import {
   clearLearningMilestones,
   learningStorageKey,
@@ -21,7 +22,7 @@ function memoryStorage() {
 describe('learning-milestones', () => {
   test('sanitizes invalid or unsupported payloads and excludes Werewolf solo practice', () => {
     expect(playablePracticeIds).not.toContain('werewolf');
-    expect(playablePracticeIds).toHaveLength(11);
+    expect(playablePracticeIds).toHaveLength(gameIds.length - 1);
 
     expect(parseLearningMilestones(null)).toEqual({ version: 1, lessons: [], practices: [] });
     expect(parseLearningMilestones('{bad')).toEqual({ version: 1, lessons: [], practices: [] });
