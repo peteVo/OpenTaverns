@@ -33,6 +33,7 @@ import { SaigonGridReviewStore, saigonGridReviewLifetimeMs } from './saigon-grid
 import { WerewolfReviewStore, werewolfReviewLifetimeMs } from './werewolf-review-store';
 import { resolveHistoryKey } from './history-keys';
 import { extractPlayerOutcomes, LocalHistoryStore } from './local-history-store';
+import { ReplayConsentStore } from './replay-consent';
 import { linkedRoomActor, localPartyHandler, privatePartyOrigin, resolvePartyIdentityKey, type PartyRoomBridge } from './party-http';
 import { matchesCompletedPartyRoom, matchesPartyRoom, partyLinkSchema, partyRosterDigest, partySeatId, type PartyLink } from './party-room';
 import { getPartyResult } from './party-result';
@@ -246,6 +247,14 @@ const localHistory=(()=>{
     history.prune();
     return history;
   }catch{console.error('Local archive storage is unavailable.');return null;}
+})();
+const replayConsent=(()=>{
+  if(localArchiveDisabled)return null;
+  try{
+    const raw=process.env.OPENTAVERNS_SHARED_REPLAY_KEY;
+    const key=resolveHistoryKey(store.directory,'shared-replays',{disabled:false,configuredKey:raw,forbiddenKeys:otherKeysExcept(raw)});
+    return key?new ReplayConsentStore(store.directory,key):null;
+  }catch{console.error('Shared replay consent storage is unavailable.');return null;}
 })();
 const cipherReplayPreview=(()=>{
   if(!newGamesAllowed||!archiveOn(process.env.OPENTAVERNS_CIPHER_REPLAY_PREVIEW))return null;
@@ -612,6 +621,20 @@ function recordLocalHistory(room: Room, completedAt = Date.now()) {
   const botCount = room.seats.filter(s => s.bot).length;
   const source = room.partyLink ? 'game-night' as const : 'table' as const;
   const partyId = room.partyLink?.partyId;
+  if (replayConsent && outcomes.length) {
+    try {
+      const humanTokens = room.seats.filter((s): s is Seat & { token: string } => !s.bot && !!s.token).map(s => s.token);
+      const standings = outcomes.map(item => {
+        const seat = room.seats.find(s => !s.bot && s.token === item.seatToken);
+        return {
+          playerName: seat?.name ?? 'Player',
+          outcome: item.outcome,
+          ...(item.winningTeam ? { winningTeam: item.winningTeam } : {}),
+        };
+      });
+      replayConsent.recordCompleted({ matchId: room.matchId, gameId: room.gameId, completedAt, playerCount, humanTokens, standings });
+    } catch { /* Share consent recording must never interrupt gameplay. */ }
+  }
   try {
     localHistory.recordMatch(outcomes.map(item => ({
       ownerKey: partyId ? localHistory.ownerForPartyMember(partyId, item.seatToken) : localHistory.ownerForGuest(item.seatToken),
@@ -949,6 +972,7 @@ const historyRoutes = createHistoryRoutes({
   saigonGridReviews,
   werewolfReviews,
   localHistory,
+  replayConsent,
 });
 
 const server = createServer(async (req, res) => {
@@ -970,6 +994,7 @@ const server = createServer(async (req, res) => {
   if(handleGuildforgeReplayPreview(guildforgeReplayPreview,req,res,code=>{const room=rooms.get(code);return room&&guildforgeReplayRoom(room);}))return;
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   if (await historyRoutes.handleLocalArchive(req, res, url)) return;
+  if (await historyRoutes.handleReplayShare(req, res, url)) return;
   if (url.pathname === '/api/capabilities') {
     const games = newGamesAllowed ? gameIds : gameIds.filter(id => !isNewGame(id));
     send(res, req.method === 'GET' ? 200 : 405, req.method === 'GET' ? { games } : { error: 'Method not allowed.' });

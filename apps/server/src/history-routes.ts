@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { BlackoutRecapStore } from './blackout-recap-store';
 import type { LocalHistoryStore } from './local-history-store';
 import { localHistoryLifetimeMs, maxEntriesPerOwner, summarizeLocalHistory } from './local-history-store';
+import type { ReplayConsentStore } from './replay-consent';
 import type { MosaicArchiveStore } from './mosaic-archive-store';
 import { linkedRoomActor } from './party-http';
 import type { TidecallScorecardStore } from './tidecall-scorecard-store';
@@ -40,6 +41,7 @@ export type HistoryRouteDeps = {
   saigonGridReviews: PartyReviewView | null;
   werewolfReviews: PartyReviewView | null;
   localHistory: LocalHistoryStore | null;
+  replayConsent: ReplayConsentStore | null;
 };
 
 const nightHistoryPath = /^\/api\/parties\/([a-f0-9]{48})\/night-transit-history(?:\/([a-f0-9]{24})\/(0|[1-9][0-9]{0,2}))?$/;
@@ -74,6 +76,7 @@ export function createHistoryRoutes(deps: HistoryRouteDeps) {
     mosaicArchive, starloomArchive, wildwaysArchive, clockworkArchive, nightArchive,
     blackoutRecap, tidecallScorecards, hearthlandsReviews, saigonGridReviews, werewolfReviews,
     localHistory,
+    replayConsent,
   } = deps;
 
   function serveNightHistory(req: IncomingMessage, res: ServerResponse) {
@@ -365,9 +368,50 @@ export function createHistoryRoutes(deps: HistoryRouteDeps) {
     return false;
   }
 
+  async function handleReplayShare(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean> {
+    const publicMatch = /^\/api\/replay-share\/public\/([a-f0-9]{32})$/.exec(url.pathname);
+    const consentMatch = /^\/api\/replay-share\/([a-f0-9]{24})(?:\/(consent))?$/.exec(url.pathname);
+    if (!publicMatch && !consentMatch) return false;
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'no-store');
+    if (!replayConsent || url.search || req.url !== url.pathname) {
+      send(res, 404, { error: 'Shared replay unavailable.' });
+      return true;
+    }
+    if (publicMatch) {
+      if (req.method !== 'GET') { send(res, 405, { error: 'Method not allowed.' }); return true; }
+      const shared = replayConsent.readPublicShare(publicMatch[1]!);
+      send(res, shared ? 200 : 404, shared ?? { error: 'Shared replay unavailable.' });
+      return true;
+    }
+    const [, matchId, action] = consentMatch!;
+    const cookieCheck = readStrictGuestCookie(req);
+    if (!cookieCheck.ok || !cookieCheck.token) {
+      send(res, 404, { error: 'Shared replay unavailable.' });
+      return true;
+    }
+    if (!action && req.method === 'GET') {
+      const status = replayConsent.getStatus(matchId!, cookieCheck.token);
+      send(res, status ? 200 : 404, status ?? { error: 'Shared replay unavailable.' });
+      return true;
+    }
+    if (action === 'consent' && req.method === 'POST') {
+      if (!sameOrigin(req)) { send(res, 403, { error: 'Cross-origin request blocked.' }); return true; }
+      const parsed = z.object({ consented: z.boolean() }).strict().safeParse(await readBody(req).catch(() => undefined));
+      if (!parsed.success) { send(res, 400, { error: 'Invalid consent payload.' }); return true; }
+      const status = replayConsent.setConsent(matchId!, cookieCheck.token, parsed.data.consented);
+      send(res, status ? 200 : 404, status ?? { error: 'Shared replay unavailable.' });
+      return true;
+    }
+    send(res, 405, { error: 'Method not allowed.' });
+    return true;
+  }
+
   return {
     handlePartyArchives,
     handleLocalArchive,
     handleHistoryPreviewsAndMosaic,
+    handleReplayShare,
   };
 }

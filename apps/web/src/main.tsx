@@ -59,6 +59,7 @@ const Werewolf = lazy(() => import('./Werewolf'));
 const Tidecall = lazy(() => import('./Tidecall'));
 const ManageTables = lazy(() => import('./ManageTables'));
 const LocalArchive = archiveEnabled ? lazy(() => import('./Archive')) : null;
+const SharedReplay = archiveEnabled ? lazy(() => import('./SharedReplay')) : null;
 const PartyInbox = partyInboxBuild ? lazy(() => import('./PartyInbox')) : null;
 function PartyInboxRoute({partyId}:{partyId:string}){
   const allowed=usePartyInboxAccess();
@@ -457,9 +458,11 @@ const starloomHistoryPartyId = location.pathname.match(/^\/starloom-history\/([a
 const wildwaysHistoryPartyId = location.pathname.match(/^\/wildways-history\/([a-f0-9]{48})$/)?.[1];
 const clockworkHistoryPartyId = location.pathname.match(/^\/clockwork-history\/([a-f0-9]{48})$/)?.[1];
 const nightHistoryPartyId=location.pathname.match(/^\/night-transit-history\/([a-f0-9]{48})$/)?.[1];
+const sharedReplayId=location.pathname.match(/^\/replay\/shared\/([a-f0-9]{32})$/)?.[1];
 createRoot(document.getElementById('root')!).render(
   location.pathname === '/manage' ? <Suspense fallback={<p className="ot-loading" role="status">Opening the host register…</p>}><ManageTables/></Suspense>
     : LocalArchive && location.pathname === '/archive' ? <Suspense fallback={<p className="ot-loading" role="status">Opening archive…</p>}><LocalArchive/></Suspense>
+    : SharedReplay && sharedReplayId ? <Suspense fallback={<p className="ot-loading" role="status">Opening shared recap…</p>}><SharedReplay shareId={sharedReplayId}/></Suspense>
     : PartyInbox && inboxPartyId ? <Suspense><PartyInboxRoute partyId={inboxPartyId}/></Suspense>
     : AsyncMosaicQueue && location.pathname==='/async-mosaic-queue' ? <Suspense><AsyncMosaicQueueRoute/></Suspense>
     : AsyncMosaic && asyncPartyId ? <Suspense><AsyncMosaicRoute partyId={asyncPartyId}/></Suspense>
