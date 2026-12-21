@@ -1,3 +1,11 @@
+# OpenTaverns 15-game & v2.3 local update — 2026-12-21
+
+All locally achievable milestones on the consolidated roadmap (`2.0.2`, `2.0.3` local, `v2.2.1`–`v2.2.3`, and `v2.3.1`–`v2.3.2`) are implemented and verified on `opentaverns-2.0/implementation`:
+
+- **Fifteen playable games:** Shipped **Collector** (2–4p, `53fe96c`), **Labyrinth** (2–4p, `01259ce`), and **Deepvault** (2–5p, `b82dcec`) with headless packages, 1,000-match bot simulations each, EN/DE/VI UI & Rules, original SVG cover art, guided lessons, and Casual/Standard solo practice (`15` lessons / `14` solo practice modes; entry JS `159.42 kB` gzip).
+- **2.0.2–2.0.3 & v2.3 local features:** Upgraded CI to `actions/checkout@v7` / `setup-node@v7` with Chromium `browser-smoke`, modularized `apps/server/src/index.ts`, expanded EN/DE/VI Cipher packs (`96` words/locale), added Casual/Standard solo bot tiers and explicit opt-in zero-storage-default Hearthlands tutorial resume, added Game Night multi-round series & rotating host (`e5185f2`), curated `presetVersion = 1` Werewolf & Night Transit presets, unanimous-consent shareable post-game recaps (`/replay/shared/:shareId`, `3d4fff5`), and the EN/DE/VI i18n registry/key-parity tests/template exporter.
+- **Verified totals:** `93` Vitest files / `869` tests (`84.24s`), `6/6` production safeguards (`2.9s`), and `20 passed / 4 skipped / 0 failures` across the 10-spec Playwright suite (`40.1s`). Remaining owner/external gates (`2.0.1` physical devices/AT/human playtests/Tailscale Serve/cold `data/` restore/Render check, `v2.1.0`–`v2.1.4` real OIDC/HTTPS/durable hosting/VAPID push/staffed moderation, and `v3.0` traffic-driven PostgreSQL+Redis scaling) are honestly deferred and unfabricated.
+
 # OpenTaverns 2.0 local release candidate — 2026-12-20
 
 The [OpenTaverns 2.0 release split](release-scope.md) (L01–L08) is locally implemented and verified on `opentaverns-2.0/implementation` (exact verified runtime [`3469d23`](https://github.com/peteVo/OpenTaverns/commit/3469d23f911152c414c76c574ece5a18500debde), L08 docs [`4e6114f`](https://github.com/peteVo/OpenTaverns/commit/4e6114f809dd59a8fd772530d7e2c8035a4b5aeb), Node 22 GitHub Actions CI [`50316811338`](https://github.com/peteVo/OpenTaverns/actions/runs/50316811338)).

@@ -22,8 +22,8 @@ Open real-world checks carried forward from `v2.0.0` (physical devices, Safari/F
 | Slice | Goal | Deliverables & exit bar |
 |---|---|---|
 | **2.0.1** · Hardware, AT & playtest patch | Validate `v2.0.0` in real use | Run the owner walkthrough in [release-checkpoint.md](docs/release-checkpoint.md#december-20-release-prep-audit--owner-acceptance-walkthrough) (real phone/desktop, VoiceOver/TalkBack/NVDA, PWA install/update, Cipher/Guildforge/Werewolf human sessions, stopped `data/` restore, optional Tailscale Serve `--check-tailnet-pilot`). Ship focused fixes for real issues found. |
-| **2.0.2** · CI & server modularization | Prepare cleanly for 2.1 | Upgrade deprecated Node 20 GitHub Actions (`checkout`/`setup-node`) in `.github/workflows/ci.yml` and add a fast Playwright smoke job. Split `apps/server/src/index.ts` (~1,525 lines) into focused route modules (tables, Game Night, reviews, archive, static) with zero behavior change and full suite + `check:release-browser` green. |
-| **2.0.3** · 12-title polish | Improve depth without changing rules | Expand curated EN/DE/VI Cipher word packs from human play; add Casual/Standard solo bot difficulty tiers; optional explicit local resume for multi-step tutorials (keeping zero-storage defaults); confirm external Render auto-deploy behavior (`render.yaml`). |
+| **2.0.2** · CI & server modularization | **Done** (`5d0cae6`, CI `50764119416`) | Upgraded GitHub Actions (`checkout@v7`, `setup-node@v7`), added Chromium `browser-smoke` CI job, and extracted `game-action-schemas.ts`, `static-files.ts`, and `history-routes.ts` from `apps/server/src/index.ts` (`1,525` → `1,198` lines). |
+| **2.0.3** · 12-title polish | **Done locally** (`5dd913f`, CI `507662...`) | Expanded EN/DE/VI Cipher packs to 16 groups / 96 fold-unique words; added Casual/Standard solo bot difficulty tiers across Mosaic, Wildways, Starloom, and Guildforge; added explicit opt-in zero-storage-default Hearthlands tutorial resume. External Render auto-deploy check (`render.yaml`) remains owner-controlled. |
 
 ## Horizon 2 — `v2.1`: Online club platform (`M08`–`M13` online)
 
@@ -46,8 +46,8 @@ Guest play stays permanently first-class. Existing unmounted foundations live in
 
 | Release | Theme | Scope |
 |---|---|---|
-| **v2.2** | Deferred original games | Ship **Collector** (set-collection / drafting), **Labyrinth** (modular tile-shifting / spatial navigation), and **Deepvault** (push-your-luck / resource delving) one vertical slice at a time. Each requires a headless package, 1,000-match bot simulation, EN/DE/VI rules, guided lesson, solo practice, Game Night support, and role-safe Archive review. |
-| **v2.3** | Club & social depth | Multi-round Game Night tournaments/series with rotating hosts and exportable summaries; curated per-title house-rule presets (version-tagged for replays); opt-in all-player-consented shareable public replay links; i18n bundle extraction for additional community locales beyond EN/DE/VI. |
+| **v2.2** | Deferred original games | **Done locally** (`53fe96c`, `01259ce`, `b82dcec`): Shipped **Collector** (2–4p set-collection drafting), **Labyrinth** (2–4p sliding corridors & secret relics), and **Deepvault** (2–5p sealed push-your-luck delving) as full vertical slices with 1,000-match bot simulations each, EN/DE/VI UI & Rules, original SVG art, guided lessons, and Casual/Standard solo practice. |
+| **v2.3** | Club & social depth | **Done locally** (`e5185f2`, `3d4fff5`): Game Night multi-round series (`3`/`5` rounds, optional rotating host, standings, JSON export); curated `presetVersion = 1` house-rule presets for Werewolf & Night Transit; opt-in unanimous-consent shareable post-game recaps (`/replay/shared/:shareId`, immediate revoke); EN/DE/VI locale registry, key-parity tests, and community i18n template exporter (`scripts/export-i18n-template.mjs`, `docs/i18n.md`). |
 | **v3.0** | Horizontal scale & operations | Triggered only by real traffic: migrate from single-writer `data/` disk snapshots to **PostgreSQL** (durable matches, accounts, archives, async jobs) + **Redis pub/sub** (multi-instance WebSocket rooms & locks), automated encrypted PITR backups & restore drills, privacy-safe operational metrics/alerts (no PII/secrets in logs), and a cross-browser Playwright CI matrix. |
 
 ## Standing quality & delivery bar
