@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {QRCodeSVG} from 'qrcode.react';
 import {assignAgents,assignRoles,city,config,connections,deduceLocations,defaultSettings,legalDetectiveMoves,legalShadowMoves,pingKinds,type Action,type Agent,type Move,type Settings,type View} from '@opentaverns/night-transit/client';
+import {nightTransitPresets} from '@opentaverns/game-catalog/presets';
 import {ClubLobby, type LobbyOptions} from './ClubLobby';
 import {RulesButton} from './Rules';
 import {CopyInviteButton} from './InvitationCopy';
@@ -35,6 +36,13 @@ function Lobby({ room, start, manageBot, configure, clubLobby, error, t }: Omit<
  const ready = room.seats.length >= 2 && validShadow && room.seats.every(seat => seat.bot || seat.connected);
  const mayConfigure = host && !configuring && (clubLobby?.connected ?? true);
  const settingsForm = <div className={clubLobby ? 'club-setup-fields' : 'nt-settings'}>
+   <div className="club-presets" role="group" aria-label="Presets">
+     {nightTransitPresets.map(preset => <button key={preset.id} type="button" className="club-button" disabled={!mayConfigure}
+       onClick={() => void change({ ...settings, assistance: preset.settings.assistance })}
+       title={preset.descriptions[clubLobby?.preferences.locale ?? 'en']}>
+       {preset.labels[clubLobby?.preferences.locale ?? 'en']}
+     </button>)}
+   </div>
    <label>{t('chooseShadow')}<select aria-label={t('chooseShadow')} disabled={!mayConfigure || !room.seats.length}
      value={room.seats.length ? settings.shadowSeat : ''} onChange={event => void change({...settings, shadowSeat: Number(event.target.value)})}>
      {room.seats.map((seat, index) => <option key={seat.id} value={index}>{seat.name}</option>)}

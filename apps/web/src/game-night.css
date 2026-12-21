@@ -111,3 +111,9 @@
 .night-party-recap-pick select{min-height:44px;max-width:100%;font:inherit}
 .night-party-recap-list{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--club-line)}
 .night-party-recap-list li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--club-line)}
+.night-party-series{border:1px solid var(--club-line);background:var(--club-counter);padding:14px;margin-block:14px}
+.night-party-series h2{margin:0 0 8px;font:750 1.2rem/1.2 var(--ot-display)}
+.night-party-standings{margin:8px 0 12px;padding-left:20px;display:grid;gap:4px}
+.night-party-standings li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
+.night-party-check{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:.9rem}
+.club-presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}

@@ -25,6 +25,11 @@ const en = {
   inviteHelp: 'Share the code privately. It expires in one hour. Replacing it invalidates the previous code.',
   transfer: 'Hand over hosting', pickHost: 'Choose the next host', leave: 'Leave party', close: 'Close party',
   confirmClose: 'Close this party for everyone?', cancel: 'Cancel',
+  seriesHeading: 'Multi-round series', seriesStart: 'Start series', seriesClear: 'End series',
+  seriesRounds: 'Rounds', seriesRotateHost: 'Rotate host each round',
+  seriesProgress: (done: number, total: number) => `${done} / ${total} rounds complete`,
+  seriesComplete: 'Series complete', seriesExport: 'Export summary JSON',
+  seriesPts: 'pts', seriesWins: 'wins',
 };
 
 export const gameNightText: Record<keyof typeof gameNightLabel, typeof en> = {
@@ -54,6 +59,11 @@ export const gameNightText: Record<keyof typeof gameNightLabel, typeof en> = {
     inviteHelp: 'Teile den Code privat. Er gilt eine Stunde. Ein neuer Code macht den alten ungültig.',
     transfer: 'Spielleitung übergeben', pickHost: 'Neue Spielleitung wählen', leave: 'Runde verlassen', close: 'Runde schließen',
     confirmClose: 'Diese Runde für alle schließen?', cancel: 'Abbrechen',
+    seriesHeading: 'Mehrrunden-Serie', seriesStart: 'Serie starten', seriesClear: 'Serie beenden',
+    seriesRounds: 'Runden', seriesRotateHost: 'Spielleitung pro Runde wechseln',
+    seriesProgress: (done, total) => `${done} / ${total} Runden gespielt`,
+    seriesComplete: 'Serie abgeschlossen', seriesExport: 'Zusammenfassung (JSON)',
+    seriesPts: 'Pkt.', seriesWins: 'Siege',
   },
   vi: {
     title: gameNightLabel.vi, shelf: 'Kệ trò chơi', archiveLink: 'Kho lưu trữ', loading: 'Đang mở đêm trò chơi…', unavailable: 'Đêm trò chơi không khả dụng tại đây.',
@@ -80,5 +90,10 @@ export const gameNightText: Record<keyof typeof gameNightLabel, typeof en> = {
     inviteHelp: 'Chia sẻ mã riêng tư. Mã có hiệu lực một giờ. Mã mới sẽ vô hiệu hóa mã cũ.',
     transfer: 'Chuyển quyền trưởng nhóm', pickHost: 'Chọn trưởng nhóm mới', leave: 'Rời nhóm', close: 'Đóng nhóm',
     confirmClose: 'Đóng nhóm này với mọi người?', cancel: 'Hủy',
+    seriesHeading: 'Chuỗi nhiều ván', seriesStart: 'Bắt đầu chuỗi', seriesClear: 'Kết thúc chuỗi',
+    seriesRounds: 'Số ván', seriesRotateHost: 'Đổi trưởng nhóm mỗi ván',
+    seriesProgress: (done, total) => `Hoàn thành ${done} / ${total} ván`,
+    seriesComplete: 'Chuỗi đã hoàn tất', seriesExport: 'Xuất tóm tắt JSON',
+    seriesPts: 'điểm', seriesWins: 'thắng',
   },
 };

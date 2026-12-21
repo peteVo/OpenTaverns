@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./games.json": "./src/games.json"
+    "./games.json": "./src/games.json",
+    "./presets": "./src/presets.ts"
   }
 }

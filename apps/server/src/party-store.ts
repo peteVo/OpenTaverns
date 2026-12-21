@@ -39,10 +39,34 @@ const invitationShape=z.discriminatedUnion('active',[
 ]);
 const resultEntry=z.object({...reservationFields,gameId,matchId:id,completedAt:versioned,
   rosterDigest:z.string().regex(/^[a-f0-9]{64}$/),result:partyResultSchema}).strict();
+const seriesShape=z.object({targetRounds:z.union([z.literal(3),z.literal(5)]),rotateHost:z.boolean(),startIndex:versioned}).strict();
 const snapshotShape=z.object({version:z.literal(1),party:partyShape,reservation:receiptShape.nullable(),invitation:invitationShape.optional(),
-  history:z.array(resultEntry).max(limitHistory).optional()}).strict();
+  history:z.array(resultEntry).max(limitHistory).optional(),series:seriesShape.optional()}).strict();
 export type PartySnapshot=z.infer<typeof snapshotShape>;
 export type PartyHistoryEntry=z.infer<typeof resultEntry>;
+export type PartySeriesConfig=z.infer<typeof seriesShape>;
+export type PartySeriesSummary={targetRounds:3|5;completedRounds:number;finished:boolean;rotateHost:boolean;standings:{name:string;points:number;wins:number;rounds:number}[]};
+
+export function summarizePartySeries(party:Party,history:readonly PartyHistoryEntry[],series:PartySeriesConfig):PartySeriesSummary {
+  const slice=history.slice(Math.min(series.startIndex,history.length),Math.min(series.startIndex,history.length)+series.targetRounds);
+  const table=new Map<string,{name:string;points:number;wins:number;rounds:number}>();
+  for(const m of party.members)table.set(m.name,{name:m.name,points:0,wins:0,rounds:0});
+  for(const entry of slice){
+    for(const row of table.values())row.rounds++;
+    if(entry.result.type==='players'){
+      const bonus=entry.result.winners.length===1?3:2;
+      for(const w of entry.result.winners){
+        const row=table.get(w)??{name:w,points:0,wins:0,rounds:1};
+        row.points+=bonus;
+        row.wins++;
+        table.set(w,row);
+      }
+    }
+    for(const row of table.values())row.points+=1;
+  }
+  const standings=[...table.values()].sort((a,b)=>b.points-a.points||b.wins-a.wins||a.name.localeCompare(b.name));
+  return {targetRounds:series.targetRounds,completedRounds:slice.length,finished:slice.length>=series.targetRounds,rotateHost:series.rotateHost,standings};
+}
 const links=({reservation,history=[]}:PartySnapshot)=>reservation?[...history,reservation]:history;
 
 function need(condition:unknown,message:string):asserts condition { if(!condition) throw Error(message); }
@@ -167,7 +191,7 @@ export class PartyStore {
     const old=this.read(party.id);
     const invite=old?.invitation;
     const invitation=invite && (party.hostId!==old.party.hostId||party.phase!=='open')?{active:false,generation:invite.generation}:invite;
-    const snapshot=decode({version:1,party,reservation:null,...(invitation?{invitation}:{}),...(old?.history?{history:old.history}:{})},party.id);
+    const snapshot=decode({version:1,party,reservation:null,...(invitation?{invitation}:{}),...(old?.history?{history:old.history}:{}),...(old?.series?{series:old.series}:{})},party.id);
     if(old&&isDeepStrictEqual(old,snapshot)) return old;
     need(old ? old.party.phase==='open'&&party.revision===old.party.revision+1 : party.phase==='open'&&party.revision===0&&party.epoch===0,'Stale party snapshot.');
     if(!old) need(this.load().length<limitFiles,'Party storage entry limit exceeded.');
@@ -178,7 +202,7 @@ export class PartyStore {
     const old=this.read(party.id);
     const invitation=old?.invitation;
     const snapshot=decode({version:1,party,reservation:{status:'pending',epoch:party.launch.epoch,...link},
-      ...(invitation?{invitation:{active:false,generation:invitation.generation}}:{}),...(old?.history?{history:old.history}:{})},party.id);
+      ...(invitation?{invitation:{active:false,generation:invitation.generation}}:{}),...(old?.history?{history:old.history}:{}),...(old?.series?{series:old.series}:{})},party.id);
     need(old,'Save the party before launch.');
     const reservation=old.reservation;
     if(reservation) {
@@ -199,6 +223,15 @@ export class PartyStore {
     need(reservation.status==='pending','Party launch already settled.');
     return this.write(partyId,updated);
   }
+  setSeries(partyId:string,actorId:string,config:{targetRounds:3|5;rotateHost:boolean}|null):PartySnapshot {
+    const old=this.read(partyId);
+    need(old&&old.party.phase==='open'&&old.party.hostId===actorId,'Only the current host can configure a series.');
+    if(config===null){
+      const next={...old};delete next.series;
+      return this.write(partyId,next);
+    }
+    return this.write(partyId,{...old,series:{targetRounds:config.targetRounds,rotateHost:config.rotateHost,startIndex:old.history?.length??0}});
+  }
   recordResult(partyId:string,link:{launchId:string;roomCode:string;matchId:string},result:PartyResult,rosterDigest:string,completedAt:number) {
     const old=this.read(partyId);
     need(old,'No matching party launch reservation.');
@@ -212,7 +245,12 @@ export class PartyStore {
     need(party.launch&&reservation?.status==='committed'&&reservation.launchId===link.launchId&&
       reservation.roomCode===link.roomCode&&reservation.matchId===link.matchId,'No matching committed party launch.');
     const entry={epoch:reservation.epoch,...link,gameId:party.launch.gameId,completedAt,rosterDigest,result};
-    return this.write(partyId,{...old,party:reopenParty(party),reservation:null,history:[...history,entry].slice(-limitHistory)});
+    const reopened=reopenParty(party);
+    if(old.series?.rotateHost&&reopened.members.length>1){
+      const idx=reopened.members.findIndex(m=>m.id===reopened.hostId);
+      if(idx>=0)reopened.hostId=reopened.members[(idx+1)%reopened.members.length]!.id;
+    }
+    return this.write(partyId,{...old,party:reopened,reservation:null,history:[...history,entry].slice(-limitHistory)});
   }
   cancelRound(partyId:string,epoch:number):PartySnapshot {
     const old=this.read(partyId);

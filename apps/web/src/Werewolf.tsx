@@ -4,6 +4,7 @@ import { ClubWordmark, useClubPreferences } from './ClubPreferences';
 import React, { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { composition, defaultSettings, roleDefinitions, roles, type Action, type Prompt, type Role, type Settings, type View } from '@opentaverns/werewolf/client';
+import { werewolfPresets } from '@opentaverns/game-catalog/presets';
 import { RulesSheet } from './Rules';
 import { werewolfSetupText } from './werewolf-setup-text';
 import './werewolf.css';
@@ -98,6 +99,13 @@ export default function Werewolf({room,connected,send:sendAction,start,rematch,m
     const mayConfigure = host && !busy && (clubLobby?.connected ?? true);
     const text = werewolfSetupText[clubLobby?.preferences.locale ?? 'en'];
     const setupForm = <>
+      <div className="club-presets" role="group" aria-label="Presets">
+        {werewolfPresets.map(preset => <button key={preset.id} type="button" className="club-button" disabled={!mayConfigure}
+          onClick={() => { setSettings(current => ({ ...current, ...preset.settings })); }}
+          title={preset.descriptions[clubLobby?.preferences.locale ?? 'en']}>
+          {preset.labels[clubLobby?.preferences.locale ?? 'en']}
+        </button>)}
+      </div>
       <label>{text.ruleset}<select disabled={!mayConfigure} value={settings.ruleset} onChange={event => {
         const ruleset = event.target.value as Settings['ruleset'];
         setSettings(current => ({...current, ruleset, roles: setup.cards, revealDeaths: true}));
