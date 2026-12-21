@@ -1,8 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
-import { readFile, stat } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
-import { resolve, extname, sep } from 'node:path';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
 import { parse, serialize } from 'cookie';
@@ -10,6 +9,9 @@ import { z } from 'zod';
 import { gameCatalog, gameIds, isNewGame, type GameId } from '@opentaverns/game-catalog';
 import { applyAction, createGame, project, validateGame, type Action, type Game, type RandomState, type View } from '@opentaverns/hearthlands';
 import { TableStore } from './storage';
+import { actionSchema, blackoutActionSchema, clockworkActionSchema, gridActionSchema, messageSchema, mosaicActionSchema, nightActionSchema, nightSettingsSchema, safeName, starloomActionSchema, tidecallActionSchema, werewolfActionSchema, werewolfSettingsSchema, wildwaysActionSchema } from './game-action-schemas';
+import { createHistoryRoutes } from './history-routes';
+import { serveStaticAsset } from './static-files';
 import { readTailnetPilot } from './tailnet-pilot';
 import { AsyncMatchStore } from './async-match-store';
 import { asyncMosaicHandler } from './async-mosaic-http';
@@ -30,7 +32,7 @@ import { HearthlandsReviewStore, hearthlandsReviewLifetimeMs } from './hearthlan
 import { SaigonGridReviewStore, saigonGridReviewLifetimeMs } from './saigon-grid-review-store';
 import { WerewolfReviewStore, werewolfReviewLifetimeMs } from './werewolf-review-store';
 import { resolveHistoryKey } from './history-keys';
-import { extractPlayerOutcomes, LocalHistoryStore, localHistoryLifetimeMs, maxEntriesPerOwner, summarizeLocalHistory } from './local-history-store';
+import { extractPlayerOutcomes, LocalHistoryStore } from './local-history-store';
 import { linkedRoomActor, localPartyHandler, privatePartyOrigin, resolvePartyIdentityKey, type PartyRoomBridge } from './party-http';
 import { matchesCompletedPartyRoom, matchesPartyRoom, partyLinkSchema, partyRosterDigest, partySeatId, type PartyLink } from './party-room';
 import { getPartyResult } from './party-result';
@@ -287,9 +289,6 @@ function archiveGuildforge(room:Room){
   const candidate=guildforgeReplayRoom(room);
   if(candidate)guildforgeReplayPreview?.archiveCommitted(candidate);
 }
-const nightHistoryPath=/^\/api\/parties\/([a-f0-9]{48})\/night-transit-history(?:\/([a-f0-9]{24})\/(0|[1-9][0-9]{0,2}))?$/;
-const nightHistoryPrefix=/^\/api\/parties\/[a-f0-9]{48}\/night-transit-history(?:[/?]|$)/;
-const replayPath=/^\/api\/parties\/([a-f0-9]{48})\/mosaic-history(?:\/([a-f0-9]{24})\/(0|[1-9]|[1-3][0-9]|40))?$/;
 
 for (const saved of store.load()) {
   if (isNewGame(saved.gameId)) {
@@ -365,82 +364,6 @@ const token = () => randomBytes(32).toString('base64url');
 const id = () => randomBytes(12).toString('hex');
 const privateRandom = (): RandomState => { const bytes = randomBytes(16); return [0, 4, 8, 12].map(i => bytes.readUInt32LE(i)) as RandomState; };
 const code = () => Array.from({ length: 6 }, () => codeAlphabet[randomInt(codeAlphabet.length)]).join('');
-const safeName = (value: unknown) => typeof value === 'string' ? value.trim().replace(/\s+/g, ' ').slice(0, 24) : '';
-const inventorySchema = z.object({ Timber: z.number().int().nonnegative(), Stone: z.number().int().nonnegative(), Provisions: z.number().int().nonnegative(), Textiles: z.number().int().nonnegative(), Metal: z.number().int().nonnegative() }).strict();
-const materialSchema = z.enum(['Timber', 'Stone', 'Provisions', 'Textiles', 'Metal']);
-const numberSchema = z.number().int().nonnegative();
-const actionSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('SETUP_LODGE'), site: numberSchema }), z.object({ type: z.literal('SETUP_TRAIL'), link: numberSchema }),
-  z.object({ type: z.literal('ROLL') }), z.object({ type: z.literal('DISCARD'), materials: inventorySchema }),
-  z.object({ type: z.literal('MOVE_ROVER'), region: numberSchema }), z.object({ type: z.literal('TARGET_ROVER'), player: z.string().nullable() }),
-  z.object({ type: z.literal('BUILD_TRAIL'), link: numberSchema }), z.object({ type: z.literal('BUILD_LODGE'), site: numberSchema }),
-  z.object({ type: z.literal('UPGRADE_HALL'), site: numberSchema }), z.object({ type: z.literal('BUY_CHRONICLE') }),
-  z.object({ type: z.literal('PLAY_CHRONICLE'), card: numberSchema, material: materialSchema.optional(), region: numberSchema.optional(), links: z.array(numberSchema).optional() }),
-  z.object({ type: z.literal('OFFER'), to: z.string(), offered: inventorySchema, requested: inventorySchema }),
-  z.object({ type: z.literal('ACCEPT_OFFER'), offer: numberSchema }), z.object({ type: z.literal('REJECT_OFFER'), offer: numberSchema }), z.object({ type: z.literal('CANCEL_OFFER'), offer: numberSchema }),
-  z.object({ type: z.literal('SUPPLY_EXCHANGE'), give: materialSchema, receive: materialSchema }), z.object({ type: z.literal('END_TURN') }), z.object({ type: z.literal('END_WAYFARE') }),
-]);
-const gridSideSchema = z.object({ credits: z.number().int().nonnegative(), assets: z.array(numberSchema).max(28) }).strict();
-const gridActionSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('ROLL') }), z.object({ type: z.literal('PURCHASE') }), z.object({ type: z.literal('DECLINE') }),
-  z.object({ type: z.literal('BID'), amount: z.number().int().positive(), revision: numberSchema }), z.object({ type: z.literal('WITHDRAW'), revision: numberSchema }),
-  z.object({ type: z.literal('END_TURN') }), z.object({ type: z.literal('DEVELOP'), asset: numberSchema }), z.object({ type: z.literal('SELL_DEVELOPMENT'), asset: numberSchema }),
-  z.object({ type: z.literal('TAKE_LOAN'), asset: numberSchema }), z.object({ type: z.literal('REPAY_LOAN'), asset: numberSchema }),
-  z.object({ type: z.literal('PROPOSE_TRADE'), to: z.string(), give: gridSideSchema, receive: gridSideSchema }),
-  z.object({ type: z.literal('COUNTER_TRADE'), trade: numberSchema, give: gridSideSchema, receive: gridSideSchema }),
-  z.object({ type: z.literal('ACCEPT_TRADE'), trade: numberSchema, revision: numberSchema }), z.object({ type: z.literal('REJECT_TRADE'), trade: numberSchema }), z.object({ type: z.literal('CANCEL_TRADE'), trade: numberSchema }),
-  z.object({ type: z.literal('PAY_REVIEW') }), z.object({ type: z.literal('USE_REVIEW_PASS') }), z.object({ type: z.literal('DECLARE_INSOLVENT') }),
-]);
-const blackoutActionSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('CONFIRM_ROLE') }), z.object({ type: z.literal('ACK_INCIDENT') }), z.object({ type: z.literal('START_ASSIGNMENT') }),
-  z.object({ type: z.literal('SET_TEAMS'), teams: z.tuple([z.array(z.string()).max(10), z.array(z.string()).max(10)]) }), z.object({ type: z.literal('LOCK_ASSIGNMENT') }),
-  z.object({ type: z.literal('LOCK_RESPONSE'), response: z.enum(['STABILIZE','DIAGNOSE','INTERFERE']) }),
-  z.object({ type: z.literal('USE_ABILITY'), order: z.union([z.literal(0),z.literal(1)]).optional() }),
-  z.object({ type: z.literal('ADVANCE_RESOLUTION') }), z.object({ type: z.literal('CAST_AUDIT_VOTE'), choice: z.string().regex(/^R[1-8][AB]$/).nullable() }),
-  z.object({ type: z.literal('END_ROUND') }),
-]);
-const messageSchema = z.object({ type: z.literal('GAME_ACTION'), id: z.uuid(), expectedRevision: numberSchema.optional(), matchId: z.string().optional(), action: z.unknown() }).strict();
-const tidecallActionSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('LOCK_FORECAST'), round: numberSchema, value: numberSchema }).strict(),
-  z.object({ type: z.literal('LOCK_COMPASS'), round: numberSchema, adjustment: z.union([z.literal(-1),z.literal(0),z.literal(1)]) }).strict(),
-  z.object({ type: z.literal('PLAY_CARD'), round: numberSchema, trick: numberSchema, card: z.string().regex(/^(WAVE|WIND|REEF|SUN)-(1[0-3]|[1-9])$/) }).strict(),
-  z.object({ type: z.literal('ADVANCE'), round: numberSchema, phase: z.enum(['DEALING','TIDE_REVEAL','FORECAST_REVEAL','COMPASS_REVEAL','TRICK_RESOLUTION','ROUND_SCORING']) }).strict(),
-]);
-const mosaicPlacementSchema=z.object({tile:z.string().max(40),row:z.number().int().min(0).max(4),col:z.number().int().min(0).max(4)}).strict();
-const mosaicActionSchema=z.object({type:z.literal('DRAFT_AND_PLACE'),round:z.number().int().min(1).max(10),turn:z.number().int().min(1).max(40),revision:numberSchema,offer:z.string().max(40),placements:z.tuple([mosaicPlacementSchema,mosaicPlacementSchema])}).strict();
-const wildwaysActionSchema=z.discriminatedUnion('type',[
-  z.object({type:z.literal('PLACE_LANDSCAPE_TILE'),round:z.number().int().positive(),turn:z.number().int().positive(),revision:numberSchema,offer:z.string().max(40),tile:z.string().max(40),x:z.number().int(),y:z.number().int(),orientation:z.union([z.literal(0),z.literal(1),z.literal(2),z.literal(3)]),marker:z.enum(['habitat','route']).nullable()}).strict(),
-  z.object({type:z.literal('TIMEOUT')}).strict()
-]);
-const nightSettingsSchema=z.object({shadowSeat:z.number().int().min(0).max(5),assistance:z.boolean()}).strict();
-const nightMoveSchema=z.object({to:z.number().int().min(1).max(100),transport:z.enum(night.transports),veil:z.boolean()}).strict();
-const nightRevision={revision:z.number().int().nonnegative()};
-const nightActionSchema=z.discriminatedUnion('type',[
- z.object({type:z.literal('SHADOW_MOVE'),...nightRevision,move:nightMoveSchema}).strict(),
- z.object({type:z.literal('SHADOW_DOUBLE_MOVE'),...nightRevision,moves:z.tuple([nightMoveSchema,nightMoveSchema])}).strict(),
- z.object({type:z.literal('DETECTIVE_MOVE'),...nightRevision,agent:z.enum(['D1','D2','D3','D4','D5']),to:z.number().int().min(1).max(100),transport:z.enum(night.transports)}).strict(),
- z.object({type:z.literal('DETECTIVE_WAIT'),...nightRevision,agent:z.enum(['D1','D2','D3','D4','D5'])}).strict(),
- z.object({type:z.literal('TEAM_PING'),...nightRevision,station:z.number().int().min(1).max(100).nullable(),kind:z.enum(night.pingKinds)}).strict(),
- z.object({type:z.literal('UPDATE_NOTES'),...nightRevision,text:z.string().max(2000)}).strict(),
- z.object({type:z.literal('TEAM_NOTE'),...nightRevision,text:z.string().max(280)}).strict()
-]);
-const starloomTurn={round:z.number().int().min(1).max(6),revision:z.number().int().nonnegative()};
-const starloomActionSchema=z.discriminatedUnion('type',[
- z.object({type:z.literal('DRAFT_DIE'),...starloomTurn,die:z.string().max(32),track:z.enum(starloom.tracks),focus:z.union([z.literal(-1),z.literal(0),z.literal(1)])}).strict(),
- z.object({type:z.literal('BUY_INSTRUMENT'),...starloomTurn,instrument:z.string().max(64)}).strict(),
- z.object({type:z.literal('PASS_PURCHASE'),...starloomTurn}).strict()
-]);
-const clockworkActionSchema = z.object({ type:z.literal('LOCK_PROGRAM'), round:z.number().int().min(1).max(8), program:z.object({ commands:z.tuple([z.enum(clockwork.commands),z.enum(clockwork.commands),z.enum(clockwork.commands)]), priority:z.union([z.literal(0),z.literal(1),z.literal(2)]).nullable() }).strict() }).strict();
-const werewolfSettingsSchema=z.object({ruleset:z.enum(['CLASSIC','CLASSIC_PLUS','CUSTOM']),preset:z.enum(['BASIC','POWERS']),roles:z.array(z.enum(werewolf.roles)).max(18).optional(),sheriff:z.boolean(),pacing:z.enum(['RELAXED','STANDARD','FAST']),nightSeconds:z.number().int().min(10).max(600),discussionSeconds:z.number().int().min(0).max(3600),revealDeaths:z.boolean()}).strict();
-const werewolfActionSchema=z.discriminatedUnion('type',[
-  z.object({type:z.literal('CONFIRM_ROLE'),window:numberSchema}).strict(),
-  ...(['ACK_LOVERS','READY','ADVANCE','WOLF_LOCK'] as const).map(type=>z.object({type:z.literal(type),window:numberSchema}).strict()),
-  ...(['DEFENDER_CHOICE','SEER_CHOICE','WOLF_CHOICE','VOTE','REACTION_CHOICE','SHERIFF_DECISION'] as const).map(type=>z.object({type:z.literal(type),window:numberSchema,target:z.string().nullable()}).strict()),
-  z.object({type:z.literal('THIEF_CHOICE'),window:numberSchema,choice:z.union([z.literal(0),z.literal(1)]).nullable()}).strict(),
-  z.object({type:z.literal('CUPID_CHOICE'),window:numberSchema,players:z.tuple([z.string(),z.string()])}).strict(),
-  z.object({type:z.literal('WITCH_CHOICE'),window:numberSchema,heal:z.boolean(),poison:z.string().nullable()}).strict(),
-  z.object({type:z.literal('PEEK'),window:numberSchema,peek:z.boolean()}).strict()
-]);
 const send = (res: ServerResponse, status: number, data: unknown) => { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(data)); };
 function sameOrigin(req: IncomingMessage) {
   if (tailnetPilot) return tailnetPilot.accepts(req, req.headers.upgrade !== undefined);
@@ -985,226 +908,25 @@ const asyncConsentInput=z.discriminatedUnion('enabled',[
   z.object({enabled:z.literal(false),epoch:z.number().int().nonnegative()}).strict(),
 ]);
 
-const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
-function serveNightHistory(req:IncomingMessage,res:ServerResponse) {
-  const raw=req.url??'';
-  if(!nightHistoryPrefix.test(raw))return false;
-  res.setHeader('Cross-Origin-Resource-Policy','same-origin');
-  res.setHeader('X-Content-Type-Options','nosniff');
-  const absent=()=>{send(res,404,{error:'Replay not found.'});return true;};
-  const match=nightHistoryPath.exec(raw),names=req.rawHeaders.filter((_,i)=>!(i%2)).map(k=>k.toLowerCase());
-  const site=req.headers['sec-fetch-site'], origin=req.headers.origin;
-  if(!match||!nightArchive||req.method!=='GET'||req.headers.upgrade||
-    (site!==undefined&&site!=='same-origin')||(origin===undefined&&site!=='same-origin')||
-    ['host','origin','cookie','sec-fetch-site'].some(n=>names.filter(k=>k===n).length>1))return absent();
-  const [,partyId,matchId,frame]=match;
-  const actor=linkedRoomActor(req,partyPreviewKey,partyId!,partyOrigin);
-  if(!actor)return absent();
-  try{
-    if(!partyApi.asyncParty(partyId!,actor)?.member)return absent();
-    if(!matchId){send(res,200,{matches:nightArchive.list(actor)});return true;}
-    const i=Number(frame),view=i<=120?nightArchive.getFrame(matchId,actor,i):null;
-    if(!view)return absent();
-    send(res,200,view);return true;
-  }catch{return absent();}
-}
-type HistoryArchiveView = { list(actor: string): unknown; getFrame(matchId: string, actor: string, frame: number): unknown };
-function serveHistoryEndpoint(req:IncomingMessage,res:ServerResponse,archive:HistoryArchiveView|null,prefix:RegExp,pathPattern:RegExp) {
-  const raw=req.url??'';
-  if(!prefix.test(raw))return false;
-  res.setHeader('Cross-Origin-Resource-Policy','same-origin');
-  res.setHeader('X-Content-Type-Options','nosniff');
-  const absent=()=>{send(res,404,{error:'Replay not found.'});return true;};
-  const match=pathPattern.exec(raw),names=req.rawHeaders.filter((_,i)=>!(i%2)).map(k=>k.toLowerCase());
-  const site=req.headers['sec-fetch-site'], origin=req.headers.origin;
-  if(!match||!archive||req.method!=='GET'||req.headers.upgrade||
-    (site!==undefined&&site!=='same-origin')||(origin===undefined&&site!=='same-origin')||
-    ['host','origin','cookie','sec-fetch-site'].some(n=>names.filter(k=>k===n).length>1))return absent();
-  const [,partyId,matchId,frame]=match;
-  const actor=linkedRoomActor(req,partyPreviewKey,partyId!,partyOrigin);
-  if(!actor)return absent();
-  try{
-    if(!partyApi.asyncParty(partyId!,actor)?.member)return absent();
-    if(!matchId){send(res,200,{matches:archive.list(actor)});return true;}
-    const view=archive.getFrame(matchId,actor,Number(frame));
-    if(!view)return absent();
-    send(res,200,view);return true;
-  }catch{return absent();}
-}
-const starloomHistoryPrefix=/^\/api\/parties\/[a-f0-9]{48}\/starloom-history(?:[/?]|$)/;
-const starloomHistoryPath=/^\/api\/parties\/([a-f0-9]{48})\/starloom-history(?:\/([a-f0-9]{24})\/(0|[1-9][0-9]?))?$/;
-const serveStarloomHistory=(req:IncomingMessage,res:ServerResponse)=>serveHistoryEndpoint(req,res,starloomArchive,starloomHistoryPrefix,starloomHistoryPath);
-const wildwaysHistoryPrefix=/^\/api\/parties\/[a-f0-9]{48}\/wildways-history(?:[/?]|$)/;
-const wildwaysHistoryPath=/^\/api\/parties\/([a-f0-9]{48})\/wildways-history(?:\/([a-f0-9]{24})\/(0|[1-9][0-9]?))?$/;
-const serveWildwaysHistory=(req:IncomingMessage,res:ServerResponse)=>serveHistoryEndpoint(req,res,wildwaysArchive,wildwaysHistoryPrefix,wildwaysHistoryPath);
-const clockworkHistoryPrefix=/^\/api\/parties\/[a-f0-9]{48}\/clockwork-history(?:[/?]|$)/;
-const clockworkHistoryPath=/^\/api\/parties\/([a-f0-9]{48})\/clockwork-history(?:\/([a-f0-9]{24})\/(0|[1-2][0-9]|3[0-2]|[1-9]))?$/;
-const serveClockworkHistory=(req:IncomingMessage,res:ServerResponse)=>serveHistoryEndpoint(req,res,clockworkArchive,clockworkHistoryPrefix,clockworkHistoryPath);
-const blackoutRecapPath=/^\/api\/parties\/([a-f0-9]{48})\/blackout-recap(?:\/([a-f0-9]{24})\/(0|[1-9][0-9]?))?$/;
-function serveBlackoutRecap(req:IncomingMessage,res:ServerResponse){
-  const raw=req.url??'';
-  if(!/^\/api\/parties\/[a-f0-9]{48}\/blackout-recap(?:[/?]|$)/.test(raw))return false;
-  res.setHeader('Cross-Origin-Resource-Policy','same-origin');
-  res.setHeader('X-Content-Type-Options','nosniff');
-  const absent=()=>{send(res,404,{error:'Recap not found.'});return true;};
-  const match=blackoutRecapPath.exec(raw),names=req.rawHeaders.filter((_,i)=>!(i%2)).map(k=>k.toLowerCase());
-  const site=req.headers['sec-fetch-site'], origin=req.headers.origin;
-  if(!match||!blackoutRecap||req.method!=='GET'||req.headers.upgrade||
-    (site!==undefined&&site!=='same-origin')||(origin===undefined&&site!=='same-origin')||
-    ['host','origin','cookie','sec-fetch-site'].some(n=>names.filter(k=>k===n).length>1))return absent();
-  const [,partyId,matchId,step]=match;
-  const actor=linkedRoomActor(req,partyPreviewKey,partyId!,partyOrigin);
-  if(!actor)return absent();
-  try{
-    const party=partyApi.asyncParty(partyId!,actor);
-    if(!party?.member||!party.players.some(p=>p.id===actor))return absent();
-    const result=matchId?blackoutRecap.frame(partyId!,matchId,actor,Number(step)):{matches:blackoutRecap.list(partyId!,actor)};
-    if(!result)return absent();
-    send(res,200,result);return true;
-  }catch{return absent();}
-}
-const tidecallScorecardPath=/^\/api\/parties\/([a-f0-9]{48})\/tidecall-scorecard(?:\/([a-f0-9]{24}))?$/;
-function serveTidecallScorecard(req:IncomingMessage,res:ServerResponse){
-  const raw=req.url??'';
-  if(!/^\/api\/parties\/[a-f0-9]{48}\/tidecall-scorecard(?:[/?]|$)/.test(raw))return false;
-  res.setHeader('Cross-Origin-Resource-Policy','same-origin');
-  res.setHeader('X-Content-Type-Options','nosniff');
-  const absent=()=>{send(res,404,{error:'Scorecard not found.'});return true;};
-  const match=tidecallScorecardPath.exec(raw),names=req.rawHeaders.filter((_,i)=>!(i%2)).map(k=>k.toLowerCase());
-  const site=req.headers['sec-fetch-site'], origin=req.headers.origin;
-  if(!match||!tidecallScorecards||req.method!=='GET'||req.headers.upgrade||
-    (site!==undefined&&site!=='same-origin')||(origin===undefined&&site!=='same-origin')||
-    ['host','origin','cookie','sec-fetch-site'].some(n=>names.filter(k=>k===n).length>1))return absent();
-  const [,partyId,matchId]=match;
-  const actor=linkedRoomActor(req,partyPreviewKey,partyId!,partyOrigin);
-  if(!actor)return absent();
-  try{
-    const party=partyApi.asyncParty(partyId!,actor);
-    if(!party?.member||!party.players.some(p=>p.id===actor))return absent();
-    const result=matchId?tidecallScorecards.scorecard(partyId!,matchId,actor):{matches:tidecallScorecards.list(partyId!,actor)};
-    if(!result)return absent();
-    send(res,200,result);return true;
-  }catch{return absent();}
-}
-type PartyReviewView = { list(partyId: string, memberId: string): unknown; review(partyId: string, matchId: string, memberId: string): unknown };
-const partyReviewPath=/^\/api\/parties\/([a-f0-9]{48})\/(hearthlands|saigon-grid|werewolf)-review(?:\/([a-f0-9]{24}))?$/;
-function servePartyReview(req:IncomingMessage,res:ServerResponse){
-  const raw=req.url??'';
-  if(!/^\/api\/parties\/[a-f0-9]{48}\/(?:hearthlands|saigon-grid|werewolf)-review(?:[/?]|$)/.test(raw))return false;
-  res.setHeader('Cross-Origin-Resource-Policy','same-origin');
-  res.setHeader('X-Content-Type-Options','nosniff');
-  const absent=()=>{send(res,404,{error:'Recap not found.'});return true;};
-  const match=partyReviewPath.exec(raw),names=req.rawHeaders.filter((_,i)=>!(i%2)).map(k=>k.toLowerCase());
-  const site=req.headers['sec-fetch-site'], origin=req.headers.origin;
-  if(!match||req.method!=='GET'||req.headers.upgrade||
-    (site!==undefined&&site!=='same-origin')||(origin===undefined&&site!=='same-origin')||
-    ['host','origin','cookie','sec-fetch-site'].some(n=>names.filter(k=>k===n).length>1))return absent();
-  const [,partyId,slug,matchId]=match;
-  const storeForSlug:PartyReviewView|null=slug==='hearthlands'?hearthlandsReviews:slug==='saigon-grid'?saigonGridReviews:werewolfReviews;
-  if(!storeForSlug)return absent();
-  const actor=linkedRoomActor(req,partyPreviewKey,partyId!,partyOrigin);
-  if(!actor)return absent();
-  try{
-    const party=partyApi.asyncParty(partyId!,actor);
-    if(!party?.member||!party.players.some(p=>p.id===actor))return absent();
-    const result=matchId?storeForSlug.review(partyId!,matchId,actor):{matches:storeForSlug.list(partyId!,actor)};
-    if(!result)return absent();
-    send(res,200,result);return true;
-  }catch{return absent();}
-}
-function readStrictGuestCookie(req: IncomingMessage): { ok: boolean; token?: string } {
-  const names = req.rawHeaders.filter((_, i) => !(i % 2)).map(k => k.toLowerCase());
-  if (['host', 'origin', 'cookie', 'sec-fetch-site'].some(n => names.filter(k => k === n).length > 1)) return { ok: false };
-  const values = (req.headers.cookie ?? '').split(';').map(p => p.trim()).filter(p => p.split('=', 1)[0]?.trim() === 'ot_session');
-  if (!values.length) return { ok: true };
-  const raw = values[0]!.slice('ot_session='.length);
-  if (values.length !== 1 || !values[0]!.startsWith('ot_session=') || !/^[A-Za-z0-9_-]{43}$/.test(raw) ||
-    Buffer.from(raw, 'base64url').toString('base64url') !== raw) {
-    return { ok: false };
-  }
-  return { ok: true, token: raw };
-}
-async function serveLocalArchive(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean> {
-  if (url.pathname === '/api/previews/local-archive') {
-    if (req.url !== url.pathname) { send(res, 404, { error: 'Archive not found.' }); return true; }
-    send(res, req.method === 'GET' ? 200 : 405, req.method === 'GET' ? { enabled: !!localHistory } : { error: 'Method not allowed.' });
-    return true;
-  }
-  if (!['/api/archive', '/api/archive/export', '/api/archive/clear'].includes(url.pathname)) return false;
-  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  if (!localHistory || url.search || req.url !== url.pathname || req.headers.upgrade) {
-    send(res, 404, { error: 'Archive not found.' });
-    return true;
-  }
-  const clearing = url.pathname === '/api/archive/clear';
-  if (req.method !== (clearing ? 'POST' : 'GET')) {
-    send(res, 405, { error: 'Method not allowed.' });
-    return true;
-  }
-  const site = req.headers['sec-fetch-site'];
-  if ((site !== undefined && site !== 'same-origin') ||
-    (clearing ? (!req.headers.origin || !sameOrigin(req)) : (req.headers.origin !== undefined && !sameOrigin(req)))) {
-    send(res, 403, { error: 'This request came from another site.' });
-    return true;
-  }
-  if (clearing && !/^application\/json(?:;\s*charset=utf-8)?$/i.test(req.headers['content-type'] ?? '')) {
-    send(res, 415, { error: 'Use JSON.' });
-    return true;
-  }
-  const cookieCheck = readStrictGuestCookie(req);
-  if (!cookieCheck.ok) {
-    send(res, 400, { error: 'Invalid guest session.' });
-    return true;
-  }
-  if (clearing) {
-    try { z.object({}).strict().parse(await body(req)); }
-    catch { send(res, 400, { error: 'Invalid request.' }); return true; }
-    if (!cookieCheck.token) { send(res, 200, { cleared: 0 }); return true; }
-    const parties = partyApi.listForGuest(req);
-    const ownerKeys = [localHistory.ownerForGuest(cookieCheck.token), ...parties.map(p => localHistory.ownerForPartyMember(p.partyId, p.memberId))];
-    send(res, 200, { cleared: localHistory.clearOwners(ownerKeys) });
-    return true;
-  }
-  const retentionDays = Math.round(localHistoryLifetimeMs / (24 * 60 * 60 * 1000));
-  if (!cookieCheck.token) {
-    const empty = {
-      version: 1 as const,
-      hasSession: false,
-      retentionDays,
-      maxEntries: maxEntriesPerOwner,
-      entries: [],
-      stats: summarizeLocalHistory([]),
-      parties: [],
-    };
-    if (url.pathname === '/api/archive/export') {
-      res.setHeader('Content-Disposition', 'attachment; filename="opentaverns-local-archive.json"');
-      send(res, 200, { version: 1 as const, scope: 'browser-session-local' as const, exportedAt: Date.now(), retentionDays, maxEntries: maxEntriesPerOwner, entries: [], stats: empty.stats });
-      return true;
-    }
-    send(res, 200, empty);
-    return true;
-  }
-  const parties = partyApi.listForGuest(req);
-  const ownerKeys = [localHistory.ownerForGuest(cookieCheck.token), ...parties.map(p => localHistory.ownerForPartyMember(p.partyId, p.memberId))];
-  const entries = localHistory.readForOwners(ownerKeys);
-  const stats = summarizeLocalHistory(entries);
-  if (url.pathname === '/api/archive/export') {
-    res.setHeader('Content-Disposition', 'attachment; filename="opentaverns-local-archive.json"');
-    send(res, 200, { version: 1 as const, scope: 'browser-session-local' as const, exportedAt: Date.now(), retentionDays, maxEntries: maxEntriesPerOwner, entries, stats });
-    return true;
-  }
-  send(res, 200, {
-    version: 1 as const,
-    hasSession: true,
-    retentionDays,
-    maxEntries: maxEntriesPerOwner,
-    entries,
-    stats,
-    parties: parties.map(({ partyId, role, resultCount, lastResultAt }) => ({ partyId, role, resultCount, lastResultAt })),
-  });
-  return true;
-}
+const historyRoutes = createHistoryRoutes({
+  send,
+  sameOrigin,
+  readBody: body,
+  partyPreviewKey,
+  partyOrigin,
+  getPartyApi: () => partyApi,
+  mosaicArchive,
+  starloomArchive,
+  wildwaysArchive,
+  clockworkArchive,
+  nightArchive,
+  blackoutRecap,
+  tidecallScorecards,
+  hearthlandsReviews,
+  saigonGridReviews,
+  werewolfReviews,
+  localHistory,
+});
 
 const server = createServer(async (req, res) => {
   if (tailnetPilot) {
@@ -1221,10 +943,10 @@ const server = createServer(async (req, res) => {
       return send(res, 404, { error: 'Not found.' });
     }
   }
-  if(serveNightHistory(req,res)||serveStarloomHistory(req,res)||serveWildwaysHistory(req,res)||serveClockworkHistory(req,res)||serveBlackoutRecap(req,res)||serveTidecallScorecard(req,res)||servePartyReview(req,res))return;
+  if (historyRoutes.handlePartyArchives(req, res)) return;
   if(handleGuildforgeReplayPreview(guildforgeReplayPreview,req,res,code=>{const room=rooms.get(code);return room&&guildforgeReplayRoom(room);}))return;
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
-  if (await serveLocalArchive(req, res, url)) return;
+  if (await historyRoutes.handleLocalArchive(req, res, url)) return;
   if (url.pathname === '/api/capabilities') {
     const games = newGamesAllowed ? gameIds : gameIds.filter(id => !isNewGame(id));
     send(res, req.method === 'GET' ? 200 : 405, req.method === 'GET' ? { games } : { error: 'Method not allowed.' });
@@ -1239,53 +961,7 @@ const server = createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options','nosniff');
     return send(res,404,{error:'Replay not found.'});
   }
-  if(url.pathname==='/api/previews/tidecall-scorecard'){
-    if(req.url!==url.pathname)return send(res,404,{error:'Scorecard not found.'});
-    return send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:!!tidecallScorecards}:{error:'Method not allowed.'});
-  }
-  if(url.pathname==='/api/previews/blackout-recap'){
-    if(req.url!==url.pathname)return send(res,404,{error:'Recap not found.'});
-    return send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:!!blackoutRecap}:{error:'Method not allowed.'});
-  }
-  if(url.pathname==='/api/previews/starloom-history'){
-    if(req.url!==url.pathname)return send(res,404,{error:'Replay not found.'});
-    return send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:!!starloomArchive}:{error:'Method not allowed.'});
-  }
-  if(url.pathname==='/api/previews/wildways-history'){
-    if(req.url!==url.pathname)return send(res,404,{error:'Replay not found.'});
-    return send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:!!wildwaysArchive}:{error:'Method not allowed.'});
-  }
-  if(url.pathname==='/api/previews/clockwork-history'){
-    if(req.url!==url.pathname)return send(res,404,{error:'Replay not found.'});
-    return send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:!!clockworkArchive}:{error:'Method not allowed.'});
-  }
-  if(url.pathname==='/api/previews/night-transit-history'){
-    if(req.url!==url.pathname)return send(res,404,{error:'Replay not found.'});
-    return send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:!!nightArchive}:{error:'Method not allowed.'});
-  }
-  if(url.pathname==='/api/previews/hearthlands-review'||url.pathname==='/api/previews/saigon-grid-review'||url.pathname==='/api/previews/werewolf-review'){
-    if(req.url!==url.pathname)return send(res,404,{error:'Recap not found.'});
-    const enabled=url.pathname.endsWith('hearthlands-review')?!!hearthlandsReviews:url.pathname.endsWith('saigon-grid-review')?!!saigonGridReviews:!!werewolfReviews;
-    return send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled}:{error:'Method not allowed.'});
-  }
-  if(url.pathname==='/api/previews/mosaic-replay') {send(res,req.method==='GET'?200:405,req.method==='GET'?{enabled:!!mosaicArchive}:{error:'Method not allowed.'});return;}
-  const replay=replayPath.exec(url.pathname);
-  const statsParty=url.pathname.match(/^\/api\/parties\/([a-f0-9]{48})\/mosaic-history\/stats$/)?.[1];
-  if(replay||/^\/api\/parties\/[a-f0-9]{48}\/mosaic-history(?:\/|$)/.test(url.pathname)) {
-    res.setHeader('Cross-Origin-Resource-Policy','same-origin');
-    res.setHeader('X-Content-Type-Options','nosniff');
-    const hidden={error:'Replay not found.'};
-    const partyId=statsParty??replay?.[1];
-    if(!partyId||!mosaicArchive||req.method!=='GET'||req.url!==url.pathname)return send(res,404,hidden);
-    const actor=linkedRoomActor(req,partyPreviewKey,partyId,partyOrigin);
-    if(!actor)return send(res,404,hidden);
-    try {
-      if(statsParty)return send(res,200,mosaicArchive.stats(actor));
-      if(!replay?.[2])return send(res,200,{matches:mosaicArchive.list(actor)});
-      const frame=mosaicArchive.getFrame(replay[2],actor,Number(replay[3]));
-      return frame?send(res,200,frame):send(res,404,hidden);
-    }catch{return send(res,404,hidden);}
-  }
+  if (historyRoutes.handleHistoryPreviewsAndMosaic(req, res, url)) return;
   if(url.pathname==='/api/async-mosaic/queue'){
     res.setHeader('Cross-Origin-Resource-Policy','same-origin');
     res.setHeader('X-Content-Type-Options','nosniff');
@@ -1356,10 +1032,7 @@ const server = createServer(async (req, res) => {
   }
   if (url.pathname === '/api/parties' || url.pathname.startsWith('/api/parties/')) return partyApi(req, res, url, body);
   if (url.pathname.startsWith('/api/')) return api(req, res, url);
-  const requested = resolve(dist, '.' + decodeURIComponent(url.pathname));
-  const path = requested === dist || requested.startsWith(dist + sep) ? requested : dist;
-  try { let file = path; try { if (!(await stat(path)).isFile()) file = resolve(dist, 'index.html'); } catch { file = resolve(dist, 'index.html'); } const data = await readFile(file); res.writeHead(200, { 'content-type': mime[extname(file)] || 'application/octet-stream' }); res.end(data); }
-  catch { res.writeHead(404); res.end('Run the web development server on port 5173 or build the client.'); }
+  await serveStaticAsset(dist, res, url);
 });
 const wss = new WebSocketServer({ noServer: true, maxPayload: 16000 });
 server.on('upgrade', (req, socket, head) => {
