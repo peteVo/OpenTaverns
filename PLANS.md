@@ -1,115 +1,59 @@
-# OpenTaverns 2.0 — Implementation roadmap
+# OpenTaverns — Long-Term Roadmap
 
-This is the proposed release scope; actual status is **unverified** until repository inspection. Do not treat old conversations as proof of implementation. Merge with the existing roadmap rather than deleting unfinished commitments. Use `GOAL.md`, `ORCHESTRATOR.md`, `docs/design-system.md` and `docs/new-games.md` together. All milestones initially pending unless actual evidence supports a different status.
+Updated December 21, 2026. **`v2.0.0`** (`c5612c2`) is merged to `master` and verified on CI (`50612313824`). Detailed historical logs live in [development-progress.md](docs/development-progress.md), release evidence and rollback switches in [release-checkpoint.md](docs/release-checkpoint.md), and the 2.0/2.1 split contract in [release-scope.md](docs/release-scope.md). Active slice execution order is tracked in [docs/roadmap-execution.md](docs/roadmap-execution.md).
 
-See [the remaining execution checklist](docs/roadmap-execution.md) for recent evidence, the next development slices and the live acceptance gates.
+## Shipped baseline — `v2.0.0` (guest-first private platform)
 
-## Approved release split (2026-12-17)
-
-[Release scope and execution contract](docs/release-scope.md) is the authoritative immediate backlog: L01–L08 finish the usable private 2.0 product. Preserve M00–M13 as original requirement IDs; M08, hosted parts of M10–M11, M12, and account-linked portions of M09 are deferred to 2.1 rather than marked done. M09 local history/achievements and M10 local PWA belong in 2.0; M13 has separate local and online release gates. Old all-milestones acceptance applies to the combined scope, not as a requirement to configure external services before finishing 2.0. Human/device/real network acceptance relevant to the private release remains open until verified. The current task is implementation and integration, not more planning.
-
-## Sequencing and release slices
-Codex and Antigravity share this roadmap; use the active model profile in `ORCHESTRATOR.md` and the local-first priorities in `docs/roadmap-execution.md`. Resume from the latest evidence-backed ledger rather than starting over. External acceptance blockers do not stop independent local work.
-
-M00 → M01 → M02 → M03 → M04 → M05 form the stable foundation. M06–M07 (new games) may run in independent scopes once shared contracts are stable. M08–M12 extend the platform on tested identity/event interfaces. M13 validates the complete release. Roll out feature-flagged vertical slices; do not make all features wait for one enormous merge. Existing games must remain usable between milestones.
-
-| ID | Deliverable | Dependencies |
+| Milestone | Status | Delivered scope |
 |---|---|---|
-| M00 | Remote sync, inventory, baseline and scope reconciliation | — |
-| M01 | Reliability and shared engine/platform hardening | M00 |
-| M02 | Retro identity, design system and platform shell | M00–01 |
-| M03 | Every existing game visually reworked and mobile-tested | M02 |
-| M04 | Interactive tutorials and solo practice | M01–03 |
-| M05 | Persistent Game Night parties | M01–02 |
-| M06 | Cipher | M01–04 |
-| M07 | Guildforge | M01–04 |
-| M08 | Optional accounts, friends, profiles | M01–02 |
-| M09 | History, statistics, achievements and replay | M01, M08 |
-| M10 | PWA, installability and notifications | M02, M08 where account-specific |
-| M11 | Asynchronous multiplayer | M01, M08–10 |
-| M12 | Public matchmaking and moderation | M05, M08, M11 where async queues used |
-| M13 | Full QA, balance, deployment-readiness and release review | M00–12 |
+| M00–M02 · Baseline, reliability & retro shell | Done (`v2.0.0`) | Authoritative single-process server, 12-game catalogue, Daylight/After Hours palettes, EN/DE/VI, bundled same-origin fonts, unified Shelf / Game Night / Archive masthead. |
+| M03 · Per-title gameplay UX & recovery | Done locally | Representative responsive & retry/recovery checks across all 12 games ([m03-qa-gaps.md](docs/m03-qa-gaps.md)). Real hardware & manual AT remain in `2.0.1`. |
+| M04 · Interactive Learn & Practice | Done locally | 12 guided starter lessons + 11 full solo bot modes, zero network/storage defaults, localized EN/DE/VI Werewolf live-group limitation notice ([learning-coverage.md](docs/learning-coverage.md)). |
+| M05 · Private Game Night | Done locally | Loopback & RFC1918/ULA LAN admission, `0o600` `party-identity-key`, invites, voting, ready checks, launch, handover, consecutive games, cold restore. Live Tailscale Serve remains in `2.0.1`. |
+| M06–M07 · Cipher & Guildforge | Done locally | Original headless engines, 1,000-match bot simulations each, normal multiplayer, host-only control, EN/DE/VI retries, Game Night team/draw results, role-filtered reviews ([new-games.md](docs/new-games.md)). |
+| M09 (local) · Archive & 12 reviews | Done locally | Unified `/archive` (`LocalHistoryStore`, 90-day / 200-entry retention, export/clear, 6 achievements, isolated Workshop marks) + 9 replays/scorecards/recaps + Hearthlands, Saigon Grid, and Werewolf role-limited recaps. |
+| M10 (local) · Safe PWA shell | Done locally | Default `club.webmanifest`, EN/DE/VI install tray, static `/` offline fallback (`/t/*`, `/game-night/*`, `/archive`, `/manage`, `/api/*` uncached). Web Push kept off. |
+| M13 (local) · Release & licensing | Done (`v2.0.0`) | Apache-2.0 `LICENSE` / `NOTICE`, `0` `npm audit` vulnerabilities, 10 MIT/ISC runtime deps, `vitest` `^5.1.2`, `850` tests, `223/0` across 102 browser specs (`3469d23`), `6/6` production safeguards, combined rollbacks, `master` tag `v2.0.0`. |
 
-## M00 — Baseline and architecture inventory
-- Safely fetch and pull verified upstream before editing; record branch, commit and dirty state. Preserve all user work. Inspect actual games, features, routes, engines, runtime, hosting and storage. Inventory previous proposed games by real status (implemented/partial/absent), including Hearthlands, Saigon Grid, Blackout, Werewolf, Tidecall, Mosaic, Wildways, Clockwork Couriers, Starloom and Night Transit; include any additional real titles.
-- Identify actual test/build commands, current failures, existing docs and architecture constraints. Capture baseline desktop/mobile screenshots (home, lobby, at least one active state per game) where possible. Record critical UX issues.
-- Audit account/guest, storage, hosting costs, supported browsers, event logs, moderation, telemetry, offline behavior and accessibility. Confirm Impeccable and the active host's exact model/effort profile in ORCHESTRATOR.md.
-- **Acceptance:** inventory with evidence and priorities; baseline tests recorded; dependency graph and ledger reconciled; no fabricated status, no source changes except authorized planning updates.
+Open real-world checks carried forward from `v2.0.0` (physical devices, Safari/Firefox/Edge, manual screen-reader speech, human play/balance, live Tailscale Serve, stopped `data/` restore, and external Render auto-deploy check) are tracked as **`2.0.1`** below rather than claimed verified from headless Chromium.
 
-## M01 — Reliability and shared contracts
-- Fix reproducible existing-game bugs and blockers before new functionality. Inspect server authority, validation, turn/order/phase invariants, timeouts, idempotency, multi-tab, rematch, spectator projections, bot behavior, reconnect/session recovery and disconnect takeover.
-- Ensure hidden information is filtered server-side in snapshots, events, logs, debug tools and bot input. Use deterministic randomness and reproducible test seeds; do not expose RNG secrets during games.
-- Standardize existing interfaces only where needed for reusable game registry, rules, tutorial fixtures, event history and party transitions. No new universal rules engine.
-- Add actual multi-client tests, adversarial actions, round-trip serialization, state invariants, bot smoke matches and critical cross-game regression coverage. Establish a budget for frontend bundle, startup and mobile interaction latency relative to baseline.
-- **Acceptance:** no known release-blocking core regression; existing games can complete valid matches; reconnect, duplicate action and privacy cases pass; full baseline suite/build rerun with pre-existing failures explicitly tracked.
+## Horizon 1 — `v2.0.x`: Real-world validation, hygiene & pre-2.1 prep
 
-## M02 — Retro Board Game Club design foundation
-- Follow `docs/design-system.md`; use installed Impeccable as primary skill. Establish logo/wordmark direction, typography, tokens, accessible semantic colors, spacing, controls, focus, forms, sheets, navigation, loading/error states, reduced motion and artwork system.
-- Rebuild homepage as a board game catalogue rather than SaaS hero + identical card grid. Game Shelf has original covers, useful metadata, game discovery and filtering. Make Host / Join primary. Improve room creation, invite links, lobby, settings, Rules access and reconnect states. Keep simple guest-first entry.
-- Introduce intentional light and After Hours themes, original retro graphic assets with provenance, font checks for EN/DE/VI. Preserve existing URLs/links or provide safe redirects.
-- **Acceptance:** coherent system documented and implemented; contrast checks; real browser screenshots at 320/360/390px and desktop; two refinement passes; working create/join flows; no generic dashboard appearance or regression.
+| Slice | Goal | Deliverables & exit bar |
+|---|---|---|
+| **2.0.1** · Hardware, AT & playtest patch | Validate `v2.0.0` in real use | Run the owner walkthrough in [release-checkpoint.md](docs/release-checkpoint.md#december-20-release-prep-audit--owner-acceptance-walkthrough) (real phone/desktop, VoiceOver/TalkBack/NVDA, PWA install/update, Cipher/Guildforge/Werewolf human sessions, stopped `data/` restore, optional Tailscale Serve `--check-tailnet-pilot`). Ship focused fixes for real issues found. |
+| **2.0.2** · CI & server modularization | Prepare cleanly for 2.1 | Upgrade deprecated Node 20 GitHub Actions (`checkout`/`setup-node`) in `.github/workflows/ci.yml` and add a fast Playwright smoke job. Split `apps/server/src/index.ts` (~1,525 lines) into focused route modules (tables, Game Night, reviews, archive, static) with zero behavior change and full suite + `check:release-browser` green. |
+| **2.0.3** · 12-title polish | Improve depth without changing rules | Expand curated EN/DE/VI Cipher word packs from human play; add Casual/Standard solo bot difficulty tiers; optional explicit local resume for multi-step tutorials (keeping zero-storage defaults); confirm external Render auto-deploy behavior (`render.yaml`). |
 
-## M03 — Individual game art direction and gameplay UX
-- Inventory every actually implemented title. Develop distinct visual language per title, original covers, components and meaningful motion, while retaining shared controls and consistent game navigation. Replace placeholder artwork as practical. Do not rewrite game rules merely for visual consistency.
-- Test real midgame, action previews, scoring, private roles where applicable, final results, errors and reconnect. Design game-specific mobile layout (board pan/zoom, hands, action panels, role secrecy, touch targets, alternatives to drag).
-- **Acceptance:** all released games meet per-game visual QA matrix; no clipping or unreachable controls; keyboard path and reduced motion; mobile and desktop playable; full suite/build and critical cross-game tests pass. Document before/after evidence and exceptions.
+## Horizon 2 — `v2.1`: Online club platform (`M08`–`M13` online)
 
-## M04 — Playable tutorials and solo practice
-- Implement shared tutorial contracts: deterministic starting fixtures, objectives tied to legal actions, contextual hints, step completion, scripted opponents, retry/skip/exit, resume locally when appropriate. Keep tutorial state separate from real match statistics and matchmaking. No fake game actions or hardcoded screenshots as a substitute for rules.
-- Integrate at least one short, playable tutorial per released game using real engine actions. Existing Rules / How to Play remains accessible; link contextual rules sections. Add solo bot practice with difficulty where supported; team/hidden-role games may use bots for multiple seats if fair and technically feasible. Document game-specific limitations instead of claiming universal solo support falsely.
-- **Acceptance:** a new guest can learn and complete representative scenarios; tutorial never changes live state or earns competitive stats; bots complete valid practice matches; EN/DE/VI copy and keyboard/touch flows verified.
+Guest play stays permanently first-class. Existing unmounted foundations live in `apps/server/src/` (`club-*`, `async-*`, `matchmaking-*`, `party-inbox*`).
 
-## M05 — Game Night persistent parties
-- Separate party identity/membership from individual match rooms. Invite links/codes; host permissions and host handover; member ready status; compatible player-count filtering; game voting with deterministic tie policy; launch table without losing party; spectators and seating rules; return to party after a match.
-- Track session results in a transparent game-appropriate format (shared team victories count as such, no per-player victory for cooperative teammates; no deceptive cross-genre skill ranking). Guest support; no required account.
-- Handle member joins/leaves, stale invitations, disconnect/reconnect, duplicate launch requests, simultaneous votes, party dissolution and canceled matches. Preserve current match rules and room IDs.
-- **Acceptance:** real multi-client party can play two different games consecutively, vote, reconnect, change host safely and retain results; incompatible games cannot launch; privacy and authorization tests pass.
+### Owner prerequisites before mounting live `v2.1` routes
+1. Approved **OIDC identity provider** and **production HTTPS origin**.
+2. **Durable storage & backup/retention SLA** (persistent volume single-writer or managed database).
+3. Signed-off **account erasure & privacy policy** ([club-account-erasure.md](docs/club-account-erasure.md)) and **moderation policy** (required before public queues).
 
-## M06 — Cipher (new game)
-- Implement the original team word-association design and acceptance conditions in `docs/new-games.md`. Validate full rules before implementation, curated language-specific word packs, safe role projections and clue moderation, bots, cooperative team result, accessible word grid, tutorial and replay.
-- **Acceptance:** complete 4–10-player or explicitly validated configured-range games; hidden key never leaks; legal clue/guess and victory logic deterministic; EN/DE/VI original word data; bots/practice where credible; visual QA and regression tests pass.
+| Release | Milestone | Reused modules | Scope & acceptance |
+|---|---|---|---|
+| **v2.1.0** | **M08** · Optional accounts, profiles & friends | `club-oidc-provider`, `club-session-store`, `club-account-http`, `club-session-reauth`, `club-profile-store`, `club-account-data` | OIDC PKCE sign-in, multi-device session listing & fresh-reauth revocation, privacy-first Profile/Friends UI (incoming requests off by default), data export, and crash-safe cross-store erasure. No passwords, no email/location exposure, rollback switch intact. |
+| **v2.1.1** | **M09 online** · Cross-device Archive & migration | `club-guest-claim`, `local-history-store` | Explicit, user-consented linking of a browser `ot_session` ledger to a verified M08 account (no silent auto-migration); cross-device history, stats, achievements, and linked Game Night reviews with full export/deletion parity. |
+| **v2.1.2** | **M11 + M10 online** · Hosted async & opt-in Web Push | `async-match`, `async-match-store`, `async-mosaic-http`, `party-inbox`, `club-inbox` | Durable restart-safe turn deadlines, authoritative clock resolution, race-safe action vs timeout, return-to-game queue. Launch with **Mosaic**, then **Wildways**, **Starloom**, **Guildforge**, **Hearthlands** (exclude realtime/discussion games such as Werewolf and Clockwork Couriers). Add opt-in VAPID Web Push (explicit user trigger, quiet hours, lock-screen-safe text, clean unsubscribe) with in-app inbox fallback. |
+| **v2.1.3** | **M12** · Matchmaking & moderation | `matchmaking-model`, `matchmaking-store`, `matchmaking-room`, `matchmaking-http`, `club-moderation*` | Roll out **friends/club queues** first, then **opt-in public queues** filtered by game, player count, and live vs async mode. Enforce report/block, per-account rate limits, display-name/clue moderation rules, retention-bounded abuse logs, and an operator moderation queue before opening public matchmaking. |
+| **v2.1.4** | **M13 online** · Production release audit | Full suite + staging drills | Two-device OIDC sign-in/revocation/erasure rehearsal, real-device Web Push delivery & unsubscribe, async server-restart deadline recovery, backup/restore drill, load & rate-limit testing, and security review. |
 
-## M07 — Guildforge (new game)
-- Implement original competitive deck-builder in `docs/new-games.md`; central card/effect registry, deterministic bounded effects, deck zones, purchase and scoring rules, public market and hidden hands/decks, bots, tutorial, replay, mobile card interface.
-- **Acceptance:** complete 2–4-player games; all card interactions tested; no infinite loops/invalid ownership/double spending; score/terminal timing correct; bot simulations and documented balance findings; no unlicensed copied assets or card text.
+## Horizon 3 — `v2.2` → `v3.0`: Expansion, social depth & scale
 
-## M08 — Optional club accounts, profiles and friends
-- Keep guest play fully supported. Prefer existing identity provider/infrastructure if appropriate; do not introduce custom insecure password storage. Define stable user/guest IDs, account linking/migration, duplicate identity policy, session revocation, secure cookies/tokens, data ownership, recovery and deletion/export pathways.
-- Profiles: display name, accessible avatar, preferences, optional privacy settings, friend request/accept/remove/block, invite permission. No mandatory exposure of real identity, location or email. Minimize stored data. Implement abuse/rate limits and migration rollback.
-- **Acceptance:** guests play without registration; optional accounts work across devices; migration preserves only explicitly authorized records; ownership/access/deletion tests; no account or friendship data leak.
+| Release | Theme | Scope |
+|---|---|---|
+| **v2.2** | Deferred original games | Ship **Collector** (set-collection / drafting), **Labyrinth** (modular tile-shifting / spatial navigation), and **Deepvault** (push-your-luck / resource delving) one vertical slice at a time. Each requires a headless package, 1,000-match bot simulation, EN/DE/VI rules, guided lesson, solo practice, Game Night support, and role-safe Archive review. |
+| **v2.3** | Club & social depth | Multi-round Game Night tournaments/series with rotating hosts and exportable summaries; curated per-title house-rule presets (version-tagged for replays); opt-in all-player-consented shareable public replay links; i18n bundle extraction for additional community locales beyond EN/DE/VI. |
+| **v3.0** | Horizontal scale & operations | Triggered only by real traffic: migrate from single-writer `data/` disk snapshots to **PostgreSQL** (durable matches, accounts, archives, async jobs) + **Redis pub/sub** (multi-instance WebSocket rooms & locks), automated encrypted PITR backups & restore drills, privacy-safe operational metrics/alerts (no PII/secrets in logs), and a cross-browser Playwright CI matrix. |
 
-## M09 — Match history, statistics, achievements and replay
-- Persist completed-match metadata and authoritative replay events with stable game/ruleset version. Match results include team outcomes and role-specific stats only as permitted. No ranking claims without meaningful data.
-- Interactive timeline: scrub/step, inspect prior public state, replay deterministic events. Hidden/private data filtered by role and completion status; live/unfinished matches never expose secret truth. Respect retention/deletion; avoid storing private chat by default. Keep replay backward compatibility or clearly document version limits.
-- Player history, per-game statistics, meaningful achievements (first completed match, learn a game, etc.) and optional non-manipulative progression; no streak punishment or monetization traps. Exclude tutorials and unranked practice from competitive stats unless labeled.
-- **Acceptance:** correct result aggregation, duplicate-event prevention, authorized replay visibility, historical rule versions, guest/account migration, data controls, and privacy tests across hidden-info games.
-
-## M10 — PWA, installability and notifications
-- Add or repair manifest/icons, service-worker strategy, versioned cache, installation UX and update prompts. Cache static shell and supported local tutorial assets only; do not cache private game data or imply offline multiplayer works. Handle outdated builds and reconnect correctly.
-- Opt-in notifications for invitations, asynchronous turns, deadlines and matchmaking when supported. Permission only after clear user action. Unsubscribe/preferences, quiet controls and privacy-preserving lock-screen text. Browser limitations documented; graceful fallback to in-app inbox.
-- **Acceptance:** verified installability where supported, offline shell behaves truthfully, safe cache invalidation, no stale private data, subscription lifecycle tests, device/browser limitations recorded.
-
-## M11 — Asynchronous multiplayer
-- Select supported turn-based titles by actual rules; exclude or design separately games requiring simultaneous live discussion/realtime play. Do not force async rules onto incompatible games.
-- Persist durable match state, turn deadlines and action IDs across server restarts. Explicit deadline/timezone behavior, configurable timeout policy, reminders, return-to-game queue and resume. Resolve deadlines server-side using authoritative clock; race-safe action vs timeout; no duplicate reward or missed advancement.
-- **Acceptance:** at least one complete async-compatible game through delayed turns, reconnect, server restart and deadline races; supported games listed; privacy and notifications work; tests for clocks, duplicate jobs and failure recovery.
-
-## M12 — Public matchmaking and moderation
-- Opt-in public queues filtered by game, player count, supported mode and compatible settings. Keep private tables/parties separate. Clear queue cancellation, reservation expiry, reconnect and abandoned-seat policy. Avoid premature global ELO; only add ratings after meaningful game-specific methodology and sufficient data.
-- Define moderation scope before public launch: reporting/blocking, rate limits, display-name/clue/chat policy, privacy defaults, moderation access control, abuse logging with retention limits, clear public/private visibility, no unnecessary personal data. Feature flag until operational moderation and hosting are ready.
-- **Acceptance:** multi-client queue makes a valid table exactly once; disconnect/cancel/timeout tested; incompatible parties excluded; report/block/rate limits work; documented moderation and data practices. If operational requirements are unmet, keep public queues disabled and record blocker.
-
-## M13 — Complete release candidate
-- Verify all milestones and actual repo status. Run full unit/integration/multiplayer/privacy/reconnect/E2E/typecheck/lint/build suite; run complete bot simulations for both new games and relevant existing titles. Target at least 1,000 seeded matches per new game where runtime permits, record coverage and balance limits.
-- Real browser/device QA across phone, tablet and desktop for every released game, game night, tutorial, account, history, replay, matchmaking and async flows. Accessibility check plus manual keyboard/reader smoke tests as available. Inspect screenshots with Impeccable and refine; do not hide defects with snapshot regeneration.
-- Document infrastructure needs, database migration/backups/rollback, hosting cost assumptions, notification provider limitations, monitoring and rate limits. No unapproved paid services. Document feature flags and rollback switches. Update README, architecture, privacy and release checklist.
-- **Acceptance:** all required milestones verified or specifically blocked with user-visible rationale; no critical security/reliability defects; all released games remain functional; original assets have provenance; no unverified claims; release candidate commit identified. Commit and push the verified release candidate to the appropriate remote branch; verify remote checks when configured. No additional manual production deployment without authorization.
-
-## Per-milestone quality checklist
-- Actual feature tested via real actions; no placeholders counted as complete.
-- Server validation, authorization, privacy, reconnect and error states addressed as relevant.
-- Responsive and accessible UI; localized strings; design-system alignment.
-- Unit/integration tests and targeted browser checks with exact evidence.
-- No unrelated destructive changes; independent agent diffs reviewed by orchestrator.
-- Ledger and docs current; rollback path for risky changes; remaining limitations explicit.
-- The active orchestrator reviews, commits and pushes each completed verified slice; records remote SHA and CI/check status where available. Follow `ORCHESTRATOR.md`; a blocked push is not completed remote delivery.
+## Standing quality & delivery bar
+- Verify real user actions end-to-end; never count placeholders or mocked rules as complete.
+- Keep game rules authoritative on the server and filter all hidden state server-side across snapshots, logs, bots, and replays.
+- Maintain responsive, accessible EN/DE/VI UI with keyboard paths, non-color cues, Daylight/After Hours contrast, and reduced motion.
+- Ship behind reversible flags/migrations; keep guest play working and dependencies minimal.
+- Record real-world hardware, AT, human-play, and hosting checks separately from automated Chromium runs.
+- Commit, push, and verify CI for each completed slice under [ORCHESTRATOR.md](ORCHESTRATOR.md); keep production deployments separately authorized.
