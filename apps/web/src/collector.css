@@ -1,0 +1,70 @@
+.cl {
+  --cl-paper: #f4ece0;
+  --cl-card: #fdf8ef;
+  --cl-tray: #e8dcc8;
+  --cl-ink: #27241e;
+  --cl-muted: #564f42;
+  --cl-line: #9a886f;
+  --cl-accent: #8c3d2b;
+  --cl-on-accent: #fff7ea;
+  --cl-focus: #6f2b1c;
+  min-height: 100svh;
+  padding: 16px clamp(14px, 4vw, 48px) 48px;
+  background: var(--cl-paper);
+  color: var(--cl-ink);
+  font-family: var(--ot-body);
+}
+.cl[data-theme='after-hours'] {
+  --cl-paper: #23211d;
+  --cl-card: #2f2c26;
+  --cl-tray: #38342c;
+  --cl-ink: #f3ebdc;
+  --cl-muted: #ccc2af;
+  --cl-line: #998a73;
+  --cl-accent: #d9a846;
+  --cl-on-accent: #23211d;
+  --cl-focus: #f2ca74;
+  color-scheme: dark;
+}
+.cl :is(a, button):focus-visible { outline: 3px solid var(--cl-focus); outline-offset: 2px; }
+.cl-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; border-bottom: 2px solid var(--cl-accent); padding-bottom: 12px; margin-bottom: 18px; }
+.cl-head h1 { margin: 0 auto 0 0; font: 800 clamp(1.5rem, 3vw, 2.1rem)/1.1 var(--ot-display); }
+.cl-status { margin-bottom: 16px; }
+.cl-status p { margin: 0 0 4px; color: var(--cl-muted); font-weight: 600; font-size: .9rem; }
+.cl-status h2 { margin: 0; font: 750 clamp(1.2rem, 2.5vw, 1.6rem)/1.2 var(--ot-display); }
+.cl-error { background: var(--cl-accent); color: var(--cl-on-accent); padding: 10px 12px; font-weight: 650; }
+.cl-panel { border: 1px solid var(--cl-line); background: var(--cl-tray); padding: 14px; margin-bottom: 16px; }
+.cl-panel h3 { margin: 0 0 10px; font: 700 1.05rem/1.2 var(--ot-display); }
+.cl-hint { margin: 0 0 10px; color: var(--cl-muted); font-size: .9rem; }
+.cl-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 10px; }
+.cl-specimen { border: 1px solid var(--cl-line); background: var(--cl-card); padding: 10px; display: grid; gap: 8px; justify-items: center; text-align: center; }
+.cl-specimen[data-selected='true'] { border: 2px solid var(--cl-accent); box-shadow: 0 0 0 2px var(--cl-paper), 0 0 0 4px var(--cl-accent); }
+.cl-suit-amber { --cl-suit: #b86f1c; }
+.cl-suit-botanical { --cl-suit: #3d6b47; }
+.cl-suit-ceramic { --cl-suit: #2a5d7c; }
+.cl-suit-fossil { --cl-suit: #6e4e3a; }
+.cl-suit-prism { --cl-suit: #7a3e72; }
+.cl[data-theme='after-hours'] .cl-suit-amber { --cl-suit: #e2a24e; }
+.cl[data-theme='after-hours'] .cl-suit-botanical { --cl-suit: #79b885; }
+.cl[data-theme='after-hours'] .cl-suit-ceramic { --cl-suit: #7ab4d6; }
+.cl[data-theme='after-hours'] .cl-suit-fossil { --cl-suit: #c69f84; }
+.cl[data-theme='after-hours'] .cl-suit-prism { --cl-suit: #cc8ec4; }
+.cl-glyph { width: 40px; height: 40px; color: var(--cl-suit); }
+.cl-specimen strong { font-size: .92rem; }
+.cl-btn, .cl-specimen button { min-height: 44px; min-width: 44px; padding: 8px 12px; border: 1px solid var(--cl-accent); background: var(--cl-accent); color: var(--cl-on-accent); font: 700 .88rem/1.1 var(--ot-body); cursor: pointer; width: 100%; }
+.cl-btn-secondary, .cl-specimen button.cl-btn-secondary { background: var(--cl-card); color: var(--cl-ink); border-color: var(--cl-line); }
+.cl-btn-secondary { width: auto; }
+.cl-specimen button.cl-btn-secondary { width: 100%; }
+.cl-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+.cl-actions .cl-btn { width: auto; }
+.cl-commissions { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.cl-commissions li { border: 1px solid var(--cl-line); background: var(--cl-card); padding: 10px; }
+.cl-commissions li[data-claimed='true'] { opacity: .72; border-style: dashed; }
+.cl-commissions small { display: block; color: var(--cl-muted); margin-top: 3px; }
+.cl-seats { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.cl-seats li { border: 1px solid var(--cl-line); background: var(--cl-card); padding: 10px; }
+.cl-seats li[aria-current='true'] { border-left: 5px solid var(--cl-accent); }
+.cl-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.cl-badge { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--cl-line); padding: 3px 7px; font-size: .82rem; font-weight: 650; }
+.cl-badge svg { width: 14px; height: 14px; color: var(--cl-suit); }
+@media (prefers-reduced-motion: reduce) { .cl * { transition: none !important; animation: none !important; } }

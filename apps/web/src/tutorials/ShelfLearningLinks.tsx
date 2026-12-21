@@ -9,6 +9,7 @@ const lessons: Record<GameId, boolean> = {
   hearthlands: flags.hearthlandsTutorialEnabled, 'saigon-grid': flags.saigonGridTutorialEnabled,
   werewolf: flags.werewolfTutorialEnabled, blackout: flags.blackoutTutorialEnabled,
   cipher: flags.cipherTutorialEnabled, guildforge: flags.guildforgeTutorialEnabled,
+  collector: flags.collectorTutorialEnabled,
 };
 const practice: Partial<Record<GameId, boolean>> = {
   mosaic: flags.mosaicPracticeEnabled, wildways: flags.wildwaysPracticeEnabled,
@@ -16,6 +17,7 @@ const practice: Partial<Record<GameId, boolean>> = {
   tidecall: flags.tidecallPracticeEnabled, guildforge: flags.guildforgePracticeEnabled, cipher: flags.cipherPracticeEnabled,
   'night-transit': flags.nightTransitPracticeEnabled, 'saigon-grid': flags.saigonGridPracticeEnabled, blackout: flags.blackoutPracticeEnabled,
   hearthlands: flags.hearthlandsPracticeEnabled,
+  collector: flags.collectorPracticeEnabled,
 };
 const copy = {
   en: {

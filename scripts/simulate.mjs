@@ -8,7 +8,7 @@ const forwarded = args.filter((arg, i) => arg !== '--game' && args[i - 1] !== '-
 const built = await build({ entryPoints: [script], bundle: true, platform: 'node', format: 'esm', write: false });
 const module = await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString('base64')}`);
 const games = Number(forwarded[forwarded.indexOf('--games') + 1]) || 100;
-const players = Number(forwarded[forwarded.indexOf('--players') + 1]) || (game === 'saigon-grid' || game === 'tidecall' || game === 'mosaic' || game === 'wildways' || game === 'clockwork-couriers' || game === 'starloom' || game === 'night-transit' ? 4 : game === 'werewolf' ? 10 : game === 'blackout' ? 7 : 6);
+const players = Number(forwarded[forwarded.indexOf('--players') + 1]) || (game === 'saigon-grid' || game === 'tidecall' || game === 'mosaic' || game === 'wildways' || game === 'clockwork-couriers' || game === 'starloom' || game === 'night-transit' || game === 'collector' || game === 'labyrinth' ? 4 : game === 'werewolf' ? 10 : game === 'blackout' ? 7 : 6);
 const seed = forwarded.includes('--seed') ? Number(forwarded[forwarded.indexOf('--seed') + 1]) : 1;
 if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw Error('Seed must be an integer from 0 to 4294967295.');
 try {

@@ -24,3 +24,5 @@ export const tidecallPracticeEnabled = on(import.meta.env.VITE_TIDECALL_PRACTICE
 export const saigonGridPracticeEnabled = on(import.meta.env.VITE_SAIGON_GRID_PRACTICE);
 export const blackoutPracticeEnabled = on(import.meta.env.VITE_BLACKOUT_PRACTICE);
 export const cipherPracticeEnabled = on(import.meta.env.VITE_CIPHER_PRACTICE);
+export const collectorTutorialEnabled = on(import.meta.env.VITE_COLLECTOR_TUTORIAL);
+export const collectorPracticeEnabled = on(import.meta.env.VITE_COLLECTOR_PRACTICE);

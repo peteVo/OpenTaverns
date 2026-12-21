@@ -9,6 +9,7 @@
   "dependencies": {
     "@opentaverns/cipher": "*",
     "@opentaverns/guildforge": "*",
+    "@opentaverns/collector": "*",
     "@opentaverns/game-catalog": "*",
     "@opentaverns/hearthlands": "*",
     "@opentaverns/saigon-grid": "*",

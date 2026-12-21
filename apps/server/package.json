@@ -24,6 +24,7 @@
     "@opentaverns/starloom": "*",
     "@opentaverns/night-transit": "*",
     "@opentaverns/cipher": "*",
-    "@opentaverns/guildforge": "*"
+    "@opentaverns/guildforge": "*",
+    "@opentaverns/collector": "*"
   }
 }
