@@ -1,6 +1,6 @@
 import {expect,test} from 'vitest';
 import {applyAction,createFixture,createGame,legalClue,nextBotAction,other,project,replayGame,restoreGame,validateGame,type Game,type Mark,type Action} from './index';
-import {packs,wordsFor,type Locale} from './packs';
+import {fold,packs,wordsFor,type Locale} from './packs';
 const seats=(count=4)=>Array.from({length:count},(_,i)=>({id:'s'+i,name:'Seat '+i}));
 const make=()=>createFixture(seats(),42,11);
 const own=(g:Game,master:boolean)=>g.players.find(p=>p.team===g.active&&p.master===master)!.id;
@@ -8,9 +8,12 @@ const act=(g:Game,id:string,a:Omit<Extract<Action,{type:'CLUE'}>,'revision'>|Omi
 const clue=(g:Game,n=3)=>act(g,own(g,true),{type:'CLUE',word:'moonbeam',count:n});
 const reveal=(g:Game,mark:Mark)=>act(g,own(g,false),{type:'GUESS',cell:g.key.findIndex((k,i)=>k===mark&&!g.revealed[i])});
 
-test('each locale has 48 distinct original words; public board and private setup are independently sampled',()=>{
+test('each locale has 96 distinct original words; public board and private setup are independently sampled',()=>{
  for(const locale of ['en','de','vi'] as const){
-  expect(new Set(wordsFor(locale)).size).toBe(48);
+  expect(packs[locale]).toHaveLength(16);
+  expect(new Set(wordsFor(locale)).size).toBe(96);
+  expect(new Set(wordsFor(locale).map(fold)).size).toBe(96);
+  for(const group of packs[locale]) expect(legalClue(group.words,group.clue),`${locale}:${group.clue}`).toBe(true);
   for(const size of [4,5,10]){
    const g=createFixture(seats(size),42,11,locale);
    expect(g.words).toHaveLength(20);expect(new Set(g.words).size).toBe(20);

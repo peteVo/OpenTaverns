@@ -32,3 +32,14 @@ test('reject invalid phases, stale revisions and extra card intent',()=>{
   expect(playGuildforgePractice(game,{type:'PLAY',card:'beacon',revision:game.revision})).toBe(game);
   expect(playGuildforgePractice(game,{...{card:'rivet'},type:'MARKET',revision:game.revision})).toBe(game);
 });
+
+test('casual bot finishes twelve legal rounds cleanly',()=>{
+  let game=createGuildforgePractice(42,'casual');
+  for(let steps=0;steps<200&&game.phase!=='GAME_OVER';steps++){
+    const v=guildforgePracticeView(game);
+    const action=nextBotAction(v,'economy')!;
+    game=playGuildforgePractice(game,action,'casual');
+    validateGame(game);
+  }
+  expect(game).toMatchObject({phase:'GAME_OVER',turn:24,active:null});
+});

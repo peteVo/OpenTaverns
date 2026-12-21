@@ -1,0 +1,38 @@
+.practice-difficulty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.practice-difficulty-label {
+  font-size: 0.875rem;
+  font-weight: 700;
+  margin-right: 0.25rem;
+}
+
+.practice-difficulty button {
+  min-height: 44px;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.practice-difficulty button[aria-pressed='true'] {
+  background: #292923;
+  border-color: #292923;
+  color: #f3e8d0;
+}
+
+[data-theme='after-hours'] .practice-difficulty button[aria-pressed='true'] {
+  background: #d9ad42;
+  border-color: #d9ad42;
+  color: #292923;
+}

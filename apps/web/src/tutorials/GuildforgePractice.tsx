@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import {cardIds, spec, type Action, type Card} from '@opentaverns/guildforge/client';
 import {cardName, text, type Locale} from '../guildforge-text';
 import {createGuildforgePractice, guildforgePracticeView, learner, playGuildforgePractice} from './guildforge-practice-model';
+import {PracticeDifficultyBar, type BotDifficulty} from './PracticeDifficultyBar';
 import './guildforge-practice.css';
 
 const copy = {
@@ -10,12 +11,12 @@ const copy = {
   vi:{title:'Guildforge: Luyện tập một mình',exit:'Về kệ trò chơi',language:'Ngôn ngữ',intro:'Chơi mười hai vòng với đối thủ trên thiết bị này. Không tạo bàn hay lưu kết quả.',you:'Bạn',opponent:'Đối thủ luyện tập',restart:'Ván luyện tập mới'},
 };
 export default function GuildforgePractice({initialLocale='en'}:{initialLocale?:Locale}){
-  const [locale,setLocale]=useState(initialLocale),[game,setGame]=useState(()=>createGuildforgePractice(42));
+  const [locale,setLocale]=useState(initialLocale),[difficulty,setDifficulty]=useState<BotDifficulty>('standard'),[game,setGame]=useState(()=>createGuildforgePractice(42,'standard'));
   const status=useRef<HTMLHeadingElement>(null),focus=useRef(false);
   const c=copy[locale],t=text[locale],v=guildforgePracticeView(game),legal=v.self?.legal??[],over=v.phase==='GAME_OVER';
   const displayName=(id:string)=>id===learner?c.you:c.opponent;
   useEffect(()=>{if(focus.current){status.current?.focus();focus.current=false;}},[game]);
-  const act=(action:Action)=>{focus.current=true;setGame(current=>current===game?playGuildforgePractice(current,action):current);};
+  const act=(action:Action)=>{focus.current=true;setGame(current=>current===game?playGuildforgePractice(current,action,difficulty):current);};
   const description=(card:Card)=>{
     const s=spec(card),e=s.effect;
     return [
@@ -40,10 +41,11 @@ export default function GuildforgePractice({initialLocale='en'}:{initialLocale?:
       <option value="en">English</option><option value="de">Deutsch</option><option value="vi">Tiếng Việt</option>
     </select></label></header>
     <h1>{c.title}</h1><p>{c.intro}</p>
+    <PracticeDifficultyBar difficulty={difficulty} onChange={setDifficulty} locale={locale}/>
     <h2 tabIndex={-1} ref={status}>{over?t.results:t.round+' '+v.round+' / 12'}</h2>
     {over?<><p>{v.winners.length>1?t.shared:t.winner}: {v.winners.map(displayName).join(' · ')}</p>
       <ul>{[...v.players].sort((a,b)=>(b.score??0)-(a.score??0)).map(p=><li key={p.id}>{displayName(p.id)}: {t.renown} {p.score}</li>)}</ul>
-      <button onClick={()=>{focus.current=true;setGame(createGuildforgePractice((game.seed+1)>>>0));}}>{c.restart}</button></>:<>
+      <button onClick={()=>{focus.current=true;setGame(createGuildforgePractice((game.seed+1)>>>0,difficulty));}}>{c.restart}</button></>:<>
       <section aria-label={t.table}><h3>{v.phase==='ACTION'?t.workshop:v.phase==='MARKET'?t.market:t.choice}</h3>
         <p>{t.actions}: {v.actions} · {t.buys}: {v.buys} · {t.coins}: {v.coins}</p>
         <p>{v.phase==='ACTION'?t.workshopHelp:v.phase==='MARKET'?t.marketHelp:v.pending==='barter'?t.choiceBarter:t.choiceGrant}</p>

@@ -2,7 +2,7 @@ import {applyAction, createFixture, project, type Locale} from '@opentaverns/cip
 
 const weather = {en:'weather',de:'Wetter',vi:'trời'};
 export function cipherLesson(locale: Locale) {
-  const opening = createFixture(Array.from({length:4}, (_,i)=>({id:'s'+i,name:'Seat '+(i+1)})),42,11,locale);
+  const opening = createFixture(Array.from({length:4}, (_,i)=>({id:'s'+i,name:'Seat '+(i+1)})),147,11,locale);
   const writer = opening.players.find(p=>p.team===opening.active&&p.master)!.id;
   const reader = opening.players.find(p=>p.team===opening.active&&!p.master)!.id;
   const clue = weather[locale];

@@ -3,6 +3,7 @@ import type {RulesLocale} from '../Rules';
 import {atlasCompletedTrail,atlasSites,atlasTrailChoices,buildAtlasLodge,buildAtlasTrail,createAtlas} from './hearthlands-model';
 import HearthlandsOpening from './HearthlandsOpening';
 import {beginSecondPlacement,type Opening} from './hearthlands-opening-model';
+import {clearTutorialResume,readTutorialResume,saveTutorialResume} from './tutorial-resume';
 import './hearthlands-tutorial.css';
 
 const text={
@@ -12,9 +13,16 @@ const text={
 };
 const letters=['A','B','C'];
 const reverse={en:'Continue to the second Lodge',de:'Zur zweiten Hütte',vi:'Tiếp tục dựng nhà thứ hai'};
+const resumeText={
+ en:{save:'Save step locally',resume:'Load saved step',clear:'Clear saved step',saved:'Step saved on this device.',missing:'No saved step found.',loaded:'Saved step restored.',cleared:'Saved step cleared.'},
+ de:{save:'Schritt lokal speichern',resume:'Gespeicherten Schritt laden',clear:'Gespeicherten Schritt löschen',saved:'Schritt auf diesem Gerät gespeichert.',missing:'Kein gespeicherter Schritt gefunden.',loaded:'Gespeicherter Schritt geladen.',cleared:'Gespeicherter Schritt gelöscht.'},
+ vi:{save:'Lưu bước trên thiết bị',resume:'Tải bước đã lưu',clear:'Xóa bước đã lưu',saved:'Đã lưu bước trên thiết bị này.',missing:'Không tìm thấy bước đã lưu.',loaded:'Đã khôi phục bước đã lưu.',cleared:'Đã xóa bước đã lưu.'},
+};
 export default function HearthlandsTutorial({initialLocale='en'}:{initialLocale?:RulesLocale}) {
  const t=text[initialLocale];
+ const rt=resumeText[initialLocale];
  const [state,setState]=useState(()=>({world:createAtlas(),draft:null as number|null,skipped:false}));
+ const [resumeNote,setResumeNote]=useState('');
  const heading=useRef<HTMLHeadingElement>(null);
  const [opening,setOpening]=useState<Opening|null>(null);
  const {world}=state;
@@ -25,7 +33,26 @@ export default function HearthlandsTutorial({initialLocale='en'}:{initialLocale?
  useEffect(()=>{if(stage!=='lodge')heading.current?.focus();},[stage]);
  const xs=world.sites.map(s=>s.x),ys=world.sites.map(s=>s.y);
  const minX=Math.min(...xs), maxX=Math.max(...xs), minY=Math.min(...ys), maxY=Math.max(...ys);
- const reset=()=>{setOpening(null);setState({world:createAtlas(),draft:null,skipped:false});requestAnimationFrame(()=>heading.current?.focus());};
+ const reset=()=>{setOpening(null);setResumeNote('');setState({world:createAtlas(),draft:null,skipped:false});requestAnimationFrame(()=>heading.current?.focus());};
+ const saveStep=()=>{
+  if(world.setupSite===null||(stage!=='trail'&&stage!=='done'))return;
+  const ok=saveTutorialResume({version:1,gameId:'hearthlands',stage,setupSite:world.setupSite,builtTrail:built});
+  setResumeNote(ok?rt.saved:rt.missing);
+ };
+ const loadStep=()=>{
+  const saved=readTutorialResume();
+  if(!saved){setResumeNote(rt.missing);return;}
+  try{
+   let restored=buildAtlasLodge(createAtlas(),saved.setupSite);
+   if(saved.stage==='done'&&saved.builtTrail!==null)restored=buildAtlasTrail(restored,saved.builtTrail);
+   setOpening(null);
+   setState({world:restored,draft:null,skipped:false});
+   setResumeNote(rt.loaded);
+  }catch{
+   setResumeNote(rt.missing);
+  }
+ };
+ const clearStep=()=>{clearTutorialResume();setResumeNote(rt.cleared);};
  const choose=(id:number)=>setState(old=>({...old,draft:old.draft===id?null:id}));
  const confirm=()=>setState(old=>{
   if(old.draft===null||old.skipped||atlasCompletedTrail(old.world)!==null)return old;
@@ -56,6 +83,7 @@ export default function HearthlandsTutorial({initialLocale='en'}:{initialLocale?
     :atlasSites.map((id,i)=><button type="button" key={'site:'+id} aria-pressed={state.draft===id} onClick={()=>choose(id)}>{t.site} {i+1}</button>)}
   </div>
   <button type="button" className="hl-confirm" disabled={state.draft===null} onClick={confirm}>{stage==='trail'?t.trailConfirm:t.confirm}</button></>}
-  <footer>{stage==='done'&&<button type="button" onClick={()=>setOpening(beginSecondPlacement(world))}>{reverse[initialLocale]}</button>}<button type="button" onClick={reset}>{t.retry}</button>{!ended&&<button type="button" onClick={()=>setState(old=>({...old,skipped:true,draft:null}))}>{t.skip}</button>}</footer>
+  <footer>{stage==='done'&&<button type="button" onClick={()=>setOpening(beginSecondPlacement(world))}>{reverse[initialLocale]}</button>}{(stage==='trail'||stage==='done')&&<button type="button" onClick={saveStep}>{rt.save}</button>}{stage==='lodge'&&<button type="button" onClick={loadStep}>{rt.resume}</button>}<button type="button" onClick={clearStep}>{rt.clear}</button><button type="button" onClick={reset}>{t.retry}</button>{!ended&&<button type="button" onClick={()=>setState(old=>({...old,skipped:true,draft:null}))}>{t.skip}</button>}</footer>
+  {resumeNote&&<p role="status">{resumeNote}</p>}
  </main>;
 }

@@ -41,3 +41,20 @@ test('early end grants no result and rejects staged confirmation even after rest
   assert.equal(act(ended,old),ended);
   assert.equal(act(restarted,old),restarted);
 });
+
+test('casual and standard bot difficulties both finish legal ten-round games',()=>{
+  for(const difficulty of ['casual','standard'] as const){
+    let state=createMosaicTutorial(0,'practice',difficulty);
+    for(let turn=0;turn<10;turn++){
+      const before=view(state);
+      const offer=before.market.find(Boolean)!;
+      state=act(state,{type:'select',offerId:offer.id});
+      for(let i=0;i<2;i++)state=act(state,{type:'place',cell:view(state).legalCells[0]!});
+      const {attempt,revision,draftVersion}=view(state);
+      state=act(state,{type:'confirm',attempt,revision,draftVersion});
+      validateGame(state.game);
+    }
+    assert.equal(state.phase,'complete');
+    assert.equal(state.game.phase,'GAME_OVER');
+  }
+});

@@ -2,6 +2,8 @@ import {
   applyAction, calculateScore, createGame, fallbackAction, getLegalPlacementCells,
   previewPlacement, project, type Game, type Placement,
 } from '@opentaverns/mosaic';
+import { nextBotAction } from '@opentaverns/mosaic/simulate';
+import type { BotDifficulty } from './PracticeDifficultyBar';
 
 const learner = 'learner';
 const guide = 'guide';
@@ -11,6 +13,7 @@ type Feedback = 'choose-palette' | 'invalid-cell' | 'place-two' | 'match-familie
 type Phase = 'playing' | 'complete' | 'skipped';
 type TutorialState = {
   mode: 'lesson' | 'practice';
+  difficulty: BotDifficulty;
   game: Game;
   attempt: number;
   draftVersion: number;
@@ -24,13 +27,14 @@ export type MosaicTutorialCommand =
   | { type: 'select'; offerId: string }
   | { type: 'place'; cell: number }
   | { type: 'undo' }
+  | { type: 'difficulty'; difficulty: BotDifficulty }
   | { type: 'confirm'; attempt: number; revision: number; draftVersion: number }
   | { type: 'retry' }
   | { type: 'skip' };
 
-export function createMosaicTutorial(attempt = 0, mode: TutorialState['mode'] = 'lesson'): TutorialState {
+export function createMosaicTutorial(attempt = 0, mode: TutorialState['mode'] = 'lesson', difficulty: BotDifficulty = 'standard'): TutorialState {
   const game = createGame([{ id: learner, name: 'Learner' }, { id: guide, name: 'Guide' }], lessonSeed);
-  return { game, mode, attempt, draftVersion: 0, phase: 'playing', offerId: null, placements: [], feedback: null };
+  return { game, mode, difficulty, attempt, draftVersion: 0, phase: 'playing', offerId: null, placements: [], feedback: null };
 }
 
 export function mosaicTutorialView(state: TutorialState) {
@@ -64,7 +68,8 @@ export function mosaicTutorialView(state: TutorialState) {
 }
 
 export function mosaicTutorialReducer(state: TutorialState, command: MosaicTutorialCommand): TutorialState {
-  if (command.type === 'retry') return createMosaicTutorial(state.attempt + 1, state.mode);
+  if (command.type === 'difficulty') return { ...state, difficulty: command.difficulty };
+  if (command.type === 'retry') return createMosaicTutorial(state.attempt + 1, state.mode, state.difficulty);
   if (state.phase !== 'playing') return state;
   if (command.type === 'skip') return { ...state, phase: 'skipped', offerId: null, placements: [], feedback: null };
   if (command.type === 'select') {
@@ -106,7 +111,12 @@ export function mosaicTutorialReducer(state: TutorialState, command: MosaicTutor
   if (state.mode === 'practice') {
     // At a two-seat round boundary the opponent can legitimately act twice.
     let game = draft;
-    for (let i = 0; i < 2 && game.active === guide; i++) game = applyAction(game, guide, fallbackAction(game));
+    for (let i = 0; i < 2 && game.active === guide; i++) {
+      const botAction = state.difficulty === 'casual'
+        ? fallbackAction(game)
+        : nextBotAction(project(game), guide) ?? fallbackAction(game);
+      game = applyAction(game, guide, botAction);
+    }
     if (game.phase !== 'GAME_OVER' && game.active !== learner) throw Error('Unexpected two-seat Mosaic turn order.');
     return { ...state, game, phase: game.phase === 'GAME_OVER' ? 'complete' : 'playing',
       offerId: null, placements: [], draftVersion: state.draftVersion + 1, feedback: null };

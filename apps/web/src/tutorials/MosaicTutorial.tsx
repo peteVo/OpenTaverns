@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState, type KeyboardEvent } from 'rea
 import type { Family } from '@opentaverns/mosaic/client';
 import type { RulesLocale } from '../Rules';
 import { createMosaicTutorial, mosaicTutorialReducer, mosaicTutorialView } from './mosaic-model';
+import { PracticeDifficultyBar } from './PracticeDifficultyBar';
 import { lessonText } from './mosaic-tutorial-text';
 import type { PracticeCopy } from './mosaic-practice-text';
 import './mosaic-tutorial.css';
@@ -55,7 +56,10 @@ export default function MosaicTutorial({initialLocale='en',practice}:{initialLoc
         <option value="en" lang="en">English</option><option value="de" lang="de">Deutsch</option><option value="vi" lang="vi">Tiếng Việt</option>
       </select></label></header>
     <div className="ml-page"><h1>{p?.title??t.title}</h1><p className="ml-objective">{p?.objective??t.objective}</p>
-      {p && playing && <p role="status">{p.round} {view.round} / 10 · {p.guide}: {view.guideTotal}</p>}
+      {p && playing && <>
+        <PracticeDifficultyBar difficulty={state.difficulty} onChange={difficulty=>dispatch({type:'difficulty',difficulty})} locale={locale}/>
+        <p role="status">{p.round} {view.round} / 10 · {p.guide}: {view.guideTotal}</p>
+      </>}
       {playing ? <div className="ml-work"><div className="ml-tools">
         <h2>{t.market}</h2><div className="ml-market">
           {view.market.map((p,i)=>p&&<button key={p.id} ref={i===0?paletteStart:undefined}
