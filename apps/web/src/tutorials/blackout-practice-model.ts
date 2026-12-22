@@ -4,7 +4,7 @@ import { nextBotAction } from '@opentaverns/blackout/simulate';
 export const learner = 'learner';
 export type Practice = { game: Game; attempt: number; error: boolean };
 type Command = { type: 'restart'; seed: number } |
-  ({ attempt: number; revision: number } & ({ type: 'play'; action: Action } | { type: 'crew' }));
+  ({ attempt: number; revision: number } & ({ type: 'play'; action: Action } | { type: 'crew'; difficulty?: 'casual' | 'standard' }));
 
 export function startBlackoutPractice(seed: number, attempt = 0): Practice {
   const keys = [learner, 'crew-1', 'crew-2', 'crew-3', 'crew-4'];
@@ -28,12 +28,15 @@ export function learnerDecision(v: View): 'confirm' | 'lead' | 'response' | 'vot
   return null;
 }
 
-function botStep(game: Game) {
+function botStep(game: Game, difficulty: 'casual' | 'standard' = 'standard') {
   // Compute one seat's move at a time. Never give the bot the full game, the
   // learner's projection, another seat's response, or the unrevealed deck.
   for (const seat of game.players) {
     if (seat.id === learner) continue;
-    const move = nextBotAction(project(game, seat.id), seat.id);
+    let move = nextBotAction(project(game, seat.id), seat.id);
+    if (move && difficulty === 'casual' && game.round % 2 === 1 && move.type === 'LOCK_RESPONSE' && move.response === 'INTERFERE') {
+      move = { type: 'LOCK_RESPONSE', response: 'STABILIZE' };
+    }
     if (move) return applyAction(game, seat.id, move);
   }
   return null;
@@ -83,7 +86,7 @@ export function blackoutPracticeReducer(state: Practice, command: Command): Prac
       if (learnerDecision(project(game, learner))) return state;
       const phase = game.phase;
       for (let n = 0; n < 16 && game.phase === phase; n++) {
-        const next = botStep(game);
+        const next = botStep(game, command.difficulty);
         if (!next) throw Error('No crew action');
         game = next;
       }

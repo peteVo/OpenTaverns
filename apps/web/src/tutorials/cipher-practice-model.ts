@@ -8,7 +8,7 @@ type Seeds = { board:number; key?:number };
 type Result = { word:string; mark:Mark; team:Team } | { team:Team };
 export type Practice = { game:Game;attempt:number;role:PracticeRole;last:Result|null;error:boolean };
 type Command = {type:'restart';locale:Locale;board:number;role?:PracticeRole} |
-  ({attempt:number;revision:number}&({type:'read';cell:number}|{type:'write';word:string;count:number}|{type:'pass'}|{type:'advance'}));
+  ({attempt:number;revision:number}&({type:'read';cell:number}|{type:'write';word:string;count:number}|{type:'pass'}|{type:'advance';difficulty?:'casual'|'standard'}));
 
 export function startCipherPractice(locale:Locale, seeds:Seeds, attempt=0, role:PracticeRole='reader'):Practice{
   const game=seeds.key===undefined?createGame(seats,seeds.board,locale):createFixture(seats,seeds.board,seeds.key,locale);
@@ -38,7 +38,7 @@ export function cipherPracticeReducer(state:Practice, command:Command):Practice{
       // No policy function receives the engine state or a different actor's view.
       const move=nextBotAction(project(game,actor));
       if(!move)throw Error('Missing local move');
-      action=move;
+      action=command.difficulty==='casual'&&move.type==='CLUE'?{...move,count:1}:move;
     }else if(command.type==='write'){
       if(!authoredClues(view).some(clue=>clue.word===command.word))throw Error('Choose an authored clue');
       action={type:'CLUE',word:command.word,count:command.count,revision:game.revision};

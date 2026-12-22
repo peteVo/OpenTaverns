@@ -4,7 +4,7 @@ import { nextBotAction } from '@opentaverns/saigon-grid/bot';
 export const learner = 'learner', opponent = 'opponent';
 export type Practice = { game: Game; attempt: number; botWork: number; error: boolean };
 type Command = { type: 'move'; action: Action; revision: number; attempt: number }
-  | { type: 'opponent'; revision: number; attempt: number }
+  | { type: 'opponent'; revision: number; attempt: number; difficulty?: 'casual' | 'standard' }
   | { type: 'restart'; seed: number };
 
 export function startGridPractice(seed: number, attempt = 0): Practice {
@@ -20,9 +20,12 @@ export function practiceActor(game: Game) {
   return game.trade?.to ?? game.active;
 }
 
-function applyBot(game: Game, botWork: number) {
+function applyBot(game: Game, botWork: number, difficulty: 'casual' | 'standard' = 'standard') {
   const view = project(game);
-  const preferred = nextBotAction(view, opponent, botWork);
+  let preferred = nextBotAction(view, opponent, botWork);
+  if (difficulty === 'casual' && game.phase === 'MAIN_ACTION' && (preferred?.type === 'DEVELOP' || preferred?.type === 'PROPOSE_TRADE')) {
+    preferred = { type: 'END_TURN' };
+  }
   // A preferred debt sale can be unavailable (e.g. not enough development pieces
   // to downgrade a Landmark). Try other engine-validated liquidation options.
   const backup: Action[] = game.phase === 'DEBT_RESOLUTION' && game.debt?.debtor === opponent
@@ -52,7 +55,7 @@ export function gridPracticeReducer(state: Practice, command: Command): Practice
       // Yield after a small batch. Auctions and incoming trade offers stop as soon
       // as the learner can respond; a long opponent turn can be continued again.
       for (let i = 0; i < 24 && practiceActor(game) === opponent; i++) {
-        const step = applyBot(game, botWork);
+        const step = applyBot(game, botWork, command.difficulty);
         botWork = step.game.turn !== game.turn ? 0
           : botWork + Number(step.action.type === 'DEVELOP' || step.action.type === 'PROPOSE_TRADE');
         game = step.game;

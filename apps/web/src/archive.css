@@ -395,6 +395,24 @@
   margin: 0;
 }
 
+.archive-share-box {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--club-line);
+  background: var(--club-counter);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: .88rem;
+}
+
+.archive-share-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-all;
+}
+
 @media (max-width: 720px) {
   .archive-page .club-masthead nav > a { display: inline-flex; }
   .archive-workshop-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }

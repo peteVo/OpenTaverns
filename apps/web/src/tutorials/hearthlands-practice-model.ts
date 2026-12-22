@@ -15,7 +15,7 @@ export type Practice = {
 
 type Command =
   | { type: 'move'; action: Action; step: number }
-  | { type: 'bot'; step: number }
+  | { type: 'bot'; step: number; difficulty?: 'casual' | 'standard' }
   | { type: 'restart'; seed: number; names: readonly [string, string, string] };
 
 export function startHearthlandsPractice(
@@ -66,6 +66,8 @@ export function hearthlandsPracticeReducer(state: Practice, command: Command): P
   let action: Action;
   if (botView.offer && botView.offer.to === actor) {
     action = { type: total(botView.offer.offered) > total(botView.offer.requested) ? 'ACCEPT_OFFER' : 'REJECT_OFFER', offer: botView.offer.id };
+  } else if (command.difficulty === 'casual' && botView.phase === 'MAIN_ACTION' && botActions >= 1) {
+    action = { type: 'END_TURN' };
   } else {
     action = nextBotAction(botView, botActions);
   }

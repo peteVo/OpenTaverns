@@ -3,12 +3,14 @@ import { board, economy, type Action, type TradeSide } from '@opentaverns/saigon
 import type { RulesLocale } from '../Rules';
 import { gridPracticeReducer, gridPracticeView, learner, opponent, startGridPractice } from './saigon-grid-practice-model';
 import { gridPracticeText, ledgerReasons, spaceNames } from './saigon-grid-practice-text';
+import { PracticeDifficultyBar, type BotDifficulty } from './PracticeDifficultyBar';
 import './saigon-grid-tutorial.css';
 
 const nextSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] || 1;
 
 export default function SaigonGridPractice({ initialLocale = 'en' }: { initialLocale?: RulesLocale }) {
   const [locale, setLocale] = useState(initialLocale);
+  const [difficulty, setDifficulty] = useState<BotDifficulty>('standard');
   const [state, dispatch] = useReducer(gridPracticeReducer, 0, () => startGridPractice(nextSeed()));
   const [reset, setReset] = useState(false);
   const decision = useRef<HTMLHeadingElement>(null);
@@ -21,7 +23,7 @@ export default function SaigonGridPractice({ initialLocale = 'en' }: { initialLo
   useEffect(() => { if (state.game.revision > 0 || state.attempt > 0) decision.current?.focus(); }, [actor, state.attempt, state.game.revision, title]);
   useEffect(() => { if (reset) keep.current?.focus(); }, [reset]);
   function move(action: Action) { dispatch({ type: 'move', action, revision: view.revision, attempt: state.attempt }); }
-  function advance() { dispatch({ type: 'opponent', revision: view.revision, attempt: state.attempt }); }
+  function advance() { dispatch({ type: 'opponent', revision: view.revision, attempt: state.attempt, difficulty }); }
   const position = (i: number) => t.special[spaceNames.indexOf(board[i]!.name)] ?? board[i]!.name;
   const name = (id: string | null) => id === learner ? t.you : id === opponent ? t.bot : t.unowned;
   const side = (s: TradeSide) => [s.credits + ' · ' + t.credits, ...s.assets.map(position)].join(' / ');
@@ -34,6 +36,7 @@ export default function SaigonGridPractice({ initialLocale = 'en' }: { initialLo
     </select></label></header>
     <article>
       <p className="sgl-kicker">{t.practice}</p><h1>Saigon Grid</h1><p>{t.intro}</p>
+      <PracticeDifficultyBar difficulty={difficulty} onChange={setDifficulty} locale={locale} />
       <div className="sgp-standings" aria-label={t.standings} role="group">
         {view.players.map(p => <div key={p.id}><strong>{name(p.id)}</strong><span>{p.credits} · {t.credits}</span>
           <span>{t.position}: {position(p.position)}</span>{p.eliminated && <span>{t.eliminated}</span>}</div>)}

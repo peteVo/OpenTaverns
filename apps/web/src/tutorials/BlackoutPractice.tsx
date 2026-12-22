@@ -3,6 +3,7 @@ import { config, factions, incidents, professions, systems, type Action, type Ph
 import type { RulesLocale } from '../Rules';
 import { blackoutPracticeReducer, blackoutPracticeView, learner, startBlackoutPractice } from './blackout-practice-model';
 import { blackoutPracticeText } from './blackout-practice-text';
+import { PracticeDifficultyBar, type BotDifficulty } from './PracticeDifficultyBar';
 import './blackout-tutorial.css';
 
 const phases: Phase[]=['ROLE_REVEAL','INCIDENT_REVEAL','BRIEFING','ASSIGNMENT','SECRET_ACTION','RESOLUTION','AUDIT_VOTE','ROUND_END','GAME_OVER'];
@@ -10,6 +11,7 @@ const randomSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0] || 1;
 
 export default function BlackoutPractice({initialLocale='en'}:{initialLocale?:RulesLocale}) {
   const [locale,setLocale]=useState(initialLocale), t=blackoutPracticeText[locale];
+  const [difficulty,setDifficulty]=useState<BotDifficulty>('standard');
   const [state,dispatch]=useReducer(blackoutPracticeReducer,0,()=>startBlackoutPractice(randomSeed()));
   const [pick,setPick]=useState<{round:number;attempt:number;response:Response}|null>(null);
   const [reset,setReset]=useState(false);
@@ -37,6 +39,7 @@ export default function BlackoutPractice({initialLocale='en'}:{initialLocale?:Ru
     </select></label></header>
     <article>
       <p className="bol-edition">BLACKOUT / SOLO</p><h1>{t.title}</h1><p className="bol-goal">{t.intro}</p>
+      <PracticeDifficultyBar difficulty={difficulty} onChange={setDifficulty} locale={locale} />
       <div className="bol-desk">
         <section className="bol-slip bop-turn" aria-labelledby="bop-decision">
           <p className="bol-edition">{t.round} {view.round} / {view.maxRounds} · {t.lead}: {name(view.lead)}</p>
@@ -70,7 +73,7 @@ export default function BlackoutPractice({initialLocale='en'}:{initialLocale?:Ru
                 {t.vote} {order.id} · {t.systems[systems.indexOf(order.system)]}</button>)}
               <button onClick={()=>play({type:'CAST_AUDIT_VOTE',choice:null})}>{t.pass}</button></div>
             </>}
-            {!decision&&<button className="bol-seal" onClick={()=>dispatch({type:'crew',revision:view.revision,attempt:state.attempt})}>{t.advance}</button>}
+            {!decision&&<button className="bol-seal" onClick={()=>dispatch({type:'crew',revision:view.revision,attempt:state.attempt,difficulty})}>{t.advance}</button>}
           </>}
         </section>
         <section className="bol-board bop-board" aria-labelledby="bop-board"><h2 id="bop-board">{t.board}</h2>

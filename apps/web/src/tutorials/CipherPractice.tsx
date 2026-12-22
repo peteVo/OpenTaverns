@@ -2,6 +2,7 @@ import { useEffect,useReducer,useRef,useState } from 'react';
 import { authoredClues, type Locale, type View } from '@opentaverns/cipher';
 import { cipherText } from '../cipher-text';
 import { cipherPracticeReducer,cipherPracticeView,startCipherPractice,type PracticeRole } from './cipher-practice-model';
+import { PracticeDifficultyBar, type BotDifficulty } from './PracticeDifficultyBar';
 import './cipher-tutorial.css';
 
 const words={
@@ -35,6 +36,7 @@ const boardSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0]!;
 
 export default function CipherPractice({initialLocale='en'}:{initialLocale?:Locale}){
   const [state,dispatch]=useReducer(cipherPracticeReducer,initialLocale,locale=>startCipherPractice(locale,{board:boardSeed()}));
+  const [difficulty,setDifficulty]=useState<BotDifficulty>('standard');
   const {view,own,left,last,error,attempt,role}=cipherPracticeView(state), {locale}=view, t=cipherText[locale], x=words[locale];
   const [selection,select]=useState<{index:number;attempt:number;revision:number}|null>(null);
   const [reset,setReset]=useState(false),[nextLocale,setLocale]=useState(locale),[nextRole,setRole]=useState<PracticeRole>('reader');
@@ -53,7 +55,7 @@ export default function CipherPractice({initialLocale='en'}:{initialLocale?:Loca
   function restart(){setReset(false);dispatch({type:'restart',locale:nextLocale,board:boardSeed(),role:nextRole});}
   function openRestart(role:PracticeRole,trigger:HTMLButtonElement){restartFrom.current=trigger;setRole(role);setReset(true);}
   return <main className="cipher-lesson cipher-practice" lang={locale}>
-    <header><a href="/#collection">← {x.exit}</a><p className="cipher-practice-kicker">CIPHER / WORD BUREAU</p><h1>{writing?w.title:x.title}</h1><p>{writing?w.brief:x.brief}</p><button type="button" onClick={event=>openRestart(writing?'reader':'writer',event.currentTarget)}>{writing?w.reader:w.writer}</button></header>
+    <header><a href="/#collection">← {x.exit}</a><p className="cipher-practice-kicker">CIPHER / WORD BUREAU</p><h1>{writing?w.title:x.title}</h1><p>{writing?w.brief:x.brief}</p><PracticeDifficultyBar difficulty={difficulty} onChange={setDifficulty} locale={locale} /><button type="button" onClick={event=>openRestart(writing?'reader':'writer',event.currentTarget)}>{writing?w.reader:w.writer}</button></header>
     <dl className="cipher-practice-scores" aria-label={t.left}>
       <div><dt>{t.amber}</dt><dd>{left('amber')}</dd></div><div><dt>{t.indigo}</dt><dd>{left('indigo')}</dd></div>
     </dl>
@@ -65,7 +67,7 @@ export default function CipherPractice({initialLocale='en'}:{initialLocale?:Loca
       {recentGuess&&<p role="status">{recentGuess}</p>}
       {error&&<p role="alert">{x.error}</p>}
       {own&&!writing&&<p>{x.how}</p>}
-      {!terminal&&!own&&<button type="button" className="cipher-practice-advance" onClick={()=>dispatch({...ticket,type:'advance'})}>
+      {!terminal&&!own&&<button type="button" className="cipher-practice-advance" onClick={()=>dispatch({...ticket,type:'advance',difficulty})}>
         {view.active==='amber'?(writing?w.advance:x.compose):x.advance}</button>}
     </section>
     {own&&writing&&<WriterControls key={attempt+':'+view.revision} view={view} onClue={(word,count)=>dispatch({...ticket,type:'write',word,count})}/>}

@@ -76,6 +76,23 @@ type ArchivePayload = {
   }[];
 };
 
+type ReplayShareStatus = {
+  matchId: string;
+  selfConsented: boolean;
+  consentedCount: number;
+  requiredCount: number;
+  allConsented: boolean;
+  shareId: string | null;
+};
+
+type ShareRowState = {
+  open: boolean;
+  loading: boolean;
+  unavailable: boolean;
+  copied: boolean;
+  status: ReplayShareStatus | null;
+};
+
 function SealMark({ active }: { active: boolean }) {
   return (
     <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
@@ -132,6 +149,7 @@ export default function Archive() {
   const [gameFilter, setGameFilter] = useState<'all' | GameId>('all');
   const [reloadNonce, setReloadNonce] = useState(0);
   const [learning, setLearning] = useState<LearningMilestoneState>(() => loadLearningMilestones());
+  const [shares, setShares] = useState<Record<string, ShareRowState>>({});
 
   const clearButtonRef = useRef<HTMLButtonElement>(null);
   const keepButtonRef = useRef<HTMLButtonElement>(null);
@@ -201,6 +219,56 @@ export default function Archive() {
 
   const formatWhen = (ms: number) =>
     new Date(ms).toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' });
+
+  async function toggleShare(matchId: string) {
+    const existing = shares[matchId];
+    if (existing?.open) {
+      setShares(cur => ({ ...cur, [matchId]: { ...existing, open: false } }));
+      return;
+    }
+    setShares(cur => ({ ...cur, [matchId]: { open: true, loading: true, unavailable: false, copied: false, status: existing?.status ?? null } }));
+    try {
+      const res = await fetch(`/api/replay-share/${matchId}`, { cache: 'no-store', mode: 'same-origin', redirect: 'error' });
+      if (!res.ok) {
+        setShares(cur => ({ ...cur, [matchId]: { open: true, loading: false, unavailable: true, copied: false, status: null } }));
+        return;
+      }
+      const status = await res.json() as ReplayShareStatus;
+      setShares(cur => ({ ...cur, [matchId]: { open: true, loading: false, unavailable: false, copied: false, status } }));
+    } catch {
+      setShares(cur => ({ ...cur, [matchId]: { open: true, loading: false, unavailable: true, copied: false, status: null } }));
+    }
+  }
+
+  async function updateShareConsent(matchId: string, consented: boolean) {
+    const existing = shares[matchId];
+    setShares(cur => ({ ...cur, [matchId]: { open: true, loading: true, unavailable: false, copied: false, status: existing?.status ?? null } }));
+    try {
+      const res = await fetch(`/api/replay-share/${matchId}/consent`, {
+        method: 'POST',
+        cache: 'no-store',
+        mode: 'same-origin',
+        redirect: 'error',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ consented }),
+      });
+      if (!res.ok) throw Error();
+      const status = await res.json() as ReplayShareStatus;
+      setShares(cur => ({ ...cur, [matchId]: { open: true, loading: false, unavailable: false, copied: false, status } }));
+    } catch {
+      setShares(cur => ({ ...cur, [matchId]: { open: true, loading: false, unavailable: true, copied: false, status: existing?.status ?? null } }));
+    }
+  }
+
+  async function copyShareLink(matchId: string, shareId: string) {
+    const href = `${location.origin}/replay/shared/${shareId}`;
+    try {
+      await navigator.clipboard.writeText(href);
+      setShares(cur => cur[matchId] ? { ...cur, [matchId]: { ...cur[matchId]!, copied: true } } : cur);
+    } catch {
+      // Link remains directly visible & selectable inside the anchor element.
+    }
+  }
 
   async function handleExport() {
     setActionError('');
@@ -477,6 +545,7 @@ export default function Archive() {
                 <ul className="archive-list">
                   {visibleEntries.map(entry => {
                     const teamLabel = entry.winningTeam ? t.teams[entry.winningTeam] ?? entry.winningTeam : '';
+                    const share = shares[entry.matchId];
                     return (
                       <li key={entry.matchId}>
                         <div className="archive-row-main">
@@ -495,7 +564,50 @@ export default function Archive() {
                               {t.partyLink}
                             </a>
                           )}
+                          <button
+                            type="button"
+                            className="archive-btn"
+                            aria-expanded={!!share?.open}
+                            onClick={() => void toggleShare(entry.matchId)}
+                          >
+                            {t.shareToggle}
+                          </button>
                         </div>
+                        {share?.open && (
+                          <div className="archive-share-box" role="status">
+                            {share.loading ? (
+                              <span>{t.shareLoading}</span>
+                            ) : share.unavailable || !share.status ? (
+                              <span>{t.shareUnavailable}</span>
+                            ) : (
+                              <>
+                                <span>{t.shareStatus(share.status.consentedCount, share.status.requiredCount)}</span>
+                                <button
+                                  type="button"
+                                  className="archive-btn"
+                                  onClick={() => void updateShareConsent(entry.matchId, !share.status!.selfConsented)}
+                                >
+                                  {share.status.selfConsented ? t.shareRevoke : t.shareGrant}
+                                </button>
+                                {share.status.allConsented && share.status.shareId && (
+                                  <>
+                                    <span>{t.shareReady}</span>
+                                    <a className="archive-share-link" href={`/replay/shared/${share.status.shareId}`}>
+                                      /replay/shared/{share.status.shareId}
+                                    </a>
+                                    <button
+                                      type="button"
+                                      className="archive-btn"
+                                      onClick={() => void copyShareLink(entry.matchId, share.status!.shareId!)}
+                                    >
+                                      {share.copied ? t.shareCopied : t.shareCopy}
+                                    </button>
+                                  </>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        )}
                       </li>
                     );
                   })}

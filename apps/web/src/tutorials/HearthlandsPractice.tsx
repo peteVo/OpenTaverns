@@ -3,6 +3,7 @@ import { project } from '@opentaverns/hearthlands/browser';
 import Hearthlands from '../Hearthlands';
 import type { RulesLocale } from '../Rules';
 import { botIds, hearthlandsPracticeReducer, learner, practiceBotActor, startHearthlandsPractice } from './hearthlands-practice-model';
+import { PracticeDifficultyBar, type BotDifficulty } from './PracticeDifficultyBar';
 
 const namesByLocale: Record<RulesLocale, readonly [string, string, string]> = {
   en: ['You', 'Wren', 'Alder'],
@@ -14,6 +15,7 @@ const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] || 1;
 
 export default function HearthlandsPractice({ initialLocale = 'en' }: { initialLocale?: RulesLocale }) {
   const [locale, setLocale] = useState<RulesLocale>(initialLocale);
+  const [difficulty, setDifficulty] = useState<BotDifficulty>('standard');
   const [state, dispatch] = useReducer(
     hearthlandsPracticeReducer,
     initialLocale,
@@ -23,12 +25,16 @@ export default function HearthlandsPractice({ initialLocale = 'en' }: { initialL
   const botActor = practiceBotActor(state.game);
   useEffect(() => {
     if (!botActor) return;
-    const timer = window.setTimeout(() => dispatch({ type: 'bot', step: state.step }), 120);
+    const timer = window.setTimeout(() => dispatch({ type: 'bot', step: state.step, difficulty }), 120);
     return () => window.clearTimeout(timer);
-  }, [botActor, state.step]);
+  }, [botActor, difficulty, state.step]);
 
   return (
-    <Hearthlands
+    <>
+      <div style={{ padding: '6px 12px' }}>
+        <PracticeDifficultyBar difficulty={difficulty} onChange={setDifficulty} locale={locale} />
+      </div>
+      <Hearthlands
       key={state.match}
       connected={true}
       error={state.error}
@@ -56,5 +62,6 @@ export default function HearthlandsPractice({ initialLocale = 'en' }: { initialL
         game: project(state.game, learner),
       }}
     />
+    </>
   );
 }

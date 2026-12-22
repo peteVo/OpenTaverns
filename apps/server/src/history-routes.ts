@@ -4,6 +4,7 @@ import type { BlackoutRecapStore } from './blackout-recap-store';
 import type { LocalHistoryStore } from './local-history-store';
 import { localHistoryLifetimeMs, maxEntriesPerOwner, summarizeLocalHistory } from './local-history-store';
 import type { ReplayConsentStore } from './replay-consent';
+import type { TrioRecapStore } from './trio-recap-store';
 import type { MosaicArchiveStore } from './mosaic-archive-store';
 import { linkedRoomActor } from './party-http';
 import type { TidecallScorecardStore } from './tidecall-scorecard-store';
@@ -42,6 +43,7 @@ export type HistoryRouteDeps = {
   werewolfReviews: PartyReviewView | null;
   localHistory: LocalHistoryStore | null;
   replayConsent: ReplayConsentStore | null;
+  trioRecap?: TrioRecapStore | null;
 };
 
 const nightHistoryPath = /^\/api\/parties\/([a-f0-9]{48})\/night-transit-history(?:\/([a-f0-9]{24})\/(0|[1-9][0-9]{0,2}))?$/;
@@ -77,6 +79,7 @@ export function createHistoryRoutes(deps: HistoryRouteDeps) {
     blackoutRecap, tidecallScorecards, hearthlandsReviews, saigonGridReviews, werewolfReviews,
     localHistory,
     replayConsent,
+    trioRecap = null,
   } = deps;
 
   function serveNightHistory(req: IncomingMessage, res: ServerResponse) {
@@ -212,6 +215,30 @@ export function createHistoryRoutes(deps: HistoryRouteDeps) {
     } catch { return absent(); }
   }
 
+  function serveTrioRecap(req: IncomingMessage, res: ServerResponse) {
+    const raw = req.url ?? '';
+    const match = /^\/api\/parties\/([a-f0-9]{48})\/trio-recap$/.exec(raw);
+    if (!match) return false;
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    const absent = () => { send(res, 404, { error: 'Recap not found.' }); return true; };
+    const names = req.rawHeaders.filter((_, i) => !(i % 2)).map(k => k.toLowerCase());
+    const site = req.headers['sec-fetch-site'];
+    const origin = req.headers.origin;
+    if (!trioRecap || req.method !== 'GET' || req.headers.upgrade ||
+      (site !== undefined && site !== 'same-origin') || (origin === undefined && site !== 'same-origin') ||
+      ['host', 'origin', 'cookie', 'sec-fetch-site'].some(n => names.filter(k => k === n).length > 1)) return absent();
+    const partyId = match[1]!;
+    const actor = linkedRoomActor(req, partyPreviewKey, partyId, partyOrigin);
+    if (!actor) return absent();
+    try {
+      const party = getPartyApi().asyncParty(partyId, actor);
+      if (!party?.member || !party.players.some(p => p.id === actor)) return absent();
+      send(res, 200, { matches: trioRecap.listForParty(partyId) });
+      return true;
+    } catch { return absent(); }
+  }
+
   function handlePartyArchives(req: IncomingMessage, res: ServerResponse): boolean {
     return (
       serveNightHistory(req, res) ||
@@ -220,7 +247,8 @@ export function createHistoryRoutes(deps: HistoryRouteDeps) {
       serveHistoryEndpoint(req, res, clockworkArchive, clockworkHistoryPrefix, clockworkHistoryPath) ||
       serveBlackoutRecap(req, res) ||
       serveTidecallScorecard(req, res) ||
-      servePartyReview(req, res)
+      servePartyReview(req, res) ||
+      serveTrioRecap(req, res)
     );
   }
 

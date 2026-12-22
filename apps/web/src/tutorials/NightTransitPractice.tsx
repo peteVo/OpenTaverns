@@ -3,6 +3,7 @@ import {city,deduceLocations,legalDetectiveMoves,legalShadowMoves,transports,typ
 import NightMap from '../NightMap';
 import {texts,type Locale,type TextKey} from '../night-text';
 import {detective,nightPracticeView,playNightPractice,playShadowPractice,shadow,startNightPractice,type NightPracticeIntent,type NightPracticeSide} from './night-transit-practice-model';
+import {PracticeDifficultyBar,type BotDifficulty} from './PracticeDifficultyBar';
 import '../night-transit.css';
 import './night-transit-practice.css';
 
@@ -18,7 +19,7 @@ const sideWords={
 };
 const fresh=(side:NightPracticeSide=detective)=>startNightPractice(crypto.getRandomValues(new Uint32Array(1))[0]!,side);
 export default function NightTransitPractice({initialLocale='en'}:{initialLocale?:Locale}){
- const [locale,setLocale]=useState(initialLocale),[game,setGame]=useState(()=>fresh());
+ const [locale,setLocale]=useState(initialLocale),[difficulty,setDifficulty]=useState<BotDifficulty>('standard'),[game,setGame]=useState(()=>fresh());
  const [side,setSide]=useState<NightPracticeSide>(detective);
  const [shadowDraft,setShadowDraft]=useState<{revision:number;moves:Move[];two:boolean}|null>(null);
  const [selected,setSelected]=useState<{revision:number;to:number;transport:typeof transports[number]}|null>(null);
@@ -40,7 +41,7 @@ export default function NightTransitPractice({initialLocale='en'}:{initialLocale
  };
  const commitShadow=()=>{
   if(legs.length!==(choosingSecond?2:1))return;
-  const next=playShadowPractice(game,v.revision,legs);
+  const next=playShadowPractice(game,v.revision,legs,difficulty);
   if(next!==game){moveFocus.current=true;setShadowDraft(null);setGame(current=>current===game?next:current);}
  };
  const alt=asShadow?detective:shadow,sc=sideWords[locale];
@@ -51,11 +52,12 @@ export default function NightTransitPractice({initialLocale='en'}:{initialLocale
  const select=(route:typeof routes[number])=>setSelected({revision:v.revision,to:route.to,transport:route.transport});
  useEffect(()=>{if(moveFocus.current){cursor.current?.focus();moveFocus.current=false;}},[game]);
  const act=(intent:NightPracticeIntent)=>{
-  moveFocus.current=true;setSelected(null);setGame(current=>current===game?playNightPractice(current,intent):current);
+  moveFocus.current=true;setSelected(null);setGame(current=>current===game?playNightPractice(current,intent,difficulty):current);
  };
  return <main className="nt nt-game ntp" lang={locale}>
   <header className="ntp-header"><a href="/#collection">{c.exit}</a><label>{c.language} <select aria-label={c.language} value={locale} onChange={event=>setLocale(event.currentTarget.value as Locale)}><option value="en">English</option><option value="de">Deutsch</option><option value="vi">Tiếng Việt</option></select></label></header>
   <h1>{c.title}</h1><p>{asShadow?sc.intro:c.intro}</p>
+  <PracticeDifficultyBar difficulty={difficulty} onChange={setDifficulty} locale={locale} />
   <details key={side} className="ntp-side"><summary>{sc.change}</summary><p>{sc.note}</p><button onClick={()=>restart(alt)}>{sc[alt]}</button></details>
   <h2 tabIndex={-1} ref={cursor}>{end?c.finish:t('step')+' '+v.step+' / '+v.maxSteps+' · '+(asShadow?t('Shadow'):t('agent')+' '+agent!.id)}</h2>
   {end?<section aria-label={c.finish}>

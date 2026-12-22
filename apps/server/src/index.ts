@@ -21,6 +21,7 @@ import { captureMosaicArchive } from './mosaic-archive';
 import { MosaicArchiveStore, mosaicHistoryLifetimeMs } from './mosaic-archive-store';
 import { TidecallScorecardStore,tidecallScorecardLifetimeMs } from './tidecall-scorecard-store';
 import { BlackoutRecapStore, blackoutRecapLifetimeMs } from './blackout-recap-store';
+import { TrioRecapStore, trioRecapLifetimeMs } from './trio-recap-store';
 import { StarloomArchiveStore } from './starloom-archive-store';
 import { starloomHistoryLifetimeMs } from './starloom-archive';
 import { WildwaysArchiveStore } from './wildways-archive-store';
@@ -256,6 +257,14 @@ const replayConsent=(()=>{
     const key=resolveHistoryKey(store.directory,'shared-replays',{disabled:false,configuredKey:raw,forbiddenKeys:otherKeysExcept(raw)});
     return key?new ReplayConsentStore(store.directory,key):null;
   }catch{console.error('Shared replay consent storage is unavailable.');return null;}
+})();
+const trioRecap=(()=>{
+  if(localArchiveDisabled)return null;
+  try{
+    const raw=process.env.OPENTAVERNS_TRIO_RECAP_KEY;
+    const key=resolveHistoryKey(store.directory,'trio-recaps',{disabled:false,configuredKey:raw,forbiddenKeys:otherKeysExcept(raw)});
+    return key?new TrioRecapStore(store.directory,key):null;
+  }catch{console.error('Trio recap storage is unavailable.');return null;}
 })();
 const cipherReplayPreview=(()=>{
   if(!newGamesAllowed||!archiveOn(process.env.OPENTAVERNS_CIPHER_REPLAY_PREVIEW))return null;
@@ -501,6 +510,25 @@ const partyRooms: PartyRoomBridge = {
         else if(entry.gameId==='saigon-grid')saigonGridReviews!.save(partyId,entry.matchId,entry.completedAt,game as grid.Game,seats);
         else werewolfReviews!.save(partyId,entry.matchId,entry.completedAt,game as werewolf.Game,seats);
       }catch{/* Recap failure never interrupts gameplay or the saved party result. */}
+      return;
+    }
+
+    if(entry.gameId==='collector'||entry.gameId==='labyrinth'||entry.gameId==='deepvault'){
+      if(!trioRecap||Date.now()-entry.completedAt>=trioRecapLifetimeMs)return;
+      const room=rooms.get(entry.roomCode),game=room?.game;
+      if(!room?.partyLink||room.debugSeed||game?.phase!=='GAME_OVER'||!matchesCompletedPartyRoom(partyId,entry,room))return;
+      const outcomes=extractPlayerOutcomes(room.gameId,game,room.seats);
+      if(!outcomes?.length)return;
+      try{
+        const standings=room.seats.filter(s=>!s.bot).map(s=>{
+          const matchOutcome=outcomes.find(o=>o.seatToken===s.token);
+          const outcome: 'win'|'shared-win'|'loss' = matchOutcome?.outcome==='win'?'win':matchOutcome?.outcome==='shared-win'?'shared-win':'loss';
+          return {playerName:s.name,outcome};
+        });
+        if(standings.length>=2){
+          trioRecap.save({partyId,matchId:entry.matchId,gameId:entry.gameId,completedAt:entry.completedAt,playerCount:room.seats.length,standings});
+        }
+      }catch{/* Recap failure never interrupts a finished party. */}
       return;
     }
 
@@ -967,6 +995,7 @@ const historyRoutes = createHistoryRoutes({
   werewolfReviews,
   localHistory,
   replayConsent,
+  trioRecap,
 });
 
 const server = createServer(async (req, res) => {
