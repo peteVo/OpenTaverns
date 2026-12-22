@@ -1,46 +1,105 @@
 import { useEffect, useRef, useState } from 'react';
-import { cipherText } from './cipher-text';
-import { text as guildText } from './guildforge-text';
-import { collectorText } from './collector-text';
-import { labyrinthText } from './labyrinth-text';
-import { deepvaultText } from './deepvault-text';
-import type { GameId } from '@opentaverns/game-catalog';
-import { rules as hearthlandsRules } from '@opentaverns/hearthlands/rules';
-import { rules as saigonGridRules } from '@opentaverns/saigon-grid/rules';
-import { rules as blackoutRules } from '@opentaverns/blackout/rules';
-import { rules as tidecallRules } from '@opentaverns/tidecall/rules';
-import { rules as werewolfRules } from '@opentaverns/werewolf/rules';
-import { rules as mosaicRules } from '@opentaverns/mosaic/rules';
-import { rulesByLanguage as wildwaysRulesByLanguage } from '@opentaverns/wildways/rules';
-import { rulesByLanguage as nightRulesByLanguage } from '@opentaverns/night-transit/rules';
-import { rulesByLanguage as starloomRulesByLanguage } from '@opentaverns/starloom/rules';
-import { rulesByLanguage as clockworkRulesByLanguage } from '@opentaverns/clockwork-couriers/rules';
+import { gameCatalog, type GameId } from '@opentaverns/game-catalog';
 import './rules.css';
 
 export type RulesGame = GameId;
 export type RulesLocale = 'en' | 'de' | 'vi';
 type Section = { id: string; title: string; paragraphs: readonly string[]; example?: string };
-type Rules = { title: string; summary: string; quick: readonly string[]; sections: readonly Section[] };
-const content: Record<Exclude<RulesGame, 'cipher' | 'guildforge' | 'collector' | 'labyrinth' | 'deepvault' | 'wildways' | 'clockwork-couriers' | 'starloom' | 'night-transit'>, Rules> = { hearthlands: hearthlandsRules, 'saigon-grid': saigonGridRules, blackout: blackoutRules, tidecall: tidecallRules, werewolf: werewolfRules, mosaic: mosaicRules };
-const labels: Record<RulesLocale, { eyebrow: string; close: string; nav: string; quick: string; back: string; rules: string; details: string }> = {
-  en: { eyebrow: 'OPEN TAVERNS / HOW TO PLAY', close: 'Close', nav: 'Rules sections', quick: 'Quick rules', back: '↑ Back to quick rules', rules: 'rules', details: 'rule details' },
-  de: { eyebrow: 'OPEN TAVERNS / SPIELANLEITUNG', close: 'Schließen', nav: 'Regelabschnitte', quick: 'Kurzregeln', back: '↑ Zurück zu den Kurzregeln', rules: 'Regeln', details: 'Regeldetails' },
-  vi: { eyebrow: 'OPEN TAVERNS / CÁCH CHƠI', close: 'Đóng', nav: 'Các mục luật chơi', quick: 'Luật nhanh', back: '↑ Trở lại luật nhanh', rules: 'luật chơi', details: 'chi tiết luật chơi' },
+export type RulesData = { title: string; summary: string; quick: readonly string[]; sections: readonly Section[] };
+
+const englishOnlyGames = new Set<GameId>(['hearthlands', 'saigon-grid', 'blackout', 'tidecall', 'werewolf', 'mosaic']);
+const rulesCache = new Map<string, RulesData>();
+
+const labels: Record<RulesLocale, { eyebrow: string; close: string; nav: string; quick: string; back: string; rules: string; details: string; loading: string }> = {
+  en: { eyebrow: 'OPEN TAVERNS / HOW TO PLAY', close: 'Close', nav: 'Rules sections', quick: 'Quick rules', back: '↑ Back to quick rules', rules: 'rules', details: 'rule details', loading: 'Loading rules…' },
+  de: { eyebrow: 'OPEN TAVERNS / SPIELANLEITUNG', close: 'Schließen', nav: 'Regelabschnitte', quick: 'Kurzregeln', back: '↑ Zurück zu den Kurzregeln', rules: 'Regeln', details: 'Regeldetails', loading: 'Regeln werden geladen…' },
+  vi: { eyebrow: 'OPEN TAVERNS / CÁCH CHƠI', close: 'Đóng', nav: 'Các mục luật chơi', quick: 'Luật nhanh', back: '↑ Trở lại luật nhanh', rules: 'luật chơi', details: 'chi tiết luật chơi', loading: 'Đang tải luật chơi…' },
 };
+
+async function loadRules(gameId: RulesGame, locale: RulesLocale): Promise<RulesData> {
+  const key = `${gameId}:${locale}`;
+  const cached = rulesCache.get(key);
+  if (cached) return cached;
+
+  let loaded: RulesData;
+  switch (gameId) {
+    case 'hearthlands': loaded = (await import('@opentaverns/hearthlands/rules')).rules; break;
+    case 'saigon-grid': loaded = (await import('@opentaverns/saigon-grid/rules')).rules; break;
+    case 'blackout': loaded = (await import('@opentaverns/blackout/rules')).rules; break;
+    case 'tidecall': loaded = (await import('@opentaverns/tidecall/rules')).rules; break;
+    case 'werewolf': loaded = (await import('@opentaverns/werewolf/rules')).rules; break;
+    case 'mosaic': loaded = (await import('@opentaverns/mosaic/rules')).rules; break;
+    case 'wildways': loaded = (await import('@opentaverns/wildways/rules')).rulesByLanguage[locale]; break;
+    case 'night-transit': loaded = (await import('@opentaverns/night-transit/rules')).rulesByLanguage[locale]; break;
+    case 'starloom': loaded = (await import('@opentaverns/starloom/rules')).rulesByLanguage[locale]; break;
+    case 'clockwork-couriers': loaded = (await import('@opentaverns/clockwork-couriers/rules')).rulesByLanguage[locale]; break;
+    case 'cipher': {
+      const c = (await import('./cipher-text')).cipherText[locale];
+      loaded = {
+        title: c.title,
+        summary: c.sub,
+        quick: [c.hint, c.pick],
+        sections: [{ id: 'key', title: c.key, paragraphs: [{ en: 'Only clue writers see the key. Find all your team’s words; uncovering the trap loses the game.', de: 'Nur Hinweisgeber sehen den Schlüssel. Findet alle Wörter eures Teams; wer die Falle aufdeckt, verliert.', vi: 'Chỉ người ra gợi ý thấy bảng mã. Tìm hết từ của đội; lật trúng bẫy sẽ thua.' }[locale]] }],
+      };
+      break;
+    }
+    case 'guildforge': {
+      const g = (await import('./guildforge-text')).text[locale];
+      loaded = { title: 'Guildforge', summary: g.rulesDeck, quick: [g.workshopHelp, g.marketHelp], sections: [{ id: 'end', title: g.renown, paragraphs: [g.rulesWin] }] };
+      break;
+    }
+    case 'collector': {
+      const cl = (await import('./collector-text')).collectorText[locale];
+      loaded = { title: cl.title, summary: cl.rulesSummary, quick: cl.rulesQuick, sections: [{ id: 'scoring', title: cl.rulesScoringTitle, paragraphs: [cl.rulesScoring] }] };
+      break;
+    }
+    case 'labyrinth': {
+      const lb = (await import('./labyrinth-text')).labyrinthText[locale];
+      loaded = { title: lb.title, summary: lb.rulesSummary, quick: lb.rulesQuick, sections: [{ id: 'relics', title: lb.rulesRelicsTitle, paragraphs: [lb.rulesRelics] }] };
+      break;
+    }
+    case 'deepvault': {
+      const dv = (await import('./deepvault-text')).deepvaultText[locale];
+      loaded = { title: dv.title, summary: dv.rulesSummary, quick: dv.rulesQuick, sections: [{ id: 'hazards', title: dv.rulesHazardsTitle, paragraphs: [dv.rulesHazards] }] };
+      break;
+    }
+  }
+  rulesCache.set(key, loaded);
+  return loaded;
+}
 
 export function RulesSheet({ gameId, section, onClose, locale = 'en' }: { gameId: RulesGame; section?: string; onClose: () => void; locale?: RulesLocale }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [current, setCurrent] = useState(section || 'top');
-  const c=cipherText[locale], g=guildText[locale], cl=collectorText[locale], lb=labyrinthText[locale], dv=deepvaultText[locale];
-  const rules: Rules = gameId === 'cipher' ? {title:c.title, summary:c.sub, quick:[c.hint,c.pick], sections:[{id:'key',title:c.key,paragraphs:[{en:'Only clue writers see the key. Find all your team’s words; uncovering the trap loses the game.',de:'Nur Hinweisgeber sehen den Schlüssel. Findet alle Wörter eures Teams; wer die Falle aufdeckt, verliert.',vi:'Chỉ người ra gợi ý thấy bảng mã. Tìm hết từ của đội; lật trúng bẫy sẽ thua.'}[locale]]}]} : gameId === 'guildforge' ? {title:'Guildforge',summary:g.rulesDeck,quick:[g.workshopHelp,g.marketHelp],sections:[{id:'end',title:g.renown,paragraphs:[g.rulesWin]}]} : gameId === 'collector' ? {title:cl.title,summary:cl.rulesSummary,quick:cl.rulesQuick,sections:[{id:'scoring',title:cl.rulesScoringTitle,paragraphs:[cl.rulesScoring]}]} : gameId === 'labyrinth' ? {title:lb.title,summary:lb.rulesSummary,quick:lb.rulesQuick,sections:[{id:'relics',title:lb.rulesRelicsTitle,paragraphs:[lb.rulesRelics]}]} : gameId === 'deepvault' ? {title:dv.title,summary:dv.rulesSummary,quick:dv.rulesQuick,sections:[{id:'hazards',title:dv.rulesHazardsTitle,paragraphs:[dv.rulesHazards]}]} : gameId === 'night-transit' ? nightRulesByLanguage[locale] : gameId === 'starloom' ? starloomRulesByLanguage[locale] : gameId === 'clockwork-couriers' ? clockworkRulesByLanguage[locale] : gameId === 'wildways' ? wildwaysRulesByLanguage[locale] : content[gameId];
-  const rulesLanguage = Object.hasOwn(content, gameId) ? 'en' : locale;
+  const [rules, setRules] = useState<RulesData | null>(() => rulesCache.get(`${gameId}:${locale}`) ?? null);
+  const rulesLanguage = englishOnlyGames.has(gameId) ? 'en' : locale;
   const text = labels[locale];
+  const dialogTitle = rules?.title ?? gameCatalog[gameId].name;
+
+  useEffect(() => {
+    let active = true;
+    const cached = rulesCache.get(`${gameId}:${locale}`);
+    if (cached) {
+      setRules(cached);
+      return;
+    }
+    setRules(null);
+    void loadRules(gameId, locale).then(loaded => {
+      if (active) setRules(loaded);
+    });
+    return () => { active = false; };
+  }, [gameId, locale]);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+  }, []);
 
   useEffect(() => {
     const dialog = ref.current;
     const article = dialog?.querySelector('article');
-    if (!dialog || !article) return;
-    if (!dialog.open) dialog.showModal();
+    if (!dialog || !article || !rules) return;
 
     const updateCurrent = () => {
       const marker = article.getBoundingClientRect().top + 34;
@@ -59,7 +118,7 @@ export function RulesSheet({ gameId, section, onClose, locale = 'en' }: { gameId
       updateCurrent();
     });
     return () => article.removeEventListener('scroll', updateCurrent);
-  }, [section]);
+  }, [section, rules]);
 
   function go(id: string, instant = false) {
     const target = ref.current?.querySelector<HTMLElement>(`#rules-${CSS.escape(id)}`);
@@ -67,9 +126,9 @@ export function RulesSheet({ gameId, section, onClose, locale = 'en' }: { gameId
     setCurrent(id);
   }
 
-  return <dialog ref={ref} className={`ot-rules ot-rules-${gameId}`} lang={locale} aria-label={`${rules.title} ${text.rules}`} onClose={onClose}>
+  return <dialog ref={ref} className={`ot-rules ot-rules-${gameId}`} lang={locale} aria-label={`${dialogTitle} ${text.rules}`} onClose={onClose}>
     <div className="ot-rules-head"><span>{text.eyebrow}</span><button type="button" autoFocus onClick={() => ref.current?.close()} aria-label={`${text.close} ${text.rules}`}>{text.close} ×</button></div>
-    <div className="ot-rules-layout">
+    {rules ? <div className="ot-rules-layout">
       <nav aria-label={text.nav}>
         <label className="ot-rules-picker">{text.nav}
           <select value={current} onChange={event => go(event.target.value, true)}>
@@ -78,7 +137,7 @@ export function RulesSheet({ gameId, section, onClose, locale = 'en' }: { gameId
           </select>
         </label>
         <button type="button" className={current === 'top' ? 'active' : ''} aria-current={current === 'top' ? 'location' : undefined} onClick={() => go('top')}>{text.quick}</button>
-        {rules.sections.map(item => <button type="button" key={item.id} lang={rulesLanguage} className={current === item.id ? 'active' : ''} aria-current={current === item.id ? 'location' : undefined} onClick={() => go(item.id)}>{item.title}</button>)}
+        {rules.sections.map(item => <button type="button" key={item.id} lang={rulesLanguage} className={current === item.id ? 'active' : ''} aria-current={current === 'top' ? undefined : current === item.id ? 'location' : undefined} onClick={() => go(item.id)}>{item.title}</button>)}
       </nav>
       <article tabIndex={0} aria-label={`${rules.title} ${text.details}`}>
         <section id="rules-top" data-rules-section="top">
@@ -86,11 +145,11 @@ export function RulesSheet({ gameId, section, onClose, locale = 'en' }: { gameId
           <ol lang={rulesLanguage}>{rules.quick.map(line => <li key={line}>{line}</li>)}</ol>
         </section>
         {rules.sections.map(item => <section key={item.id} id={`rules-${item.id}`} data-rules-section={item.id} lang={rulesLanguage}>
-          <h3>{item.title}</h3>{item.paragraphs.map(text => <p key={text}>{text}</p>)}{item.example && <aside>{item.example}</aside>}
+          <h3>{item.title}</h3>{item.paragraphs.map(p => <p key={p}>{p}</p>)}{item.example && <aside>{item.example}</aside>}
         </section>)}
         <button type="button" className="ot-rules-top" onClick={() => go('top')}>{text.back}</button>
       </article>
-    </div>
+    </div> : <p role="status" className="ot-rules-summary" style={{ padding: '24px' }}>{text.loading}</p>}
   </dialog>;
 }
 

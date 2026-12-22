@@ -796,3 +796,8 @@ The read-only Luna review identified existing browser fixtures and untested inte
 
 - Summarized all completed and locally verified milestones (`v2.0.0`, `2.0.2`, `2.0.3` local, `v2.2.1`–`v2.2.3`, `v2.3.1`–`v2.3.2`) with exact commit/CI references (`50612313824`, `50764119416`, `50766236154`, `50771125120`) in [PLANS.md](../PLANS.md) and [roadmap-execution.md](roadmap-execution.md).
 - Added the next-horizon roadmap covering `2.0.1` + `v2.3.0` real-world validation/promotion, Horizon A (`v2.4.1`–`v2.4.4`: lazy rulebooks/bundle diet, typed `GameAdapter` registry, full EN/DE/VI rulebook parity, Archive consent UI & new-trio replays/bot tiers), Horizon B (`v2.5.1`–`v2.5.5`: procedural Web Audio, offline Pass-and-Play, expanded presets & printables, multi-table Game Night tournaments, 4th community locale), Horizon C (`v2.6.1`–`v2.7.2`: `Watchtower`, `Ink & Ridge`, `Gilded Bid`, `Crownlands`, `Telegraph`), Horizon D (`v2.1.0`–`v2.1.4` owner-gated online club platform), and Horizon E (`v3.0` traffic-driven PostgreSQL + Redis scale). Documentation only; no code or test changes.
+
+## 2026-12-22 · Slice 2.4.1 — Lazy rulebooks & bundle diet
+
+- Refactored [Rules.tsx](../apps/web/src/Rules.tsx) to dynamically `import()` only the requested game's rulebook/text bundle on demand with an in-memory cache (`rulesCache`) and an accessible `role="status"` loading state inside `<dialog>`.
+- **Result & verification:** Main entry JS dropped from `480.86 kB` (`159.42 kB` gzip) to **`315.38 kB` (`100.14 kB` gzip)** (`-37.2%` gzip). `npm run lint -- --ignore-pattern '.test-data/**'`, `npm run typecheck`, `npm run build`, and `design-accessibility` + `design-revamp` Playwright (`8 passed, 1 skipped` in `17.0s`) all passed.
