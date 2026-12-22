@@ -27,7 +27,7 @@ function cleanName(value:unknown) {
 const players = (p:Pick<Party,'members'>) => p.members.filter(member=>member.role==='player');
 export function compatiblePartyGames(party:Pick<Party,'members'>):ReleasedGame[] {
   const count=players(party).length;
-  return releasedGameIds.filter(game=>count>=gameCatalog[game].minPlayers&&count<=gameCatalog[game].maxPlayers);
+  return count<2?[]:releasedGameIds.filter(game=>count>=gameCatalog[game].minPlayers&&count<=gameCatalog[game].maxPlayers);
 }
 const tally = (party:Party) => compatiblePartyGames(party).map(gameId=>({gameId,votes:party.members.filter(member=>member.vote===gameId).length}));
 function winner(party:Party):ReleasedGame|null {
