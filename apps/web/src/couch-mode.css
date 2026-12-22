@@ -1,0 +1,134 @@
+.couch-page {
+  min-height: 100svh;
+  color: var(--club-ink);
+  background: var(--club-paper);
+  font-family: var(--ot-body);
+}
+
+.couch-page .club-masthead nav {
+  gap: 8px;
+}
+
+.couch-page .club-masthead nav > a {
+  white-space: nowrap;
+  font-size: .88rem;
+}
+
+.couch-page :is(a, button, input, select):focus-visible {
+  outline: 3px solid var(--club-focus);
+  outline-offset: 3px;
+}
+
+.couch-shell {
+  max-width: 1120px;
+  margin-inline: auto;
+  padding: clamp(20px, 4vw, 40px) var(--club-gutter) 48px;
+  display: grid;
+  gap: 20px;
+}
+
+.couch-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px 20px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--club-line);
+}
+
+.couch-head h1 {
+  margin: 0;
+  font: 800 clamp(1.8rem, 4vw, 2.7rem)/1.05 var(--ot-display);
+  letter-spacing: -.03em;
+}
+
+.couch-head p {
+  margin: 6px 0 0;
+  max-width: 66ch;
+  color: var(--club-muted);
+  line-height: 1.45;
+}
+
+.couch-btn {
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid var(--club-control-line);
+  background: var(--club-field);
+  color: var(--club-ink);
+  font: 700 .9rem/1.2 var(--ot-body);
+  cursor: pointer;
+}
+
+.couch-setup {
+  display: grid;
+  gap: 14px;
+  max-width: 560px;
+  padding: 18px;
+  border: 1px solid var(--club-line);
+  background: var(--club-counter);
+}
+
+.couch-setup label {
+  display: grid;
+  gap: 6px;
+  font-weight: 650;
+}
+
+.couch-setup :is(select, input) {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--club-control-line);
+  background: var(--club-field);
+  color: var(--club-ink);
+  font: 500 1rem/1.2 var(--ot-body);
+}
+
+.couch-names {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.couch-curtain {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  gap: 14px;
+  min-height: 300px;
+  padding: 36px 20px;
+  border: 2px solid var(--club-ink);
+  background: var(--club-counter);
+}
+
+.couch-curtain h2 {
+  margin: 0;
+  font: 800 clamp(1.5rem, 3.5vw, 2.2rem)/1.1 var(--ot-display);
+}
+
+.couch-curtain p {
+  margin: 0;
+  max-width: 48ch;
+  color: var(--club-muted);
+}
+
+.couch-reveal {
+  min-height: 52px;
+  padding-inline: 28px;
+  font-size: 1rem;
+}
+
+.couch-seat-banner {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--club-line);
+  background: var(--club-counter);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .couch-page * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -9,7 +9,7 @@ const en = {
   choose: 'Choose a game', chooseBox: 'Choose', pace: 'Table pace', relaxed: 'Relaxed', standard: 'Standard', fast: 'Fast',
   hostOnly: 'Host only', hostHelp: 'Manage the table from the spectator view.', create: 'Create a table', opening: 'Opening your table…',
   rules: 'How to play', tableCode: 'Table code', placeholderCode: 'TABLE CODE', watch: 'Watch as spectator',
-  joinAction: 'Join table', joining: 'Joining…', register: 'Host register', archive: 'Archive',
+  joinAction: 'Join table', joining: 'Joining…', register: 'Host register', archive: 'Archive', couch: 'Pass & play',
 };
 type Text = Record<keyof typeof en, string>;
 
@@ -23,7 +23,7 @@ export const catalogueText: Record<RulesLocale, Text> = {
     choose: 'Spiel auswählen', chooseBox: 'Auswählen:', pace: 'Spieltempo', relaxed: 'Gemütlich', standard: 'Normal', fast: 'Schnell',
     hostOnly: 'Nur leiten', hostHelp: 'Verwalte den Tisch aus der Zuschaueransicht.', create: 'Tisch erstellen', opening: 'Tisch wird geöffnet…',
     rules: 'Spielregeln', tableCode: 'Tischcode', placeholderCode: 'TISCHCODE', watch: 'Als Zuschauer beitreten',
-    joinAction: 'Beitreten', joining: 'Verbindung wird aufgebaut…', register: 'Tischverwaltung', archive: 'Archiv',
+    joinAction: 'Beitreten', joining: 'Verbindung wird aufgebaut…', register: 'Tischverwaltung', archive: 'Archiv', couch: 'Am Gerät spielen',
   },
   vi: {
     skip: 'Đến phần tạo hoặc tham gia bàn', navigation: 'Điều hướng chính', language: 'Ngôn ngữ', theme: 'After Hours', sound: 'Âm thanh',
@@ -33,7 +33,7 @@ export const catalogueText: Record<RulesLocale, Text> = {
     choose: 'Chọn trò chơi', chooseBox: 'Chọn', pace: 'Nhịp chơi', relaxed: 'Thong thả', standard: 'Bình thường', fast: 'Nhanh',
     hostOnly: 'Chỉ quản lý bàn', hostHelp: 'Quản lý bàn từ góc nhìn khán giả.', create: 'Tạo bàn chơi', opening: 'Đang mở bàn…',
     rules: 'Cách chơi', tableCode: 'Mã bàn', placeholderCode: 'MÃ BÀN', watch: 'Tham gia với vai trò khán giả',
-    joinAction: 'Vào bàn', joining: 'Đang vào bàn…', register: 'Quản lý bàn chơi', archive: 'Kho lưu trữ',
+    joinAction: 'Vào bàn', joining: 'Đang vào bàn…', register: 'Quản lý bàn chơi', archive: 'Kho lưu trữ', couch: 'Chơi chung một máy',
   },
 };
 

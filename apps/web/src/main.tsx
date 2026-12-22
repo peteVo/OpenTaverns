@@ -58,6 +58,7 @@ const {
 const ManageTables = lazy(() => import('./ManageTables'));
 const LocalArchive = archiveEnabled ? lazy(() => import('./Archive')) : null;
 const SharedReplay = archiveEnabled ? lazy(() => import('./SharedReplay')) : null;
+const CouchMode = lazy(() => import('./CouchMode'));
 const PartyInbox = partyInboxBuild ? lazy(() => import('./PartyInbox')) : null;
 function PartyInboxRoute({partyId}:{partyId:string}){
   const allowed=usePartyInboxAccess();
@@ -408,6 +409,7 @@ const sharedReplayId=location.pathname.match(/^\/replay\/shared\/([a-f0-9]{32})$
 createRoot(document.getElementById('root')!).render(
   location.pathname === '/manage' ? <Suspense fallback={<p className="ot-loading" role="status">Opening the host register…</p>}><ManageTables/></Suspense>
     : LocalArchive && location.pathname === '/archive' ? <Suspense fallback={<p className="ot-loading" role="status">Opening archive…</p>}><LocalArchive/></Suspense>
+    : location.pathname === '/couch' ? <Suspense fallback={<p className="ot-loading" role="status" lang={lessonLocale}>{lessonOpening[lessonLocale]}</p>}><CouchMode initialLocale={lessonLanguage === 'de' || lessonLanguage === 'vi' ? lessonLanguage : undefined}/></Suspense>
     : SharedReplay && sharedReplayId ? <Suspense fallback={<p className="ot-loading" role="status">Opening shared recap…</p>}><SharedReplay shareId={sharedReplayId}/></Suspense>
     : PartyInbox && inboxPartyId ? <Suspense><PartyInboxRoute partyId={inboxPartyId}/></Suspense>
     : AsyncMosaicQueue && location.pathname==='/async-mosaic-queue' ? <Suspense><AsyncMosaicQueueRoute/></Suspense>

@@ -136,7 +136,7 @@ export default function Home(props: Props) {
       </section>}
     </div>
 
-    <footer className="club-footer"><a href="/manage">{text.register}</a></footer>
+    <footer className="club-footer"><a href="/couch">{text.couch}</a> <a href="/manage">{text.register}</a></footer>
   </main>;
 }
 
