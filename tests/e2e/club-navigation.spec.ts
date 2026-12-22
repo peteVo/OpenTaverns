@@ -82,6 +82,11 @@ test('masthead navigation connects Shelf, Game Night, and Archive cleanly across
     expect(linkBox?.height ?? 0).toBeGreaterThanOrEqual(44);
     expect(await phone320.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     await phone320.screenshot({ path: info.outputPath('club-shelf-pwa-320-vi.png'), fullPage: true });
+    await phone320.getByRole('combobox', { name: 'Ngôn ngữ', exact: true }).selectOption('fr');
+    await expect(phone320.getByRole('link', { name: 'Soirée jeux', exact: true })).toBeVisible();
+    await expect(phone320.getByRole('link', { name: 'Archives', exact: true })).toBeVisible();
+    expect(await phone320.evaluate(() => document.documentElement.lang)).toBe('fr');
+    expect(await phone320.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   } finally {
     await phone320Ctx.close();
   }

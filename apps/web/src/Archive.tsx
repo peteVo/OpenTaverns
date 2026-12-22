@@ -135,8 +135,8 @@ export default function Archive() {
   const preferences = useClubPreferences();
   const gameNightAccess = useGameNightAccess();
   const showGameNight = gameNightEnabled && gameNightAccess;
-  const { locale, afterHours } = preferences;
-  const t = archiveText[locale];
+  const { locale, uiLocale, afterHours } = preferences;
+  const t = archiveText[uiLocale];
 
   const [enabled, setEnabled] = useState<boolean | null>(archiveEnabled ? null : false);
   const [data, setData] = useState<ArchivePayload | null>(null);
@@ -157,13 +157,13 @@ export default function Archive() {
   useEffect(() => {
     const previousLang = document.documentElement.lang;
     const previousTitle = document.title;
-    document.documentElement.lang = locale;
+    document.documentElement.lang = uiLocale;
     document.title = `${t.pageTitle} · OpenTaverns`;
     return () => {
       document.documentElement.lang = previousLang;
       document.title = previousTitle;
     };
-  }, [locale, t.pageTitle]);
+  }, [uiLocale, t.pageTitle]);
 
   useEffect(() => {
     if (!archiveEnabled) return;

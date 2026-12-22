@@ -1,4 +1,4 @@
-import type { RulesLocale } from './Rules';
+import type { SupportedLocale } from './i18n/registry';
 
 const en = {
   table: 'Table', players: 'Seats', you: 'You', host: 'Host', connected: 'Here', away: 'Away', bot: 'Bot',
@@ -17,7 +17,7 @@ const en = {
 };
 
 type Text = typeof en;
-export const lobbyText: Record<RulesLocale, Text> = {
+export const lobbyText: Record<SupportedLocale, Text> = {
   en,
   de: {
     table: 'Tisch', players: 'Plätze', you: 'Du', host: 'Gastgeber', connected: 'Da', away: 'Abwesend', bot: 'Bot',
@@ -48,5 +48,20 @@ export const lobbyText: Record<RulesLocale, Text> = {
     closed: 'Bàn này đã đóng.', removed: 'Người quản lý máy chủ đã xóa bàn và ván đã lưu.', back: 'Về danh sách trò chơi',
     copied: 'Đã sao chép', copySuccess: 'Đã sao chép liên kết mời.', copyFailure: 'Liên kết đã được chọn để bạn sao chép thủ công.',
     selectedLink: 'Liên kết mời đã được chọn để sao chép',
+  },
+  fr: {
+    table: 'Table', players: 'Places', you: 'Vous', host: 'Hôte', connected: 'Présent', away: 'Absent', bot: 'Bot',
+    invite: 'Inviter des joueurs', copy: 'Copier le lien', scanned: 'Scanner pour rejoindre', settings: 'Paramètres', rules: 'Règles',
+    add: 'Ajouter un bot', start: game => `Lancer ${game}`, opening: 'Démarrage…',
+    waiting: 'En attente de l’hôte.', empty: 'La première place est libre.', enough: 'Prêt à démarrer.',
+    awayHint: 'Attendez le retour des absents ou remplacez-les par un bot.',
+    partyAwayHint: 'Attendez que tous soient connectés.',
+    minimum: count => `Ce jeu requiert au moins ${count} places occupées.`,
+    spectator: 'Vous observez cette table.', hostOnly: 'Gestion seule', unsaved: 'Enregistrez une configuration valide.',
+    replaceSeat: name => `Remplacer ${name} par un bot`,
+    reconnecting: 'Reconnexion à la table…', retry: 'Réessayer', openingTable: 'Ouverture de la table…',
+    closed: 'Cette table est fermée.', removed: 'L’hôte serveur a supprimé cette table et sa sauvegarde.', back: 'Retour aux jeux',
+    copied: 'Copié', copySuccess: 'Lien d’invitation copié.', copyFailure: 'Copie indisponible. Le lien est sélectionné.',
+    selectedLink: 'Lien d’invitation sélectionné',
   },
 };

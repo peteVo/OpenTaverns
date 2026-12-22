@@ -1,5 +1,5 @@
 import type { GameId } from '@opentaverns/game-catalog';
-import type { RulesLocale } from './Rules';
+import type { SupportedLocale } from './i18n/registry';
 
 const en = {
   skip: 'Skip to host or join a table', navigation: 'Main navigation', language: 'Language', theme: 'After Hours', sound: 'Sound',
@@ -13,7 +13,7 @@ const en = {
 };
 type Text = Record<keyof typeof en, string>;
 
-export const catalogueText: Record<RulesLocale, Text> = {
+export const catalogueText: Record<SupportedLocale, Text> = {
   en,
   de: {
     skip: 'Zum Erstellen oder Beitreten springen', navigation: 'Hauptnavigation', language: 'Sprache', theme: 'After Hours', sound: 'Ton',
@@ -35,22 +35,32 @@ export const catalogueText: Record<RulesLocale, Text> = {
     rules: 'Cách chơi', tableCode: 'Mã bàn', placeholderCode: 'MÃ BÀN', watch: 'Tham gia với vai trò khán giả',
     joinAction: 'Vào bàn', joining: 'Đang vào bàn…', register: 'Quản lý bàn chơi', archive: 'Kho lưu trữ', couch: 'Chơi chung một máy',
   },
+  fr: {
+    skip: 'Aller à la création ou à l’accès de table', navigation: 'Navigation principale', language: 'Langue', theme: 'After Hours', sound: 'Son',
+    shelf: 'Bibliothèque', players: 'Joueurs', playerRange: 'joueurs', anyGroup: 'Tous groupes', minutes: 'minutes (estimé)',
+    entry: 'Accès à la table', host: 'Créer', join: 'Rejoindre', hostHeading: 'Créer une table', joinHeading: 'Rejoindre une table',
+    invitationHeading: 'Rejoindre votre table', name: 'Votre nom', nameHint: 'Comment vos amis doivent-ils vous appeler ?',
+    choose: 'Choisir un jeu', chooseBox: 'Choisir', pace: 'Rythme', relaxed: 'Détendu', standard: 'Standard', fast: 'Rapide',
+    hostOnly: 'Hôte seul', hostHelp: 'Gérer la table depuis la vue spectateur.', create: 'Créer la table', opening: 'Ouverture de la table…',
+    rules: 'Règles du jeu', tableCode: 'Code de table', placeholderCode: 'CODE TABLE', watch: 'Regarder en spectateur',
+    joinAction: 'Rejoindre', joining: 'Connexion…', register: 'Registre hôte', archive: 'Archives', couch: 'Sur un appareil',
+  },
 };
 
-export const catalogueGenres: Record<GameId, Record<RulesLocale, string>> = {
-  cipher: {en:'Team word deduction',de:'Worträtsel im Team',vi:'Suy luận từ ngữ theo đội'},
-  guildforge: {en:'Workshop deck building',de:'Deckbau in der Werkstatt',vi:'Xây bộ bài xưởng nghề'},
-  collector: {en:'Set-collection drafting',de:'Sammlung & Auswahl',vi:'Sưu tập & chọn mẫu vật'},
-  labyrinth: {en:'Sliding-tile navigation',de:'Schiebelabyrinth',vi:'Mê cung trượt gạch'},
-  deepvault: {en:'Push-your-luck delving',de:'Risiko-Expedition',vi:'Thám hiểm mạo hiểm'},
-  hearthlands: { en: 'Frontier strategy', de: 'Siedlungsstrategie', vi: 'Chiến thuật khai phá' },
-  'saigon-grid': { en: 'City & negotiation', de: 'Stadt und Verhandlung', vi: 'Đô thị và thương lượng' },
-  blackout: { en: 'Hidden-role crisis', de: 'Krise mit geheimen Rollen', vi: 'Khủng hoảng ẩn vai' },
-  tidecall: { en: 'Trick-taking', de: 'Stichspiel', vi: 'Đánh bài ăn lượt' },
-  werewolf: { en: 'Social deduction', de: 'Soziale Deduktion', vi: 'Suy luận xã hội' },
-  mosaic: { en: 'Tile drafting', de: 'Plättchenwahl', vi: 'Chọn gạch lát' },
-  'clockwork-couriers': { en: 'Simultaneous programming', de: 'Gleichzeitige Programmierung', vi: 'Lập trình đồng thời' },
-  'night-transit': { en: 'Hidden movement', de: 'Verdeckte Bewegung', vi: 'Di chuyển bí mật' },
-  starloom: { en: 'Dice drafting', de: 'Würfelwahl', vi: 'Chọn xúc xắc' },
-  wildways: { en: 'Landscape building', de: 'Landschaftsbau', vi: 'Xây dựng cảnh quan' },
+export const catalogueGenres: Record<GameId, Record<SupportedLocale, string>> = {
+  cipher: { en: 'Team word deduction', de: 'Worträtsel im Team', vi: 'Suy luận từ ngữ theo đội', fr: 'Déduction de mots en équipe' },
+  guildforge: { en: 'Workshop deck building', de: 'Deckbau in der Werkstatt', vi: 'Xây bộ bài xưởng nghề', fr: 'Deck-building d’atelier' },
+  collector: { en: 'Set-collection drafting', de: 'Sammlung & Auswahl', vi: 'Sưu tập & chọn mẫu vật', fr: 'Collection et draft' },
+  labyrinth: { en: 'Sliding-tile navigation', de: 'Schiebelabyrinth', vi: 'Mê cung trượt gạch', fr: 'Labyrinthe coulissant' },
+  deepvault: { en: 'Push-your-luck delving', de: 'Risiko-Expedition', vi: 'Thám hiểm mạo hiểm', fr: 'Stop ou encore souterrain' },
+  hearthlands: { en: 'Frontier strategy', de: 'Siedlungsstrategie', vi: 'Chiến thuật khai phá', fr: 'Stratégie de frontière' },
+  'saigon-grid': { en: 'City & negotiation', de: 'Stadt und Verhandlung', vi: 'Đô thị và thương lượng', fr: 'Ville et négociation' },
+  blackout: { en: 'Hidden-role crisis', de: 'Krise mit geheimen Rollen', vi: 'Khủng hoảng ẩn vai', fr: 'Crise à rôles cachés' },
+  tidecall: { en: 'Trick-taking', de: 'Stichspiel', vi: 'Đánh bài ăn lượt', fr: 'Jeu de plis' },
+  werewolf: { en: 'Social deduction', de: 'Soziale Deduktion', vi: 'Suy luận xã hội', fr: 'Déduction sociale' },
+  mosaic: { en: 'Tile drafting', de: 'Plättchenwahl', vi: 'Chọn gạch lát', fr: 'Draft de céramiques' },
+  'clockwork-couriers': { en: 'Simultaneous programming', de: 'Gleichzeitige Programmierung', vi: 'Lập trình đồng thời', fr: 'Programmation simultanée' },
+  'night-transit': { en: 'Hidden movement', de: 'Verdeckte Bewegung', vi: 'Di chuyển bí mật', fr: 'Mouvement caché' },
+  starloom: { en: 'Dice drafting', de: 'Würfelwahl', vi: 'Chọn xúc xắc', fr: 'Draft de dés' },
+  wildways: { en: 'Landscape building', de: 'Landschaftsbau', vi: 'Xây dựng cảnh quan', fr: 'Construction de paysage' },
 };

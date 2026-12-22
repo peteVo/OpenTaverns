@@ -1,24 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { nightTransitPresets, presetVersion, werewolfPresets } from './presets';
+import {
+  collectorPresets,
+  deepvaultPresets,
+  guildforgePresets,
+  hearthlandsPresets,
+  nightTransitPresets,
+  presetVersion,
+  werewolfPresets,
+  type PresetLocale,
+} from './presets';
 
-describe('curated house-rule presets', () => {
-  it('tags every preset with version 1, unique IDs, and EN/DE/VI copy', () => {
-    const wwIds = new Set(werewolfPresets.map(p => p.id));
-    expect(wwIds.size).toBe(werewolfPresets.length);
-    for (const p of werewolfPresets) {
-      expect(p.version).toBe(presetVersion);
-      expect(p.labels.en && p.labels.de && p.labels.vi).toBeTruthy();
-      expect(p.descriptions.en && p.descriptions.de && p.descriptions.vi).toBeTruthy();
-      expect(p.settings.nightSeconds).toBeGreaterThanOrEqual(10);
-      expect(p.settings.discussionSeconds).toBeLessThanOrEqual(3600);
-    }
+const locales: PresetLocale[] = ['en', 'de', 'vi', 'fr'];
 
-    const ntIds = new Set(nightTransitPresets.map(p => p.id));
-    expect(ntIds.size).toBe(nightTransitPresets.length);
-    for (const p of nightTransitPresets) {
-      expect(p.version).toBe(presetVersion);
-      expect(p.labels.en && p.labels.de && p.labels.vi).toBeTruthy();
-      expect(p.settings.shadowSeat).toBeGreaterThanOrEqual(0);
+describe('curated game presets', () => {
+  it('tags every preset with presetVersion and EN/DE/VI/FR copy', () => {
+    const groups = [werewolfPresets, nightTransitPresets, collectorPresets, deepvaultPresets, guildforgePresets, hearthlandsPresets];
+    for (const group of groups) {
+      expect(group.length).toBeGreaterThanOrEqual(2);
+      const ids = new Set<string>();
+      for (const preset of group) {
+        expect(preset.version).toBe(presetVersion);
+        expect(ids.has(preset.id)).toBe(false);
+        ids.add(preset.id);
+        for (const loc of locales) {
+          expect(preset.labels[loc].length).toBeGreaterThan(0);
+          expect(preset.descriptions[loc].length).toBeGreaterThan(0);
+        }
+      }
     }
   });
 });

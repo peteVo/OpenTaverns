@@ -25,8 +25,9 @@ const commandInput=z.discriminatedUnion('type',[
   z.object({type:z.literal('leave'),epoch}).strict(),
   z.object({type:z.literal('dissolve'),epoch}).strict(),
 ]);
-const partyPath=/^\/api\/parties\/([a-f0-9]{48})(?:\/(invite|join|command|launch|cancel|series))?$/;
+const partyPath=/^\/api\/parties\/([a-f0-9]{48})(?:\/(invite|join|command|launch|cancel|series|tournament))?$/;
 const seriesInput=z.union([z.object({targetRounds:z.union([z.literal(3),z.literal(5)]),rotateHost:z.boolean()}).strict(),z.object({clear:z.literal(true)}).strict()]);
+const tournamentInput=z.union([z.object({podSize:z.union([z.literal(2),z.literal(3),z.literal(4)]),round:z.number().int().min(1).max(20).optional()}).strict(),z.object({clear:z.literal(true)}).strict()]);
 const launchInput=z.object({epoch,revision:epoch,requestId:z.string().regex(/^[A-Za-z0-9_-]{1,64}$/)}).strict();
 const cancelInput=z.object({epoch}).strict();
 const inviteLifetimeSeconds=3600;
@@ -209,7 +210,8 @@ export function localPartyHandler(directory:string,key:Buffer|null,adminKey:stri
   function view(snapshot:PartySnapshot,actor:string) {
     const projected={...projectParty(snapshot.party,actor),
       ...(snapshot.history?{history:snapshot.history.map(({gameId,result,completedAt})=>({gameId,result,completedAt}))}:{}),
-      ...(snapshot.series?{series:summarizePartySeries(snapshot.party,snapshot.history??[],snapshot.series)}:{})};
+      ...(snapshot.series?{series:summarizePartySeries(snapshot.party,snapshot.history??[],snapshot.series)}:{}),
+      ...(snapshot.tournament?{tournament:snapshot.tournament}:{})};
     const reservation=snapshot.reservation;
     if(!projected.launch)return projected;
     return {...projected,roomCode:reservation?.status==='committed'&&rooms?.findMatch(snapshot)===reservation.matchId?reservation.roomCode:null,
@@ -228,7 +230,8 @@ export function localPartyHandler(directory:string,key:Buffer|null,adminKey:stri
     const launching=req.method==='POST'&&!!id&&action==='launch'&&rooms?.allowLaunch;
     const canceling=req.method==='POST'&&!!id&&action==='cancel'&&!!rooms;
     const configuringSeries=req.method==='POST'&&!!id&&action==='series';
-    if(!store||!key||(!checking&&!creating&&!reading&&!issuing&&!joining&&!changing&&!launching&&!canceling&&!configuringSeries)||url.search||req.url!==url.pathname)return reply(res,404,errors.hidden);
+    const configuringTournament=req.method==='POST'&&!!id&&action==='tournament';
+    if(!store||!key||(!checking&&!creating&&!reading&&!issuing&&!joining&&!changing&&!launching&&!canceling&&!configuringSeries&&!configuringTournament)||url.search||req.url!==url.pathname)return reply(res,404,errors.hidden);
     const origin=requestTransport(req), requestOrigin=req.headers.origin;
     if(!origin||((!(reading||checking)||requestOrigin!==undefined)&&requestOrigin!==origin))return reply(res,404,errors.hidden);
     if(checking) {
@@ -332,6 +335,16 @@ export function localPartyHandler(directory:string,key:Buffer|null,adminKey:stri
         const saved=store.setSeries(id,actor,'clear' in input.data?null:input.data);
         return reply(res,200,view(saved,actor));
       }catch{return reply(res,503,errors.unavailable);}
+    }
+    if(configuringTournament){
+      const input=tournamentInput.safeParse(await readBody(req).catch(()=>undefined));
+      if(!input.success)return reply(res,400,errors.invalid);
+      try{
+        const current=store.read(id);
+        if(!current||current.party.phase!=='open'||current.party.hostId!==actor)return reply(res,404,errors.hidden);
+        const saved=store.setTournament(id,actor,'clear' in input.data?null:input.data);
+        return reply(res,200,view(saved,actor));
+      }catch{return reply(res,400,errors.invalid);}
     }
     if(changing) {
       let command:z.infer<typeof commandInput>;

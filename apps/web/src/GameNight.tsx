@@ -25,11 +25,13 @@ const BlackoutRecap=blackoutRecapBuild?lazy(()=>import('./BlackoutRecap')):null;
 const PartyReviewPanels=(hearthlandsReviewBuild||saigonGridReviewBuild||werewolfReviewBuild)?lazy(()=>import('./PartyReviewPanels')):null;
 
 type PartySeries = { targetRounds: 3 | 5; completedRounds: number; finished: boolean; rotateHost: boolean; standings: { name: string; points: number; wins: number; rounds: number }[] };
+type PartyTournament = { podSize: 2 | 3 | 4; round: number; pods: { tableIndex: number; playerIds: string[] }[] };
 type PartyView = ReturnType<typeof projectParty> & {
   roomCode?: string | null;
   canCancel?: boolean;
   history?: { gameId: keyof typeof gameCatalog; result: PartyResult; completedAt: number }[];
   series?: PartySeries;
+  tournament?: PartyTournament;
 };
 type RosterCommand = Exclude<PartyCommand, { type: 'join' | 'launch' }>;
 type Message = 'missing' | 'invalid' | 'conflict' | 'offline' | 'failure';
@@ -78,6 +80,7 @@ export default function GameNight() {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [seriesRounds, setSeriesRounds] = useState<3 | 5>(3);
   const [seriesRotate, setSeriesRotate] = useState(true);
+  const [podSize, setPodSize] = useState<2 | 3 | 4>(4);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | ''>('');
   const [disconnected, setDisconnected] = useState(false);
@@ -92,7 +95,7 @@ export default function GameNight() {
 
   function show(next: PartyView) {
     setParty(prior => prior?.id === next.id && (prior.revision > next.revision ||
-      (prior.revision === next.revision && prior.roomCode === next.roomCode && prior.canCancel === next.canCancel && JSON.stringify(prior.series) === JSON.stringify(next.series))) ? prior : next);
+      (prior.revision === next.revision && prior.roomCode === next.roomCode && prior.canCancel === next.canCancel && JSON.stringify(prior.series) === JSON.stringify(next.series) && JSON.stringify(prior.tournament) === JSON.stringify(next.tournament))) ? prior : next);
     if (!next.canCancel) setConfirmCancel(false);
     if (next.hostId !== next.self.id || next.phase !== 'open') {
       setInvite('');
@@ -228,6 +231,15 @@ export default function GameNight() {
     });
   }
 
+  async function configureTournament(body: { podSize: 2 | 3 | 4 } | { clear: true }) {
+    if (!party) return;
+    setBusy(true); setMessage('');
+    try {
+      show(await request<PartyView>(`${endpoint}/${party.id}/tournament`, body));
+    } catch { setMessage('failure'); }
+    finally { setBusy(false); }
+  }
+
   function exportSeries(series: PartySeries) {
     const blob = new Blob([JSON.stringify({ partyId: party?.id, ...series }, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -343,6 +355,28 @@ export default function GameNight() {
             <label className="night-party-check"><input type="checkbox" checked={seriesRotate} onChange={e => setSeriesRotate(e.target.checked)}/> {text.seriesRotateHost}</label>
             <button type="button" className="night-party-button" disabled={busy} onClick={() => void configureSeries({ targetRounds: seriesRounds, rotateHost: seriesRotate })}>{text.seriesStart}</button>
           </div>}
+        </section>}
+        {(party.tournament || (host && !launched && playerCount >= 4)) && <section className="night-party-series" aria-labelledby="party-tournament-title">
+          <h2 id="party-tournament-title">{text.tournamentHeading}</h2>
+          {party.tournament ? <>
+            <p>{text.tournamentRound(party.tournament.round)}</p>
+            <ul className="night-party-standings">
+              {party.tournament.pods.map(pod => <li key={pod.tableIndex}>
+                <strong>{text.tournamentTable(pod.tableIndex)}</strong>
+                <span>{pod.playerIds.map(pid => party.members.find(m => m.id === pid)?.name ?? pid).join(', ')}</span>
+              </li>)}
+            </ul>
+            {host && !launched && <div className="night-party-actions">
+              <button type="button" className="night-party-button" disabled={busy || playerCount < 4} onClick={() => void configureTournament({ podSize })}>{text.tournamentGenerate}</button>
+              <button type="button" className="night-party-button" disabled={busy} onClick={() => void configureTournament({ clear: true })}>{text.tournamentClear}</button>
+            </div>}
+          </> : <div className="night-party-actions">
+            <label>{text.tournamentPodSize} <select aria-label={text.tournamentPodSize} value={podSize} onChange={e => setPodSize(Number(e.target.value) as 2 | 3 | 4)}>
+              <option value={2}>2</option><option value={3}>3</option><option value={4}>4</option>
+            </select></label>
+            <button type="button" className="night-party-button" disabled={busy || playerCount < 4} onClick={() => void configureTournament({ podSize })}>{text.tournamentGenerate}</button>
+          </div>}
+          {playerCount < 4 && !party.tournament && <p>{text.tournamentNeedPlayers}</p>}
         </section>}
         <fieldset className="night-party-layout" disabled={busy || disconnected} aria-busy={busy}>
           <section aria-labelledby="party-roster-title">

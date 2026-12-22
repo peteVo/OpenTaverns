@@ -28,8 +28,8 @@ export default function Home(props: Props) {
   const { gameId, setGameId, name, setName, code, codeInput, setCodeInput, pacing, setPacing, loading, error, spectator, setSpectator, hostOnly, setHostOnly, create, join } = props;
   const [entry, setEntry] = useState<'host' | 'join'>('host');
   const [groupSize, setGroupSize] = useState(0);
-  const { afterHours, locale } = props.preferences;
-  const text = catalogueText[locale];
+  const { afterHours, locale, uiLocale } = props.preferences;
+  const text = catalogueText[uiLocale];
   const submitting = useRef(false);
   const entryRef = useRef<HTMLElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -44,9 +44,9 @@ export default function Home(props: Props) {
 
   useEffect(() => {
     const previous = document.documentElement.lang;
-    document.documentElement.lang = locale;
+    document.documentElement.lang = uiLocale;
     return () => { document.documentElement.lang = previous; };
-  }, [locale]);
+  }, [uiLocale]);
 
   function choose(id: GameId) {
     setGameId(id);
@@ -71,7 +71,7 @@ export default function Home(props: Props) {
         <ClubWordmark/>
         <nav aria-label={text.navigation}>
           <a className="club-nav-shelf" href={code ? '/' : '#collection'} aria-current={!code ? 'page' : undefined}>{text.shelf}</a>
-          {!code && <ClubMastheadLinks locale={locale} archiveLabel={text.archive}/>}
+          {!code && <ClubMastheadLinks locale={uiLocale} archiveLabel={text.archive}/>}
           <ClubPreferenceControls preferences={props.preferences}/>
         </nav>
       </div>
@@ -126,7 +126,7 @@ export default function Home(props: Props) {
               <CatalogueArt game={id}/>
             </button>
             <div className="club-cover-details">
-              <p>{minPlayers}–{maxPlayers} {text.playerRange} <span aria-hidden="true">·</span> {catalogueGenres[id][locale]}</p>
+              <p>{minPlayers}–{maxPlayers} {text.playerRange} <span aria-hidden="true">·</span> {catalogueGenres[id][uiLocale]}</p>
               {targetMinutes[id] && <p>{targetMinutes[id]} {text.minutes}</p>}
               <RulesButton gameId={id} label={text.rules + ' ' + name} className="edition-rules" locale={locale}/>
               <ShelfLearningLinks gameId={id} locale={locale}/>

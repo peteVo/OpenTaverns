@@ -1,4 +1,5 @@
 import {randomBytes} from 'node:crypto';
+import { generateTournamentPods, type TournamentPlan } from './party-tournament.js';
 import {closeSync,constants,fstatSync,fsyncSync,lstatSync,mkdirSync,openSync,opendirSync,readSync,renameSync,unlinkSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
@@ -40,11 +41,14 @@ const invitationShape=z.discriminatedUnion('active',[
 const resultEntry=z.object({...reservationFields,gameId,matchId:id,completedAt:versioned,
   rosterDigest:z.string().regex(/^[a-f0-9]{64}$/),result:partyResultSchema}).strict();
 const seriesShape=z.object({targetRounds:z.union([z.literal(3),z.literal(5)]),rotateHost:z.boolean(),startIndex:versioned}).strict();
+const tournamentShape=z.object({podSize:z.union([z.literal(2),z.literal(3),z.literal(4)]),round:versioned,
+  pods:z.array(z.object({tableIndex:versioned,playerIds:z.array(id).min(2).max(4)}).strict()).max(8)}).strict();
 const snapshotShape=z.object({version:z.literal(1),party:partyShape,reservation:receiptShape.nullable(),invitation:invitationShape.optional(),
-  history:z.array(resultEntry).max(limitHistory).optional(),series:seriesShape.optional()}).strict();
+  history:z.array(resultEntry).max(limitHistory).optional(),series:seriesShape.optional(),tournament:tournamentShape.optional()}).strict();
 export type PartySnapshot=z.infer<typeof snapshotShape>;
 export type PartyHistoryEntry=z.infer<typeof resultEntry>;
 export type PartySeriesConfig=z.infer<typeof seriesShape>;
+export type PartyTournament=TournamentPlan;
 export type PartySeriesSummary={targetRounds:3|5;completedRounds:number;finished:boolean;rotateHost:boolean;standings:{name:string;points:number;wins:number;rounds:number}[]};
 
 export function summarizePartySeries(party:Party,history:readonly PartyHistoryEntry[],series:PartySeriesConfig):PartySeriesSummary {
@@ -191,7 +195,7 @@ export class PartyStore {
     const old=this.read(party.id);
     const invite=old?.invitation;
     const invitation=invite && (party.hostId!==old.party.hostId||party.phase!=='open')?{active:false,generation:invite.generation}:invite;
-    const snapshot=decode({version:1,party,reservation:null,...(invitation?{invitation}:{}),...(old?.history?{history:old.history}:{}),...(old?.series?{series:old.series}:{})},party.id);
+    const snapshot=decode({version:1,party,reservation:null,...(invitation?{invitation}:{}),...(old?.history?{history:old.history}:{}),...(old?.series?{series:old.series}:{}),...(old?.tournament?{tournament:old.tournament}:{})},party.id);
     if(old&&isDeepStrictEqual(old,snapshot)) return old;
     need(old ? old.party.phase==='open'&&party.revision===old.party.revision+1 : party.phase==='open'&&party.revision===0&&party.epoch===0,'Stale party snapshot.');
     if(!old) need(this.load().length<limitFiles,'Party storage entry limit exceeded.');
@@ -202,7 +206,7 @@ export class PartyStore {
     const old=this.read(party.id);
     const invitation=old?.invitation;
     const snapshot=decode({version:1,party,reservation:{status:'pending',epoch:party.launch.epoch,...link},
-      ...(invitation?{invitation:{active:false,generation:invitation.generation}}:{}),...(old?.history?{history:old.history}:{}),...(old?.series?{series:old.series}:{})},party.id);
+      ...(invitation?{invitation:{active:false,generation:invitation.generation}}:{}),...(old?.history?{history:old.history}:{}),...(old?.series?{series:old.series}:{}),...(old?.tournament?{tournament:old.tournament}:{})},party.id);
     need(old,'Save the party before launch.');
     const reservation=old.reservation;
     if(reservation) {
@@ -231,6 +235,17 @@ export class PartyStore {
       return this.write(partyId,next);
     }
     return this.write(partyId,{...old,series:{targetRounds:config.targetRounds,rotateHost:config.rotateHost,startIndex:old.history?.length??0}});
+  }
+  setTournament(partyId:string,actorId:string,config:{podSize:2|3|4;round?:number}|null):PartySnapshot {
+    const old=this.read(partyId);
+    need(old&&old.party.phase==='open'&&old.party.hostId===actorId,'Only the current host can configure tournament pods.');
+    if(config===null){
+      const next={...old};delete next.tournament;
+      return this.write(partyId,next);
+    }
+    const players=old.party.members.filter(m=>m.role==='player').map(m=>({id:m.id,name:m.name}));
+    const plan=generateTournamentPods(players,config.podSize,config.round??((old.tournament?.round??0)+1));
+    return this.write(partyId,{...old,tournament:plan});
   }
   recordResult(partyId:string,link:{launchId:string;roomCode:string;matchId:string},result:PartyResult,rosterDigest:string,completedAt:number) {
     const old=this.read(partyId);
