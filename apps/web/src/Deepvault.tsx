@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Action, View } from '@opentaverns/deepvault/client';
 import { ClubPreferenceControls, useClubPreferences } from './ClubPreferences';
 import { deepvaultText, type Locale } from './deepvault-text';
+import { playCue } from './sound';
 import './deepvault.css';
 
 type Props = {
@@ -31,6 +32,7 @@ export function DeepvaultBoard({ game, selfId, send, rematch, error, isHost, par
   const lock = (choice: 'PRESS' | 'RETREAT') => {
     if (busy || !own?.legal.length) return;
     setPosted(game.revision);
+    playCue('turn');
     send({ type: 'DECIDE', choice, revision: game.stepRevision });
   };
   const winners = game.players.filter(p => game.winners.includes(p.id)).map(p => p.name);

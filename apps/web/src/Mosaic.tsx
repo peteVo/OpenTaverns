@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { calculateScore, commissionDefinitions, families, getLegalPlacementCells, previewPlacement, type Board, type Commission, type DraftAction, type Family, type Palette, type Placement, type Tile, type View } from '@opentaverns/mosaic/client';
 import { RulesSheet } from './Rules';
+import { playCue } from './sound';
 import './mosaic.css';
 
 type Room = { partyId?: string; code: string; matchId: string; inviteUrl: string; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; seats: { id: string; name: string; connected: boolean; bot: boolean }[]; game: View | null; deadlineAt: number | null };
@@ -59,7 +60,7 @@ function Composition({ room, send, onRules, error }: { room: Room & { game: View
     if (!legal.includes(i)) { setNotice(selected.board[i] ? 'That tile is already committed.' : 'Use an edge neighbor. Diagonal contact does not connect.'); return; }
     setStage(s => ({ ...s, placements: [...s.placements, { tile: pending.id, row: Math.floor(i / 5), col: i % 5 }] })); setNotice('');
   }
-  function confirm() { if (!offer || !previewValid || submitting) return; setSubmitting(true); send({ type: 'DRAFT_AND_PLACE', round: view.round, turn: view.turn, revision: view.revision, offer: offer.id, placements: stage.placements as [Placement, Placement] }); }
+  function confirm() { if (!offer || !previewValid || submitting) return; setSubmitting(true); playCue('click'); send({ type: 'DRAFT_AND_PLACE', round: view.round, turn: view.turn, revision: view.revision, offer: offer.id, placements: stage.placements as [Placement, Placement] }); }
   const explanation = category === 'connections' ? `${score.pairs.length} matching pairs × 2 points.` : category === 'runs' ? score.straightRuns.length ? score.straightRuns.map(r => `${r.cells.length} ${r.family} tiles: ${r.points} points`).join(' · ') : 'No matching straight run of three yet.' : category === 'rainbows' ? `${score.squares.length} distinct-family squares × 5 points.` : category ? commissionDefinitions[category].requirement : 'Inspect a score category to see its formations on the board.';
   return <>
     <div className="mx-turn-strip"><span>ROUND <b>{view.round}</b> / 10</span><span>{view.phase === 'GAME_OVER' ? 'THE GALLERY IS COMPLETE' : view.active === room.self ? 'YOUR TURN' : `${name(view.active!)}’s turn`}</span></div>

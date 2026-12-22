@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Action, Suit, View } from '@opentaverns/collector/client';
 import { ClubPreferenceControls, useClubPreferences } from './ClubPreferences';
 import { collectorText, type Locale } from './collector-text';
+import { playCue } from './sound';
 import './collector.css';
 
 type Props = {
@@ -53,6 +54,7 @@ export function CollectorBoard({ game, selfId, send, rematch, error, isHost, par
   const submit = (action: Action) => {
     if (busy) return;
     setPosted(game.revision);
+    playCue('card');
     send(action);
   };
 

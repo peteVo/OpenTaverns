@@ -2,7 +2,7 @@ import type { GameId } from '@opentaverns/game-catalog';
 import type { RulesLocale } from './Rules';
 
 const en = {
-  skip: 'Skip to host or join a table', navigation: 'Main navigation', language: 'Language', theme: 'After Hours',
+  skip: 'Skip to host or join a table', navigation: 'Main navigation', language: 'Language', theme: 'After Hours', sound: 'Sound',
   shelf: 'Game shelf', players: 'Players', playerRange: 'players', anyGroup: 'Any group', minutes: 'minutes (target)',
   entry: 'Table entry', host: 'Host', join: 'Join', hostHeading: 'Host a table', joinHeading: 'Join a table',
   invitationHeading: 'Join your table', name: 'Your name', nameHint: 'What should friends call you?',
@@ -16,7 +16,7 @@ type Text = Record<keyof typeof en, string>;
 export const catalogueText: Record<RulesLocale, Text> = {
   en,
   de: {
-    skip: 'Zum Erstellen oder Beitreten springen', navigation: 'Hauptnavigation', language: 'Sprache', theme: 'After Hours',
+    skip: 'Zum Erstellen oder Beitreten springen', navigation: 'Hauptnavigation', language: 'Sprache', theme: 'After Hours', sound: 'Ton',
     shelf: 'Spieleregal', players: 'Gruppengröße', playerRange: 'Personen', anyGroup: 'Alle Größen', minutes: 'Minuten (Richtwert)',
     entry: 'Tischzugang', host: 'Erstellen', join: 'Beitreten', hostHeading: 'Tisch erstellen', joinHeading: 'Tisch beitreten',
     invitationHeading: 'Deinem Tisch beitreten', name: 'Dein Name', nameHint: 'Wie sollen dich deine Freunde nennen?',
@@ -26,7 +26,7 @@ export const catalogueText: Record<RulesLocale, Text> = {
     joinAction: 'Beitreten', joining: 'Verbindung wird aufgebaut…', register: 'Tischverwaltung', archive: 'Archiv',
   },
   vi: {
-    skip: 'Đến phần tạo hoặc tham gia bàn', navigation: 'Điều hướng chính', language: 'Ngôn ngữ', theme: 'After Hours',
+    skip: 'Đến phần tạo hoặc tham gia bàn', navigation: 'Điều hướng chính', language: 'Ngôn ngữ', theme: 'After Hours', sound: 'Âm thanh',
     shelf: 'Kệ trò chơi', players: 'Số người', playerRange: 'người chơi', anyGroup: 'Mọi nhóm', minutes: 'phút (dự kiến)',
     entry: 'Vào bàn chơi', host: 'Tạo bàn', join: 'Tham gia', hostHeading: 'Tạo bàn chơi', joinHeading: 'Tham gia bàn',
     invitationHeading: 'Vào bàn được mời', name: 'Tên của bạn', nameHint: 'Bạn muốn bạn bè gọi mình là gì?',

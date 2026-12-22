@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { catalogueText } from './catalogue-text';
 import type { RulesLocale } from './Rules';
+import { setSoundEnabled } from './sound';
 
 function read(key: string) {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -17,9 +18,12 @@ export function useClubPreferences(skipStorage = false, initialLocale?: RulesLoc
     return saved === 'de' || saved === 'vi' ? saved : 'en';
   });
   const [afterHours, setAfterHours] = useState(() => !skipStorage && read('opentaverns.club.theme') === 'after-hours');
+  const [sound, setSound] = useState(() => !skipStorage && read('opentaverns.club.sound') === 'on');
+  useEffect(() => { setSoundEnabled(sound); }, [sound]);
   return {
     locale,
     afterHours,
+    sound,
     changeLocale(next: RulesLocale) {
       setLocale(next);
       if (!skipStorage) store('opentaverns.club.language', next);
@@ -27,6 +31,12 @@ export function useClubPreferences(skipStorage = false, initialLocale?: RulesLoc
     toggleTheme() {
       setAfterHours(!afterHours);
       if (!skipStorage) store('opentaverns.club.theme', afterHours ? 'daylight' : 'after-hours');
+    },
+    toggleSound() {
+      const next = !sound;
+      setSound(next);
+      setSoundEnabled(next);
+      if (!skipStorage) store('opentaverns.club.sound', next ? 'on' : 'off');
     },
   };
 }
@@ -46,6 +56,9 @@ export function ClubPreferenceControls({ preferences }: { preferences: ClubPrefe
     <select className="club-language" aria-label={text.language} value={preferences.locale} onChange={event => preferences.changeLocale(event.target.value as RulesLocale)}>
       <option value="en" lang="en">EN</option><option value="de" lang="de">DE</option><option value="vi" lang="vi">VI</option>
     </select>
+    <button type="button" className="club-sound" aria-label={text.sound} aria-pressed={preferences.sound} onClick={preferences.toggleSound}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg><span>{text.sound}</span>
+    </button>
     <button type="button" className="club-theme" aria-label={text.theme} aria-pressed={preferences.afterHours} onClick={preferences.toggleTheme}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 2a8.8 8.8 0 1 0 8.4 12A9.9 9.9 0 0 1 13.5 2Z"/></svg><span>{text.theme}</span>
     </button>

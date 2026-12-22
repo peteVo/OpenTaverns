@@ -3,6 +3,7 @@ import {lazy,Suspense,useEffect,useRef,useState} from 'react';
 import {cardIds,spec,type Action,type Card,type View} from '@opentaverns/guildforge/client';
 import {cardName,text,type Locale} from './guildforge-text';
 import {historyOn} from './history-flags';
+import {playCue} from './sound';
 import './guildforge.css';
 
 const Replay=historyOn(import.meta.env.VITE_GUILDFORGE_REPLAY_PREVIEW)?lazy(()=>import('./GuildforgeReplay')):null;
@@ -50,6 +51,7 @@ function Workshop({game,room,send,rematch,error,locale}:{game:View;locale:Locale
   sent.current=game.revision;
   sentFrom.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
   setPosted(game.revision);
+  playCue('card');
   send(action);
  };
  useEffect(()=>{

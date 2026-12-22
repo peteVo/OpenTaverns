@@ -94,8 +94,8 @@
   .club-invite-scan { margin-top: 4px; }
 }
 @media (max-width: 480px) {
-  .club-lobby-nav .club-theme span { display: none; }
-  .club-lobby-nav .club-theme { padding-inline: 8px; min-width: 44px; }
+  .club-lobby-nav .club-theme span, .club-lobby-nav .club-sound span { display: none; }
+  .club-lobby-nav .club-theme, .club-lobby-nav .club-sound { padding-inline: 8px; min-width: 44px; }
   .club-table-title p { font-size: .84rem; }
   .club-invite-actions :is(.club-button, .copy-invite .club-button) { padding-inline: 10px; font-size: .875rem; }
 }

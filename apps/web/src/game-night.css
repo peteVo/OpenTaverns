@@ -77,8 +77,8 @@
   .night-party-layout { grid-template-columns: 1fr; }
 }
 @media (max-width: 420px) {
-  .night-party .club-theme span { display: none; }
-  .night-party .club-theme { min-width: 44px; }
+  .night-party .club-theme span, .night-party .club-sound span { display: none; }
+  .night-party .club-theme, .night-party .club-sound { min-width: 44px; }
   .night-party-entry { padding: 14px; }
 }
 .blackout-recap{margin-block:1rem;padding:1rem;border:1px solid var(--club-line);min-width:0}

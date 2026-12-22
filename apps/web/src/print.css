@@ -1,0 +1,50 @@
+@media print {
+  :root,
+  body,
+  .club-surface,
+  .archive-page {
+    background: #fff !important;
+    color: #111 !important;
+  }
+
+  .club-masthead nav,
+  .club-header-inner nav,
+  .club-skip,
+  .archive-actions,
+  .archive-filter,
+  .archive-share-box button,
+  .club-party-link,
+  .practice-difficulty,
+  button.club-theme,
+  button.club-sound,
+  select.club-language {
+    display: none !important;
+  }
+
+  dialog.rules-dialog,
+  .rules-dialog article {
+    position: static !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .archive-shell,
+  .club-layout {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  a {
+    color: #111 !important;
+    text-decoration: underline !important;
+  }
+
+  .archive-list li,
+  .archive-table tr,
+  section {
+    break-inside: avoid;
+  }
+}

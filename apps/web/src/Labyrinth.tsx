@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { movableIndices, tileOpenings, type Action, type Orientation, type Shape, type View } from '@opentaverns/labyrinth/client';
 import { ClubPreferenceControls, useClubPreferences } from './ClubPreferences';
 import { labyrinthText, type Locale } from './labyrinth-text';
+import { playCue } from './sound';
 import './labyrinth.css';
 
 type Props = {
@@ -47,6 +48,7 @@ export function LabyrinthBoard({ game, selfId, send, rematch, error, isHost, par
   const submit = (action: Action) => {
     if (busy) return;
     setPosted(game.revision);
+    playCue('click');
     send(action);
   };
 

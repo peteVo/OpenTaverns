@@ -26,6 +26,7 @@ import type { Action as WildwaysAction, View as WildwaysView } from '@opentavern
 import type { Action as WerewolfAction, View as WerewolfView, Settings as WerewolfSettings } from '@opentaverns/werewolf/client';
 import './style.css';
 import './platform.css';
+import './print.css';
 import Home from './Home';
 import { ClubLobby, ConnectionNotice } from './ClubLobby';
 import { ClubWordmark, useClubPreferences } from './ClubPreferences';
