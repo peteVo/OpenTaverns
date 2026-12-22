@@ -872,5 +872,18 @@ The read-only Luna review identified existing browser fixtures and untested inte
 - **Platform, UI & learning integration:** Linked `@opentaverns/telegraph` offline, registered across catalog/actions/registries/rules/SVG cover/EN-DE-VI-FR genre/preview flags/shelf links, lazy `Telegraph.tsx` + `telegraph.css` + `telegraph-text.ts`, zero-storage `/learn/telegraph` & `/practice/telegraph` (`PracticeDifficultyBar`), and `tests/e2e/telegraph.spec.ts`. Updated counts to `20` games / `20` lessons / `19` solo practices in `design-revamp.spec.ts`, `shelf-learning.spec.ts`, `local-archive.spec.ts`, and `registry.test.ts`.
 - **Verification:** `npm run lint -- --ignore-pattern '.test-data/**'`, `npm run typecheck`, Vitest (`telegraph/engine`, `game-registry`, `registry`, `learning-milestones`: `8/8`), `npm run build` (`index-DJ7fo_EY.js` `328.06 kB` / `103.90 kB` gzip, `dist/index.js` `799.0kb`), and Playwright (`telegraph`, `design-revamp`, `shelf-learning`: `9 passed, 1 skipped` in `12.5s`). Visually inspected `telegraph-1440.png` and `telegraph-320.png` (zero overflow, copper/ink Daylight contrast, distinct private patterns per viewer). Previous `Crownlands` CI run `51175344504` succeeded.
 
+## 2026-12-22 · Final 20-game platform verification (`v2.4`–`v2.7` complete locally)
+
+- **Remote CI note:** `Telegraph` (`9bf0d40`) CI run [`51176156589`](https://github.com/peteVo/OpenTaverns/actions/runs/51176156589) succeeded.
+- **Full verification suite (sandboxed, 20 games / 20 lessons / 19 solo practices):**
+  - `npm run lint -- --ignore-pattern '.test-data/**'` & `npm run typecheck`: **passed**.
+  - `npm test -- --maxWorkers=2`: **`101/102` files (`884/885` tests)** passed; 1 CPU-contention 5s timeout in `apps/server/src/tidecall-scorecard-store.test.ts:28`, which passed **`3/3` (`3.7s`)** on standalone rerun (`102/102` files, `885/885` tests total).
+  - `npm run build`: **passed** (`dist/assets/index-DJ7fo_EY.js` **`328.06 kB` / `103.90 kB` gzip**, `21.1 kB` under the `125 kB` budget; `dist/index.js` **`799.0kb`**).
+  - Playwright `--grep production`: **`6 passed / 0 failed`** (`7.4s`).
+  - Playwright 13-spec regression (`watchtower`, `ink-and-ridge`, `gilded-bid`, `crownlands`, `telegraph`, `couch-mode`, `game-night-series`, `shared-replay`, `local-archive`, `club-navigation`, `pwa-shell`, `shelf-learning`, `design-revamp`): **`26 passed / 4 skipped / 0 failed`** (`56.0s`).
+- **Model-policy note:** Under Antigravity's `invoke_subagent` schema (`inherit | flash_lite | flash | pro`), `Gemini Hydrogen High` cannot be explicitly enforced, so all implementation and verification were executed directly without subagent delegation.
+- **Still honestly open (owner/external/traffic gates):** `2.0.1` (physical phone/tablet touch, Safari/Firefox/Edge, manual VoiceOver/TalkBack/NVDA, real PWA install/update lifecycle, human playtesting/balance, cold `data/` restore, optional Tailscale Serve, Render dashboard check, `master` merge approval), `v2.1.0`–`v2.1.4` (OIDC + HTTPS, durable storage/backup SLA, signed-off erasure & moderation policies, VAPID Web Push keys, staffed moderation queue), and `v3.0` (traffic-driven PostgreSQL + Redis horizontal scaling, PITR backups, cross-browser Playwright CI matrix).
+
+
 
 

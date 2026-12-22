@@ -1,16 +1,20 @@
 # OpenTaverns — Long-Term Development Plan
 
-Updated December 22, 2026. Branch `opentaverns-2.0/implementation` is at **`3df8038`** (`15` playable games, `15` guided lessons, `14` solo practice modes, `v2.0.0`–`v2.3.2` locally verified, GitHub Actions CI [`50771125120`](https://github.com/peteVo/OpenTaverns/actions/runs/50771125120) green). Detailed historical logs live in [development-progress.md](docs/development-progress.md), release evidence and rollback switches in [release-checkpoint.md](docs/release-checkpoint.md), and the 2.0/2.1 split contract in [release-scope.md](docs/release-scope.md). Active slice execution order is tracked in [docs/roadmap-execution.md](docs/roadmap-execution.md).
+Updated December 22, 2026. Branch `opentaverns-2.0/implementation` is at **`9bf0d40`** (**`20` playable games**, `20` guided lessons, `19` solo practice modes; **Horizons A–C (`v2.4`–`v2.7`) complete and locally verified**; GitHub Actions CI [`51176156589`](https://github.com/peteVo/OpenTaverns/actions/runs/51176156589) green). Detailed historical logs live in [development-progress.md](docs/development-progress.md), release evidence and rollback switches in [release-checkpoint.md](docs/release-checkpoint.md), and the 2.0/2.1 split contract in [release-scope.md](docs/release-scope.md). Active slice execution order is tracked in [docs/roadmap-execution.md](docs/roadmap-execution.md).
 
-## Completed & locally verified baseline (`v2.0.0` → `v2.3.2`)
+## Completed & locally verified baseline (`v2.0.0` → `v2.7.2`)
 
 | Release / Slice | Status | Commit / CI | Delivered scope |
 |---|---|---|---|
 | **v2.0.0** · Guest-first private platform | Done (`master` tag `v2.0.0`) | `c5612c2` (`50612313824`) | 12-game authoritative single-process server (`Hearthlands`, `Saigon Grid`, `Blackout`, `Tidecall`, `Werewolf`, `Mosaic`, `Clockwork Couriers`, `Starloom`, `Night Transit`, `Wildways`, `Cipher`, `Guildforge`), Daylight/After Hours retro shell, EN/DE/VI, bundled same-origin fonts, 12 lessons / 11 solo practices (localized Werewolf live-group note), loopback/LAN Game Night (`0o600` key), 12 role-limited reviews, unified `/archive`, safe static PWA shell (`Web Push` off), Apache-2.0 `LICENSE`/`NOTICE`, `vitest ^5.1.2`. |
-| **2.0.2** · CI & server modularization | Done | `5d0cae6` (`50764119416`) | Upgraded GitHub Actions to `checkout@v7` & `setup-node@v7`, added Chromium `browser-smoke` job, and extracted `game-action-schemas.ts`, `static-files.ts`, and `history-routes.ts` from `apps/server/src/index.ts` (`1,525` → `1,198` lines). |
+| **2.0.2** · CI & server modularization | Done | `5d0cae6` (`50764119416`) | Upgraded GitHub Actions to `checkout@v7` & `setup-node@v7`, added Chromium `browser-smoke` job, and extracted `game-action-schemas.ts`, `static-files.ts`, and `history-routes.ts` from `apps/server/src/index.ts`. |
 | **2.0.3** · 12-title polish | Done locally | `5dd913f` (`50766236154`) | Expanded EN/DE/VI Cipher packs to 16 groups / 96 fold-unique words; added `Casual`/`Standard` solo bot difficulty tiers across Mosaic, Wildways, Starloom, and Guildforge; added explicit opt-in zero-storage-default Hearthlands tutorial resume (`render.yaml` dashboard check remains owner-controlled). |
-| **v2.2** · 3 deferred original games | Done locally | `53fe96c`, `01259ce`, `b82dcec` (`50771125120`) | Expanded catalogue to **15 games**: **Collector** (2–4p set-collection specimen drafting), **Labyrinth** (2–4p sliding stone corridors & secret relics), and **Deepvault** (2–5p simultaneous sealed push-your-luck delving). Each ships with a headless package, 1,000-match bot simulation, EN/DE/VI UI & Rules, original SVG cover, guided lesson, `Casual`/`Standard` solo practice, and 1440px/320px screenshot review. |
-| **v2.3** · Club & social depth | Done locally | `e5185f2`, `3d4fff5`, `3df8038` (`50771125120`) | Game Night multi-round series (`3`/`5` rounds, optional rotating host, cumulative standings, JSON export); curated `presetVersion = 1` EN/DE/VI presets for Werewolf & Night Transit; unanimous-consent shareable post-game recaps (`/replay/shared/:shareId`, immediate revoke); EN/DE/VI locale registry, key-parity tests, and zero-dependency template exporter ([export-i18n-template.mjs](scripts/export-i18n-template.mjs), [docs/i18n.md](docs/i18n.md)). Verified totals: `93` Vitest files / `869` tests, `6/6` production safeguards, `20/0` Playwright regression, `159.42 kB` gzip entry JS. |
+| **v2.2** · 3 deferred original games | Done locally | `53fe96c`, `01259ce`, `b82dcec` (`50771125120`) | Expanded catalogue to 15 games: **Collector** (2–4p set-collection specimen drafting), **Labyrinth** (2–4p sliding stone corridors & secret relics), and **Deepvault** (2–5p simultaneous sealed push-your-luck delving). Each ships with headless package, 1,000-match bot simulation, EN/DE/VI UI & Rules, SVG cover, lesson, `Casual`/`Standard` solo practice, and 1440px/320px screenshot review. |
+| **v2.3** · Club & social depth | Done locally | `e5185f2`, `3d4fff5`, `3df8038` (`50771125120`) | Game Night multi-round series (`3`/`5` rounds, optional rotating host, cumulative standings, JSON export); curated `presetVersion = 1` EN/DE/VI presets for Werewolf & Night Transit; unanimous-consent shareable post-game recaps (`/replay/shared/:shareId`, immediate revoke); EN/DE/VI locale registry, key-parity tests, and template exporter ([export-i18n-template.mjs](scripts/export-i18n-template.mjs), [docs/i18n.md](docs/i18n.md)). |
+| **v2.4** · Architecture diet & 15-game parity | Done locally | `299f5f5`, `1bdf05d`, `a161cab`, `9a96aed` (`511639...`) | Lazy-loaded rulebooks (`Rules.tsx`) bringing entry JS from `159.42 kB` → **`100.08 kB` gzip**; typed server & client `GameAdapter` registries (`game-registry.ts`); full EN/DE/VI `rulesByLanguage` parity across all 15 titles; opt-in Archive Share/Consent UI, `TrioRecapStore` (`Collector`/`Labyrinth`/`Deepvault`), and `PracticeDifficultyBar` across all remaining solo practices. |
+| **v2.5** · Table craft, Couch Mode & 4th locale | Done locally | `ab81362`, `8c349ce`, `ec93645` (`51169105586`) | Zero-dependency muted-by-default Web Audio synth (`sound.ts`), `@media print` styling (`print.css`), offline zero-network/zero-storage pass-and-play `/couch` (`Collector`/`Labyrinth`/`Deepvault`/`Guildforge` with privacy curtains), expanded `presetVersion = 1` presets (`werewolf`, `night-transit`, `collector`, `deepvault`, `guildforge`, `hearthlands`), multi-table Game Night tournament pods (`party-tournament.ts`, orphan-free snake pairing), and 4th club shell locale **`fr` (Français)** (`toRulesLocale` fallback `'fr' -> 'en'`). |
+| **v2.6** · Watchtower, Ink & Ridge, Gilded Bid | Done locally | `21a358b`, `b6dc7be`, `1f57d2b`, `a11f56e` (`51173841294`) | **Watchtower** (#16, 1–4p pure co-op crisis defense, solo 1p table support + Game Night 2p floor fix), **Ink & Ridge** (#17, 1–8p simultaneous flip-and-write 4×4 survey grid), and **Gilded Bid** (#18, 3–5p sealed unique-bid auction). Each ships with headless engine, 1,000-match bot simulation, EN/DE/VI UI & Rules, EN/DE/VI/FR genre, SVG cover, zero-storage lesson & `Casual`/`Standard` solo practice, and 1440px/320px screenshot review. |
+| **v2.7** · Crownlands & Telegraph (**20 games**) | Done locally | `c67721b`, `9bf0d40` (`51176156589`) | **Crownlands** (#19, 2–5p deterministic area-majority with recycled 5-card command hands) and **Telegraph** (#20, 2–6p 4×4 shared signal grid & strictly private target patterns). Full 20-game verification: `102/102` Vitest files / `885/885` tests (`101/102` first pass + `tidecall-scorecard-store` `3/3` rerun), `6/6` production safeguards, `26 passed / 4 skipped / 0 failures` across 13 Playwright specs, entry JS **`103.90 kB` gzip** (`dist/index.js` `799.0kb`). |
 
 ---
 
@@ -21,7 +25,7 @@ Updated December 22, 2026. Branch `opentaverns-2.0/implementation` is at **`3df8
 
 ---
 
-## Horizon A — `v2.4`: Architecture diet, performance & 15-game parity *(locally achievable)*
+## Horizon A — `v2.4`: Architecture diet, performance & 15-game parity *(DONE locally)*
 
 Fixing structural boilerplate accumulated across 15 games makes every future game faster to build and lighter on phones.
 
@@ -34,7 +38,7 @@ Fixing structural boilerplate accumulated across 15 games makes every future gam
 
 ---
 
-## Horizon B — `v2.5`: Table craft, couch modes & club depth *(locally achievable)*
+## Horizon B — `v2.5`: Table craft, couch modes & club depth *(DONE locally)*
 
 | Slice | Focus | Deliverables & exit bar |
 |---|---|---|
@@ -46,7 +50,7 @@ Fixing structural boilerplate accumulated across 15 games makes every future gam
 
 ---
 
-## Horizon C — `v2.6` → `v2.7`: Next wave of original board games *(locally achievable)*
+## Horizon C — `v2.6` → `v2.7`: Next wave of original board games *(DONE locally — 20 games shipped)*
 
 Each title ships through the `v2.4.2` Game Registry as one vertical slice: headless engine, 1,000-match bot simulation, EN/DE/VI UI & Rules, original SVG art, guided lesson, `Casual`/`Standard` solo practice, Game Night & Archive integration, and `1440px`/`320px` visual audit.
 
