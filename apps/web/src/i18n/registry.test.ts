@@ -13,6 +13,7 @@ import { rulesByLanguage as wildwaysRules } from '@opentaverns/wildways/rules';
 import { rulesByLanguage as nightTransitRules } from '@opentaverns/night-transit/rules';
 import { rulesByLanguage as starloomRules } from '@opentaverns/starloom/rules';
 import { rulesByLanguage as clockworkRules } from '@opentaverns/clockwork-couriers/rules';
+import { rulesByLanguage as watchtowerRules } from '@opentaverns/watchtower/rules';
 import { cipherText } from '../cipher-text';
 import { text as guildforgeText } from '../guildforge-text';
 import { collectorText } from '../collector-text';
@@ -47,7 +48,7 @@ describe('i18n locale registry & key parity', () => {
   it('provides EN/DE/VI rulebook parity for all 15 games', () => {
     const rulebooks = [
       hearthlandsRules, saigonGridRules, blackoutRules, tidecallRules, werewolfRules,
-      mosaicRules, wildwaysRules, nightTransitRules, starloomRules, clockworkRules,
+      mosaicRules, wildwaysRules, nightTransitRules, starloomRules, clockworkRules, watchtowerRules,
     ];
     for (const book of rulebooks) {
       const enIds = book.en.sections.map(s => s.id);

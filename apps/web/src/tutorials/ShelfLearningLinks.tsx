@@ -12,6 +12,7 @@ const lessons: Record<GameId, boolean> = {
   collector: flags.collectorTutorialEnabled,
   labyrinth: flags.labyrinthTutorialEnabled,
   deepvault: flags.deepvaultTutorialEnabled,
+  watchtower: flags.watchtowerTutorialEnabled,
 };
 const practice: Partial<Record<GameId, boolean>> = {
   mosaic: flags.mosaicPracticeEnabled, wildways: flags.wildwaysPracticeEnabled,
@@ -22,6 +23,7 @@ const practice: Partial<Record<GameId, boolean>> = {
   collector: flags.collectorPracticeEnabled,
   labyrinth: flags.labyrinthPracticeEnabled,
   deepvault: flags.deepvaultPracticeEnabled,
+  watchtower: flags.watchtowerPracticeEnabled,
 };
 const copy = {
   en: {

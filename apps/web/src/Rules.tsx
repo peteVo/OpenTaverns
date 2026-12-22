@@ -62,6 +62,7 @@ async function loadRules(gameId: RulesGame, locale: RulesLocale): Promise<RulesD
       loaded = { title: dv.title, summary: dv.rulesSummary, quick: dv.rulesQuick, sections: [{ id: 'hazards', title: dv.rulesHazardsTitle, paragraphs: [dv.rulesHazards] }] };
       break;
     }
+    case 'watchtower': loaded = (await import('@opentaverns/watchtower/rules')).rulesByLanguage[locale]; break;
   }
   rulesCache.set(key, loaded);
   return loaded;

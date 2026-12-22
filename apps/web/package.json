@@ -12,6 +12,7 @@
     "@opentaverns/collector": "*",
     "@opentaverns/labyrinth": "*",
     "@opentaverns/deepvault": "*",
+    "@opentaverns/watchtower": "*",
     "@opentaverns/game-catalog": "*",
     "@opentaverns/hearthlands": "*",
     "@opentaverns/saigon-grid": "*",

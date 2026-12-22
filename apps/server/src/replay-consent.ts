@@ -24,7 +24,7 @@ const entrySchema = z.strictObject({
   shareId: shareIdSchema,
   gameId: gameIdSchema,
   completedAt: z.number().int().min(0),
-  playerCount: z.number().int().min(2).max(18),
+  playerCount: z.number().int().min(1).max(18),
   standings: z.array(publicOutcomeSchema).min(1).max(18),
   consents: z.record(seatHashSchema, z.boolean()),
 });

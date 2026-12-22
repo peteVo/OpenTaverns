@@ -27,6 +27,7 @@
     "@opentaverns/guildforge": "*",
     "@opentaverns/collector": "*",
     "@opentaverns/labyrinth": "*",
-    "@opentaverns/deepvault": "*"
+    "@opentaverns/deepvault": "*",
+    "@opentaverns/watchtower": "*"
   }
 }

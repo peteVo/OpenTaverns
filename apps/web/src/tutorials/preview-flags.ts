@@ -30,3 +30,5 @@ export const labyrinthTutorialEnabled = on(import.meta.env.VITE_LABYRINTH_TUTORI
 export const labyrinthPracticeEnabled = on(import.meta.env.VITE_LABYRINTH_PRACTICE);
 export const deepvaultTutorialEnabled = on(import.meta.env.VITE_DEEPVAULT_TUTORIAL);
 export const deepvaultPracticeEnabled = on(import.meta.env.VITE_DEEPVAULT_PRACTICE);
+export const watchtowerTutorialEnabled = on(import.meta.env.VITE_WATCHTOWER_TUTORIAL);
+export const watchtowerPracticeEnabled = on(import.meta.env.VITE_WATCHTOWER_PRACTICE);

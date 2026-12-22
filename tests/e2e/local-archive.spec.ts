@@ -173,7 +173,7 @@ test('unified Archive tracks ordinary and Game Night matches, enforces privacy, 
     // Mark a Workshop lesson and check competitive total stays 2 while Workshop achievement unlocks.
     const mosaicLessonCheck = alice.locator('.archive-workshop-row').first().getByLabel('Lesson done');
     await mosaicLessonCheck.check();
-    await expect(alice.getByText('Guided lessons marked:', { exact: false })).toContainText('1 / 15');
+    await expect(alice.getByText('Guided lessons marked:', { exact: false })).toContainText('1 / 16');
     await expect(alice.locator('.archive-ledger-cell', { hasText: 'Live matches' }).locator('strong')).toHaveText('2');
     await expect(alice.locator('.archive-achievement', { hasText: 'Rulebook Opened' })).toHaveAttribute('data-unlocked', 'true');
 
@@ -221,7 +221,7 @@ test('unified Archive tracks ordinary and Game Night matches, enforces privacy, 
     await alice.getByRole('button', { name: 'Clear archive', exact: true }).click();
     await alice.getByRole('button', { name: 'Remove everything', exact: true }).click();
     await expect(alice.getByText('No completed live matches are recorded for this browser yet.')).toBeVisible();
-    await expect(alice.getByText('Guided lessons marked: 0 / 15')).toBeVisible();
+    await expect(alice.getByText('Guided lessons marked: 0 / 16')).toBeVisible();
 
     const bobStillIntact = (await call(bob, '/api/archive')).data;
     expect(bobStillIntact.entries).toHaveLength(2);

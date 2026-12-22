@@ -9,7 +9,7 @@ import { ClubPreferenceControls, ClubWordmark, type ClubPreferences } from './Cl
 import './catalogue.css';
 import { ShelfLearningLinks } from './tutorials/ShelfLearningLinks';
 
-const groupSizes = Array.from({ length: 17 }, (_, index) => index + 2);
+const groupSizes = Array.from({ length: 18 }, (_, index) => index + 1);
 const targetMinutes: Partial<Record<GameId, string>> = { mosaic: '15–25', 'clockwork-couriers': '20–30', 'night-transit': '25–45', starloom: '20–35' };
 
 type Props = {

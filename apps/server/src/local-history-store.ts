@@ -37,7 +37,7 @@ const entrySchema = z.strictObject({
   completedAt: int(0),
   source: z.enum(['table', 'game-night']),
   partyId: z.string().regex(/^[a-f0-9]{48}$/).optional(),
-  playerCount: int(2, 18),
+  playerCount: int(1, 18),
   botCount: int(0, 17),
   outcome: z.enum(outcomeValues),
   winningTeam: z.string().min(1).max(24).optional(),
@@ -116,6 +116,15 @@ export function extractPlayerOutcomes(
 
   const humans = seats.filter((s): s is SeatInput & { token: string } => !s.bot && !!s.token);
   if (!humans.length) return [];
+
+  if (gameId === 'watchtower') {
+    const won = g.result === 'win';
+    return humans.map(seat => ({
+      seatToken: seat.token,
+      outcome: won ? 'team-win' as const : 'loss' as const,
+      winningTeam: 'WATCH',
+    }));
+  }
 
   if (gameId === 'blackout') {
     const winner = typeof g.winner === 'string' ? g.winner : null;

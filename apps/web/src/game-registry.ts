@@ -11,6 +11,8 @@ import {
   collectorTutorialEnabled,
   deepvaultPracticeEnabled,
   deepvaultTutorialEnabled,
+  watchtowerPracticeEnabled,
+  watchtowerTutorialEnabled,
   guildforgePracticeEnabled,
   guildforgeTutorialEnabled,
   hearthlandsPracticeEnabled,
@@ -50,6 +52,7 @@ export const gameRenderers = {
   collector: lazy(() => import('./Collector')),
   labyrinth: lazy(() => import('./Labyrinth')),
   deepvault: lazy(() => import('./Deepvault')),
+  watchtower: lazy(() => import('./Watchtower')),
 };
 
 export const learningRoutes: Record<string, ComponentType<LessonProps> | null> = {
@@ -82,6 +85,8 @@ export const learningRoutes: Record<string, ComponentType<LessonProps> | null> =
   '/practice/labyrinth': labyrinthPracticeEnabled ? lazy(() => import('./tutorials/LabyrinthPractice').then(m => ({ default: m.LabyrinthPractice }))) : null,
   '/learn/deepvault': deepvaultTutorialEnabled ? lazy(() => import('./tutorials/DeepvaultPractice').then(m => ({ default: m.DeepvaultTutorial }))) : null,
   '/practice/deepvault': deepvaultPracticeEnabled ? lazy(() => import('./tutorials/DeepvaultPractice').then(m => ({ default: m.DeepvaultPractice }))) : null,
+  '/learn/watchtower': watchtowerTutorialEnabled ? lazy(() => import('./tutorials/WatchtowerPractice').then(m => ({ default: m.WatchtowerTutorial }))) : null,
+  '/practice/watchtower': watchtowerPracticeEnabled ? lazy(() => import('./tutorials/WatchtowerPractice').then(m => ({ default: m.WatchtowerPractice }))) : null,
 };
 
 export function resolveLearningRoute(pathname: string): ComponentType<LessonProps> | null {
