@@ -15,6 +15,7 @@ const lessons: Record<GameId, boolean> = {
   watchtower: flags.watchtowerTutorialEnabled,
   'ink-and-ridge': flags.inkAndRidgeTutorialEnabled,
   'gilded-bid': flags.gildedBidTutorialEnabled,
+  crownlands: flags.crownlandsTutorialEnabled,
 };
 const practice: Partial<Record<GameId, boolean>> = {
   mosaic: flags.mosaicPracticeEnabled, wildways: flags.wildwaysPracticeEnabled,
@@ -28,6 +29,7 @@ const practice: Partial<Record<GameId, boolean>> = {
   watchtower: flags.watchtowerPracticeEnabled,
   'ink-and-ridge': flags.inkAndRidgePracticeEnabled,
   'gilded-bid': flags.gildedBidPracticeEnabled,
+  crownlands: flags.crownlandsPracticeEnabled,
 };
 const copy = {
   en: {

@@ -65,6 +65,7 @@ async function loadRules(gameId: RulesGame, locale: RulesLocale): Promise<RulesD
     case 'watchtower': loaded = (await import('@opentaverns/watchtower/rules')).rulesByLanguage[locale]; break;
     case 'ink-and-ridge': loaded = (await import('@opentaverns/ink-and-ridge/rules')).rulesByLanguage[locale]; break;
     case 'gilded-bid': loaded = (await import('@opentaverns/gilded-bid/rules')).rulesByLanguage[locale]; break;
+    case 'crownlands': loaded = (await import('@opentaverns/crownlands/rules')).rulesByLanguage[locale]; break;
   }
   rulesCache.set(key, loaded);
   return loaded;

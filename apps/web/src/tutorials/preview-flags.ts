@@ -36,3 +36,5 @@ export const inkAndRidgeTutorialEnabled = on(import.meta.env.VITE_INK_AND_RIDGE_
 export const inkAndRidgePracticeEnabled = on(import.meta.env.VITE_INK_AND_RIDGE_PRACTICE);
 export const gildedBidTutorialEnabled = on(import.meta.env.VITE_GILDED_BID_TUTORIAL);
 export const gildedBidPracticeEnabled = on(import.meta.env.VITE_GILDED_BID_PRACTICE);
+export const crownlandsTutorialEnabled = on(import.meta.env.VITE_CROWNLANDS_TUTORIAL);
+export const crownlandsPracticeEnabled = on(import.meta.env.VITE_CROWNLANDS_PRACTICE);

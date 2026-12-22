@@ -30,6 +30,7 @@
     "@opentaverns/deepvault": "*",
     "@opentaverns/watchtower": "*",
     "@opentaverns/ink-and-ridge": "*",
-    "@opentaverns/gilded-bid": "*"
+    "@opentaverns/gilded-bid": "*",
+    "@opentaverns/crownlands": "*"
   }
 }

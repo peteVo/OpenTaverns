@@ -16,6 +16,7 @@ import type { Action as DeepvaultAction, View as DeepvaultView } from '@opentave
 import type { Action as WatchtowerAction, View as WatchtowerView } from '@opentaverns/watchtower/client';
 import type { Action as InkRidgeAction, View as InkRidgeView } from '@opentaverns/ink-and-ridge/client';
 import type { Action as GildedBidAction, View as GildedBidView } from '@opentaverns/gilded-bid/client';
+import type { Action as CrownlandsAction, View as CrownlandsView } from '@opentaverns/crownlands/client';
 import { gameCatalog, isNewGame, type GameId } from '@opentaverns/game-catalog';
 import type { Action, View } from '@opentaverns/hearthlands/client';
 import type { Action as GridAction, View as GridView } from '@opentaverns/saigon-grid/client';
@@ -54,6 +55,7 @@ const {
   watchtower: Watchtower,
   'ink-and-ridge': InkAndRidge,
   'gilded-bid': GildedBid,
+  crownlands: Crownlands,
   'night-transit': NightTransit,
   starloom: Starloom,
   'clockwork-couriers': ClockworkCouriers,
@@ -147,8 +149,9 @@ type DeepvaultRoom = RoomBase & {gameId:'deepvault';game:DeepvaultView|null;dead
 type WatchtowerRoom = RoomBase & {gameId:'watchtower';game:WatchtowerView|null;deadlineAt:number|null};
 type InkRidgeRoom = RoomBase & {gameId:'ink-and-ridge';game:InkRidgeView|null;deadlineAt:number|null};
 type GildedBidRoom = RoomBase & {gameId:'gilded-bid';game:GildedBidView|null;deadlineAt:number|null};
-type RoomView = CipherRoom | GuildforgeRoom | CollectorRoom | LabyrinthRoom | DeepvaultRoom | WatchtowerRoom | InkRidgeRoom | GildedBidRoom | NightRoomView | StarloomRoomView | ClockworkRoomView | WildwaysRoomView | MosaicRoomView | WerewolfRoomView | HearthRoomView | GridRoomView | BlackoutRoomView | TidecallRoomView;
-type GameMessage = { type: 'GAME_ACTION'; id: string; matchId?: string; expectedRevision?: number; action: Action | GridAction | BlackoutAction | TidecallAction | WerewolfAction | MosaicAction | WildwaysAction | ClockworkAction | StarloomAction | CipherAction | GuildforgeAction | CollectorAction | LabyrinthAction | DeepvaultAction | WatchtowerAction | InkRidgeAction | GildedBidAction | NightAction };
+type CrownlandsRoom = RoomBase & {gameId:'crownlands';game:CrownlandsView|null;deadlineAt:number|null};
+type RoomView = CipherRoom | GuildforgeRoom | CollectorRoom | LabyrinthRoom | DeepvaultRoom | WatchtowerRoom | InkRidgeRoom | GildedBidRoom | CrownlandsRoom | NightRoomView | StarloomRoomView | ClockworkRoomView | WildwaysRoomView | MosaicRoomView | WerewolfRoomView | HearthRoomView | GridRoomView | BlackoutRoomView | TidecallRoomView;
+type GameMessage = { type: 'GAME_ACTION'; id: string; matchId?: string; expectedRevision?: number; action: Action | GridAction | BlackoutAction | TidecallAction | WerewolfAction | MosaicAction | WildwaysAction | ClockworkAction | StarloomAction | CipherAction | GuildforgeAction | CollectorAction | LabyrinthAction | DeepvaultAction | WatchtowerAction | InkRidgeAction | GildedBidAction | CrownlandsAction | NightAction };
 class ApiResponseError extends Error {
   constructor(message: string, readonly status: number) { super(message); }
 }
@@ -320,7 +323,7 @@ function App() {
   }, [code, room?.self, room?.spectator]);
   async function create() { if (isNewGame(gameId) && !previewAccess) return; if (!name.trim()) { setError('Enter a display name.'); return; } setLoading(true); setError(''); try { localStorage.setItem('opentaverns_name', name); const data = await post<RoomView>('/api/tables', { name, gameId, hostOnly, ...(gameId === 'cipher' ? {cipherLocale: preferences.locale} : {}), ...(gameCatalog[gameId].pacing ? { pacing } : {}) }); history.pushState({}, '', `/t/${data.code}`); window.scrollTo(0, 0); receiveRoom(data); } catch (e) { setError((e as Error).message); } finally { setLoading(false); } }
   async function join() { const target = (code || codeInput).trim().toUpperCase(); if (!/^[A-Z0-9]{6}$/.test(target) || !name.trim()) { setError('Enter your name and a six character table code.'); return; } setLoading(true); setError(''); try { localStorage.setItem('opentaverns_name', name); const data = await post<RoomView>(`/api/tables/${target}/join`, { name, spectator }); history.pushState({}, '', `/t/${target}`); window.scrollTo(0, 0); receiveRoom(data); } catch (e) { setError((e as Error).message); } finally { setLoading(false); } }
-  function send(action: Action | GridAction | BlackoutAction | TidecallAction | WerewolfAction | MosaicAction | WildwaysAction | ClockworkAction | StarloomAction | CipherAction | GuildforgeAction | CollectorAction | LabyrinthAction | DeepvaultAction | WatchtowerAction | InkRidgeAction | GildedBidAction | NightAction) { setError(''); const message: GameMessage = { type: 'GAME_ACTION', matchId: room?.matchId, id: actionId(), action, expectedRevision: room?.gameId === 'saigon-grid' || room?.gameId === 'blackout' || room?.gameId === 'tidecall' || room?.gameId === 'mosaic' || room?.gameId === 'wildways' || room?.gameId === 'clockwork-couriers' || room?.gameId === 'starloom' || room?.gameId === 'night-transit' || room?.gameId === 'cipher' || room?.gameId === 'guildforge' || room?.gameId === 'collector' || room?.gameId === 'labyrinth' || room?.gameId === 'deepvault' || room?.gameId === 'watchtower' || room?.gameId === 'ink-and-ridge' || room?.gameId === 'gilded-bid' ? room.game?.revision : undefined }; if (!transmit(socket.current, message)) pendingActions.current.push(message); }
+  function send(action: Action | GridAction | BlackoutAction | TidecallAction | WerewolfAction | MosaicAction | WildwaysAction | ClockworkAction | StarloomAction | CipherAction | GuildforgeAction | CollectorAction | LabyrinthAction | DeepvaultAction | WatchtowerAction | InkRidgeAction | GildedBidAction | CrownlandsAction | NightAction) { setError(''); const message: GameMessage = { type: 'GAME_ACTION', matchId: room?.matchId, id: actionId(), action, expectedRevision: room?.gameId === 'saigon-grid' || room?.gameId === 'blackout' || room?.gameId === 'tidecall' || room?.gameId === 'mosaic' || room?.gameId === 'wildways' || room?.gameId === 'clockwork-couriers' || room?.gameId === 'starloom' || room?.gameId === 'night-transit' || room?.gameId === 'cipher' || room?.gameId === 'guildforge' || room?.gameId === 'collector' || room?.gameId === 'labyrinth' || room?.gameId === 'deepvault' || room?.gameId === 'watchtower' || room?.gameId === 'ink-and-ridge' || room?.gameId === 'gilded-bid' || room?.gameId === 'crownlands' ? room.game?.revision : undefined }; if (!transmit(socket.current, message)) pendingActions.current.push(message); }
   async function start() { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/start`, {})); } catch (e) { setError((e as Error).message); } }
   async function rematch() { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/rematch`, {})); } catch (e) { setError((e as Error).message); } }
   async function manageBot(replaceSeatId?: string) { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/bots`, replaceSeatId ? { replaceSeatId } : {})); } catch (e) { setError((e as Error).message); } }
@@ -360,6 +363,7 @@ function App() {
           : room.gameId === 'watchtower' ? <Watchtower room={room} {...actions}/>
           : room.gameId === 'ink-and-ridge' ? <InkAndRidge room={room} {...actions}/>
           : room.gameId === 'gilded-bid' ? <GildedBid room={room} {...actions}/>
+          : room.gameId === 'crownlands' ? <Crownlands room={room} {...actions}/>
           : room.gameId === 'night-transit' ? <NightTransit room={room} {...actions} configure={configureNight} clubLobby={lobby}/>
           : room.gameId === 'starloom' ? <Starloom room={room} {...actions}/>
           : room.gameId === 'clockwork-couriers' ? <ClockworkCouriers room={room} {...actions}/>
