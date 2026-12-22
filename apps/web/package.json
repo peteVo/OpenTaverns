@@ -13,6 +13,7 @@
     "@opentaverns/labyrinth": "*",
     "@opentaverns/deepvault": "*",
     "@opentaverns/watchtower": "*",
+    "@opentaverns/ink-and-ridge": "*",
     "@opentaverns/game-catalog": "*",
     "@opentaverns/hearthlands": "*",
     "@opentaverns/saigon-grid": "*",

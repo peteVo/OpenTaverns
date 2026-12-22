@@ -32,3 +32,5 @@ export const deepvaultTutorialEnabled = on(import.meta.env.VITE_DEEPVAULT_TUTORI
 export const deepvaultPracticeEnabled = on(import.meta.env.VITE_DEEPVAULT_PRACTICE);
 export const watchtowerTutorialEnabled = on(import.meta.env.VITE_WATCHTOWER_TUTORIAL);
 export const watchtowerPracticeEnabled = on(import.meta.env.VITE_WATCHTOWER_PRACTICE);
+export const inkAndRidgeTutorialEnabled = on(import.meta.env.VITE_INK_AND_RIDGE_TUTORIAL);
+export const inkAndRidgePracticeEnabled = on(import.meta.env.VITE_INK_AND_RIDGE_PRACTICE);

@@ -17,6 +17,8 @@ import {
   guildforgeTutorialEnabled,
   hearthlandsPracticeEnabled,
   hearthlandsTutorialEnabled,
+  inkAndRidgePracticeEnabled,
+  inkAndRidgeTutorialEnabled,
   labyrinthPracticeEnabled,
   labyrinthTutorialEnabled,
   mosaicPracticeEnabled,
@@ -53,6 +55,7 @@ export const gameRenderers = {
   labyrinth: lazy(() => import('./Labyrinth')),
   deepvault: lazy(() => import('./Deepvault')),
   watchtower: lazy(() => import('./Watchtower')),
+  'ink-and-ridge': lazy(() => import('./InkAndRidge')),
 };
 
 export const learningRoutes: Record<string, ComponentType<LessonProps> | null> = {
@@ -87,6 +90,8 @@ export const learningRoutes: Record<string, ComponentType<LessonProps> | null> =
   '/practice/deepvault': deepvaultPracticeEnabled ? lazy(() => import('./tutorials/DeepvaultPractice').then(m => ({ default: m.DeepvaultPractice }))) : null,
   '/learn/watchtower': watchtowerTutorialEnabled ? lazy(() => import('./tutorials/WatchtowerPractice').then(m => ({ default: m.WatchtowerTutorial }))) : null,
   '/practice/watchtower': watchtowerPracticeEnabled ? lazy(() => import('./tutorials/WatchtowerPractice').then(m => ({ default: m.WatchtowerPractice }))) : null,
+  '/learn/ink-and-ridge': inkAndRidgeTutorialEnabled ? lazy(() => import('./tutorials/InkAndRidgePractice').then(m => ({ default: m.InkAndRidgeTutorial }))) : null,
+  '/practice/ink-and-ridge': inkAndRidgePracticeEnabled ? lazy(() => import('./tutorials/InkAndRidgePractice').then(m => ({ default: m.InkAndRidgePractice }))) : null,
 };
 
 export function resolveLearningRoute(pathname: string): ComponentType<LessonProps> | null {

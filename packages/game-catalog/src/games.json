@@ -14,5 +14,6 @@
   "collector": { "name": "Collector", "minPlayers": 2, "maxPlayers": 4, "pacing": false, "rematch": true, "botTakeover": true },
   "labyrinth": { "name": "Labyrinth", "minPlayers": 2, "maxPlayers": 4, "pacing": false, "rematch": true, "botTakeover": true },
   "deepvault": { "name": "Deepvault", "minPlayers": 2, "maxPlayers": 5, "pacing": false, "rematch": true, "botTakeover": true },
-  "watchtower": { "name": "Watchtower", "minPlayers": 1, "maxPlayers": 4, "pacing": false, "rematch": true, "botTakeover": true }
+  "watchtower": { "name": "Watchtower", "minPlayers": 1, "maxPlayers": 4, "pacing": false, "rematch": true, "botTakeover": true },
+  "ink-and-ridge": { "name": "Ink & Ridge", "minPlayers": 1, "maxPlayers": 8, "pacing": false, "rematch": true, "botTakeover": true }
 }

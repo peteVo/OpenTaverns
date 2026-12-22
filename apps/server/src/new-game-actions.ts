@@ -5,6 +5,7 @@ import type { Action as CollectorAction } from '@opentaverns/collector';
 import type { Action as LabyrinthAction } from '@opentaverns/labyrinth';
 import type { Action as DeepvaultAction } from '@opentaverns/deepvault';
 import { trackIds as watchTracks, type Action as WatchtowerAction } from '@opentaverns/watchtower';
+import type { Action as InkRidgeAction } from '@opentaverns/ink-and-ridge';
 
 const revision=z.number().int().nonnegative();
 const card=z.enum(cardIds);
@@ -32,9 +33,11 @@ const watchtowerIntent=z.union([
   z.object({type:z.literal('PLAY_CARD'),revision,cardId:z.string().min(3).max(24),track:z.enum(watchTracks)}).strict(),
   z.object({type:z.literal('REST'),revision}).strict(),
 ]);
+const inkRidgeIntent=z.object({type:z.literal('MARK'),revision,row:z.number().int().min(0).max(3),col:z.number().int().min(0).max(3)}).strict();
 export const parseCipherAction=(raw:unknown):CipherAction=>cipherIntent.parse(raw);
 export const parseGuildAction=(raw:unknown):GuildAction=>guildIntent.parse(raw);
 export const parseCollectorAction=(raw:unknown):CollectorAction=>collectorIntent.parse(raw);
 export const parseLabyrinthAction=(raw:unknown):LabyrinthAction=>labyrinthIntent.parse(raw);
 export const parseDeepvaultAction=(raw:unknown):DeepvaultAction=>deepvaultIntent.parse(raw);
 export const parseWatchtowerAction=(raw:unknown):WatchtowerAction=>watchtowerIntent.parse(raw);
+export const parseInkRidgeAction=(raw:unknown):InkRidgeAction=>inkRidgeIntent.parse(raw);

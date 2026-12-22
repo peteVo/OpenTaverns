@@ -28,6 +28,7 @@
     "@opentaverns/collector": "*",
     "@opentaverns/labyrinth": "*",
     "@opentaverns/deepvault": "*",
-    "@opentaverns/watchtower": "*"
+    "@opentaverns/watchtower": "*",
+    "@opentaverns/ink-and-ridge": "*"
   }
 }

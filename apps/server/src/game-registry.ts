@@ -15,11 +15,12 @@ import * as collector from '@opentaverns/collector';
 import * as labyrinth from '@opentaverns/labyrinth';
 import * as deepvault from '@opentaverns/deepvault';
 import * as watchtower from '@opentaverns/watchtower';
+import * as inkRidge from '@opentaverns/ink-and-ridge';
 
 export type AnyGame =
   | HearthlandsGame | grid.Game | blackout.Game | tidecall.Game | werewolf.Game
   | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game
-  | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game;
+  | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game | inkRidge.Game;
 
 export type AdapterSeat = { id: string; name: string };
 export type CreateContext = {
@@ -172,6 +173,13 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
     create: c => watchtower.createGame(seatsOnly(c.seats), c.seed),
     validate: g => watchtower.validateGame(g as watchtower.Game),
     project: (g, v) => watchtower.project(g as watchtower.Game, v),
+    deadlineSeconds: () => null,
+  },
+  'ink-and-ridge': {
+    botPrefix: 'Surveyor',
+    create: c => inkRidge.createGame(seatsOnly(c.seats), c.seed),
+    validate: g => inkRidge.validateGame(g as inkRidge.Game),
+    project: (g, v) => inkRidge.project(g as inkRidge.Game, v),
     deadlineSeconds: () => null,
   },
 };
