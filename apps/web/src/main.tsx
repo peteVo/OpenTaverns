@@ -7,7 +7,7 @@ import { starloomHistoryBuild, useStarloomHistoryAccess, starloomHistoryLabel } 
 import { wildwaysHistoryBuild, useWildwaysHistoryAccess, wildwaysHistoryLabel } from './wildways-history-preview';
 import { clockworkHistoryBuild, useClockworkHistoryAccess, clockworkHistoryLabel } from './clockwork-history-preview';
 import { nightTransitHistoryBuild, useNightTransitHistoryAccess } from './night-transit-history-preview';
-import { newGamesBuild, useNewGamesAccess } from './new-games-preview';
+import { useNewGamesAccess } from './new-games-preview';
 import type { Action as CipherAction, View as CipherView } from '@opentaverns/cipher/client';
 import type { Action as GuildforgeAction, View as GuildforgeView } from '@opentaverns/guildforge/client';
 import type { Action as CollectorAction, View as CollectorView } from '@opentaverns/collector/client';
@@ -32,31 +32,28 @@ import { ClubWordmark, useClubPreferences } from './ClubPreferences';
 import { lobbyText } from './lobby-text';
 import { gameNightEnabled, gameNightLabel, gameNightReturn } from './game-night-preview';
 import { archiveEnabled } from './archive-flags';
-import { learningDisabled, starloomPracticeEnabled, tidecallPracticeEnabled, cipherTutorialEnabled, cipherPracticeEnabled, guildforgePracticeEnabled, guildforgeTutorialEnabled, collectorTutorialEnabled, collectorPracticeEnabled, labyrinthTutorialEnabled, labyrinthPracticeEnabled, deepvaultTutorialEnabled, deepvaultPracticeEnabled, hearthlandsPracticeEnabled, hearthlandsTutorialEnabled, mosaicPracticeEnabled, saigonGridTutorialEnabled, saigonGridPracticeEnabled, werewolfTutorialEnabled, blackoutTutorialEnabled, blackoutPracticeEnabled, clockworkPracticeEnabled, clockworkTutorialEnabled, mosaicTutorialEnabled, nightTransitPracticeEnabled, nightTransitTutorialEnabled, starloomTutorialEnabled, tidecallTutorialEnabled, wildwaysPracticeEnabled, wildwaysTutorialEnabled } from './tutorials/preview-flags';
+import { gameRenderers, resolveLearningRoute } from './game-registry';
+import { learningDisabled, werewolfTutorialEnabled } from './tutorials/preview-flags';
 
 const sharedLobbies = import.meta.env.VITE_LEGACY_LOBBIES !== '1';
 
-const Hearthlands = lazy(() => import('./Hearthlands'));
-const SaigonGrid = lazy(() => import('./SaigonGrid'));
-const Blackout = lazy(() => import('./Blackout'));
-const Mosaic = lazy(() => import('./Mosaic'));
-const Cipher = newGamesBuild ? lazy(() => import('./Cipher')) : null;
-const Guildforge = newGamesBuild ? lazy(() => import('./Guildforge')) : null;
-const Collector = lazy(() => import('./Collector'));
-const CollectorTutorial = collectorTutorialEnabled ? lazy(() => import('./tutorials/CollectorPractice').then(m => ({ default: m.CollectorTutorial }))) : null;
-const CollectorPractice = collectorPracticeEnabled ? lazy(() => import('./tutorials/CollectorPractice').then(m => ({ default: m.CollectorPractice }))) : null;
-const Labyrinth = lazy(() => import('./Labyrinth'));
-const LabyrinthTutorial = labyrinthTutorialEnabled ? lazy(() => import('./tutorials/LabyrinthPractice').then(m => ({ default: m.LabyrinthTutorial }))) : null;
-const LabyrinthPractice = labyrinthPracticeEnabled ? lazy(() => import('./tutorials/LabyrinthPractice').then(m => ({ default: m.LabyrinthPractice }))) : null;
-const Deepvault = lazy(() => import('./Deepvault'));
-const DeepvaultTutorial = deepvaultTutorialEnabled ? lazy(() => import('./tutorials/DeepvaultPractice').then(m => ({ default: m.DeepvaultTutorial }))) : null;
-const DeepvaultPractice = deepvaultPracticeEnabled ? lazy(() => import('./tutorials/DeepvaultPractice').then(m => ({ default: m.DeepvaultPractice }))) : null;
-const NightTransit = lazy(() => import('./NightTransit'));
-const Starloom = lazy(() => import('./Starloom'));
-const ClockworkCouriers = lazy(() => import('./ClockworkCouriers'));
-const Wildways = lazy(() => import('./Wildways'));
-const Werewolf = lazy(() => import('./Werewolf'));
-const Tidecall = lazy(() => import('./Tidecall'));
+const {
+  hearthlands: Hearthlands,
+  'saigon-grid': SaigonGrid,
+  blackout: Blackout,
+  mosaic: Mosaic,
+  cipher: Cipher,
+  guildforge: Guildforge,
+  collector: Collector,
+  labyrinth: Labyrinth,
+  deepvault: Deepvault,
+  'night-transit': NightTransit,
+  starloom: Starloom,
+  'clockwork-couriers': ClockworkCouriers,
+  wildways: Wildways,
+  werewolf: Werewolf,
+  tidecall: Tidecall,
+} = gameRenderers;
 const ManageTables = lazy(() => import('./ManageTables'));
 const LocalArchive = archiveEnabled ? lazy(() => import('./Archive')) : null;
 const SharedReplay = archiveEnabled ? lazy(() => import('./SharedReplay')) : null;
@@ -122,29 +119,7 @@ function ClockworkHistoryRoute({partyId}:{partyId:string}){
   return <HistoryRouteFallback title={clockworkHistoryLabel[locale]} allowed={allowed} partyId={partyId}/>;
 }
 const GameNight = gameNightEnabled ? lazy(() => import('./GameNight')) : null;
-const MosaicTutorial = mosaicTutorialEnabled ? lazy(() => import('./tutorials/MosaicTutorial')) : null;
-const ClockworkTutorial = clockworkTutorialEnabled ? lazy(() => import('./tutorials/ClockworkTutorial')) : null;
-const StarloomTutorial = starloomTutorialEnabled ? lazy(() => import('./tutorials/StarloomTutorial')) : null;
-const WildwaysTutorial = wildwaysTutorialEnabled ? lazy(() => import('./tutorials/WildwaysTutorial')) : null;
-const NightTransitTutorial = nightTransitTutorialEnabled ? lazy(() => import('./tutorials/NightTransitTutorial')) : null;
-const NightTransitPractice = nightTransitPracticeEnabled ? lazy(() => import('./tutorials/NightTransitPractice')) : null;
-const CipherPractice = cipherPracticeEnabled ? lazy(() => import('./tutorials/CipherPractice')) : null;
-const CipherTutorial = cipherTutorialEnabled ? lazy(() => import('./tutorials/CipherTutorial')) : null;
-const GuildforgeTutorial = guildforgeTutorialEnabled ? lazy(() => import('./tutorials/GuildforgeTutorial')) : null;
-const GuildforgePractice = guildforgePracticeEnabled ? lazy(() => import('./tutorials/GuildforgePractice')) : null;
-const TidecallTutorial = tidecallTutorialEnabled ? lazy(() => import('./tutorials/TidecallTutorial')) : null;
-const SaigonGridPractice = saigonGridPracticeEnabled ? lazy(() => import('./tutorials/SaigonGridPractice')) : null;
-const SaigonGridTutorial = saigonGridTutorialEnabled ? lazy(() => import('./tutorials/SaigonGridTutorial')) : null;
-const WerewolfTutorial = werewolfTutorialEnabled ? lazy(() => import('./tutorials/WerewolfTutorial')) : null;
-const BlackoutPractice = blackoutPracticeEnabled ? lazy(() => import('./tutorials/BlackoutPractice')) : null;
-const BlackoutTutorial = blackoutTutorialEnabled ? lazy(() => import('./tutorials/BlackoutTutorial')) : null;
-const MosaicPractice = mosaicPracticeEnabled ? lazy(() => import('./tutorials/MosaicPractice')) : null;
-const WildwaysPractice = wildwaysPracticeEnabled ? lazy(() => import('./tutorials/WildwaysPractice')) : null;
-const StarloomPractice = starloomPracticeEnabled ? lazy(() => import('./tutorials/StarloomPractice')) : null;
-const TidecallPractice = tidecallPracticeEnabled ? lazy(() => import('./tutorials/TidecallPractice')) : null;
-const ClockworkPractice = clockworkPracticeEnabled ? lazy(() => import('./tutorials/ClockworkPractice')) : null;
-const HearthlandsTutorial = hearthlandsTutorialEnabled ? lazy(() => import('./tutorials/HearthlandsTutorial')) : null;
-const HearthlandsPractice = hearthlandsPracticeEnabled ? lazy(() => import('./tutorials/HearthlandsPractice')) : null;
+const Lesson = resolveLearningRoute(location.pathname);
 type RoomBase = { matchId: string; code: string; inviteUrl: string; partyId?: string; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean }[] };
 type HearthRoomView = RoomBase & { gameId: 'hearthlands'; game: View | null };
 type GridRoomView = RoomBase & { gameId: 'saigon-grid'; game: GridView | null };
@@ -400,36 +375,6 @@ function App() {
   return <Home previewAccess={previewAccess === true} preferences={preferences} gameId={gameId} setGameId={setGameId} pacing={pacing} setPacing={setPacing} name={name} setName={setName} code={code || ''} codeInput={codeInput} setCodeInput={setCodeInput} spectator={spectator} setSpectator={setSpectator} hostOnly={hostOnly} setHostOnly={setHostOnly} loading={loading} error={error} create={create} join={join}/>;
 }
 
-const Lesson = location.pathname === '/learn/mosaic' ? MosaicTutorial
-  : location.pathname === '/learn/clockwork-couriers' ? ClockworkTutorial
-  : location.pathname === '/learn/starloom' ? StarloomTutorial
-  : location.pathname === '/learn/wildways' ? WildwaysTutorial
-  : location.pathname === '/learn/night-transit' ? NightTransitTutorial
-  : location.pathname === '/practice/night-transit' ? NightTransitPractice
-  : location.pathname === '/learn/tidecall' ? TidecallTutorial
-  : location.pathname === '/practice/saigon-grid' ? SaigonGridPractice
-  : location.pathname === '/learn/saigon-grid' ? SaigonGridTutorial
-  : location.pathname === '/learn/werewolf' ? WerewolfTutorial
-  : location.pathname === '/practice/blackout' ? BlackoutPractice
-  : location.pathname === '/learn/blackout' ? BlackoutTutorial
-  : location.pathname === '/practice/mosaic' ? MosaicPractice
-  : location.pathname === '/practice/wildways' ? WildwaysPractice
-  : location.pathname === '/practice/clockwork-couriers' ? ClockworkPractice
-  : location.pathname === '/learn/hearthlands' ? HearthlandsTutorial
-  : location.pathname === '/practice/hearthlands' ? HearthlandsPractice
-  : location.pathname === '/practice/cipher' ? CipherPractice
-  : location.pathname === '/learn/cipher' ? CipherTutorial
-  : location.pathname === '/learn/guildforge' ? GuildforgeTutorial
-  : location.pathname === '/practice/guildforge' ? GuildforgePractice
-  : location.pathname === '/learn/collector' ? CollectorTutorial
-  : location.pathname === '/practice/collector' ? CollectorPractice
-  : location.pathname === '/learn/labyrinth' ? LabyrinthTutorial
-  : location.pathname === '/practice/labyrinth' ? LabyrinthPractice
-  : location.pathname === '/learn/deepvault' ? DeepvaultTutorial
-  : location.pathname === '/practice/deepvault' ? DeepvaultPractice
-  : location.pathname === '/practice/starloom' ? StarloomPractice
-  : location.pathname === '/practice/tidecall' ? TidecallPractice
-  : null;
 const lessonLanguage = new URLSearchParams(location.search).get('lang');
 const lessonLocale = lessonLanguage === 'de' || lessonLanguage === 'vi' ? lessonLanguage : 'en';
 const lessonOpening = { en: 'Opening the lesson…', de: 'Die Lektion wird geöffnet…', vi: 'Đang mở bài học…' };

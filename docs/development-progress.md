@@ -801,3 +801,9 @@ The read-only Luna review identified existing browser fixtures and untested inte
 
 - Refactored [Rules.tsx](../apps/web/src/Rules.tsx) to dynamically `import()` only the requested game's rulebook/text bundle on demand with an in-memory cache (`rulesCache`) and an accessible `role="status"` loading state inside `<dialog>`.
 - **Result & verification:** Main entry JS dropped from `480.86 kB` (`159.42 kB` gzip) to **`315.38 kB` (`100.14 kB` gzip)** (`-37.2%` gzip). `npm run lint -- --ignore-pattern '.test-data/**'`, `npm run typecheck`, `npm run build`, and `design-accessibility` + `design-revamp` Playwright (`8 passed, 1 skipped` in `17.0s`) all passed.
+
+## 2026-12-22 · Slice 2.4.2 — Typed server & client game registry
+
+- Extracted [apps/server/src/game-registry.ts](../apps/server/src/game-registry.ts) (`gameAdapters: Record<GameId, GameAdapter>`, `botSeatName`, `registeredGameIds`) covering all 15 games' `botPrefix`, `create`, `validate`, `project`, and `deadlineSeconds`, replacing the 15-way ternaries in [apps/server/src/index.ts](../apps/server/src/index.ts). Added [apps/server/src/game-registry.test.ts](../apps/server/src/game-registry.test.ts).
+- Extracted [apps/web/src/game-registry.ts](../apps/web/src/game-registry.ts) centralizing lazy game renderers (`gameRenderers`) and lazy `/learn/*` & `/practice/*` route maps (`learningRoutes`, `resolveLearningRoute`), slimming [apps/web/src/main.tsx](../apps/web/src/main.tsx) by 55 net lines while preserving every preview/rollback flag.
+- **Verification:** `npm run lint -- --ignore-pattern '.test-data/**'`, `npm run typecheck`, `npm run build` (`index-5cifZL__.js` `315.03 kB` / `100.13 kB` gzip, `dist/index.js` `742.3kb`), `npm test -- --maxWorkers=2` (`94` files / `870` tests passed in `113.11s`), and Playwright `table.spec.ts` + `collector.spec.ts` (`9 passed` in `28.1s`).
