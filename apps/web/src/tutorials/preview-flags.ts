@@ -38,3 +38,5 @@ export const gildedBidTutorialEnabled = on(import.meta.env.VITE_GILDED_BID_TUTOR
 export const gildedBidPracticeEnabled = on(import.meta.env.VITE_GILDED_BID_PRACTICE);
 export const crownlandsTutorialEnabled = on(import.meta.env.VITE_CROWNLANDS_TUTORIAL);
 export const crownlandsPracticeEnabled = on(import.meta.env.VITE_CROWNLANDS_PRACTICE);
+export const telegraphTutorialEnabled = on(import.meta.env.VITE_TELEGRAPH_TUTORIAL);
+export const telegraphPracticeEnabled = on(import.meta.env.VITE_TELEGRAPH_PRACTICE);

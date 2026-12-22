@@ -61,8 +61,9 @@ import * as watchtower from '@opentaverns/watchtower';
 import * as inkRidge from '@opentaverns/ink-and-ridge';
 import * as gildedBid from '@opentaverns/gilded-bid';
 import * as crownlands from '@opentaverns/crownlands';
+import * as telegraph from '@opentaverns/telegraph';
 import { createGuildforgeReplayPreview, guildforgeReplaySeal, handleGuildforgeReplayPreview } from './guildforge-replay-preview';
-import {parseCipherAction,parseGuildAction,parseCollectorAction,parseLabyrinthAction,parseDeepvaultAction,parseWatchtowerAction,parseInkRidgeAction,parseGildedBidAction,parseCrownlandsAction} from './new-game-actions';
+import {parseCipherAction,parseGuildAction,parseCollectorAction,parseLabyrinthAction,parseDeepvaultAction,parseWatchtowerAction,parseInkRidgeAction,parseGildedBidAction,parseCrownlandsAction,parseTelegraphAction} from './new-game-actions';
 import * as night from '@opentaverns/night-transit';
 import { nextBotAction as nextNightBotAction } from '@opentaverns/night-transit/simulate';
 import { createScenario as createNightScenario, scenarioNames as nightScenarioNames } from '@opentaverns/night-transit/scenarios';
@@ -83,7 +84,7 @@ import { createScenario as createTidecallScenario, scenarioNames as tidecallScen
 
 const linkedNightHistorySeal=z.strictObject({opening:nightHistorySeal,terminal:z.literal(true).optional()});
 type Seat = { id: string; name: string; token?: string; connected: boolean; bot: boolean };
-type Room = { matchId: string; code: string; inviteUrl: string; gameId: GameId; cipherLocale?: cipher.Locale; cipherReplay?: z.infer<typeof cipherReplaySeal>; guildforgeReplay?: z.infer<typeof guildforgeReplaySeal>; nightHistory?: z.infer<typeof linkedNightHistorySeal>; partyLink?: PartyLink; host: string; hostOnly?: { id: string; name: string; token: string }; seats: Seat[]; spectators: Map<string, string>; game: Game | grid.Game | blackout.Game | tidecall.Game | werewolf.Game | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game | inkRidge.Game | gildedBid.Game | crownlands.Game | null; sockets: Map<string, Set<WebSocket>>; controllers: Map<string, WebSocket>; seenActions: Set<string>; created: number; seed: number; debugSeed: boolean; botTurn: string; botActionsThisTurn: number; botsRunning: boolean; deadlineAt: number | null; graceUsed: boolean; pacing: blackout.Pacing; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings; paused: boolean; resumeMs: number | null };
+type Room = { matchId: string; code: string; inviteUrl: string; gameId: GameId; cipherLocale?: cipher.Locale; cipherReplay?: z.infer<typeof cipherReplaySeal>; guildforgeReplay?: z.infer<typeof guildforgeReplaySeal>; nightHistory?: z.infer<typeof linkedNightHistorySeal>; partyLink?: PartyLink; host: string; hostOnly?: { id: string; name: string; token: string }; seats: Seat[]; spectators: Map<string, string>; game: Game | grid.Game | blackout.Game | tidecall.Game | werewolf.Game | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game | inkRidge.Game | gildedBid.Game | crownlands.Game | telegraph.Game | null; sockets: Map<string, Set<WebSocket>>; controllers: Map<string, WebSocket>; seenActions: Set<string>; created: number; seed: number; debugSeed: boolean; botTurn: string; botActionsThisTurn: number; botsRunning: boolean; deadlineAt: number | null; graceUsed: boolean; pacing: blackout.Pacing; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings; paused: boolean; resumeMs: number | null };
 type SavedRoom = Omit<Room, 'sockets' | 'controllers' | 'botsRunning' | 'spectators' | 'seenActions' | 'paused' | 'resumeMs'> & { spectators: [string, string][]; seenActions: string[]; savedAt: number };
 const rooms = new Map<string, Room>();
 const admittedPartyRooms = new WeakSet<Room>();
@@ -615,7 +616,7 @@ function inviteUrl(req: IncomingMessage, codeValue: string) {
   url.hash = '';
   return url.toString();
 }
-function roomView(room: Room, sessionToken: string): { matchId: string; partyId?: string; code: string; inviteUrl: string; gameId: string; cipherReplayAvailable?: true; guildforgeReplayAvailable?: true; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean }[]; game: View | grid.View | blackout.View | tidecall.View | werewolf.View | mosaic.View | wildways.View | clockwork.View | starloom.View | night.View | cipher.View | guild.View | collector.View | labyrinth.View | deepvault.View | watchtower.View | inkRidge.View | gildedBid.View | crownlands.View | null; deadlineAt: number | null; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings } {
+function roomView(room: Room, sessionToken: string): { matchId: string; partyId?: string; code: string; inviteUrl: string; gameId: string; cipherReplayAvailable?: true; guildforgeReplayAvailable?: true; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean }[]; game: View | grid.View | blackout.View | tidecall.View | werewolf.View | mosaic.View | wildways.View | clockwork.View | starloom.View | night.View | cipher.View | guild.View | collector.View | labyrinth.View | deepvault.View | watchtower.View | inkRidge.View | gildedBid.View | crownlands.View | telegraph.View | null; deadlineAt: number | null; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings } {
   if (rooms.get(room.code) !== room) throw Error('The host deleted this table.');
   const seat = viewer(room, sessionToken);
   const eliminated = room.gameId === 'saigon-grid' && (room.game as grid.Game | null)?.players.find(p => p.id === seat?.id)?.eliminated;
@@ -771,6 +772,12 @@ async function runBotTurns(room: Room) {
         const seat=room.seats.find(s=>s.id===g.active);if(!seat?.bot)return;
         const action=crownlands.nextBotAction(crownlands.project(g,seat.id));if(!action)return;
         room.game=crownlands.applyAction(g,seat.id,action);setDeadline(room);broadcast(room);await new Promise(resolve=>setTimeout(resolve,140));continue;
+      }
+      if (room.gameId === 'telegraph') {
+        const g=room.game as telegraph.Game;
+        const seat=room.seats.find(s=>s.id===g.active);if(!seat?.bot)return;
+        const action=telegraph.nextBotAction(telegraph.project(g,seat.id));if(!action)return;
+        room.game=telegraph.applyAction(g,seat.id,action);setDeadline(room);broadcast(room);await new Promise(resolve=>setTimeout(resolve,140));continue;
       }
       if (room.gameId === 'night-transit') {const g=room.game as night.Game,seat=room.seats.find(s=>s.id===g.active);if(!seat?.bot)return;const action=nextNightBotAction(night.project(g,seat.id),seat.id);if(!action)return;actor=seat.id;room.game=night.applyAction(g,actor,action);setDeadline(room);broadcast(room);await new Promise(resolve=>setTimeout(resolve,140));continue;}
       if (room.gameId === 'starloom') {
@@ -1202,6 +1209,11 @@ server.on('upgrade', (req, socket, head) => {
           const g=room.game as crownlands.Game;if(message.matchId!==room.matchId)throw Error('That action belongs to a previous match.');
           if(message.expectedRevision!==g.revision)throw Error('The realm moved on. Review the latest state.');
           room.game=crownlands.applyAction(g,seat.id,parseCrownlandsAction(message.action));setDeadline(room);
+        }
+        else if(room.gameId==='telegraph'){
+          const g=room.game as telegraph.Game;if(message.matchId!==room.matchId)throw Error('That action belongs to a previous match.');
+          if(message.expectedRevision!==g.revision)throw Error('The relay board moved on. Review the latest state.');
+          room.game=telegraph.applyAction(g,seat.id,parseTelegraphAction(message.action));setDeadline(room);
         }
         else if(room.gameId==='night-transit'){const g=room.game as night.Game;if(message.matchId!==room.matchId)throw Error('That action belongs to a previous match.');if(message.expectedRevision!==g.revision)throw Error('The pursuit changed. Review the latest state.');room.game=night.applyAction(g,seat.id,nightActionSchema.parse(message.action));if(room.game.revision!==g.revision)setDeadline(room);}
         else if(room.gameId==='starloom'){

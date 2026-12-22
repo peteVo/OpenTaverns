@@ -8,6 +8,7 @@ import { trackIds as watchTracks, type Action as WatchtowerAction } from '@opent
 import type { Action as InkRidgeAction } from '@opentaverns/ink-and-ridge';
 import type { Action as GildedBidAction } from '@opentaverns/gilded-bid';
 import { commandCards as crownCards, provinceIds as crownProvinces, type Action as CrownlandsAction } from '@opentaverns/crownlands';
+import type { Action as TelegraphAction } from '@opentaverns/telegraph';
 
 const revision=z.number().int().nonnegative();
 const card=z.enum(cardIds);
@@ -38,6 +39,10 @@ const watchtowerIntent=z.union([
 const inkRidgeIntent=z.object({type:z.literal('MARK'),revision,row:z.number().int().min(0).max(3),col:z.number().int().min(0).max(3)}).strict();
 const gildedBidIntent=z.object({type:z.literal('BID'),revision,amount:z.number().int().min(0).max(30)}).strict();
 const crownlandsIntent=z.object({type:z.literal('PLAY_COMMAND'),revision,card:z.enum(crownCards),province:z.enum(crownProvinces)}).strict();
+const telegraphIntent=z.union([
+  z.object({type:z.literal('SWAP'),revision,r1:z.number().int().min(0).max(3),c1:z.number().int().min(0).max(3),r2:z.number().int().min(0).max(3),c2:z.number().int().min(0).max(3)}).strict(),
+  z.object({type:z.literal('ROTATE'),revision,row:z.number().int().min(0).max(2),col:z.number().int().min(0).max(2)}).strict(),
+]);
 export const parseCipherAction=(raw:unknown):CipherAction=>cipherIntent.parse(raw);
 export const parseGuildAction=(raw:unknown):GuildAction=>guildIntent.parse(raw);
 export const parseCollectorAction=(raw:unknown):CollectorAction=>collectorIntent.parse(raw);
@@ -47,3 +52,4 @@ export const parseWatchtowerAction=(raw:unknown):WatchtowerAction=>watchtowerInt
 export const parseInkRidgeAction=(raw:unknown):InkRidgeAction=>inkRidgeIntent.parse(raw);
 export const parseGildedBidAction=(raw:unknown):GildedBidAction=>gildedBidIntent.parse(raw);
 export const parseCrownlandsAction=(raw:unknown):CrownlandsAction=>crownlandsIntent.parse(raw);
+export const parseTelegraphAction=(raw:unknown):TelegraphAction=>telegraphIntent.parse(raw);

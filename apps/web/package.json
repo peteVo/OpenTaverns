@@ -16,6 +16,7 @@
     "@opentaverns/ink-and-ridge": "*",
     "@opentaverns/gilded-bid": "*",
     "@opentaverns/crownlands": "*",
+    "@opentaverns/telegraph": "*",
     "@opentaverns/game-catalog": "*",
     "@opentaverns/hearthlands": "*",
     "@opentaverns/saigon-grid": "*",

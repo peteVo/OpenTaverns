@@ -57,6 +57,7 @@ export const catalogueGenres: Record<GameId, Record<SupportedLocale, string>> = 
   'ink-and-ridge': { en: 'Flip-and-write survey', de: 'Karten-Zeichenspiel', vi: 'Vẽ bản đồ đồng thời', fr: 'Jeu à cocher' },
   'gilded-bid': { en: 'Sealed-bid auction', de: 'Verdeckte Auktion', vi: 'Đấu giá kín', fr: 'Enchères secrètes' },
   crownlands: { en: 'Area-majority command', de: 'Mehrheiten & Befehle', vi: 'Chiến thuật đa số vùng', fr: 'Majorité et ordres' },
+  telegraph: { en: 'Signal grid patterns', de: 'Signalmuster auf dem Raster', vi: 'Ghép mẫu tín hiệu', fr: 'Motifs sur grille' },
   hearthlands: { en: 'Frontier strategy', de: 'Siedlungsstrategie', vi: 'Chiến thuật khai phá', fr: 'Stratégie de frontière' },
   'saigon-grid': { en: 'City & negotiation', de: 'Stadt und Verhandlung', vi: 'Đô thị và thương lượng', fr: 'Ville et négociation' },
   blackout: { en: 'Hidden-role crisis', de: 'Krise mit geheimen Rollen', vi: 'Khủng hoảng ẩn vai', fr: 'Crise à rôles cachés' },

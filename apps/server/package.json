@@ -31,6 +31,7 @@
     "@opentaverns/watchtower": "*",
     "@opentaverns/ink-and-ridge": "*",
     "@opentaverns/gilded-bid": "*",
-    "@opentaverns/crownlands": "*"
+    "@opentaverns/crownlands": "*",
+    "@opentaverns/telegraph": "*"
   }
 }

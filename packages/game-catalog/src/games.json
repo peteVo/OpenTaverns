@@ -17,5 +17,6 @@
   "watchtower": { "name": "Watchtower", "minPlayers": 1, "maxPlayers": 4, "pacing": false, "rematch": true, "botTakeover": true },
   "ink-and-ridge": { "name": "Ink & Ridge", "minPlayers": 1, "maxPlayers": 8, "pacing": false, "rematch": true, "botTakeover": true },
   "gilded-bid": { "name": "Gilded Bid", "minPlayers": 3, "maxPlayers": 5, "pacing": false, "rematch": true, "botTakeover": true },
-  "crownlands": { "name": "Crownlands", "minPlayers": 2, "maxPlayers": 5, "pacing": false, "rematch": true, "botTakeover": true }
+  "crownlands": { "name": "Crownlands", "minPlayers": 2, "maxPlayers": 5, "pacing": false, "rematch": true, "botTakeover": true },
+  "telegraph": { "name": "Telegraph", "minPlayers": 2, "maxPlayers": 6, "pacing": false, "rematch": true, "botTakeover": true }
 }
