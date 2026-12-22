@@ -3,6 +3,21 @@ import { archiveText } from '../archive-text';
 import { catalogueText } from '../catalogue-text';
 import { gameNightText } from '../game-night-text';
 import { lobbyText } from '../lobby-text';
+import { rulesByLanguage as hearthlandsRules } from '@opentaverns/hearthlands/rules';
+import { rulesByLanguage as saigonGridRules } from '@opentaverns/saigon-grid/rules';
+import { rulesByLanguage as blackoutRules } from '@opentaverns/blackout/rules';
+import { rulesByLanguage as tidecallRules } from '@opentaverns/tidecall/rules';
+import { rulesByLanguage as werewolfRules } from '@opentaverns/werewolf/rules';
+import { rulesByLanguage as mosaicRules } from '@opentaverns/mosaic/rules';
+import { rulesByLanguage as wildwaysRules } from '@opentaverns/wildways/rules';
+import { rulesByLanguage as nightTransitRules } from '@opentaverns/night-transit/rules';
+import { rulesByLanguage as starloomRules } from '@opentaverns/starloom/rules';
+import { rulesByLanguage as clockworkRules } from '@opentaverns/clockwork-couriers/rules';
+import { cipherText } from '../cipher-text';
+import { text as guildforgeText } from '../guildforge-text';
+import { collectorText } from '../collector-text';
+import { labyrinthText } from '../labyrinth-text';
+import { deepvaultText } from '../deepvault-text';
 import { localeRegistry, resolveLocale, supportedLocales } from './registry';
 
 const sortedKeys = (obj: Record<string, unknown>) => Object.keys(obj).sort();
@@ -24,6 +39,27 @@ describe('i18n locale registry & key parity', () => {
       const enKeys = sortedKeys(bundle.en as Record<string, unknown>);
       for (const code of supportedLocales) {
         expect(sortedKeys(bundle[code] as Record<string, unknown>)).toEqual(enKeys);
+      }
+    }
+  });
+
+  it('provides EN/DE/VI rulebook parity for all 15 games', () => {
+    const rulebooks = [
+      hearthlandsRules, saigonGridRules, blackoutRules, tidecallRules, werewolfRules,
+      mosaicRules, wildwaysRules, nightTransitRules, starloomRules, clockworkRules,
+    ];
+    for (const book of rulebooks) {
+      const enIds = book.en.sections.map(s => s.id);
+      for (const code of supportedLocales) {
+        expect(book[code].title.length).toBeGreaterThan(0);
+        expect(book[code].summary.length).toBeGreaterThan(0);
+        expect(book[code].quick.length).toBeGreaterThan(0);
+        expect(book[code].sections.map(s => s.id)).toEqual(enIds);
+      }
+    }
+    for (const textBundle of [cipherText, guildforgeText, collectorText, labyrinthText, deepvaultText]) {
+      for (const code of supportedLocales) {
+        expect(Object.keys(textBundle[code]).length).toBeGreaterThan(0);
       }
     }
   });

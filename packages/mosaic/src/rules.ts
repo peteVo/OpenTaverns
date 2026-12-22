@@ -1,13 +1,85 @@
-export const rules = { title: 'Mosaic', summary: 'Draft a pair of ceramic tiles. Compose one connected 5×5 work. After ten rounds, let the patterns speak.', quick: ['2–4 players take one turn each in ten rounds. Each turn adds two tiles.', 'Choose one of five public Palettes. You must use both tiles.', 'The first tile on an empty board can go anywhere. Every later tile must touch an existing tile along an edge.', 'Preview both cells in order, then Confirm. You may change or undo previews before confirmation.', 'Matching neighbors earn 2 points per pair. Maximal straight runs of 3/4/5 earn 3/6/10 extra points.', 'A filled 2×2 block with four different families earns 5 points. Overlapping squares count.', 'Two shared Gallery Commissions offer final bonuses. Each player can earn both.', 'Highest total wins; ties favor more rainbow squares, then more completed Commissions, then shared victory.'], sections: [
-  { id: 'overview', title: 'The composition', paragraphs: ['Mosaic is for 2–4 players. Each has a public 5×5 board. Ten turns put exactly twenty tiles on it, leaving five cells empty. There are no discards, penalties or special tile powers.'] },
-  { id: 'tiles', title: 'Five ceramic families', paragraphs: ['Tide, Fern, Ember, Ochre and Orchid are mechanically equal. Each has its own color, mark and surface pattern. A hundred uniquely identified tiles—twenty per family—are shuffled by the server. Future draws remain private.'] },
-  { id: 'market', title: 'Draft a Palette', paragraphs: ['Five public Palettes each show two tiles. Select one pair and place both tiles. Confirmation replaces that offer with a new pair while more turns remain; other offers stay available. The last turn does not refill the spent slot. You cannot take one tile and leave the other.'] },
-  { id: 'placement', title: 'Place, preview, confirm', paragraphs: ['Choose which tile goes first. On an empty board, any cell is legal. After that, a new tile must sit above, below, left or right of an existing tile. Diagonals do not connect. The second tile can connect to your newly staged first tile.', 'Tap a staged tile to edit it, Undo to remove the last preview, Reverse order to start with the other tile, or Cancel to clear the pair. These are local previews. Confirm sends one complete turn; after it succeeds the tiles cannot move. Opening Rules preserves your preview.'], example: 'First tile at row 3, column 3; second at row 3, column 4: connected. Second at row 4, column 4 on an otherwise empty board: not connected.' },
-  { id: 'connections', title: 'Matching connections', paragraphs: ['Every matching-family orthogonal pair earns two points. Each pair counts once. Three matching tiles in a row have two matching pairs, for four connection points. Diagonals never score connections.'] },
-  { id: 'runs', title: 'Straight runs', paragraphs: ['A maximal horizontal or vertical matching run of three earns 3 extra points; four earns 6; five earns 10. A five-tile run is one run, not a collection of shorter overlapping runs. A crossing horizontal and vertical run can both score.'] },
-  { id: 'rainbows', title: 'Rainbow squares', paragraphs: ['Each completely filled 2×2 square with four different families earns 5 points. There are sixteen possible square positions; overlapping qualifying squares count independently. A repeated family or empty cell makes that square ineligible.'] },
-  { id: 'commissions', title: 'Gallery Commissions', paragraphs: ['Two distinct public objectives are selected for the match. Every player may earn each once, at final scoring. Projected scores include objectives currently satisfied; a later tile can change your progress.', 'Ribbon (8): a matching straight run of at least four. Four Corners (10): all four corners filled with different families. Centerpiece (8): fill the center and its four edge neighbors with at least three families.', 'Bridge (10): one matching-family connected group reaches the left and right edges. Cascade (10): one matching group reaches top and bottom. Spectrum (8): at least four families with three or more tiles each. Paths must be orthogonal.'] },
-  { id: 'score', title: 'Scores and victory', paragraphs: ['Total equals matching connections + straight-run bonuses + rainbow squares + completed Commissions. During play it is labelled Projected. The score inspector highlights the contributing cells and explains each category.', 'Highest total wins. Equal totals compare number of rainbow squares, then number of completed Commissions. If still equal, those players share victory. No extra hidden bonus decides the result.'] },
-  { id: 'rounds', title: 'Ten rounds, rotating initiative', paragraphs: ['The first starting seat is chosen from the server seed. Play proceeds clockwise. Each new round starts one seat farther clockwise. Everyone drafts exactly once per round. The match finishes after every player has placed twenty tiles.'] },
-  { id: 'reconnect', title: 'Reconnect, timeouts and bots', paragraphs: ['Reconnect with the same browser cookie to restore your committed board, market and turn. A same-tab preview may also return locally; it has not reached the server until confirmed. Newer tabs control the same seat. Repeated requests cannot place tiles twice.', 'Relaxed gives five minutes per turn, Standard three and Fast one. A brief disconnect adds thirty seconds of grace once. Missing input at the deadline uses the first available Palette and first legal cells in stable order. The host may explicitly replace an Away seat with a bot that keeps its board and score.', 'Spectators can inspect every public board and score but cannot play or see future draws. Play Again preserves the table and seats, then resets boards, market, Commissions and match identity with a fresh production shuffle.'] }
-] };
+export const rules = {
+  title: 'Mosaic',
+  summary: 'Draft a pair of ceramic tiles. Compose one connected 5×5 work. After ten rounds, let the patterns speak.',
+  quick: [
+    '2–4 players take one turn each in ten rounds. Each turn adds two tiles.',
+    'Choose one of five public Palettes. You must use both tiles.',
+    'The first tile on an empty board can go anywhere. Every later tile must touch an existing tile along an edge.',
+    'Preview both cells in order, then Confirm. You may change or undo previews before confirmation.',
+    'Matching neighbors earn 2 points per pair. Maximal straight runs of 3/4/5 earn 3/6/10 extra points.',
+    'A filled 2×2 block with four different families earns 5 points. Overlapping squares count.',
+    'Two shared Gallery Commissions offer final bonuses. Each player can earn both.',
+    'Highest total wins; ties favor more rainbow squares, then more completed Commissions, then shared victory.',
+  ],
+  sections: [
+    { id: 'overview', title: 'The composition', paragraphs: ['Mosaic is for 2–4 players. Each has a public 5×5 board. Ten turns put exactly twenty tiles on it, leaving five cells empty. There are no discards, penalties or special tile powers.'] },
+    { id: 'tiles', title: 'Five ceramic families', paragraphs: ['Tide, Fern, Ember, Ochre and Orchid are mechanically equal. Each has its own color, mark and surface pattern. A hundred uniquely identified tiles—twenty per family—are shuffled by the server. Future draws remain private.'] },
+    { id: 'market', title: 'Draft a Palette', paragraphs: ['Five public Palettes each show two tiles. Select one pair and place both tiles. Confirmation replaces that offer with a new pair while more turns remain; other offers stay available. The last turn does not refill the spent slot. You cannot take one tile and leave the other.'] },
+    { id: 'placement', title: 'Place, preview, confirm', paragraphs: ['Choose which tile goes first. On an empty board, any cell is legal. After that, a new tile must sit above, below, left or right of an existing tile. Diagonals do not connect. The second tile can connect to your newly staged first tile.', 'Tap a staged tile to edit it, Undo to remove the last preview, Reverse order to start with the other tile, or Cancel to clear the pair. These are local previews. Confirm sends one complete turn; after it succeeds the tiles cannot move. Opening Rules preserves your preview.'], example: 'First tile at row 3, column 3; second at row 3, column 4: connected. Second at row 4, column 4 on an otherwise empty board: not connected.' },
+    { id: 'connections', title: 'Matching connections', paragraphs: ['Every matching-family orthogonal pair earns two points. Each pair counts once. Three matching tiles in a row have two matching pairs, for four connection points. Diagonals never score connections.'] },
+    { id: 'runs', title: 'Straight runs', paragraphs: ['A maximal horizontal or vertical matching run of three earns 3 extra points; four earns 6; five earns 10. A five-tile run is one run, not a collection of shorter overlapping runs. A crossing horizontal and vertical run can both score.'] },
+    { id: 'rainbows', title: 'Rainbow squares', paragraphs: ['Each completely filled 2×2 square with four different families earns 5 points. There are sixteen possible square positions; overlapping qualifying squares count independently. A repeated family or empty cell makes that square ineligible.'] },
+    { id: 'commissions', title: 'Gallery Commissions', paragraphs: ['Two distinct public objectives are selected for the match. Every player may earn each once, at final scoring. Projected scores include objectives currently satisfied; a later tile can change your progress.', 'Ribbon (8): a matching straight run of at least four. Four Corners (10): all four corners filled with different families. Centerpiece (8): fill the center and its four edge neighbors with at least three families.', 'Bridge (10): one matching-family connected group reaches the left and right edges. Cascade (10): one matching group reaches top and bottom. Spectrum (8): at least four families with three or more tiles each. Paths must be orthogonal.'] },
+    { id: 'score', title: 'Scores and victory', paragraphs: ['Total equals matching connections + straight-run bonuses + rainbow squares + completed Commissions. During play it is labelled Projected. The score inspector highlights the contributing cells and explains each category.', 'Highest total wins. Equal totals compare number of rainbow squares, then number of completed Commissions. If still equal, those players share victory. No extra hidden bonus decides the result.'] },
+    { id: 'rounds', title: 'Ten rounds, rotating initiative', paragraphs: ['The first starting seat is chosen from the server seed. Play proceeds clockwise. Each new round starts one seat farther clockwise. Everyone drafts exactly once per round. The match finishes after every player has placed twenty tiles.'] },
+    { id: 'reconnect', title: 'Reconnect, timeouts and bots', paragraphs: ['Reconnect with the same browser cookie to restore your committed board, market and turn. A same-tab preview may also return locally; it has not reached the server until confirmed. Newer tabs control the same seat. Repeated requests cannot place tiles twice.', 'Relaxed gives five minutes per turn, Standard three and Fast one. A brief disconnect adds thirty seconds of grace once. Missing input at the deadline uses the first available Palette and first legal cells in stable order. The host may explicitly replace an Away seat with a bot that keeps its board and score.', 'Spectators can inspect every public board and score but cannot play or see future draws. Play Again preserves the table and seats, then resets boards, market, Commissions and match identity with a fresh production shuffle.'] },
+  ],
+};
+
+const de = {
+  title: 'Mosaic',
+  summary: 'Wähle ein Keramik-Paar. Gestalte ein verbundenes 5×5-Werk. Nach zehn Runden zählen die Muster.',
+  quick: [
+    '2–4 Personen spielen zehn Runden mit je einem Zug. Jeder Zug legt zwei Steine.',
+    'Wähle eine von fünf offenen Paletten. Beide Steine müssen gelegt werden.',
+    'Der erste Stein auf leerem Brett passt überall. Jeder weitere muss eine Kante berühren.',
+    'Prüfe beide Felder als Vorschau und bestätige. Vorher darfst du umsetzen oder rückgängig machen.',
+    'Gleiche Nachbarn geben 2 Punkte je Paar. Gerade Reihen aus 3/4/5 geben 3/6/10 Zusatzpunkte.',
+    'Ein volles 2×2-Quadrat aus vier verschiedenen Familien gibt 5 Punkte. Überlappungen zählen.',
+    'Zwei gemeinsame Galerie-Aufträge bringen Endboni für alle, die sie erfüllen.',
+    'Höchste Summe gewinnt; bei Gleichstand zählen Regenbogenquadrate, dann Aufträge, dann geteilter Sieg.',
+  ],
+  sections: [
+    { id: 'overview', title: 'Die Komposition', paragraphs: ['Mosaic ist für 2–4 Personen mit eigenem öffentlichem 5×5-Brett. Zehn Runden legen zwanzig Steine und lassen fünf Felder frei. Es gibt weder Abwurf noch Strafen.'] },
+    { id: 'tiles', title: 'Fünf Keramikfamilien', paragraphs: ['Flut, Farn, Glut, Ocker und Orchidee sind spielerisch gleichwertig und haben jeweils eigene Farbe, Marke und Struktur. Hundert Steine – zwanzig pro Familie – werden verdeckt gemischt.'] },
+    { id: 'market', title: 'Eine Palette wählen', paragraphs: ['Fünf offene Paletten zeigen je zwei Steine. Nimm ein Paar und platziere beide. Nach Bestätigung füllt sich dieser Platz neu, solange noch Züge ausstehen. Ein einzelner Stein darf nicht bleiben.'] },
+    { id: 'placement', title: 'Legen, Vorschau, Bestätigen', paragraphs: ['Wähle zuerst den Startstein. Auf leerem Feld ist jeder Platz gültig; danach zählt nur waagerechte oder senkrechte Nachbarschaft. Der zweite Stein darf an den gerade vorgemerkten ersten anschließen.', 'Vor dem Bestätigen kannst du Steine umstellen, rückgängig machen, die Reihenfolge tauschen oder abbrechen. Erst Bestätigen sendet den kompletten Zug.'], example: 'Erster Stein (3,3), zweiter (3,4): verbunden. Zweiter (4,4) auf sonst leerem Feld: nicht verbunden.' },
+    { id: 'connections', title: 'Passende Verbindungen', paragraphs: ['Jedes benachbarte Paar gleicher Familie bringt 2 Punkte. Drei gleiche in einer Reihe bilden zwei Paare (4 Punkte). Diagonalen zählen nie.'] },
+    { id: 'runs', title: 'Gerade Reihen', paragraphs: ['Eine maximale gerade Reihe aus drei gleichen Steinen bringt 3 Bonus, vier bringen 6, fünf bringen 10. Eine Fünferreihe zählt einmal, nicht zusätzlich als kürzere Reihen.'] },
+    { id: 'rainbows', title: 'Regenbogenquadrate', paragraphs: ['Jedes gefüllte 2×2-Quadrat aus vier verschiedenen Familien bringt 5 Punkte. Überlappende Quadrate zählen unabhängig.'] },
+    { id: 'commissions', title: 'Galerie-Aufträge', paragraphs: ['Zwei öffentliche Aufträge gelten für alle bei der Schlusswertung. Vorläufige Werte zeigen den aktuellen Stand.', 'Band (8): gerade Reihe aus mindestens vier Gleichen. Vier Ecken (10): alle Ecken mit verschiedenen Familien. Mittelpunkt (8): Mitte plus vier Kantenfelder mit mindestens drei Familien.', 'Brücke (10): eine gleichfarbige Gruppe verbindet links und rechts. Kaskade (10): oben und unten. Spektrum (8): vier Familien mit je mindestens drei Steinen.'] },
+    { id: 'score', title: 'Wertung und Sieg', paragraphs: ['Die Summe besteht aus Verbindungen, Reihen, Regenbogenquadraten und Aufträgen. Der Punktespiegel markiert beitragende Felder.', 'Höchste Summe gewinnt. Tie-Breaker sind Regenbogenquadrate, dann Aufträge, dann geteilter Sieg.'] },
+    { id: 'rounds', title: 'Zehn Runden, wechselnder Start', paragraphs: ['Der erste Startplatz wird ausgelost und rückt jede Runde im Uhrzeigersinn weiter. Alle ziehen einmal pro Runde.'] },
+    { id: 'reconnect', title: 'Verbindung, Zeitlimits und Bots', paragraphs: ['Lade neu, um deinen bestätigten Stand wiederherzustellen. Neuere Tabs übernehmen die Steuerung. Doppelte Anfragen legen keine Steine doppelt.', 'Locker erlaubt 5 Minuten, Standard 3, Schnell 1. Ein Abbruch erhält einmalig 30 Sekunden Gnadenfrist. Abwesende können per Bot weitergeführt werden.'] },
+  ],
+};
+
+const vi = {
+  title: 'Mosaic',
+  summary: 'Chọn một cặp gạch gốm. Ghép thành tác phẩm 5×5 liền mạch. Sau mười vòng, để hoa văn lên tiếng.',
+  quick: [
+    '2–4 người đi mỗi người một lượt trong mười vòng. Mỗi lượt đặt hai viên.',
+    'Chọn một trong năm Khay công khai. Bắt buộc dùng cả hai viên.',
+    'Viên đầu tiên trên bảng trống đặt đâu cũng được. Các viên sau phải chạm cạnh viên đã có.',
+    'Xem trước vị trí theo thứ tự rồi Xác nhận. Có thể đổi hoặc hoàn tác trước khi xác nhận.',
+    'Cặp kề nhau cùng loại được 2 điểm. Chuỗi thẳng tối đa 3/4/5 cộng thêm 3/6/10 điểm.',
+    'Khối 2×2 đủ bốn loại khác nhau được 5 điểm. Các khối chồng lấn vẫn tính riêng.',
+    'Hai Đặt hàng Phòng tranh chung thưởng cuối ván cho mọi người đạt được.',
+    'Cao điểm nhất thắng; hòa thì so số khối cầu vồng, rồi số Đặt hàng hoàn thành, sau đó đồng chiến thắng.',
+  ],
+  sections: [
+    { id: 'overview', title: 'Bố cục tác phẩm', paragraphs: ['Mosaic dành cho 2–4 người, mỗi người một bảng 5×5 công khai. Mười vòng đặt đúng 20 viên, chừa lại 5 ô trống. Không có bỏ bài hay điểm phạt.'] },
+    { id: 'tiles', title: 'Năm dòng gốm', paragraphs: ['Sóng, Dương xỉ, Than hồng, Đất vàng và Phong lan ngang sức nhau, có màu, ký hiệu và họa tiết riêng. Bộ 100 viên (20 mỗi loại) được xáo kín trên máy chủ.'] },
+    { id: 'market', title: 'Chọn Khay gạch', paragraphs: ['Năm Khay công khai mỗi khay có hai viên. Chọn một cặp và đặt cả hai. Xác nhận xong khay đó được bổ sung cặp mới nếu còn lượt. Không được lấy lẻ một viên.'] },
+    { id: 'placement', title: 'Đặt, xem trước, xác nhận', paragraphs: ['Chọn viên đặt trước. Trên bảng trống, ô nào cũng hợp lệ; sau đó phải kề ngang hoặc dọc. Viên thứ hai có thể nối vào viên thứ nhất đang xem trước.', 'Chạm để sửa, Hoàn tác, Đổi thứ tự hoặc Hủy trước khi Xác nhận. Mở Luật chơi không làm mất bản xem trước.'], example: 'Viên đầu (3,3), viên sau (3,4): hợp lệ. Viên sau (4,4) trên bảng trống: không hợp lệ.' },
+    { id: 'connections', title: 'Cặp nối cùng loại', paragraphs: ['Mỗi cặp kề cạnh cùng loại được 2 điểm. Ba viên thẳng hàng có hai cặp (4 điểm). Đường chéo không tính điểm.'] },
+    { id: 'runs', title: 'Chuỗi thẳng', paragraphs: ['Chuỗi ngang hoặc dọc dài nhất gồm 3 viên cùng loại cộng 3, 4 cộng 6, 5 cộng 10. Chuỗi năm chỉ tính một lần, không tách thành chuỗi ngắn hơn.'] },
+    { id: 'rainbows', title: 'Ô vuông cầu vồng', paragraphs: ['Mỗi khối 2×2 điền đủ 4 dòng gốm khác nhau được 5 điểm. Các khối chồng nhau đều tính riêng.'] },
+    { id: 'commissions', title: 'Đặt hàng Phòng tranh', paragraphs: ['Hai mục tiêu công khai áp dụng cho mọi người khi chốt điểm. Điểm dự kiến hiển thị trạng thái hiện tại.', 'Dải băng (8): chuỗi thẳng từ 4 viên cùng loại. Bốn góc (10): bốn góc đều có 4 loại khác nhau. Tâm điểm (8): ô giữa và bốn cạnh kề có ít nhất 3 loại.', 'Cầu nối (10): một cụm cùng loại chạm cạnh trái và phải. Thác đổ (10): chạm trên và dưới. Quang phổ (8): ít nhất 4 loại mỗi loại từ 3 viên trở lên.'] },
+    { id: 'score', title: 'Tính điểm và chiến thắng', paragraphs: ['Tổng điểm gồm cặp nối + chuỗi thẳng + cầu vồng + Đặt hàng. Trình xem điểm làm nổi bật từng ô đóng góp.', 'Tổng cao nhất thắng. Hòa so cầu vồng, rồi Đặt hàng, rồi chia sẻ chiến thắng.'] },
+    { id: 'rounds', title: 'Mười vòng, đổi người đi trước', paragraphs: ['Ghế mở màn chọn ngẫu nhiên và xoay theo chiều kim đồng hồ mỗi vòng. Mọi người đi đúng một lượt mỗi vòng.'] },
+    { id: 'reconnect', title: 'Kết nối lại, hết giờ và máy', paragraphs: ['Tải lại để khôi phục bảng đã xác nhận. Tab mới nhất nắm ghế. Gửi trùng không thể đặt gạch hai lần.', 'Chậm rãi 5 phút, Tiêu chuẩn 3, Nhanh 1. Mất mạng được gia hạn 30 giây một lần. Ghế vắng mặt có thể nhờ máy chơi thay.'] },
+  ],
+};
+
+export const rulesByLanguage = { en: rules, de, vi };

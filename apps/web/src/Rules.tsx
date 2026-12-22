@@ -7,7 +7,6 @@ export type RulesLocale = 'en' | 'de' | 'vi';
 type Section = { id: string; title: string; paragraphs: readonly string[]; example?: string };
 export type RulesData = { title: string; summary: string; quick: readonly string[]; sections: readonly Section[] };
 
-const englishOnlyGames = new Set<GameId>(['hearthlands', 'saigon-grid', 'blackout', 'tidecall', 'werewolf', 'mosaic']);
 const rulesCache = new Map<string, RulesData>();
 
 const labels: Record<RulesLocale, { eyebrow: string; close: string; nav: string; quick: string; back: string; rules: string; details: string; loading: string }> = {
@@ -23,12 +22,12 @@ async function loadRules(gameId: RulesGame, locale: RulesLocale): Promise<RulesD
 
   let loaded: RulesData;
   switch (gameId) {
-    case 'hearthlands': loaded = (await import('@opentaverns/hearthlands/rules')).rules; break;
-    case 'saigon-grid': loaded = (await import('@opentaverns/saigon-grid/rules')).rules; break;
-    case 'blackout': loaded = (await import('@opentaverns/blackout/rules')).rules; break;
-    case 'tidecall': loaded = (await import('@opentaverns/tidecall/rules')).rules; break;
-    case 'werewolf': loaded = (await import('@opentaverns/werewolf/rules')).rules; break;
-    case 'mosaic': loaded = (await import('@opentaverns/mosaic/rules')).rules; break;
+    case 'hearthlands': loaded = (await import('@opentaverns/hearthlands/rules')).rulesByLanguage[locale]; break;
+    case 'saigon-grid': loaded = (await import('@opentaverns/saigon-grid/rules')).rulesByLanguage[locale]; break;
+    case 'blackout': loaded = (await import('@opentaverns/blackout/rules')).rulesByLanguage[locale]; break;
+    case 'tidecall': loaded = (await import('@opentaverns/tidecall/rules')).rulesByLanguage[locale]; break;
+    case 'werewolf': loaded = (await import('@opentaverns/werewolf/rules')).rulesByLanguage[locale]; break;
+    case 'mosaic': loaded = (await import('@opentaverns/mosaic/rules')).rulesByLanguage[locale]; break;
     case 'wildways': loaded = (await import('@opentaverns/wildways/rules')).rulesByLanguage[locale]; break;
     case 'night-transit': loaded = (await import('@opentaverns/night-transit/rules')).rulesByLanguage[locale]; break;
     case 'starloom': loaded = (await import('@opentaverns/starloom/rules')).rulesByLanguage[locale]; break;
@@ -72,7 +71,7 @@ export function RulesSheet({ gameId, section, onClose, locale = 'en' }: { gameId
   const ref = useRef<HTMLDialogElement>(null);
   const [current, setCurrent] = useState(section || 'top');
   const [rules, setRules] = useState<RulesData | null>(() => rulesCache.get(`${gameId}:${locale}`) ?? null);
-  const rulesLanguage = englishOnlyGames.has(gameId) ? 'en' : locale;
+  const rulesLanguage = locale;
   const text = labels[locale];
   const dialogTitle = rules?.title ?? gameCatalog[gameId].name;
 
