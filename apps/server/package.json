@@ -29,6 +29,7 @@
     "@opentaverns/labyrinth": "*",
     "@opentaverns/deepvault": "*",
     "@opentaverns/watchtower": "*",
-    "@opentaverns/ink-and-ridge": "*"
+    "@opentaverns/ink-and-ridge": "*",
+    "@opentaverns/gilded-bid": "*"
   }
 }

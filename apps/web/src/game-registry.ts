@@ -11,6 +11,8 @@ import {
   collectorTutorialEnabled,
   deepvaultPracticeEnabled,
   deepvaultTutorialEnabled,
+  gildedBidPracticeEnabled,
+  gildedBidTutorialEnabled,
   watchtowerPracticeEnabled,
   watchtowerTutorialEnabled,
   guildforgePracticeEnabled,
@@ -56,6 +58,7 @@ export const gameRenderers = {
   deepvault: lazy(() => import('./Deepvault')),
   watchtower: lazy(() => import('./Watchtower')),
   'ink-and-ridge': lazy(() => import('./InkAndRidge')),
+  'gilded-bid': lazy(() => import('./GildedBid')),
 };
 
 export const learningRoutes: Record<string, ComponentType<LessonProps> | null> = {
@@ -92,6 +95,8 @@ export const learningRoutes: Record<string, ComponentType<LessonProps> | null> =
   '/practice/watchtower': watchtowerPracticeEnabled ? lazy(() => import('./tutorials/WatchtowerPractice').then(m => ({ default: m.WatchtowerPractice }))) : null,
   '/learn/ink-and-ridge': inkAndRidgeTutorialEnabled ? lazy(() => import('./tutorials/InkAndRidgePractice').then(m => ({ default: m.InkAndRidgeTutorial }))) : null,
   '/practice/ink-and-ridge': inkAndRidgePracticeEnabled ? lazy(() => import('./tutorials/InkAndRidgePractice').then(m => ({ default: m.InkAndRidgePractice }))) : null,
+  '/learn/gilded-bid': gildedBidTutorialEnabled ? lazy(() => import('./tutorials/GildedBidPractice').then(m => ({ default: m.GildedBidTutorial }))) : null,
+  '/practice/gilded-bid': gildedBidPracticeEnabled ? lazy(() => import('./tutorials/GildedBidPractice').then(m => ({ default: m.GildedBidPractice }))) : null,
 };
 
 export function resolveLearningRoute(pathname: string): ComponentType<LessonProps> | null {

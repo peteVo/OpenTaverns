@@ -16,11 +16,12 @@ import * as labyrinth from '@opentaverns/labyrinth';
 import * as deepvault from '@opentaverns/deepvault';
 import * as watchtower from '@opentaverns/watchtower';
 import * as inkRidge from '@opentaverns/ink-and-ridge';
+import * as gildedBid from '@opentaverns/gilded-bid';
 
 export type AnyGame =
   | HearthlandsGame | grid.Game | blackout.Game | tidecall.Game | werewolf.Game
   | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game
-  | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game | inkRidge.Game;
+  | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game | inkRidge.Game | gildedBid.Game;
 
 export type AdapterSeat = { id: string; name: string };
 export type CreateContext = {
@@ -180,6 +181,13 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
     create: c => inkRidge.createGame(seatsOnly(c.seats), c.seed),
     validate: g => inkRidge.validateGame(g as inkRidge.Game),
     project: (g, v) => inkRidge.project(g as inkRidge.Game, v),
+    deadlineSeconds: () => null,
+  },
+  'gilded-bid': {
+    botPrefix: 'Patron',
+    create: c => gildedBid.createGame(seatsOnly(c.seats), c.seed),
+    validate: g => gildedBid.validateGame(g as gildedBid.Game),
+    project: (g, v) => gildedBid.project(g as gildedBid.Game, v),
     deadlineSeconds: () => null,
   },
 };

@@ -55,6 +55,7 @@ export const catalogueGenres: Record<GameId, Record<SupportedLocale, string>> = 
   deepvault: { en: 'Push-your-luck delving', de: 'Risiko-Expedition', vi: 'Thám hiểm mạo hiểm', fr: 'Stop ou encore souterrain' },
   watchtower: { en: 'Co-op crisis defense', de: 'Kooperative Verteidigung', vi: 'Phòng thủ phối hợp', fr: 'Défense coopérative' },
   'ink-and-ridge': { en: 'Flip-and-write survey', de: 'Karten-Zeichenspiel', vi: 'Vẽ bản đồ đồng thời', fr: 'Jeu à cocher' },
+  'gilded-bid': { en: 'Sealed-bid auction', de: 'Verdeckte Auktion', vi: 'Đấu giá kín', fr: 'Enchères secrètes' },
   hearthlands: { en: 'Frontier strategy', de: 'Siedlungsstrategie', vi: 'Chiến thuật khai phá', fr: 'Stratégie de frontière' },
   'saigon-grid': { en: 'City & negotiation', de: 'Stadt und Verhandlung', vi: 'Đô thị và thương lượng', fr: 'Ville et négociation' },
   blackout: { en: 'Hidden-role crisis', de: 'Krise mit geheimen Rollen', vi: 'Khủng hoảng ẩn vai', fr: 'Crise à rôles cachés' },

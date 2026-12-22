@@ -6,6 +6,7 @@ import type { Action as LabyrinthAction } from '@opentaverns/labyrinth';
 import type { Action as DeepvaultAction } from '@opentaverns/deepvault';
 import { trackIds as watchTracks, type Action as WatchtowerAction } from '@opentaverns/watchtower';
 import type { Action as InkRidgeAction } from '@opentaverns/ink-and-ridge';
+import type { Action as GildedBidAction } from '@opentaverns/gilded-bid';
 
 const revision=z.number().int().nonnegative();
 const card=z.enum(cardIds);
@@ -34,6 +35,7 @@ const watchtowerIntent=z.union([
   z.object({type:z.literal('REST'),revision}).strict(),
 ]);
 const inkRidgeIntent=z.object({type:z.literal('MARK'),revision,row:z.number().int().min(0).max(3),col:z.number().int().min(0).max(3)}).strict();
+const gildedBidIntent=z.object({type:z.literal('BID'),revision,amount:z.number().int().min(0).max(30)}).strict();
 export const parseCipherAction=(raw:unknown):CipherAction=>cipherIntent.parse(raw);
 export const parseGuildAction=(raw:unknown):GuildAction=>guildIntent.parse(raw);
 export const parseCollectorAction=(raw:unknown):CollectorAction=>collectorIntent.parse(raw);
@@ -41,3 +43,4 @@ export const parseLabyrinthAction=(raw:unknown):LabyrinthAction=>labyrinthIntent
 export const parseDeepvaultAction=(raw:unknown):DeepvaultAction=>deepvaultIntent.parse(raw);
 export const parseWatchtowerAction=(raw:unknown):WatchtowerAction=>watchtowerIntent.parse(raw);
 export const parseInkRidgeAction=(raw:unknown):InkRidgeAction=>inkRidgeIntent.parse(raw);
+export const parseGildedBidAction=(raw:unknown):GildedBidAction=>gildedBidIntent.parse(raw);
