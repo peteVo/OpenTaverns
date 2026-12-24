@@ -19,13 +19,20 @@ import * as inkRidge from '@opentaverns/ink-and-ridge';
 import * as gildedBid from '@opentaverns/gilded-bid';
 import * as crownlands from '@opentaverns/crownlands';
 import * as telegraph from '@opentaverns/telegraph';
+import { parseCollectorAction, parseCrownlandsAction, parseDeepvaultAction, parseGildedBidAction, parseInkRidgeAction, parseLabyrinthAction, parseTelegraphAction, parseWatchtowerAction } from './new-game-actions';
 
 export type AnyGame =
   | HearthlandsGame | grid.Game | blackout.Game | tidecall.Game | werewolf.Game
   | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game
   | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game | inkRidge.Game | gildedBid.Game | crownlands.Game | telegraph.Game;
 
+export type AnyView =
+  | ReturnType<typeof projectHearthlands> | grid.View | blackout.View | tidecall.View | werewolf.View
+  | mosaic.View | wildways.View | clockwork.View | starloom.View | night.View
+  | cipher.View | guild.View | collector.View | labyrinth.View | deepvault.View | watchtower.View | inkRidge.View | gildedBid.View | crownlands.View | telegraph.View;
+
 export type AdapterSeat = { id: string; name: string };
+export type BotSeat = { id: string; bot: boolean };
 export type CreateContext = {
   seats: AdapterSeat[];
   seed: number;
@@ -40,9 +47,18 @@ export type GameAdapter = {
   botPrefix: string;
   create: (ctx: CreateContext) => AnyGame;
   validate: (game: AnyGame) => void;
-  project: (game: AnyGame, viewerId: string | null) => unknown;
+  project: (game: AnyGame, viewerId: string | null) => AnyView;
   deadlineSeconds: (game: AnyGame, pacing: blackout.Pacing) => number | null;
+  apply?: (game: AnyGame, actorId: string, rawAction: unknown, expectedRevision: number | undefined) => AnyGame;
+  botStep?: (game: AnyGame, seats: readonly BotSeat[]) => { game: AnyGame; delayMs: number } | null;
 };
+
+function assertExactRevision(expected: number | undefined, current: number, msg: string) {
+  if (expected !== current) throw Error(msg);
+}
+function assertStepRevision(expected: number | undefined, stepRev: number, current: number, msg: string) {
+  if (expected === undefined || expected < stepRev || expected > current) throw Error(msg);
+}
 
 const blackoutPhaseSeconds: Record<blackout.Pacing, number[]> = {
   RELAXED: [240, 240, 480, 240, 180, 180, 120, 180],
@@ -156,6 +172,18 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
     validate: g => collector.validateGame(g as collector.Game),
     project: (g, v) => collector.project(g as collector.Game, v),
     deadlineSeconds: () => null,
+    apply: (g, actorId, raw, rev) => {
+      const state = g as collector.Game;
+      assertExactRevision(rev, state.revision, 'The gallery changed. Review the latest state.');
+      return collector.applyAction(state, actorId, parseCollectorAction(raw));
+    },
+    botStep: (g, seats) => {
+      const state = g as collector.Game;
+      const seat = seats.find(s => s.id === state.active);
+      if (!seat?.bot) return null;
+      const action = collector.nextBotAction(collector.project(state, seat.id));
+      return action ? { game: collector.applyAction(state, seat.id, action), delayMs: 120 } : null;
+    },
   },
   labyrinth: {
     botPrefix: 'Pathfinder',
@@ -163,6 +191,18 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
     validate: g => labyrinth.validateGame(g as labyrinth.Game),
     project: (g, v) => labyrinth.project(g as labyrinth.Game, v),
     deadlineSeconds: () => null,
+    apply: (g, actorId, raw, rev) => {
+      const state = g as labyrinth.Game;
+      assertExactRevision(rev, state.revision, 'The labyrinth shifted. Review the latest state.');
+      return labyrinth.applyAction(state, actorId, parseLabyrinthAction(raw));
+    },
+    botStep: (g, seats) => {
+      const state = g as labyrinth.Game;
+      const seat = seats.find(s => s.id === state.active);
+      if (!seat?.bot) return null;
+      const action = labyrinth.nextBotAction(labyrinth.project(state, seat.id));
+      return action ? { game: labyrinth.applyAction(state, seat.id, action), delayMs: 120 } : null;
+    },
   },
   deepvault: {
     botPrefix: 'Delver',
@@ -170,6 +210,18 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
     validate: g => deepvault.validateGame(g as deepvault.Game),
     project: (g, v) => deepvault.project(g as deepvault.Game, v),
     deadlineSeconds: () => null,
+    apply: (g, actorId, raw, rev) => {
+      const state = g as deepvault.Game;
+      assertStepRevision(rev, state.stepRevision, state.revision, 'The expedition moved on. Review the latest state.');
+      return deepvault.applyAction(state, actorId, parseDeepvaultAction(raw));
+    },
+    botStep: (g, seats) => {
+      const state = g as deepvault.Game;
+      const bot = seats.find(s => s.bot && state.players.some(p => p.id === s.id && p.inCave && p.pending === null));
+      if (!bot) return null;
+      const action = deepvault.nextBotAction(deepvault.project(state, bot.id));
+      return action ? { game: deepvault.applyAction(state, bot.id, action), delayMs: 120 } : null;
+    },
   },
   watchtower: {
     botPrefix: 'Warden',
@@ -177,6 +229,18 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
     validate: g => watchtower.validateGame(g as watchtower.Game),
     project: (g, v) => watchtower.project(g as watchtower.Game, v),
     deadlineSeconds: () => null,
+    apply: (g, actorId, raw, rev) => {
+      const state = g as watchtower.Game;
+      assertExactRevision(rev, state.revision, 'The watch changed. Review the latest state.');
+      return watchtower.applyAction(state, actorId, parseWatchtowerAction(raw));
+    },
+    botStep: (g, seats) => {
+      const state = g as watchtower.Game;
+      const seat = seats.find(s => s.id === state.active);
+      if (!seat?.bot) return null;
+      const action = watchtower.nextBotAction(watchtower.project(state, seat.id));
+      return action ? { game: watchtower.applyAction(state, seat.id, action), delayMs: 120 } : null;
+    },
   },
   'ink-and-ridge': {
     botPrefix: 'Surveyor',
@@ -184,6 +248,18 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
     validate: g => inkRidge.validateGame(g as inkRidge.Game),
     project: (g, v) => inkRidge.project(g as inkRidge.Game, v),
     deadlineSeconds: () => null,
+    apply: (g, actorId, raw, rev) => {
+      const state = g as inkRidge.Game;
+      assertStepRevision(rev, state.stepRevision, state.revision, 'The survey round moved on. Review the latest state.');
+      return inkRidge.applyAction(state, actorId, parseInkRidgeAction(raw));
+    },
+    botStep: (g, seats) => {
+      const state = g as inkRidge.Game;
+      const bot = seats.find(s => s.bot && state.players.some(p => p.id === s.id && p.pending === null));
+      if (!bot) return null;
+      const action = inkRidge.nextBotAction(inkRidge.project(state, bot.id));
+      return action ? { game: inkRidge.applyAction(state, bot.id, action), delayMs: 120 } : null;
+    },
   },
   'gilded-bid': {
     botPrefix: 'Patron',
@@ -191,6 +267,18 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
     validate: g => gildedBid.validateGame(g as gildedBid.Game),
     project: (g, v) => gildedBid.project(g as gildedBid.Game, v),
     deadlineSeconds: () => null,
+    apply: (g, actorId, raw, rev) => {
+      const state = g as gildedBid.Game;
+      assertStepRevision(rev, state.stepRevision, state.revision, 'The auction moved on. Review the latest state.');
+      return gildedBid.applyAction(state, actorId, parseGildedBidAction(raw));
+    },
+    botStep: (g, seats) => {
+      const state = g as gildedBid.Game;
+      const bot = seats.find(s => s.bot && state.players.some(p => p.id === s.id && p.pendingBid === null));
+      if (!bot) return null;
+      const action = gildedBid.nextBotAction(gildedBid.project(state, bot.id));
+      return action ? { game: gildedBid.applyAction(state, bot.id, action), delayMs: 120 } : null;
+    },
   },
   crownlands: {
     botPrefix: 'Ruler',
@@ -198,6 +286,18 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
     validate: g => crownlands.validateGame(g as crownlands.Game),
     project: (g, v) => crownlands.project(g as crownlands.Game, v),
     deadlineSeconds: () => null,
+    apply: (g, actorId, raw, rev) => {
+      const state = g as crownlands.Game;
+      assertExactRevision(rev, state.revision, 'The realm moved on. Review the latest state.');
+      return crownlands.applyAction(state, actorId, parseCrownlandsAction(raw));
+    },
+    botStep: (g, seats) => {
+      const state = g as crownlands.Game;
+      const seat = seats.find(s => s.id === state.active);
+      if (!seat?.bot) return null;
+      const action = crownlands.nextBotAction(crownlands.project(state, seat.id));
+      return action ? { game: crownlands.applyAction(state, seat.id, action), delayMs: 140 } : null;
+    },
   },
   telegraph: {
     botPrefix: 'Operator',
@@ -205,6 +305,18 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
     validate: g => telegraph.validateGame(g as telegraph.Game),
     project: (g, v) => telegraph.project(g as telegraph.Game, v),
     deadlineSeconds: () => null,
+    apply: (g, actorId, raw, rev) => {
+      const state = g as telegraph.Game;
+      assertExactRevision(rev, state.revision, 'The relay board moved on. Review the latest state.');
+      return telegraph.applyAction(state, actorId, parseTelegraphAction(raw));
+    },
+    botStep: (g, seats) => {
+      const state = g as telegraph.Game;
+      const seat = seats.find(s => s.id === state.active);
+      if (!seat?.bot) return null;
+      const action = telegraph.nextBotAction(telegraph.project(state, seat.id));
+      return action ? { game: telegraph.applyAction(state, seat.id, action), delayMs: 140 } : null;
+    },
   },
 };
 

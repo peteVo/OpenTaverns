@@ -884,6 +884,14 @@ The read-only Luna review identified existing browser fixtures and untested inte
 - **Model-policy note:** Under Antigravity's `invoke_subagent` schema (`inherit | flash_lite | flash | pro`), `Gemini Hydrogen High` cannot be explicitly enforced, so all implementation and verification were executed directly without subagent delegation.
 - **Still honestly open (owner/external/traffic gates):** `2.0.1` (physical phone/tablet touch, Safari/Firefox/Edge, manual VoiceOver/TalkBack/NVDA, real PWA install/update lifecycle, human playtesting/balance, cold `data/` restore, optional Tailscale Serve, Render dashboard check, `master` merge approval), `v2.1.0`–`v2.1.4` (OIDC + HTTPS, durable storage/backup SLA, signed-off erasure & moderation policies, VAPID Web Push keys, staffed moderation queue), and `v3.0` (traffic-driven PostgreSQL + Redis horizontal scaling, PITR backups, cross-browser Playwright CI matrix).
 
+## 2026-12-24 · Slice 2.8.1 — Complete `GameAdapter` dispatch extraction & flake fix
+
+- **Server (`apps/server/src/game-registry.ts`, `index.ts`, `game-registry.test.ts`):** Exported `AnyView` and added `apply` (with exact/step revision checks) and `botStep` to `GameAdapter` for `collector`, `labyrinth`, `deepvault`, `watchtower`, `ink-and-ridge`, `gilded-bid`, `crownlands`, and `telegraph`. Replaced duplicated `botStep`/`GAME_ACTION` blocks and long game/view unions in `index.ts` (-82 net lines; zero unused imports).
+- **Web (`apps/web/src/game-registry.ts`, `main.tsx`):** Added `standardGameIds` and a single generic `StandardRenderer` + stale-revision guard in `main.tsx` (-26 net lines), so future `v2.9` games register without editing `index.ts` or `main.tsx`.
+- **Stability (`apps/server/src/tidecall-scorecard-store.test.ts`):** Bumped test timeouts to `15_000ms` to prevent CPU-contention flakes under `--maxWorkers=2`.
+- **Verification:** `npm run lint -- --ignore-pattern '.test-data/**'`, `npm run typecheck`, Vitest (`game-registry` + `tidecall-scorecard-store`: `5/5`), `npm run build` (`index-ixa5KD3q.js` `327.07 kB` / `103.76 kB` gzip, `dist/index.js` `797.1kb`), and Playwright (`table.spec.ts` + `telegraph.spec.ts`: `9 passed` in `29.6s`).
+
+
 
 
 

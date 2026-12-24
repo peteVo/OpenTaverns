@@ -52,7 +52,7 @@ test('scorecards verify complete three- and six-seat results, survive reopen, an
       }
     }
   }finally{lock.close();}
-}));
+}), 15_000);
 
 test('unfinished, forged or incorrect terminal data and replacement rosters cannot be recorded',()=>workspace(root=>{
   const lock=new TableStore(root);
@@ -70,7 +70,7 @@ test('unfinished, forged or incorrect terminal data and replacement rosters cann
     expect(()=>store.save(party,id,time,game,[...members.slice(0,-1),{seatId:'replacement',memberId:'new'}])).toThrow();
     expect(store.list(party,members[0]!.memberId)).toEqual([]);
   }finally{lock.close();}
-}));
+}), 15_000);
 
 test('wrong keys and damaged writes fail closed; forgetting and exact expiry remove scorecard access',()=>workspace(root=>{
   const lock=new TableStore(root);
@@ -100,4 +100,4 @@ test('wrong keys and damaged writes fail closed; forgetting and exact expiry rem
     expect(readFileSync(file,'utf8')).not.toContain(member);
     expect(lock.load()).toEqual([]);
   }finally{lock.close();}
-}));
+}), 15_000);

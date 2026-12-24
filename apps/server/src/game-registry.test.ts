@@ -14,4 +14,18 @@ describe('server game registry', () => {
       expect(botSeatName(id, 0)).toMatch(/^[A-Za-z]+ 1$/);
     }
   });
+
+  it('dispatches apply (with revision check) and botStep for modern games', () => {
+    const seats = [{ id: 'a', name: 'Ada', bot: true }, { id: 'b', name: 'Ben', bot: true }];
+    for (const id of ['collector', 'labyrinth', 'deepvault', 'watchtower', 'ink-and-ridge', 'crownlands', 'telegraph'] as const) {
+      const adapter = gameAdapters[id];
+      expect(typeof adapter.apply).toBe('function');
+      expect(typeof adapter.botStep).toBe('function');
+      const g = adapter.create({ seats, seed: 7, pacing: 'STANDARD' });
+      expect(() => adapter.apply!(g, 'a', { type: 'BAD' }, 999)).toThrow();
+      const stepped = adapter.botStep!(g, seats);
+      expect(stepped).not.toBeNull();
+      adapter.validate(stepped!.game);
+    }
+  });
 });

@@ -7,7 +7,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { parse, serialize } from 'cookie';
 import { z } from 'zod';
 import { gameCatalog, gameIds, isNewGame, type GameId } from '@opentaverns/game-catalog';
-import { applyAction, project, type Action, type Game, type RandomState, type View } from '@opentaverns/hearthlands';
+import { applyAction, project, type Action, type Game, type RandomState } from '@opentaverns/hearthlands';
 import { TableStore } from './storage';
 import { actionSchema, blackoutActionSchema, clockworkActionSchema, gridActionSchema, messageSchema, mosaicActionSchema, nightActionSchema, nightSettingsSchema, safeName, starloomActionSchema, tidecallActionSchema, werewolfActionSchema, werewolfSettingsSchema, wildwaysActionSchema } from './game-action-schemas';
 import { createHistoryRoutes } from './history-routes';
@@ -34,7 +34,7 @@ import { SaigonGridReviewStore, saigonGridReviewLifetimeMs } from './saigon-grid
 import { WerewolfReviewStore, werewolfReviewLifetimeMs } from './werewolf-review-store';
 import { resolveHistoryKey } from './history-keys';
 import { extractPlayerOutcomes, LocalHistoryStore } from './local-history-store';
-import { botSeatName, gameAdapters } from './game-registry';
+import { botSeatName, gameAdapters, type AnyGame, type AnyView } from './game-registry';
 import { ReplayConsentStore } from './replay-consent';
 import { linkedRoomActor, localPartyHandler, privatePartyOrigin, resolvePartyIdentityKey, type PartyRoomBridge } from './party-http';
 import { matchesCompletedPartyRoom, matchesPartyRoom, partyLinkSchema, partyRosterDigest, partySeatId, type PartyLink } from './party-room';
@@ -54,16 +54,8 @@ import * as wildways from '@opentaverns/wildways';
 import * as cipher from '@opentaverns/cipher';
 import { cipherReplaySeal, createCipherReplayPreview } from './cipher-replay-preview';
 import * as guild from '@opentaverns/guildforge';
-import * as collector from '@opentaverns/collector';
-import * as labyrinth from '@opentaverns/labyrinth';
-import * as deepvault from '@opentaverns/deepvault';
-import * as watchtower from '@opentaverns/watchtower';
-import * as inkRidge from '@opentaverns/ink-and-ridge';
-import * as gildedBid from '@opentaverns/gilded-bid';
-import * as crownlands from '@opentaverns/crownlands';
-import * as telegraph from '@opentaverns/telegraph';
 import { createGuildforgeReplayPreview, guildforgeReplaySeal, handleGuildforgeReplayPreview } from './guildforge-replay-preview';
-import {parseCipherAction,parseGuildAction,parseCollectorAction,parseLabyrinthAction,parseDeepvaultAction,parseWatchtowerAction,parseInkRidgeAction,parseGildedBidAction,parseCrownlandsAction,parseTelegraphAction} from './new-game-actions';
+import { parseCipherAction, parseGuildAction } from './new-game-actions';
 import * as night from '@opentaverns/night-transit';
 import { nextBotAction as nextNightBotAction } from '@opentaverns/night-transit/simulate';
 import { createScenario as createNightScenario, scenarioNames as nightScenarioNames } from '@opentaverns/night-transit/scenarios';
@@ -84,7 +76,7 @@ import { createScenario as createTidecallScenario, scenarioNames as tidecallScen
 
 const linkedNightHistorySeal=z.strictObject({opening:nightHistorySeal,terminal:z.literal(true).optional()});
 type Seat = { id: string; name: string; token?: string; connected: boolean; bot: boolean };
-type Room = { matchId: string; code: string; inviteUrl: string; gameId: GameId; cipherLocale?: cipher.Locale; cipherReplay?: z.infer<typeof cipherReplaySeal>; guildforgeReplay?: z.infer<typeof guildforgeReplaySeal>; nightHistory?: z.infer<typeof linkedNightHistorySeal>; partyLink?: PartyLink; host: string; hostOnly?: { id: string; name: string; token: string }; seats: Seat[]; spectators: Map<string, string>; game: Game | grid.Game | blackout.Game | tidecall.Game | werewolf.Game | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game | inkRidge.Game | gildedBid.Game | crownlands.Game | telegraph.Game | null; sockets: Map<string, Set<WebSocket>>; controllers: Map<string, WebSocket>; seenActions: Set<string>; created: number; seed: number; debugSeed: boolean; botTurn: string; botActionsThisTurn: number; botsRunning: boolean; deadlineAt: number | null; graceUsed: boolean; pacing: blackout.Pacing; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings; paused: boolean; resumeMs: number | null };
+type Room = { matchId: string; code: string; inviteUrl: string; gameId: GameId; cipherLocale?: cipher.Locale; cipherReplay?: z.infer<typeof cipherReplaySeal>; guildforgeReplay?: z.infer<typeof guildforgeReplaySeal>; nightHistory?: z.infer<typeof linkedNightHistorySeal>; partyLink?: PartyLink; host: string; hostOnly?: { id: string; name: string; token: string }; seats: Seat[]; spectators: Map<string, string>; game: AnyGame | null; sockets: Map<string, Set<WebSocket>>; controllers: Map<string, WebSocket>; seenActions: Set<string>; created: number; seed: number; debugSeed: boolean; botTurn: string; botActionsThisTurn: number; botsRunning: boolean; deadlineAt: number | null; graceUsed: boolean; pacing: blackout.Pacing; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings; paused: boolean; resumeMs: number | null };
 type SavedRoom = Omit<Room, 'sockets' | 'controllers' | 'botsRunning' | 'spectators' | 'seenActions' | 'paused' | 'resumeMs'> & { spectators: [string, string][]; seenActions: string[]; savedAt: number };
 const rooms = new Map<string, Room>();
 const admittedPartyRooms = new WeakSet<Room>();
@@ -616,7 +608,7 @@ function inviteUrl(req: IncomingMessage, codeValue: string) {
   url.hash = '';
   return url.toString();
 }
-function roomView(room: Room, sessionToken: string): { matchId: string; partyId?: string; code: string; inviteUrl: string; gameId: string; cipherReplayAvailable?: true; guildforgeReplayAvailable?: true; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean }[]; game: View | grid.View | blackout.View | tidecall.View | werewolf.View | mosaic.View | wildways.View | clockwork.View | starloom.View | night.View | cipher.View | guild.View | collector.View | labyrinth.View | deepvault.View | watchtower.View | inkRidge.View | gildedBid.View | crownlands.View | telegraph.View | null; deadlineAt: number | null; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings } {
+function roomView(room: Room, sessionToken: string): { matchId: string; partyId?: string; code: string; inviteUrl: string; gameId: string; cipherReplayAvailable?: true; guildforgeReplayAvailable?: true; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean }[]; game: AnyView | null; deadlineAt: number | null; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings } {
   if (rooms.get(room.code) !== room) throw Error('The host deleted this table.');
   const seat = viewer(room, sessionToken);
   const eliminated = room.gameId === 'saigon-grid' && (room.game as grid.Game | null)?.players.find(p => p.id === seat?.id)?.eliminated;
@@ -731,53 +723,14 @@ async function runBotTurns(room: Room) {
         if(!moved)return;
         setDeadline(room);broadcast(room);await new Promise(resolve=>setTimeout(resolve,80));continue;
       }
-      if (room.gameId === 'collector') {
-        const g=room.game as collector.Game;const seat=room.seats.find(s=>s.id===g.active);if(!seat?.bot)return;
-        const action=collector.nextBotAction(collector.project(g,seat.id));if(!action)return;
-        room.game=collector.applyAction(g,seat.id,action);setDeadline(room);broadcast(room);await new Promise(resolve=>setTimeout(resolve,120));continue;
-      }
-      if (room.gameId === 'labyrinth') {
-        const g=room.game as labyrinth.Game;const seat=room.seats.find(s=>s.id===g.active);if(!seat?.bot)return;
-        const action=labyrinth.nextBotAction(labyrinth.project(g,seat.id));if(!action)return;
-        room.game=labyrinth.applyAction(g,seat.id,action);setDeadline(room);broadcast(room);await new Promise(resolve=>setTimeout(resolve,120));continue;
-      }
-      if (room.gameId === 'deepvault') {
-        const g=room.game as deepvault.Game;
-        const bot=room.seats.find(s=>s.bot&&g.players.some(p=>p.id===s.id&&p.inCave&&p.pending===null));
-        if(!bot)return;
-        const action=deepvault.nextBotAction(deepvault.project(g,bot.id));if(!action)return;
-        room.game=deepvault.applyAction(g,bot.id,action);setDeadline(room);broadcast(room);await new Promise(resolve=>setTimeout(resolve,120));continue;
-      }
-      if (room.gameId === 'watchtower') {
-        const g=room.game as watchtower.Game;const seat=room.seats.find(s=>s.id===g.active);if(!seat?.bot)return;
-        const action=watchtower.nextBotAction(watchtower.project(g,seat.id));if(!action)return;
-        room.game=watchtower.applyAction(g,seat.id,action);setDeadline(room);broadcast(room);await new Promise(resolve=>setTimeout(resolve,120));continue;
-      }
-      if (room.gameId === 'ink-and-ridge') {
-        const g=room.game as inkRidge.Game;
-        const bot=room.seats.find(s=>s.bot&&g.players.some(p=>p.id===s.id&&p.pending===null));
-        if(!bot)return;
-        const action=inkRidge.nextBotAction(inkRidge.project(g,bot.id));if(!action)return;
-        room.game=inkRidge.applyAction(g,bot.id,action);setDeadline(room);broadcast(room);await new Promise(resolve=>setTimeout(resolve,120));continue;
-      }
-      if (room.gameId === 'gilded-bid') {
-        const g=room.game as gildedBid.Game;
-        const bot=room.seats.find(s=>s.bot&&g.players.some(p=>p.id===s.id&&p.pendingBid===null));
-        if(!bot)return;
-        const action=gildedBid.nextBotAction(gildedBid.project(g,bot.id));if(!action)return;
-        room.game=gildedBid.applyAction(g,bot.id,action);setDeadline(room);broadcast(room);await new Promise(resolve=>setTimeout(resolve,120));continue;
-      }
-      if (room.gameId === 'crownlands') {
-        const g=room.game as crownlands.Game;
-        const seat=room.seats.find(s=>s.id===g.active);if(!seat?.bot)return;
-        const action=crownlands.nextBotAction(crownlands.project(g,seat.id));if(!action)return;
-        room.game=crownlands.applyAction(g,seat.id,action);setDeadline(room);broadcast(room);await new Promise(resolve=>setTimeout(resolve,140));continue;
-      }
-      if (room.gameId === 'telegraph') {
-        const g=room.game as telegraph.Game;
-        const seat=room.seats.find(s=>s.id===g.active);if(!seat?.bot)return;
-        const action=telegraph.nextBotAction(telegraph.project(g,seat.id));if(!action)return;
-        room.game=telegraph.applyAction(g,seat.id,action);setDeadline(room);broadcast(room);await new Promise(resolve=>setTimeout(resolve,140));continue;
+      const adapter = gameAdapters[room.gameId];
+      if (adapter.botStep) {
+        const stepped = adapter.botStep(room.game, room.seats);
+        if (!stepped) return;
+        room.game = stepped.game;
+        setDeadline(room); broadcast(room);
+        await new Promise(resolve => setTimeout(resolve, stepped.delayMs));
+        continue;
       }
       if (room.gameId === 'night-transit') {const g=room.game as night.Game,seat=room.seats.find(s=>s.id===g.active);if(!seat?.bot)return;const action=nextNightBotAction(night.project(g,seat.id),seat.id);if(!action)return;actor=seat.id;room.game=night.applyAction(g,actor,action);setDeadline(room);broadcast(room);await new Promise(resolve=>setTimeout(resolve,140));continue;}
       if (room.gameId === 'starloom') {
@@ -1175,45 +1128,10 @@ server.on('upgrade', (req, socket, head) => {
           room.game = room.gameId==='cipher' ? cipher.applyAction(room.game as cipher.Game,seat.id,parseCipherAction(message.action)) : guild.applyAction(room.game as guild.Game,seat.id,parseGuildAction(message.action));
           setDeadline(room);
         }
-        else if(room.gameId==='collector'){
-          const g=room.game as collector.Game;if(message.matchId!==room.matchId)throw Error('That action belongs to a previous match.');
-          if(message.expectedRevision!==g.revision)throw Error('The gallery changed. Review the latest state.');
-          room.game=collector.applyAction(g,seat.id,parseCollectorAction(message.action));setDeadline(room);
-        }
-        else if(room.gameId==='labyrinth'){
-          const g=room.game as labyrinth.Game;if(message.matchId!==room.matchId)throw Error('That action belongs to a previous match.');
-          if(message.expectedRevision!==g.revision)throw Error('The labyrinth shifted. Review the latest state.');
-          room.game=labyrinth.applyAction(g,seat.id,parseLabyrinthAction(message.action));setDeadline(room);
-        }
-        else if(room.gameId==='deepvault'){
-          const g=room.game as deepvault.Game;if(message.matchId!==room.matchId)throw Error('That action belongs to a previous match.');
-          if(message.expectedRevision===undefined||message.expectedRevision<g.stepRevision||message.expectedRevision>g.revision)throw Error('The expedition moved on. Review the latest state.');
-          room.game=deepvault.applyAction(g,seat.id,parseDeepvaultAction(message.action));setDeadline(room);
-        }
-        else if(room.gameId==='watchtower'){
-          const g=room.game as watchtower.Game;if(message.matchId!==room.matchId)throw Error('That action belongs to a previous match.');
-          if(message.expectedRevision!==g.revision)throw Error('The watch changed. Review the latest state.');
-          room.game=watchtower.applyAction(g,seat.id,parseWatchtowerAction(message.action));setDeadline(room);
-        }
-        else if(room.gameId==='ink-and-ridge'){
-          const g=room.game as inkRidge.Game;if(message.matchId!==room.matchId)throw Error('That action belongs to a previous match.');
-          if(message.expectedRevision===undefined||message.expectedRevision<g.stepRevision||message.expectedRevision>g.revision)throw Error('The survey round moved on. Review the latest state.');
-          room.game=inkRidge.applyAction(g,seat.id,parseInkRidgeAction(message.action));setDeadline(room);
-        }
-        else if(room.gameId==='gilded-bid'){
-          const g=room.game as gildedBid.Game;if(message.matchId!==room.matchId)throw Error('That action belongs to a previous match.');
-          if(message.expectedRevision===undefined||message.expectedRevision<g.stepRevision||message.expectedRevision>g.revision)throw Error('The auction moved on. Review the latest state.');
-          room.game=gildedBid.applyAction(g,seat.id,parseGildedBidAction(message.action));setDeadline(room);
-        }
-        else if(room.gameId==='crownlands'){
-          const g=room.game as crownlands.Game;if(message.matchId!==room.matchId)throw Error('That action belongs to a previous match.');
-          if(message.expectedRevision!==g.revision)throw Error('The realm moved on. Review the latest state.');
-          room.game=crownlands.applyAction(g,seat.id,parseCrownlandsAction(message.action));setDeadline(room);
-        }
-        else if(room.gameId==='telegraph'){
-          const g=room.game as telegraph.Game;if(message.matchId!==room.matchId)throw Error('That action belongs to a previous match.');
-          if(message.expectedRevision!==g.revision)throw Error('The relay board moved on. Review the latest state.');
-          room.game=telegraph.applyAction(g,seat.id,parseTelegraphAction(message.action));setDeadline(room);
+        else if (gameAdapters[room.gameId].apply) {
+          if (message.matchId !== room.matchId) throw Error('That action belongs to a previous match.');
+          room.game = gameAdapters[room.gameId].apply!(room.game, seat.id, message.action, message.expectedRevision);
+          setDeadline(room);
         }
         else if(room.gameId==='night-transit'){const g=room.game as night.Game;if(message.matchId!==room.matchId)throw Error('That action belongs to a previous match.');if(message.expectedRevision!==g.revision)throw Error('The pursuit changed. Review the latest state.');room.game=night.applyAction(g,seat.id,nightActionSchema.parse(message.action));if(room.game.revision!==g.revision)setDeadline(room);}
         else if(room.gameId==='starloom'){

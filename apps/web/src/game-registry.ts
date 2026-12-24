@@ -44,6 +44,13 @@ import {
 
 export type LessonProps = { initialLocale: 'en' | 'de' | 'vi' };
 
+export type StandardRoom = { game: unknown; self: string | null; code: string; spectator: boolean; isHost: boolean };
+export type StandardGameProps = { room: StandardRoom; send: (action: never) => void; rematch: () => void; error: string };
+
+export const standardGameIds = new Set([
+  'collector', 'labyrinth', 'deepvault', 'watchtower', 'ink-and-ridge', 'gilded-bid', 'crownlands', 'telegraph',
+]);
+
 export const gameRenderers = {
   hearthlands: lazy(() => import('./Hearthlands')),
   'saigon-grid': lazy(() => import('./SaigonGrid')),
