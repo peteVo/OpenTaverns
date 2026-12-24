@@ -24,6 +24,7 @@ import { collectorText } from '../collector-text';
 import { labyrinthText } from '../labyrinth-text';
 import { deepvaultText } from '../deepvault-text';
 import { localeRegistry, resolveLocale, supportedLocales } from './registry';
+import { frenchRules } from './rules-fr';
 
 const sortedKeys = (obj: Record<string, unknown>) => Object.keys(obj).sort();
 
@@ -32,6 +33,7 @@ describe('i18n locale registry & key parity', () => {
     expect(resolveLocale('de-AT')).toBe('de');
     expect(resolveLocale('vi_VN')).toBe('vi');
     expect(resolveLocale('fr-FR')).toBe('fr');
+    expect(resolveLocale('es-MX')).toBe('es');
     expect(resolveLocale('ja-JP')).toBe('en');
     expect(resolveLocale(null)).toBe('en');
     for (const code of supportedLocales) {
@@ -49,12 +51,15 @@ describe('i18n locale registry & key parity', () => {
     }
   });
 
-  it('provides EN/DE/VI rulebook parity for all 20 games', () => {
-    const rulebooks = [
-      hearthlandsRules, saigonGridRules, blackoutRules, tidecallRules, werewolfRules,
-      mosaicRules, wildwaysRules, nightTransitRules, starloomRules, clockworkRules, watchtowerRules, inkRidgeRules, gildedBidRules, crownlandsRules, telegraphRules,
+  it('provides EN/DE/VI and lazy French rulebook parity for all 20 games', () => {
+    const rulebooks: [keyof typeof frenchRules, Record<'en' | 'de' | 'vi', { title: string; summary: string; quick: readonly string[]; sections: readonly { id: string }[] }>][] = [
+      ['hearthlands', hearthlandsRules], ['saigon-grid', saigonGridRules], ['blackout', blackoutRules],
+      ['tidecall', tidecallRules], ['werewolf', werewolfRules], ['mosaic', mosaicRules],
+      ['wildways', wildwaysRules], ['night-transit', nightTransitRules], ['starloom', starloomRules],
+      ['clockwork-couriers', clockworkRules], ['watchtower', watchtowerRules], ['ink-and-ridge', inkRidgeRules],
+      ['gilded-bid', gildedBidRules], ['crownlands', crownlandsRules], ['telegraph', telegraphRules],
     ];
-    for (const book of rulebooks) {
+    for (const [id, book] of rulebooks) {
       const enIds = book.en.sections.map(s => s.id);
       for (const code of ['en', 'de', 'vi'] as const) {
         expect(book[code].title.length).toBeGreaterThan(0);
@@ -62,6 +67,13 @@ describe('i18n locale registry & key parity', () => {
         expect(book[code].quick.length).toBeGreaterThan(0);
         expect(book[code].sections.map(s => s.id)).toEqual(enIds);
       }
+      const frBook = frenchRules[id];
+      expect(frBook, `Missing French rulebook for ${id}`).toBeDefined();
+      expect(frBook.sections.map(s => s.id)).toEqual(enIds);
+    }
+    for (const id of ['cipher', 'guildforge', 'collector', 'labyrinth', 'deepvault'] as const) {
+      expect(frenchRules[id].title.length).toBeGreaterThan(0);
+      expect(frenchRules[id].sections.length).toBeGreaterThan(0);
     }
     for (const textBundle of [cipherText, guildforgeText, collectorText, labyrinthText, deepvaultText]) {
       for (const code of ['en', 'de', 'vi'] as const) {

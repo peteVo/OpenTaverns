@@ -903,6 +903,13 @@ The read-only Luna review identified existing browser fixtures and untested inte
 - **Game Night Series Awards (`GameNight.tsx`, `game-night-text.ts`):** Added cross-game Series Awards ribbon (`Top Winner`, `Most Versatile`) localized across EN/DE/VI/FR.
 - **Verification:** `npm run lint -- --ignore-pattern '.test-data/**'`, `npm run typecheck`, Vitest (`trio-recap-store` + `registry`: `4/4`), `npm run build` (`index-zvy_prR1.js` `327.24 kB` / `103.82 kB` gzip, `dist/index.js` `797.2kb`), and Playwright (`game-night-series`, `watchtower`, `telegraph`: `6 passed` in `14.0s`). Visually inspected `watchtower-1440.png` and `telegraph-320.png`.
 
+## 2026-12-24 · Slice 2.8.4 — Full French (`fr`) rulebooks & 5th locale (`es`)
+
+- **Lazy French rulebooks (`apps/web/src/i18n/rules-fr.ts`, `Rules.tsx`, `Home.tsx`, #16–#20 headers):** Added complete French rulebooks for all 20 games (including Tidecall's 8 dynamic tide sections and Werewolf's 10 role sections) loaded lazily (`rules-fr.js` `6.39 kB` gzip, 0 bytes added to main entry for English/other users). Added French chrome labels in `Rules.tsx` and passed `uiLocale` into `RulesButton` on `Home.tsx` and games #16–#20.
+- **5th locale (`es` — Español):** Added `'es'` to `apps/web/src/i18n/registry.ts` and `ClubPreferences.tsx`, plus complete Spanish bundles in `catalogue-text.ts`, `archive-text.ts`, `lobby-text.ts`, `game-night-preview.ts`, `game-night-text.ts`, and `packages/game-catalog/src/presets.ts`.
+- **Verification:** `npm run lint -- --ignore-pattern '.test-data/**'`, `npm run typecheck`, Vitest (`registry` + `presets`: `4/4` verifying `es-MX`, 5-locale key parity, and 20-game French section-ID parity), `npm run build` (`index-DD3wig18.js` `330.29 kB` / `105.03 kB` gzip), and Playwright (`club-navigation` + `design-revamp`: `5 passed, 1 skipped` in `8.3s`, exercising `320px` French rulebook dialog + Spanish Home switch).
+
+
 
 
 

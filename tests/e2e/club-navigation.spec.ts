@@ -87,6 +87,16 @@ test('masthead navigation connects Shelf, Game Night, and Archive cleanly across
     await expect(phone320.getByRole('link', { name: 'Archives', exact: true })).toBeVisible();
     expect(await phone320.evaluate(() => document.documentElement.lang)).toBe('fr');
     expect(await phone320.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    // Open a French rulebook lazily from the shelf.
+    await phone320.getByRole('button', { name: 'Règles du jeu Watchtower', exact: true }).click();
+    await expect(phone320.getByText(/Défense coopérative pure/)).toBeVisible();
+    await phone320.getByRole('button', { name: 'Fermer règles', exact: true }).click();
+    // Switch to 5th locale (Spanish).
+    await phone320.getByRole('combobox', { name: 'Langue', exact: true }).selectOption('es');
+    await expect(phone320.getByRole('link', { name: 'Noche de juegos', exact: true })).toBeVisible();
+    await expect(phone320.getByRole('link', { name: 'Archivo', exact: true })).toBeVisible();
+    expect(await phone320.evaluate(() => document.documentElement.lang)).toBe('es');
+    expect(await phone320.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   } finally {
     await phone320Ctx.close();
   }

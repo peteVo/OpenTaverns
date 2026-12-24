@@ -25,5 +25,5 @@ export function useGameNightAccess() {
   return available;
 }
 
-export const gameNightLabel = { en: 'Game Night', de: 'Spieleabend', vi: 'Đêm trò chơi', fr: 'Soirée jeux' };
-export const gameNightReturn = { en: 'Back to Game Night', de: 'Zurück zum Spieleabend', vi: 'Về đêm trò chơi', fr: 'Retour à la soirée' };
+export const gameNightLabel = { en: 'Game Night', de: 'Spieleabend', vi: 'Đêm trò chơi', fr: 'Soirée jeux', es: 'Noche de juegos' };
+export const gameNightReturn = { en: 'Back to Game Night', de: 'Zurück zum Spieleabend', vi: 'Về đêm trò chơi', fr: 'Retour à la soirée', es: 'Volver a la noche' };

@@ -1,24 +1,38 @@
 import { useEffect, useRef, useState } from 'react';
 import { gameCatalog, type GameId } from '@opentaverns/game-catalog';
+import type { SupportedLocale } from './i18n/registry';
 import './rules.css';
 
 export type RulesGame = GameId;
 export type RulesLocale = 'en' | 'de' | 'vi';
+type SheetLocale = RulesLocale | 'fr';
 type Section = { id: string; title: string; paragraphs: readonly string[]; example?: string };
 export type RulesData = { title: string; summary: string; quick: readonly string[]; sections: readonly Section[] };
 
 const rulesCache = new Map<string, RulesData>();
 
-const labels: Record<RulesLocale, { eyebrow: string; close: string; nav: string; quick: string; back: string; rules: string; details: string; loading: string }> = {
+const labels: Record<SheetLocale, { eyebrow: string; close: string; nav: string; quick: string; back: string; rules: string; details: string; loading: string }> = {
   en: { eyebrow: 'OPEN TAVERNS / HOW TO PLAY', close: 'Close', nav: 'Rules sections', quick: 'Quick rules', back: '↑ Back to quick rules', rules: 'rules', details: 'rule details', loading: 'Loading rules…' },
   de: { eyebrow: 'OPEN TAVERNS / SPIELANLEITUNG', close: 'Schließen', nav: 'Regelabschnitte', quick: 'Kurzregeln', back: '↑ Zurück zu den Kurzregeln', rules: 'Regeln', details: 'Regeldetails', loading: 'Regeln werden geladen…' },
   vi: { eyebrow: 'OPEN TAVERNS / CÁCH CHƠI', close: 'Đóng', nav: 'Các mục luật chơi', quick: 'Luật nhanh', back: '↑ Trở lại luật nhanh', rules: 'luật chơi', details: 'chi tiết luật chơi', loading: 'Đang tải luật chơi…' },
+  fr: { eyebrow: 'OPEN TAVERNS / RÈGLES DU JEU', close: 'Fermer', nav: 'Sections', quick: 'Règles rapides', back: '↑ Retour aux règles rapides', rules: 'règles', details: 'détails des règles', loading: 'Chargement des règles…' },
 };
 
-async function loadRules(gameId: RulesGame, locale: RulesLocale): Promise<RulesData> {
-  const key = `${gameId}:${locale}`;
+const toSheetLocale = (locale: SupportedLocale): SheetLocale =>
+  locale === 'de' || locale === 'vi' || locale === 'fr' ? locale : 'en';
+
+async function loadRules(gameId: RulesGame, rawLocale: SupportedLocale): Promise<RulesData> {
+  const sheetLocale = toSheetLocale(rawLocale);
+  const key = `${gameId}:${sheetLocale}`;
   const cached = rulesCache.get(key);
   if (cached) return cached;
+
+  if (sheetLocale === 'fr') {
+    const loaded = (await import('./i18n/rules-fr')).frenchRules[gameId];
+    rulesCache.set(key, loaded);
+    return loaded;
+  }
+  const locale: RulesLocale = sheetLocale;
 
   let loaded: RulesData;
   switch (gameId) {
@@ -72,27 +86,28 @@ async function loadRules(gameId: RulesGame, locale: RulesLocale): Promise<RulesD
   return loaded;
 }
 
-export function RulesSheet({ gameId, section, onClose, locale = 'en' }: { gameId: RulesGame; section?: string; onClose: () => void; locale?: RulesLocale }) {
+export function RulesSheet({ gameId, section, onClose, locale = 'en' }: { gameId: RulesGame; section?: string; onClose: () => void; locale?: SupportedLocale }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const sheetLocale = toSheetLocale(locale);
   const [current, setCurrent] = useState(section || 'top');
-  const [rules, setRules] = useState<RulesData | null>(() => rulesCache.get(`${gameId}:${locale}`) ?? null);
-  const rulesLanguage = locale;
-  const text = labels[locale];
+  const [rules, setRules] = useState<RulesData | null>(() => rulesCache.get(`${gameId}:${sheetLocale}`) ?? null);
+  const rulesLanguage = sheetLocale;
+  const text = labels[sheetLocale];
   const dialogTitle = rules?.title ?? gameCatalog[gameId].name;
 
   useEffect(() => {
     let active = true;
-    const cached = rulesCache.get(`${gameId}:${locale}`);
+    const cached = rulesCache.get(`${gameId}:${sheetLocale}`);
     if (cached) {
       setRules(cached);
       return;
     }
     setRules(null);
-    void loadRules(gameId, locale).then(loaded => {
+    void loadRules(gameId, sheetLocale).then(loaded => {
       if (active) setRules(loaded);
     });
     return () => { active = false; };
-  }, [gameId, locale]);
+  }, [gameId, sheetLocale]);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -157,7 +172,7 @@ export function RulesSheet({ gameId, section, onClose, locale = 'en' }: { gameId
   </dialog>;
 }
 
-export function RulesButton({ gameId, label = 'Rules', className, locale }: { gameId: RulesGame; label?: string; className?: string; locale?: RulesLocale }) {
+export function RulesButton({ gameId, label = 'Rules', className, locale }: { gameId: RulesGame; label?: string; className?: string; locale?: SupportedLocale }) {
   const [open, setOpen] = useState(false);
   return <><button type="button" className={className} onClick={() => setOpen(true)}>{label}</button>{open && <RulesSheet gameId={gameId} onClose={() => setOpen(false)} locale={locale} />}</>;
 }

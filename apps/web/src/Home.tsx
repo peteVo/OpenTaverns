@@ -100,7 +100,7 @@ export default function Home(props: Props) {
             <label className="club-checkbox"><input type="checkbox" checked={hostOnly} onChange={event => setHostOnly(event.target.checked)}/><span>{text.hostOnly}<small>{text.hostHelp}</small></span></label>
             <div className="club-form-actions">
               <button type="submit" className="club-primary" name="create" disabled={loading}>{loading ? text.opening : text.create}</button>
-              <div className="entry-game-note"><RulesButton gameId={gameId} label={text.rules} locale={locale}/></div>
+              <div className="entry-game-note"><RulesButton gameId={gameId} label={text.rules} locale={uiLocale}/></div>
             </div>
           </> : <>
             <label>{text.tableCode}<input ref={codeRef} value={code || codeInput} readOnly={!!code} maxLength={6} onChange={event => setCodeInput(event.target.value.toUpperCase())} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder={text.placeholderCode}/></label>
@@ -128,7 +128,7 @@ export default function Home(props: Props) {
             <div className="club-cover-details">
               <p>{minPlayers}–{maxPlayers} {text.playerRange} <span aria-hidden="true">·</span> {catalogueGenres[id][uiLocale]}</p>
               {targetMinutes[id] && <p>{targetMinutes[id]} {text.minutes}</p>}
-              <RulesButton gameId={id} label={text.rules + ' ' + name} className="edition-rules" locale={locale}/>
+              <RulesButton gameId={id} label={text.rules + ' ' + name} className="edition-rules" locale={uiLocale}/>
               <ShelfLearningLinks gameId={id} locale={locale}/>
             </div>
           </article>;

@@ -15,7 +15,7 @@ export function useClubPreferences(skipStorage = false, initialLocale?: Supporte
   const [uiLocale, setUiLocale] = useState<SupportedLocale>(() => {
     if (initialLocale) return initialLocale;
     const saved = skipStorage ? null : read('opentaverns.club.language');
-    return saved === 'de' || saved === 'vi' || saved === 'fr' ? saved : 'en';
+    return saved === 'de' || saved === 'vi' || saved === 'fr' || saved === 'es' ? saved : 'en';
   });
   const [afterHours, setAfterHours] = useState(() => !skipStorage && read('opentaverns.club.theme') === 'after-hours');
   const [sound, setSound] = useState(() => !skipStorage && read('opentaverns.club.sound') === 'on');
@@ -55,7 +55,7 @@ export function ClubPreferenceControls({ preferences }: { preferences: ClubPrefe
   const text = catalogueText[preferences.uiLocale];
   return <>
     <select className="club-language" aria-label={text.language} value={preferences.uiLocale} onChange={event => preferences.changeLocale(event.target.value as SupportedLocale)}>
-      <option value="en" lang="en">EN</option><option value="de" lang="de">DE</option><option value="vi" lang="vi">VI</option><option value="fr" lang="fr">FR</option>
+      <option value="en" lang="en">EN</option><option value="de" lang="de">DE</option><option value="vi" lang="vi">VI</option><option value="fr" lang="fr">FR</option><option value="es" lang="es">ES</option>
     </select>
     <button type="button" className="club-sound" aria-label={text.sound} aria-pressed={preferences.sound} onClick={preferences.toggleSound}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg><span>{text.sound}</span>
