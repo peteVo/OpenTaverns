@@ -4,7 +4,7 @@ import { PrivateSignedSnapshot } from './private-signed-snapshot.js';
 export const trioRecapLifetimeMs = 90 * 24 * 60 * 60 * 1000;
 export const standingsRecapGames = [
   'collector', 'labyrinth', 'deepvault',
-  'watchtower', 'ink-and-ridge', 'gilded-bid', 'crownlands', 'telegraph', 'railwright',
+  'watchtower', 'ink-and-ridge', 'gilded-bid', 'crownlands', 'telegraph', 'railwright', 'millbrook',
 ] as const;
 export type TrioGameId = typeof standingsRecapGames[number];
 export const isStandingsRecapGame = (id: string): id is TrioGameId =>

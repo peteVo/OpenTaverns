@@ -33,6 +33,7 @@
     "@opentaverns/gilded-bid": "*",
     "@opentaverns/crownlands": "*",
     "@opentaverns/telegraph": "*",
-    "@opentaverns/railwright": "*"
+    "@opentaverns/railwright": "*",
+    "@opentaverns/millbrook": "*"
   }
 }

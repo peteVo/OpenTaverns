@@ -266,4 +266,13 @@ export const frenchRules: Record<GameId, RulesData> = {
       sec('contracts', 'Contrats et score', 'Chemin continu : bonus du contrat ; sinon −2 pts. Plus grand réseau : +3 pts.'),
     ],
   },
+  millbrook: {
+    title: 'Millbrook',
+    summary: 'Placez deux ouvriers par saison, récoltez des ressources et bâtissez des contrats avant l’hiver.',
+    quick: ['4 saisons, 2 ouvriers par joueur.', 'Un emplacement occupé est bloqué jusqu’à la saison suivante.', 'Gardez 1 grain pour l’entretien saisonnier (sinon −1 pt).'],
+    sections: [
+      sec('slots', 'Emplacements du village', 'Forêt, Carrière, Grenier, Marché, Guilde, Chapelle, Scierie et Ferme.'),
+      sec('upkeep', 'Contrats et entretien', 'Construisez un contrat abordable durant votre tour pour 3 à 6 pts.'),
+    ],
+  },
 };

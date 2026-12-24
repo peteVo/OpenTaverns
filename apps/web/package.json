@@ -18,6 +18,7 @@
     "@opentaverns/crownlands": "*",
     "@opentaverns/telegraph": "*",
     "@opentaverns/railwright": "*",
+    "@opentaverns/millbrook": "*",
     "@opentaverns/game-catalog": "*",
     "@opentaverns/hearthlands": "*",
     "@opentaverns/saigon-grid": "*",

@@ -42,3 +42,5 @@ export const telegraphTutorialEnabled = on(import.meta.env.VITE_TELEGRAPH_TUTORI
 export const telegraphPracticeEnabled = on(import.meta.env.VITE_TELEGRAPH_PRACTICE);
 export const railwrightTutorialEnabled = on(import.meta.env.VITE_RAILWRIGHT_TUTORIAL);
 export const railwrightPracticeEnabled = on(import.meta.env.VITE_RAILWRIGHT_PRACTICE);
+export const millbrookTutorialEnabled = on(import.meta.env.VITE_MILLBROOK_TUTORIAL);
+export const millbrookPracticeEnabled = on(import.meta.env.VITE_MILLBROOK_PRACTICE);

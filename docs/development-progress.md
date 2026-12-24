@@ -915,6 +915,13 @@ The read-only Luna review identified existing browser fixtures and untested inte
 - **Platform, UI & Couch integration:** Registered cleanly via `GameAdapter` (zero edits to `apps/server/src/index.ts` or `apps/web/src/main.tsx`), added lazy French rulebook (`rules-fr.ts`), EN/DE/VI/FR/ES genre, SVG cover & inline 10-city map, in-table `RulesButton`, `trio-recap-store.ts`, Couch Mode (#12), zero-storage `/learn/railwright` & `/practice/railwright`, and `tests/e2e/railwright.spec.ts`. Updated counts to `21` games / `21` lessons / `20` solo practices / `12` Couch Mode games.
 - **Verification:** `npm run lint -- --ignore-pattern '.test-data/**'`, `npm run typecheck`, Vitest (`4/4` files, `9/9` tests), `npm run build` (`index-4tKoCkox.js` `331.83 kB` / `105.39 kB` gzip, `dist/index.js` `807.1kb`), and Playwright (`railwright`, `design-revamp`, `shelf-learning`, `couch-mode`: `10 passed, 1 skipped` in `14.8s`).
 
+## 2026-12-24 · Slice v2.9.2 — Millbrook (22nd game, 2–4p worker placement Euro)
+
+- **Headless engine (`packages/millbrook/`):** Implemented `Millbrook` (2–4p, 4 seasons × 2 workers, 8 unique blocking slots guaranteeing deadlock-free 4p play, 4 public building contracts refilled from deck, optional build during `PLACE_WORKER`, seasonal 1-grain upkeep or `-1 pt`, EN/DE/VI `rulesByLanguage`). `engine.test.ts` completed **1,000 seeded bot matches across 2–4 players in `1.44s`** with 0 deadlocks.
+- **Platform, UI & Couch integration:** Registered cleanly via `GameAdapter` (zero edits to `index.ts` or `main.tsx`), lazy French rulebook (`rules-fr.ts`), EN/DE/VI/FR/ES genre, SVG cover & emblem, in-table `RulesButton`, `trio-recap-store.ts`, Couch Mode (#13), zero-storage `/learn/millbrook` & `/practice/millbrook`, and `tests/e2e/millbrook.spec.ts`. Updated counts to `22` games / `22` lessons / `21` practices / `13` Couch Mode.
+- **Verification:** `npm run lint -- --ignore-pattern '.test-data/**'`, `npm run typecheck`, Vitest (`4/4` files, `9/9` tests), `npm run build` (`index-nmOcxPUK.js` `333.26 kB` / `105.71 kB` gzip, `dist/index.js` `816.3kb`), and Playwright (`millbrook`, `design-revamp`, `shelf-learning`, `couch-mode`: `10 passed, 1 skipped` in `15.0s`).
+
+
 
 
 

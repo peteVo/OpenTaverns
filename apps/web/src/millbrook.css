@@ -1,0 +1,30 @@
+.mb {
+  --mb-bg: #f4efe2; --mb-card: #fffdf6; --mb-ink: #272219; --mb-muted: #665d4a;
+  --mb-line: #8f8064; --mb-accent: #4c662b; --mb-accent-ink: #fff;
+  min-height: 100svh; padding: 16px; background: var(--mb-bg); color: var(--mb-ink); font-family: var(--ot-body);
+}
+.mb[data-theme='after-hours'] {
+  --mb-bg: #171a14; --mb-card: #22271e; --mb-ink: #eff2e8; --mb-muted: #b5bca9;
+  --mb-line: #657056; --mb-accent: #9cc468; --mb-accent-ink: #151e0c;
+}
+.mb-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 16px; max-width: 920px; margin: 0 auto 14px; padding-bottom: 10px; border-bottom: 2px solid var(--mb-line); }
+.mb-head h1 { margin: 2px 0 0; font: 800 1.6rem/1.1 var(--ot-display); }
+.mb-head nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mb-board { max-width: 920px; margin: 0 auto; display: grid; gap: 12px; }
+.mb-status, .mb-panel, .mb-outcome { padding: 12px 14px; border: 1px solid var(--mb-line); background: var(--mb-card); display: grid; gap: 8px; }
+.mb-outcome { border: 2px solid var(--mb-accent); }
+.mb-panel h2, .mb-outcome h2 { margin: 0; font: 750 1.05rem/1.2 var(--ot-display); }
+.mb-error { margin: 0; color: #9c2b2b; font-weight: 700; }
+.mb-muted { margin: 0; color: var(--mb-muted); font-size: 0.9rem; }
+.mb-slots, .mb-contracts { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 8px; }
+.mb-slot, .mb-contract {
+  min-height: 58px; padding: 8px 10px; border: 2px solid var(--mb-line); background: var(--mb-bg);
+  color: var(--mb-ink); text-align: left; display: grid; gap: 2px; cursor: pointer;
+}
+.mb-slot[data-selected='true'], .mb-contract[data-selected='true'] { border-color: var(--mb-accent); background: var(--mb-accent); color: var(--mb-accent-ink); }
+.mb-slot:disabled, .mb-contract:disabled { opacity: 0.5; cursor: not-allowed; }
+.mb-btn, .mb-btn-primary { min-height: 44px; padding: 8px 14px; font: 700 0.9rem/1.2 var(--ot-body); cursor: pointer; border: 1px solid var(--mb-line); background: var(--mb-bg); color: var(--mb-ink); }
+.mb-btn-primary { border-color: var(--mb-accent); background: var(--mb-accent); color: var(--mb-accent-ink); justify-self: start; }
+.mb-standings ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.mb-standings li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; border-bottom: 1px solid var(--mb-line); padding-bottom: 4px; }
+@media (prefers-reduced-motion: reduce) { .mb * { transition: none !important; animation: none !important; } }

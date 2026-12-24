@@ -20,17 +20,18 @@ import * as gildedBid from '@opentaverns/gilded-bid';
 import * as crownlands from '@opentaverns/crownlands';
 import * as telegraph from '@opentaverns/telegraph';
 import * as railwright from '@opentaverns/railwright';
-import { parseCollectorAction, parseCrownlandsAction, parseDeepvaultAction, parseGildedBidAction, parseInkRidgeAction, parseLabyrinthAction, parseRailwrightAction, parseTelegraphAction, parseWatchtowerAction } from './new-game-actions';
+import * as millbrook from '@opentaverns/millbrook';
+import { parseCollectorAction, parseCrownlandsAction, parseDeepvaultAction, parseGildedBidAction, parseInkRidgeAction, parseLabyrinthAction, parseMillbrookAction, parseRailwrightAction, parseTelegraphAction, parseWatchtowerAction } from './new-game-actions';
 
 export type AnyGame =
   | HearthlandsGame | grid.Game | blackout.Game | tidecall.Game | werewolf.Game
   | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game
-  | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game | inkRidge.Game | gildedBid.Game | crownlands.Game | telegraph.Game | railwright.Game;
+  | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game | inkRidge.Game | gildedBid.Game | crownlands.Game | telegraph.Game | railwright.Game | millbrook.Game;
 
 export type AnyView =
   | ReturnType<typeof projectHearthlands> | grid.View | blackout.View | tidecall.View | werewolf.View
   | mosaic.View | wildways.View | clockwork.View | starloom.View | night.View
-  | cipher.View | guild.View | collector.View | labyrinth.View | deepvault.View | watchtower.View | inkRidge.View | gildedBid.View | crownlands.View | telegraph.View | railwright.View;
+  | cipher.View | guild.View | collector.View | labyrinth.View | deepvault.View | watchtower.View | inkRidge.View | gildedBid.View | crownlands.View | telegraph.View | railwright.View | millbrook.View;
 
 export type AdapterSeat = { id: string; name: string };
 export type BotSeat = { id: string; bot: boolean };
@@ -336,6 +337,25 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       if (!seat?.bot) return null;
       const action = railwright.nextBotAction(railwright.project(state, seat.id));
       return action ? { game: railwright.applyAction(state, seat.id, action), delayMs: 140 } : null;
+    },
+  },
+  millbrook: {
+    botPrefix: 'Miller',
+    create: c => millbrook.createGame(seatsOnly(c.seats), c.seed),
+    validate: g => millbrook.validateGame(g as millbrook.Game),
+    project: (g, v) => millbrook.project(g as millbrook.Game, v),
+    deadlineSeconds: () => null,
+    apply: (g, actorId, raw, rev) => {
+      const state = g as millbrook.Game;
+      assertExactRevision(rev, state.revision, 'The village moved on. Review the latest state.');
+      return millbrook.applyAction(state, actorId, parseMillbrookAction(raw));
+    },
+    botStep: (g, seats) => {
+      const state = g as millbrook.Game;
+      const seat = seats.find(s => s.id === state.active);
+      if (!seat?.bot) return null;
+      const action = millbrook.nextBotAction(millbrook.project(state, seat.id));
+      return action ? { game: millbrook.applyAction(state, seat.id, action), delayMs: 140 } : null;
     },
   },
 };
