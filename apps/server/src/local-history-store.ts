@@ -126,6 +126,15 @@ export function extractPlayerOutcomes(
     }));
   }
 
+  if (gameId === 'lanterns') {
+    const won = g.result === 'win';
+    return humans.map(seat => ({
+      seatToken: seat.token,
+      outcome: won ? 'team-win' as const : 'loss' as const,
+      winningTeam: 'CREW',
+    }));
+  }
+
   if (gameId === 'blackout') {
     const winner = typeof g.winner === 'string' ? g.winner : null;
     const players = Array.isArray(g.players) ? g.players as { id: string; faction?: string }[] : [];

@@ -298,4 +298,18 @@ export const frenchRules: Record<GameId, RulesData> = {
       sec('victory', 'Prendre le pont', 'Contrôler 3 travées met fin au duel immédiatement. Après 16 cartes jouées, la majorité l’emporte (égalité : solde net).'),
     ],
   },
+  lanterns: {
+    title: 'Lanterns',
+    summary: 'Jeu de plis coopératif sur 28 cartes lanternes : aidez le bon gardien à remporter chacune des 3 cartes mission publiques.',
+    quick: [
+      'Quatre couleurs de 1 à 7 : Ambre, Jade, Cobalt et Carmin (atout).',
+      'Obligation de fournir la couleur demandée si vous en possédez.',
+      'Le plus fort atout Carmin (ou la plus forte carte demandée) gagne le pli.',
+      'Accomplissez les 3 missions ensemble pour gagner ; si un autre joueur gagne une carte mission, l’équipage perd.',
+    ],
+    sections: [
+      sec('tricks', 'Couleur demandée et atout', 'Le meneur fixe la couleur du pli. Les autres doivent la suivre si possible. Carmin bat toujours les autres couleurs.'),
+      sec('missions', 'Missions de l’équipage', 'Trois cartes hautes (6 ou 7) sont attribuées publiquement au départ. Réussissez les 3 pour remporter la partie ensemble.'),
+    ],
+  },
 };

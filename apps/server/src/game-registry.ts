@@ -23,17 +23,18 @@ import * as railwright from '@opentaverns/railwright';
 import * as millbrook from '@opentaverns/millbrook';
 import * as marketbell from '@opentaverns/marketbell';
 import * as ironbridge from '@opentaverns/ironbridge';
-import { parseCollectorAction, parseCrownlandsAction, parseDeepvaultAction, parseGildedBidAction, parseInkRidgeAction, parseIronbridgeAction, parseLabyrinthAction, parseMarketbellAction, parseMillbrookAction, parseRailwrightAction, parseTelegraphAction, parseWatchtowerAction } from './new-game-actions';
+import * as lanterns from '@opentaverns/lanterns';
+import { parseCollectorAction, parseCrownlandsAction, parseDeepvaultAction, parseGildedBidAction, parseInkRidgeAction, parseIronbridgeAction, parseLabyrinthAction, parseLanternsAction, parseMarketbellAction, parseMillbrookAction, parseRailwrightAction, parseTelegraphAction, parseWatchtowerAction } from './new-game-actions';
 
 export type AnyGame =
   | HearthlandsGame | grid.Game | blackout.Game | tidecall.Game | werewolf.Game
   | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game
-  | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game | inkRidge.Game | gildedBid.Game | crownlands.Game | telegraph.Game | railwright.Game | millbrook.Game | marketbell.Game | ironbridge.Game;
+  | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game | inkRidge.Game | gildedBid.Game | crownlands.Game | telegraph.Game | railwright.Game | millbrook.Game | marketbell.Game | ironbridge.Game | lanterns.Game;
 
 export type AnyView =
   | ReturnType<typeof projectHearthlands> | grid.View | blackout.View | tidecall.View | werewolf.View
   | mosaic.View | wildways.View | clockwork.View | starloom.View | night.View
-  | cipher.View | guild.View | collector.View | labyrinth.View | deepvault.View | watchtower.View | inkRidge.View | gildedBid.View | crownlands.View | telegraph.View | railwright.View | millbrook.View | marketbell.View | ironbridge.View;
+  | cipher.View | guild.View | collector.View | labyrinth.View | deepvault.View | watchtower.View | inkRidge.View | gildedBid.View | crownlands.View | telegraph.View | railwright.View | millbrook.View | marketbell.View | ironbridge.View | lanterns.View;
 
 export type AdapterSeat = { id: string; name: string };
 export type BotSeat = { id: string; bot: boolean };
@@ -396,6 +397,25 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       if (!seat?.bot) return null;
       const action = ironbridge.nextBotAction(ironbridge.project(state, seat.id));
       return action ? { game: ironbridge.applyAction(state, seat.id, action), delayMs: 140 } : null;
+    },
+  },
+  lanterns: {
+    botPrefix: 'Keeper',
+    create: c => lanterns.createGame(seatsOnly(c.seats), c.seed),
+    validate: g => lanterns.validateGame(g as lanterns.Game),
+    project: (g, v) => lanterns.project(g as lanterns.Game, v),
+    deadlineSeconds: () => null,
+    apply: (g, actorId, raw, rev) => {
+      const state = g as lanterns.Game;
+      assertExactRevision(rev, state.revision, 'The lantern trick moved on. Review the latest state.');
+      return lanterns.applyAction(state, actorId, parseLanternsAction(raw));
+    },
+    botStep: (g, seats) => {
+      const state = g as lanterns.Game;
+      const seat = seats.find(s => s.id === state.active);
+      if (!seat?.bot) return null;
+      const action = lanterns.nextBotAction(lanterns.project(state, seat.id));
+      return action ? { game: lanterns.applyAction(state, seat.id, action), delayMs: 140 } : null;
     },
   },
 };

@@ -48,3 +48,5 @@ export const marketbellTutorialEnabled = on(import.meta.env.VITE_MARKETBELL_TUTO
 export const marketbellPracticeEnabled = on(import.meta.env.VITE_MARKETBELL_PRACTICE);
 export const ironbridgeTutorialEnabled = on(import.meta.env.VITE_IRONBRIDGE_TUTORIAL);
 export const ironbridgePracticeEnabled = on(import.meta.env.VITE_IRONBRIDGE_PRACTICE);
+export const lanternsTutorialEnabled = on(import.meta.env.VITE_LANTERNS_TUTORIAL);
+export const lanternsPracticeEnabled = on(import.meta.env.VITE_LANTERNS_PRACTICE);
