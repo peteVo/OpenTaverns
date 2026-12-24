@@ -2,8 +2,13 @@ import { z } from 'zod';
 import { PrivateSignedSnapshot } from './private-signed-snapshot.js';
 
 export const trioRecapLifetimeMs = 90 * 24 * 60 * 60 * 1000;
-const trioGames = ['collector', 'labyrinth', 'deepvault'] as const;
-export type TrioGameId = typeof trioGames[number];
+export const standingsRecapGames = [
+  'collector', 'labyrinth', 'deepvault',
+  'watchtower', 'ink-and-ridge', 'gilded-bid', 'crownlands', 'telegraph',
+] as const;
+export type TrioGameId = typeof standingsRecapGames[number];
+export const isStandingsRecapGame = (id: string): id is TrioGameId =>
+  (standingsRecapGames as readonly string[]).includes(id);
 
 const partyKeySchema = z.string().regex(/^[a-f0-9]{48}$/);
 const matchIdSchema = z.string().regex(/^[a-f0-9]{24}$/);
@@ -14,10 +19,10 @@ const standingSchema = z.strictObject({
 const entrySchema = z.strictObject({
   partyId: partyKeySchema,
   matchId: matchIdSchema,
-  gameId: z.enum(trioGames),
+  gameId: z.enum(standingsRecapGames),
   completedAt: z.number().int().min(0),
-  playerCount: z.number().int().min(2).max(5),
-  standings: z.array(standingSchema).min(2).max(5),
+  playerCount: z.number().int().min(1).max(8),
+  standings: z.array(standingSchema).min(1).max(8),
 });
 const storeSchema = z.strictObject({
   version: z.literal(1),

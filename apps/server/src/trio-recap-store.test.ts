@@ -34,8 +34,16 @@ describe('TrioRecapStore', () => {
           { playerName: 'Di', outcome: 'shared-win' },
         ],
       });
-      expect(store.listForParty(partyA)).toHaveLength(1);
-      expect(store.listForParty(partyA)[0]!.gameId).toBe('collector');
+      store.save({
+        partyId: partyA,
+        matchId: '3'.repeat(24),
+        gameId: 'watchtower',
+        completedAt: Date.now(),
+        playerCount: 1,
+        standings: [{ playerName: 'Ada', outcome: 'win' }],
+      });
+      expect(store.listForParty(partyA)).toHaveLength(2);
+      expect(store.listForParty(partyA).map(e => e.gameId).sort()).toEqual(['collector', 'watchtower']);
       expect(store.listForParty(partyB)).toHaveLength(1);
       expect(store.listForParty(partyB)[0]!.gameId).toBe('deepvault');
       expect(store.listForParty('invalid')).toEqual([]);

@@ -896,6 +896,14 @@ The read-only Luna review identified existing browser fixtures and untested inte
 - **Couch Mode (`apps/web/src/CouchMode.tsx`, `Mosaic.tsx`):** Expanded `/couch` from 4 to **11 playable games** (`collector`, `labyrinth`, `deepvault`, `guildforge`, `gilded-bid`, `crownlands`, `telegraph`, `ink-and-ridge`, `watchtower`, `mosaic`, `starloom`) with dynamic player-count clamping from `gameCatalog[id]` (supporting 1p for `watchtower`/`ink-and-ridge`, 3–5p for `gilded-bid`, up to 6p for others) and explicit privacy curtains for simultaneous sealed moves (`deepvault`, `gilded-bid`, `ink-and-ridge`). Guarded `Mosaic.tsx` `localStorage` access with `safeGet`/`safeSet` and `skipStorage`.
 - **Verification:** `npm run lint -- --ignore-pattern '.test-data/**'`, `npm run typecheck`, `npm run build` (`index-BthOqcHr.js` `327.24 kB` / `103.81 kB` gzip, `CouchMode` lazy chunk `3.63 kB` gzip), and Playwright `couch-mode.spec.ts` (`1 passed` in `2.2s`, checking 11 selectable games, `Gilded Bid` 3p clamp + sealed-bid privacy curtain, `Mosaic` zero-storage render, zero `/api/` or WS requests, and `1440px`/`320px` fit).
 
+## 2026-12-24 · Slice 2.8.3 — Standings recaps, SVG/Rules craft & Series Awards
+
+- **Standings recaps (`apps/server/src/trio-recap-store.ts`, `history-routes.ts`, `index.ts`, `trio-recap-store.test.ts`):** Generalized `trioGames` → `standingsRecapGames` covering `collector`, `labyrinth`, `deepvault`, `watchtower`, `ink-and-ridge`, `gilded-bid`, `crownlands`, and `telegraph` (`1–8p`, `/api/parties/:id/standings-recap` alias alongside `/trio-recap`).
+- **In-table craft (`Watchtower.tsx`, `InkAndRidge.tsx`, `GildedBid.tsx`, `Crownlands.tsx`, `Telegraph.tsx`):** Added in-table `RulesButton` and crisp theme-aware inline SVG emblems (`aria-hidden="true"`, `currentColor`) across games #16–#20.
+- **Game Night Series Awards (`GameNight.tsx`, `game-night-text.ts`):** Added cross-game Series Awards ribbon (`Top Winner`, `Most Versatile`) localized across EN/DE/VI/FR.
+- **Verification:** `npm run lint -- --ignore-pattern '.test-data/**'`, `npm run typecheck`, Vitest (`trio-recap-store` + `registry`: `4/4`), `npm run build` (`index-zvy_prR1.js` `327.24 kB` / `103.82 kB` gzip, `dist/index.js` `797.2kb`), and Playwright (`game-night-series`, `watchtower`, `telegraph`: `6 passed` in `14.0s`). Visually inspected `watchtower-1440.png` and `telegraph-320.png`.
+
+
 
 
 

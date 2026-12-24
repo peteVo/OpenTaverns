@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Action, SignalType, View } from '@opentaverns/telegraph/client';
 import { ClubPreferenceControls, useClubPreferences } from './ClubPreferences';
-import type { RulesLocale } from './Rules';
+import { RulesButton, type RulesLocale } from './Rules';
 import { playCue } from './sound';
 import { telegraphText } from './telegraph-text';
 import './telegraph.css';
@@ -139,8 +139,8 @@ export default function Telegraph({ room, send, rematch, error }: {
   const t = telegraphText[preferences.locale];
   return <main className="tg" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.locale}>
     <header className="tg-head">
-      <div><a href="/">OpenTaverns</a><h1>{t.title}</h1></div>
-      <nav><ClubPreferenceControls preferences={preferences} /></nav>
+      <div><a href="/">OpenTaverns</a><h1><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" style={{verticalAlign:'-3px',marginRight:6}}><path d="M4 12h4l2-5 4 10 2-5h4"/></svg>{t.title}</h1></div>
+      <nav><RulesButton gameId="telegraph" locale={preferences.locale} className="tg-btn"/><ClubPreferenceControls preferences={preferences} /></nav>
     </header>
     {room.game ? (
       <TelegraphBoard game={room.game} selfId={room.self} send={send} rematch={rematch} error={error} isHost={room.isHost} locale={preferences.locale} />

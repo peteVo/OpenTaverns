@@ -344,6 +344,13 @@ export default function GameNight() {
             <ol className="night-party-standings">
               {party.series.standings.map(row => <li key={row.name}><strong>{row.name}</strong><span>{row.points} {text.seriesPts} · {row.wins} {text.seriesWins}</span></li>)}
             </ol>
+            {party.series.standings.length > 0 && party.series.completedRounds > 0 && (() => {
+              const top = [...party.series.standings].sort((a, b) => b.wins - a.wins || b.points - a.points)[0]!;
+              const distinctGames = new Set(party.history?.map(h => h.gameId) ?? []).size;
+              return <div className="night-party-awards" aria-label={text.seriesAwards}>
+                <small>{text.seriesAwards}: <strong>{text.awardTop}: {top.name} ({top.wins})</strong>{distinctGames > 1 ? ` · ${text.awardGames}: ${distinctGames} games` : ''}</small>
+              </div>;
+            })()}
             <div className="night-party-actions">
               <button type="button" className="night-party-button" onClick={() => exportSeries(party.series!)}>{text.seriesExport}</button>
               {host && !launched && <button type="button" className="night-party-button" disabled={busy} onClick={() => void configureSeries({ clear: true })}>{text.seriesClear}</button>}

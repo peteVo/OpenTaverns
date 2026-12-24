@@ -217,7 +217,7 @@ export function createHistoryRoutes(deps: HistoryRouteDeps) {
 
   function serveTrioRecap(req: IncomingMessage, res: ServerResponse) {
     const raw = req.url ?? '';
-    const match = /^\/api\/parties\/([a-f0-9]{48})\/trio-recap$/.exec(raw);
+    const match = /^\/api\/parties\/([a-f0-9]{48})\/(?:trio|standings)-recap$/.exec(raw);
     if (!match) return false;
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     res.setHeader('X-Content-Type-Options', 'nosniff');

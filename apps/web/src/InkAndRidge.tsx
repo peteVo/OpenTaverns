@@ -1,6 +1,6 @@
 import type { Action, Terrain, View } from '@opentaverns/ink-and-ridge/client';
 import { ClubPreferenceControls, useClubPreferences } from './ClubPreferences';
-import type { RulesLocale } from './Rules';
+import { RulesButton, type RulesLocale } from './Rules';
 import { playCue } from './sound';
 import { inkRidgeText } from './ink-and-ridge-text';
 import './ink-and-ridge.css';
@@ -101,8 +101,8 @@ export default function InkAndRidge({ room, send, rematch, error }: {
   const t = inkRidgeText[preferences.locale];
   return <main className="ir" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.locale}>
     <header className="ir-head">
-      <div><a href="/">OpenTaverns</a><h1>{t.title}</h1></div>
-      <nav><ClubPreferenceControls preferences={preferences} /></nav>
+      <div><a href="/">OpenTaverns</a><h1><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" style={{verticalAlign:'-3px',marginRight:6}}><path d="M3 18l5-9 4 6 4-8 5 11H3z"/></svg>{t.title}</h1></div>
+      <nav><RulesButton gameId="ink-and-ridge" locale={preferences.locale} className="ir-btn"/><ClubPreferenceControls preferences={preferences} /></nav>
     </header>
     {room.game ? (
       <InkAndRidgeBoard game={room.game} selfId={room.self} send={send} rematch={rematch} error={error} isHost={room.isHost} locale={preferences.locale} />

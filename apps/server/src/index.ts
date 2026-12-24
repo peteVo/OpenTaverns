@@ -21,7 +21,7 @@ import { captureMosaicArchive } from './mosaic-archive';
 import { MosaicArchiveStore, mosaicHistoryLifetimeMs } from './mosaic-archive-store';
 import { TidecallScorecardStore,tidecallScorecardLifetimeMs } from './tidecall-scorecard-store';
 import { BlackoutRecapStore, blackoutRecapLifetimeMs } from './blackout-recap-store';
-import { TrioRecapStore, trioRecapLifetimeMs } from './trio-recap-store';
+import { TrioRecapStore, isStandingsRecapGame, trioRecapLifetimeMs } from './trio-recap-store';
 import { StarloomArchiveStore } from './starloom-archive-store';
 import { starloomHistoryLifetimeMs } from './starloom-archive';
 import { WildwaysArchiveStore } from './wildways-archive-store';
@@ -510,7 +510,7 @@ const partyRooms: PartyRoomBridge = {
       return;
     }
 
-    if(entry.gameId==='collector'||entry.gameId==='labyrinth'||entry.gameId==='deepvault'){
+    if(isStandingsRecapGame(entry.gameId)){
       if(!trioRecap||Date.now()-entry.completedAt>=trioRecapLifetimeMs)return;
       const room=rooms.get(entry.roomCode),game=room?.game;
       if(!room?.partyLink||room.debugSeed||game?.phase!=='GAME_OVER'||!matchesCompletedPartyRoom(partyId,entry,room))return;
@@ -522,7 +522,7 @@ const partyRooms: PartyRoomBridge = {
           const outcome: 'win'|'shared-win'|'loss' = matchOutcome?.outcome==='win'?'win':matchOutcome?.outcome==='shared-win'?'shared-win':'loss';
           return {playerName:s.name,outcome};
         });
-        if(standings.length>=2){
+        if(standings.length>=1){
           trioRecap.save({partyId,matchId:entry.matchId,gameId:entry.gameId,completedAt:entry.completedAt,playerCount:room.seats.length,standings});
         }
       }catch{/* Recap failure never interrupts a finished party. */}
