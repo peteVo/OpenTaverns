@@ -1,6 +1,6 @@
 # Agent guide
 
-OpenTaverns is a browser-based multiplayer table for twenty games (with typed server/client registries, lazy rulebooks, offline `/couch` pass-and-play, EN/DE/VI rulebooks, and EN/DE/VI/FR club shell). Preserve the existing platform and game boundaries; do not create a second app or replace a completed game while adding another.
+OpenTaverns is a browser-based multiplayer table for twenty-five games (with typed server/client `GameAdapter` registries, lazy EN/DE/VI/FR rulebooks, EN/DE/VI/FR/ES club shell, 25 guided lessons / 24 solo practice modes, and 15-game offline `/couch` pass-and-play). Preserve the existing platform and game boundaries; do not create a second app or replace a completed game while adding another.
 
 ## Read first
 

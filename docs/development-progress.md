@@ -939,6 +939,15 @@ The read-only Luna review identified existing browser fixtures and untested inte
 - **Platform, UI & recap integration:** Registered cleanly via `GameAdapter` (zero edits to `index.ts`, `main.tsx`, or `CouchMode.tsx`; Couch Mode remains 15 games), added `CREW` team outcome in `local-history-store.ts`, allowed `'no-winner'` for co-op `watchtower`/`lanterns` losses in `party-result.ts`, added `CREW` labels across EN/DE/VI/FR/ES in `archive-text.ts` & `game-night-text.ts`, lazy French rulebook (`rules-fr.ts`), EN/DE/VI/FR/ES genre, SVG cover & lantern emblem, in-table `RulesButton`, `trio-recap-store.ts`, zero-storage `/learn/lanterns` & `/practice/lanterns`, and `tests/e2e/lanterns.spec.ts`. Updated counts to `25` games / `25` lessons / `24` solo practices.
 - **Verification:** `npm run lint -- --ignore-pattern '.test-data/**'`, `npm run typecheck`, Vitest (`5/5` files, `16/16` tests), `npm run build` (`index-os-jUe0f.js` `338.11 kB` / `106.83 kB` gzip, `dist/index.js` `842.3kb`), and Playwright (`lanterns`, `design-revamp`, `shelf-learning`: `9 passed, 1 skipped` in `14.6s`). Visually inspected `.test-data/lanterns-1440.png` and `.test-data/lanterns-320.png` (zero overflow, crisp suit glyphs and mission badges).
 
+## 2026-12-24 · Full 25-game platform verification (`v2.8`–`v2.9` complete)
+
+- **Static & unit verification:** `npm run lint -- --ignore-pattern '.test-data/**'` (pass), `npm run typecheck` (pass), `npm test -- --maxWorkers=2` (**`107/107` test files, `899/899` tests passed**, 0 failures, 0 flakes).
+- **Production build:** `npm run build` — client entry JS `index-os-jUe0f.js` `338.11 kB` / **`106.83 kB` gzip** (~18 kB under `125 kB` budget), server bundle `dist/index.js` **`842.3kb`**.
+- **Real-browser Playwright verification:**
+  - `--grep production`: **`6 passed (3.9s)`**.
+  - 18-spec regression (`watchtower`, `ink-and-ridge`, `gilded-bid`, `crownlands`, `telegraph`, `railwright`, `millbrook`, `marketbell`, `ironbridge`, `lanterns`, `couch-mode`, `game-night-series`, `shared-replay`, `local-archive`, `club-navigation`, `pwa-shell`, `shelf-learning`, `design-revamp`): **`36 passed / 4 skipped / 0 failures (1.2m)`**.
+- **Deferred gates (unchanged):** `2.0.1` owner/physical-device/AT/human-playtest/Tailscale/Render/master-merge gates, `v2.1.0`–`v2.1.4` OIDC/HTTPS/durable-storage/VAPID/moderation services, and `v3.0` traffic-driven PostgreSQL+Redis scaling remain explicitly open.
+
 
 
 

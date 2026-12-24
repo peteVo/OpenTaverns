@@ -1,8 +1,8 @@
 # OpenTaverns — Long-Term Development Plan
 
-Updated December 22, 2026. Branch `opentaverns-2.0/implementation` is at **`9bf0d40`** (**`20` playable games**, `20` guided lessons, `19` solo practice modes; **Horizons A–C (`v2.4`–`v2.7`) complete and locally verified**; GitHub Actions CI [`51176156589`](https://github.com/peteVo/OpenTaverns/actions/runs/51176156589) green). Detailed historical logs live in [development-progress.md](docs/development-progress.md), release evidence and rollback switches in [release-checkpoint.md](docs/release-checkpoint.md), and the 2.0/2.1 split contract in [release-scope.md](docs/release-scope.md). Active slice execution order is tracked in [docs/roadmap-execution.md](docs/roadmap-execution.md).
+Updated December 24, 2026. Branch `opentaverns-2.0/implementation` is at **`9d5a889`** (**`25` playable games**, `25` guided lessons, `24` solo practice modes, **`15` offline Couch Mode titles**, full EN/DE/VI/FR rulebooks, EN/DE/VI/FR/ES club shell; **Horizons A–C & F–G (`v2.4`–`v2.9`) complete and locally verified**). Detailed historical logs live in [development-progress.md](docs/development-progress.md), release evidence and rollback switches in [release-checkpoint.md](docs/release-checkpoint.md), and the 2.0/2.1 split contract in [release-scope.md](docs/release-scope.md). Active slice execution order is tracked in [docs/roadmap-execution.md](docs/roadmap-execution.md).
 
-## Completed & locally verified baseline (`v2.0.0` → `v2.7.2`)
+## Completed & locally verified baseline (`v2.0.0` → `v2.9.5`)
 
 | Release / Slice | Status | Commit / CI | Delivered scope |
 |---|---|---|---|
@@ -15,6 +15,8 @@ Updated December 22, 2026. Branch `opentaverns-2.0/implementation` is at **`9bf0
 | **v2.5** · Table craft, Couch Mode & 4th locale | Done locally | `ab81362`, `8c349ce`, `ec93645` (`51169105586`) | Zero-dependency muted-by-default Web Audio synth (`sound.ts`), `@media print` styling (`print.css`), offline zero-network/zero-storage pass-and-play `/couch` (`Collector`/`Labyrinth`/`Deepvault`/`Guildforge` with privacy curtains), expanded `presetVersion = 1` presets (`werewolf`, `night-transit`, `collector`, `deepvault`, `guildforge`, `hearthlands`), multi-table Game Night tournament pods (`party-tournament.ts`, orphan-free snake pairing), and 4th club shell locale **`fr` (Français)** (`toRulesLocale` fallback `'fr' -> 'en'`). |
 | **v2.6** · Watchtower, Ink & Ridge, Gilded Bid | Done locally | `21a358b`, `b6dc7be`, `1f57d2b`, `a11f56e` (`51173841294`) | **Watchtower** (#16, 1–4p pure co-op crisis defense, solo 1p table support + Game Night 2p floor fix), **Ink & Ridge** (#17, 1–8p simultaneous flip-and-write 4×4 survey grid), and **Gilded Bid** (#18, 3–5p sealed unique-bid auction). Each ships with headless engine, 1,000-match bot simulation, EN/DE/VI UI & Rules, EN/DE/VI/FR genre, SVG cover, zero-storage lesson & `Casual`/`Standard` solo practice, and 1440px/320px screenshot review. |
 | **v2.7** · Crownlands & Telegraph (**20 games**) | Done locally | `c67721b`, `9bf0d40` (`51176156589`) | **Crownlands** (#19, 2–5p deterministic area-majority with recycled 5-card command hands) and **Telegraph** (#20, 2–6p 4×4 shared signal grid & strictly private target patterns). Full 20-game verification: `102/102` Vitest files / `885/885` tests (`101/102` first pass + `tidecall-scorecard-store` `3/3` rerun), `6/6` production safeguards, `26 passed / 4 skipped / 0 failures` across 13 Playwright specs, entry JS **`103.90 kB` gzip** (`dist/index.js` `799.0kb`). |
+| **v2.8** · Craft, Couch Mode, FR rules & ES shell | Done locally | `b497b05`, `fb47ec2`, `279c780`, `2a9881a` | Completed `GameAdapter` dispatch (`AnyView`, `apply`, `botStep` for #13–#20) & `StandardRenderer` in `main.tsx` (new games touch neither `index.ts` nor `main.tsx`); bumped `tidecall-scorecard-store` timeout to `15s`; expanded `/couch` from 4 → 11 games; generalized `trio-recap-store.ts` & added `RulesButton` + SVG emblems on #16–#20 + Game Night Series Awards; lazy French rulebooks (`rules-fr.ts`) & 5th club locale **`es` (Español)**. |
+| **v2.9** · Railwright, Millbrook, Marketbell, Ironbridge, Lanterns (**25 games**) | Done locally | `dbd398d`, `716e433`, `7436b6a`, `86dd791`, `9d5a889` | Added **Railwright** (#21, 2–5p route/network builder), **Millbrook** (#22, 2–4p worker placement Euro, 8 unique blocking slots), **Marketbell** (#23, 2–6p simultaneous market trading), **Ironbridge** (#24, 2p asymmetric tactical duel), and **Lanterns** (#25, 2–5p co-op trick-taking missions, `CREW` team outcome). Full 25-game verification: **`107/107` Vitest files / `899/899` tests**, `6/6` production safeguards, **`36 passed / 4 skipped / 0 failures`** across 18 Playwright specs, entry JS **`106.83 kB` gzip** (`dist/index.js` **`842.3kb`**). |
 
 ---
 
@@ -64,7 +66,7 @@ Each title ships through the `v2.4.2` Game Registry as one vertical slice: headl
 
 ---
 
-## Horizon F — `v2.8`: Architecture diet, Couch Mode expansion, craft polish & FR/ES locales *(ACTIVE — locally achievable)*
+## Horizon F — `v2.8`: Architecture diet, Couch Mode expansion, craft polish & FR/ES locales *(DONE locally)*
 
 | Slice | Focus | Deliverables & exit bar |
 |---|---|---|
@@ -75,14 +77,14 @@ Each title ships through the `v2.4.2` Game Registry as one vertical slice: headl
 
 ---
 
-## Horizon G — `v2.9`: Five new genre-gap games (#21–#25 → 25-game platform) *(ACTIVE — locally achievable)*
+## Horizon G — `v2.9`: Five new genre-gap games (#21–#25 → 25-game platform) *(DONE locally — 25 games shipped)*
 
 Each ships through the `GameAdapter` registry with a headless engine, 1,000-match bot simulation, EN/DE/VI/FR rules, EN/DE/VI/FR/ES genre, SVG cover & board art, in-table `RulesButton`, zero-storage guided lesson & `Casual`/`Standard` solo practice, Game Night recap integration, and `1440px`/`320px` screenshot review.
 
 | Slice | Title | Players | Genre gap filled | Core hook & privacy model |
 |---|---|---|---|---|
 | **v2.9.1** | **Railwright** | 2–5 | **Route / network builder** | 10-city, 15-route network with colored carriage cards and 2 strictly private destination contracts (BFS-scored + longest-network bonus). |
-| **v2.9.2** | **Millbrook** | 2–4 | **Worker placement / engine Euro** | 4 seasons, 6 shared blocking slots, public building contracts, and seasonal grain upkeep. |
+| **v2.9.2** | **Millbrook** | 2–4 | **Worker placement / engine Euro** | 4 seasons, 8 unique blocking slots (deadlock-free 4p play), public building contracts, and seasonal grain upkeep. |
 | **v2.9.3** | **Marketbell** | 2–6 | **Simultaneous market trading** | 4 commodities with shifting market news and strictly private sealed `BUY`/`SELL`/`HOLD` orders revealed together. |
 | **v2.9.4** | **Ironbridge** | 2 | **Asymmetric 2-player duel** | **Vanguard** vs **Sappers** fighting tug-of-war control across 5 bridge spans with asymmetric 12-card decks and private 4-card hands. |
 | **v2.9.5** | **Lanterns** | 2–5 | **Cooperative trick-taking** | 28-card deck (`crimson` trump), strictly private hands, and 3 concrete public crew missions (`team: 'CREW'`, win/lose together). |
