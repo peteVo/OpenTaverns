@@ -44,3 +44,5 @@ export const railwrightTutorialEnabled = on(import.meta.env.VITE_RAILWRIGHT_TUTO
 export const railwrightPracticeEnabled = on(import.meta.env.VITE_RAILWRIGHT_PRACTICE);
 export const millbrookTutorialEnabled = on(import.meta.env.VITE_MILLBROOK_TUTORIAL);
 export const millbrookPracticeEnabled = on(import.meta.env.VITE_MILLBROOK_PRACTICE);
+export const marketbellTutorialEnabled = on(import.meta.env.VITE_MARKETBELL_TUTORIAL);
+export const marketbellPracticeEnabled = on(import.meta.env.VITE_MARKETBELL_PRACTICE);

@@ -275,4 +275,13 @@ export const frenchRules: Record<GameId, RulesData> = {
       sec('upkeep', 'Contrats et entretien', 'Construisez un contrat abordable durant votre tour pour 3 à 6 pts.'),
     ],
   },
+  marketbell: {
+    title: 'Marketbell',
+    summary: 'Négociez quatre denrées par ordres scellés simultanés au fil des nouvelles du marché.',
+    quick: ['20 florins et 1 stock au départ.', 'Un ordre secret : Acheter, Vendre ou Conserver.', 'Les prix évoluent selon l’offre, la demande et les nouvelles (2 à 14).'],
+    sections: [
+      sec('orders', 'Ordres scellés', 'Tous les ordres sont exécutés simultanément au prix d’ouverture.'),
+      sec('prices', 'Cours et évaluation', 'En fin de manche 6 : espèces + valeur des stocks.'),
+    ],
+  },
 };

@@ -21,17 +21,18 @@ import * as crownlands from '@opentaverns/crownlands';
 import * as telegraph from '@opentaverns/telegraph';
 import * as railwright from '@opentaverns/railwright';
 import * as millbrook from '@opentaverns/millbrook';
-import { parseCollectorAction, parseCrownlandsAction, parseDeepvaultAction, parseGildedBidAction, parseInkRidgeAction, parseLabyrinthAction, parseMillbrookAction, parseRailwrightAction, parseTelegraphAction, parseWatchtowerAction } from './new-game-actions';
+import * as marketbell from '@opentaverns/marketbell';
+import { parseCollectorAction, parseCrownlandsAction, parseDeepvaultAction, parseGildedBidAction, parseInkRidgeAction, parseLabyrinthAction, parseMarketbellAction, parseMillbrookAction, parseRailwrightAction, parseTelegraphAction, parseWatchtowerAction } from './new-game-actions';
 
 export type AnyGame =
   | HearthlandsGame | grid.Game | blackout.Game | tidecall.Game | werewolf.Game
   | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game
-  | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game | inkRidge.Game | gildedBid.Game | crownlands.Game | telegraph.Game | railwright.Game | millbrook.Game;
+  | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game | inkRidge.Game | gildedBid.Game | crownlands.Game | telegraph.Game | railwright.Game | millbrook.Game | marketbell.Game;
 
 export type AnyView =
   | ReturnType<typeof projectHearthlands> | grid.View | blackout.View | tidecall.View | werewolf.View
   | mosaic.View | wildways.View | clockwork.View | starloom.View | night.View
-  | cipher.View | guild.View | collector.View | labyrinth.View | deepvault.View | watchtower.View | inkRidge.View | gildedBid.View | crownlands.View | telegraph.View | railwright.View | millbrook.View;
+  | cipher.View | guild.View | collector.View | labyrinth.View | deepvault.View | watchtower.View | inkRidge.View | gildedBid.View | crownlands.View | telegraph.View | railwright.View | millbrook.View | marketbell.View;
 
 export type AdapterSeat = { id: string; name: string };
 export type BotSeat = { id: string; bot: boolean };
@@ -356,6 +357,25 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       if (!seat?.bot) return null;
       const action = millbrook.nextBotAction(millbrook.project(state, seat.id));
       return action ? { game: millbrook.applyAction(state, seat.id, action), delayMs: 140 } : null;
+    },
+  },
+  marketbell: {
+    botPrefix: 'Trader',
+    create: c => marketbell.createGame(seatsOnly(c.seats), c.seed),
+    validate: g => marketbell.validateGame(g as marketbell.Game),
+    project: (g, v) => marketbell.project(g as marketbell.Game, v),
+    deadlineSeconds: () => null,
+    apply: (g, actorId, raw, rev) => {
+      const state = g as marketbell.Game;
+      assertStepRevision(rev, state.stepRevision, state.revision, 'The exchange round moved on. Review the latest state.');
+      return marketbell.applyAction(state, actorId, parseMarketbellAction(raw));
+    },
+    botStep: (g, seats) => {
+      const state = g as marketbell.Game;
+      const bot = seats.find(s => s.bot && state.players.some(p => p.id === s.id && p.pendingOrder === null));
+      if (!bot) return null;
+      const action = marketbell.nextBotAction(marketbell.project(state, bot.id));
+      return action ? { game: marketbell.applyAction(state, bot.id, action), delayMs: 120 } : null;
     },
   },
 };

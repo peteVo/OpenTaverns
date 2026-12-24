@@ -921,6 +921,13 @@ The read-only Luna review identified existing browser fixtures and untested inte
 - **Platform, UI & Couch integration:** Registered cleanly via `GameAdapter` (zero edits to `index.ts` or `main.tsx`), lazy French rulebook (`rules-fr.ts`), EN/DE/VI/FR/ES genre, SVG cover & emblem, in-table `RulesButton`, `trio-recap-store.ts`, Couch Mode (#13), zero-storage `/learn/millbrook` & `/practice/millbrook`, and `tests/e2e/millbrook.spec.ts`. Updated counts to `22` games / `22` lessons / `21` practices / `13` Couch Mode.
 - **Verification:** `npm run lint -- --ignore-pattern '.test-data/**'`, `npm run typecheck`, Vitest (`4/4` files, `9/9` tests), `npm run build` (`index-nmOcxPUK.js` `333.26 kB` / `105.71 kB` gzip, `dist/index.js` `816.3kb`), and Playwright (`millbrook`, `design-revamp`, `shelf-learning`, `couch-mode`: `10 passed, 1 skipped` in `15.0s`).
 
+## 2026-12-24 · Slice v2.9.3 — Marketbell (23rd game, 2–6p simultaneous market trading)
+
+- **Headless engine (`packages/marketbell/`):** Implemented `Marketbell` (2–6p, 4 commodities `spice`/`silk`/`amber`/`tea` starting at `6g`, 6 rounds with public Market News `+1`/`−1`, strictly private sealed simultaneous orders `SUBMIT_ORDER`, net demand + news shifts prices `2g–14g`, EN/DE/VI `rulesByLanguage`). `engine.test.ts` completed **1,000 seeded bot matches across 2–6 players in `2.13s`** with 0 deadlocks.
+- **Platform, UI & Couch integration:** Registered cleanly via `GameAdapter` (zero edits to `index.ts` or `main.tsx`), lazy French rulebook (`rules-fr.ts`), EN/DE/VI/FR/ES genre, SVG cover & bell emblem, in-table `RulesButton`, `trio-recap-store.ts`, Couch Mode (#14 with sealed-order privacy curtain), zero-storage `/learn/marketbell` & `/practice/marketbell`, and `tests/e2e/marketbell.spec.ts`. Updated counts to `23` games / `23` lessons / `22` practices / `14` Couch Mode.
+- **Verification:** `npm run lint -- --ignore-pattern '.test-data/**'`, `npm run typecheck`, Vitest (`4/4` files, `9/9` tests), `npm run build` (`index-8GS6zVIF.js` `334.60 kB` / `106.02 kB` gzip, `dist/index.js` `824.2kb`), and Playwright (`marketbell`, `design-revamp`, `shelf-learning`, `couch-mode`: `10 passed, 1 skipped` in `15.4s`).
+
+
 
 
 

@@ -20,5 +20,6 @@
   "crownlands": { "name": "Crownlands", "minPlayers": 2, "maxPlayers": 5, "pacing": false, "rematch": true, "botTakeover": true },
   "telegraph": { "name": "Telegraph", "minPlayers": 2, "maxPlayers": 6, "pacing": false, "rematch": true, "botTakeover": true },
   "railwright": { "name": "Railwright", "minPlayers": 2, "maxPlayers": 5, "pacing": false, "rematch": true, "botTakeover": true },
-  "millbrook": { "name": "Millbrook", "minPlayers": 2, "maxPlayers": 4, "pacing": false, "rematch": true, "botTakeover": true }
+  "millbrook": { "name": "Millbrook", "minPlayers": 2, "maxPlayers": 4, "pacing": false, "rematch": true, "botTakeover": true },
+  "marketbell": { "name": "Marketbell", "minPlayers": 2, "maxPlayers": 6, "pacing": false, "rematch": true, "botTakeover": true }
 }
