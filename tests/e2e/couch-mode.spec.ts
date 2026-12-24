@@ -17,7 +17,7 @@ test('Couch Mode runs offline with zero network/storage and privacy curtains acr
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/couch');
   await expect(page.getByRole('heading', { name: 'Pass & play (Couch Mode)' })).toBeVisible();
-  await expect(page.getByLabel('Choose a game').locator('option')).toHaveCount(11);
+  await expect(page.getByLabel('Choose a game').locator('option')).toHaveCount(12);
 
   await page.getByLabel('Player 1').fill('Ada');
   await page.getByLabel('Player 2').fill('Ben');

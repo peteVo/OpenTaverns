@@ -19,17 +19,18 @@ import * as inkRidge from '@opentaverns/ink-and-ridge';
 import * as gildedBid from '@opentaverns/gilded-bid';
 import * as crownlands from '@opentaverns/crownlands';
 import * as telegraph from '@opentaverns/telegraph';
-import { parseCollectorAction, parseCrownlandsAction, parseDeepvaultAction, parseGildedBidAction, parseInkRidgeAction, parseLabyrinthAction, parseTelegraphAction, parseWatchtowerAction } from './new-game-actions';
+import * as railwright from '@opentaverns/railwright';
+import { parseCollectorAction, parseCrownlandsAction, parseDeepvaultAction, parseGildedBidAction, parseInkRidgeAction, parseLabyrinthAction, parseRailwrightAction, parseTelegraphAction, parseWatchtowerAction } from './new-game-actions';
 
 export type AnyGame =
   | HearthlandsGame | grid.Game | blackout.Game | tidecall.Game | werewolf.Game
   | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game
-  | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game | inkRidge.Game | gildedBid.Game | crownlands.Game | telegraph.Game;
+  | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game | inkRidge.Game | gildedBid.Game | crownlands.Game | telegraph.Game | railwright.Game;
 
 export type AnyView =
   | ReturnType<typeof projectHearthlands> | grid.View | blackout.View | tidecall.View | werewolf.View
   | mosaic.View | wildways.View | clockwork.View | starloom.View | night.View
-  | cipher.View | guild.View | collector.View | labyrinth.View | deepvault.View | watchtower.View | inkRidge.View | gildedBid.View | crownlands.View | telegraph.View;
+  | cipher.View | guild.View | collector.View | labyrinth.View | deepvault.View | watchtower.View | inkRidge.View | gildedBid.View | crownlands.View | telegraph.View | railwright.View;
 
 export type AdapterSeat = { id: string; name: string };
 export type BotSeat = { id: string; bot: boolean };
@@ -316,6 +317,25 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       if (!seat?.bot) return null;
       const action = telegraph.nextBotAction(telegraph.project(state, seat.id));
       return action ? { game: telegraph.applyAction(state, seat.id, action), delayMs: 140 } : null;
+    },
+  },
+  railwright: {
+    botPrefix: 'Engineer',
+    create: c => railwright.createGame(seatsOnly(c.seats), c.seed),
+    validate: g => railwright.validateGame(g as railwright.Game),
+    project: (g, v) => railwright.project(g as railwright.Game, v),
+    deadlineSeconds: () => null,
+    apply: (g, actorId, raw, rev) => {
+      const state = g as railwright.Game;
+      assertExactRevision(rev, state.revision, 'The rail line moved on. Review the latest state.');
+      return railwright.applyAction(state, actorId, parseRailwrightAction(raw));
+    },
+    botStep: (g, seats) => {
+      const state = g as railwright.Game;
+      const seat = seats.find(s => s.id === state.active);
+      if (!seat?.bot) return null;
+      const action = railwright.nextBotAction(railwright.project(state, seat.id));
+      return action ? { game: railwright.applyAction(state, seat.id, action), delayMs: 140 } : null;
     },
   },
 };

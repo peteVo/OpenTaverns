@@ -257,4 +257,13 @@ export const frenchRules: Record<GameId, RulesData> = {
       sec('endgame', 'Fin de partie', 'Les motifs réussis rapportent +1 immédiatement et sont remplacés.'),
     ],
   },
+  railwright: {
+    title: 'Railwright',
+    summary: 'Piochez des wagons, construisez des lignes entre 10 villes et reliez vos 2 contrats secrets.',
+    quick: ['4 wagons et 2 contrats secrets au départ.', 'Piochez 2 wagons OU réclamez une ligne libre.', 'Fin à 10 lignes construites ou après la manche 16.'],
+    sections: [
+      sec('routes', 'Construire une ligne', 'Dépensez les cartes de la couleur et longueur indiquées.'),
+      sec('contracts', 'Contrats et score', 'Chemin continu : bonus du contrat ; sinon −2 pts. Plus grand réseau : +3 pts.'),
+    ],
+  },
 };

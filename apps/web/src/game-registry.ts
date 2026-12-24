@@ -17,6 +17,8 @@ import {
   crownlandsTutorialEnabled,
   telegraphPracticeEnabled,
   telegraphTutorialEnabled,
+  railwrightPracticeEnabled,
+  railwrightTutorialEnabled,
   watchtowerPracticeEnabled,
   watchtowerTutorialEnabled,
   guildforgePracticeEnabled,
@@ -48,7 +50,7 @@ export type StandardRoom = { game: unknown; self: string | null; code: string; s
 export type StandardGameProps = { room: StandardRoom; send: (action: never) => void; rematch: () => void; error: string };
 
 export const standardGameIds = new Set([
-  'collector', 'labyrinth', 'deepvault', 'watchtower', 'ink-and-ridge', 'gilded-bid', 'crownlands', 'telegraph',
+  'collector', 'labyrinth', 'deepvault', 'watchtower', 'ink-and-ridge', 'gilded-bid', 'crownlands', 'telegraph', 'railwright',
 ]);
 
 export const gameRenderers = {
@@ -72,6 +74,7 @@ export const gameRenderers = {
   'gilded-bid': lazy(() => import('./GildedBid')),
   crownlands: lazy(() => import('./Crownlands')),
   telegraph: lazy(() => import('./Telegraph')),
+  railwright: lazy(() => import('./Railwright')),
 };
 
 export const learningRoutes: Record<string, ComponentType<LessonProps> | null> = {
@@ -114,6 +117,8 @@ export const learningRoutes: Record<string, ComponentType<LessonProps> | null> =
   '/practice/crownlands': crownlandsPracticeEnabled ? lazy(() => import('./tutorials/CrownlandsPractice').then(m => ({ default: m.CrownlandsPractice }))) : null,
   '/learn/telegraph': telegraphTutorialEnabled ? lazy(() => import('./tutorials/TelegraphPractice').then(m => ({ default: m.TelegraphTutorial }))) : null,
   '/practice/telegraph': telegraphPracticeEnabled ? lazy(() => import('./tutorials/TelegraphPractice').then(m => ({ default: m.TelegraphPractice }))) : null,
+  '/learn/railwright': railwrightTutorialEnabled ? lazy(() => import('./tutorials/RailwrightPractice').then(m => ({ default: m.RailwrightTutorial }))) : null,
+  '/practice/railwright': railwrightPracticeEnabled ? lazy(() => import('./tutorials/RailwrightPractice').then(m => ({ default: m.RailwrightPractice }))) : null,
 };
 
 export function resolveLearningRoute(pathname: string): ComponentType<LessonProps> | null {

@@ -17,6 +17,7 @@ const lessons: Record<GameId, boolean> = {
   'gilded-bid': flags.gildedBidTutorialEnabled,
   crownlands: flags.crownlandsTutorialEnabled,
   telegraph: flags.telegraphTutorialEnabled,
+  railwright: flags.railwrightTutorialEnabled,
 };
 const practice: Partial<Record<GameId, boolean>> = {
   mosaic: flags.mosaicPracticeEnabled, wildways: flags.wildwaysPracticeEnabled,
@@ -32,6 +33,7 @@ const practice: Partial<Record<GameId, boolean>> = {
   'gilded-bid': flags.gildedBidPracticeEnabled,
   crownlands: flags.crownlandsPracticeEnabled,
   telegraph: flags.telegraphPracticeEnabled,
+  railwright: flags.railwrightPracticeEnabled,
 };
 const copy = {
   en: {

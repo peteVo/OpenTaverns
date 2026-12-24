@@ -17,6 +17,7 @@
     "@opentaverns/gilded-bid": "*",
     "@opentaverns/crownlands": "*",
     "@opentaverns/telegraph": "*",
+    "@opentaverns/railwright": "*",
     "@opentaverns/game-catalog": "*",
     "@opentaverns/hearthlands": "*",
     "@opentaverns/saigon-grid": "*",

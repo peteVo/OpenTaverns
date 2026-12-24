@@ -9,6 +9,7 @@ import type { Action as InkRidgeAction } from '@opentaverns/ink-and-ridge';
 import type { Action as GildedBidAction } from '@opentaverns/gilded-bid';
 import { commandCards as crownCards, provinceIds as crownProvinces, type Action as CrownlandsAction } from '@opentaverns/crownlands';
 import type { Action as TelegraphAction } from '@opentaverns/telegraph';
+import type { Action as RailwrightAction } from '@opentaverns/railwright';
 
 const revision=z.number().int().nonnegative();
 const card=z.enum(cardIds);
@@ -43,6 +44,10 @@ const telegraphIntent=z.union([
   z.object({type:z.literal('SWAP'),revision,r1:z.number().int().min(0).max(3),c1:z.number().int().min(0).max(3),r2:z.number().int().min(0).max(3),c2:z.number().int().min(0).max(3)}).strict(),
   z.object({type:z.literal('ROTATE'),revision,row:z.number().int().min(0).max(2),col:z.number().int().min(0).max(2)}).strict(),
 ]);
+const railwrightIntent=z.union([
+  z.object({type:z.literal('DRAW'),revision}).strict(),
+  z.object({type:z.literal('CLAIM_ROUTE'),revision,routeId:z.string().min(2).max(8)}).strict(),
+]);
 export const parseCipherAction=(raw:unknown):CipherAction=>cipherIntent.parse(raw);
 export const parseGuildAction=(raw:unknown):GuildAction=>guildIntent.parse(raw);
 export const parseCollectorAction=(raw:unknown):CollectorAction=>collectorIntent.parse(raw);
@@ -53,3 +58,4 @@ export const parseInkRidgeAction=(raw:unknown):InkRidgeAction=>inkRidgeIntent.pa
 export const parseGildedBidAction=(raw:unknown):GildedBidAction=>gildedBidIntent.parse(raw);
 export const parseCrownlandsAction=(raw:unknown):CrownlandsAction=>crownlandsIntent.parse(raw);
 export const parseTelegraphAction=(raw:unknown):TelegraphAction=>telegraphIntent.parse(raw);
+export const parseRailwrightAction=(raw:unknown):RailwrightAction=>railwrightIntent.parse(raw);

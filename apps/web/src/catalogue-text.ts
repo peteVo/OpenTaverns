@@ -68,6 +68,7 @@ export const catalogueGenres: Record<GameId, Record<SupportedLocale, string>> = 
   'gilded-bid': { en: 'Sealed-bid auction', de: 'Verdeckte Auktion', vi: 'Đấu giá kín', fr: 'Enchères secrètes', es: 'Subasta cerrada' },
   crownlands: { en: 'Area-majority command', de: 'Mehrheiten & Befehle', vi: 'Chiến thuật đa số vùng', fr: 'Majorité et ordres', es: 'Mayoría de áreas' },
   telegraph: { en: 'Signal grid patterns', de: 'Signalmuster auf dem Raster', vi: 'Ghép mẫu tín hiệu', fr: 'Motifs sur grille', es: 'Patrones en cuadrícula' },
+  railwright: { en: 'Route & network builder', de: 'Streckenbau & Netze', vi: 'Xây mạng đường sắt', fr: 'Réseau ferroviaire', es: 'Construcción de rutas' },
   hearthlands: { en: 'Frontier strategy', de: 'Siedlungsstrategie', vi: 'Chiến thuật khai phá', fr: 'Stratégie de frontière', es: 'Estrategia de frontera' },
   'saigon-grid': { en: 'City & negotiation', de: 'Stadt und Verhandlung', vi: 'Đô thị và thương lượng', fr: 'Ville et négociation', es: 'Ciudad y negociación' },
   blackout: { en: 'Hidden-role crisis', de: 'Krise mit geheimen Rollen', vi: 'Khủng hoảng ẩn vai', fr: 'Crise à rôles cachés', es: 'Roles ocultos' },

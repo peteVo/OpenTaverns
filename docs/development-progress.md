@@ -909,6 +909,13 @@ The read-only Luna review identified existing browser fixtures and untested inte
 - **5th locale (`es` — Español):** Added `'es'` to `apps/web/src/i18n/registry.ts` and `ClubPreferences.tsx`, plus complete Spanish bundles in `catalogue-text.ts`, `archive-text.ts`, `lobby-text.ts`, `game-night-preview.ts`, `game-night-text.ts`, and `packages/game-catalog/src/presets.ts`.
 - **Verification:** `npm run lint -- --ignore-pattern '.test-data/**'`, `npm run typecheck`, Vitest (`registry` + `presets`: `4/4` verifying `es-MX`, 5-locale key parity, and 20-game French section-ID parity), `npm run build` (`index-DD3wig18.js` `330.29 kB` / `105.03 kB` gzip), and Playwright (`club-navigation` + `design-revamp`: `5 passed, 1 skipped` in `8.3s`, exercising `320px` French rulebook dialog + Spanish Home switch).
 
+## 2026-12-24 · Slice v2.9.1 — Railwright (21st game, 2–5p route & network builder)
+
+- **Headless engine (`packages/railwright/`):** Implemented `Railwright` (2–5p, 10 cities, 15 colored routes of length 1–3, private carriage hand + 2 strictly private destination contracts, `DRAW`/`CLAIM_ROUTE`, BFS connectivity check, `+3` most-routes bonus, EN/DE/VI `rulesByLanguage`). `engine.test.ts` completed **1,000 seeded bot matches across 2–5 players in `1.52s`** with 0 deadlocks.
+- **Platform, UI & Couch integration:** Registered cleanly via `GameAdapter` (zero edits to `apps/server/src/index.ts` or `apps/web/src/main.tsx`), added lazy French rulebook (`rules-fr.ts`), EN/DE/VI/FR/ES genre, SVG cover & inline 10-city map, in-table `RulesButton`, `trio-recap-store.ts`, Couch Mode (#12), zero-storage `/learn/railwright` & `/practice/railwright`, and `tests/e2e/railwright.spec.ts`. Updated counts to `21` games / `21` lessons / `20` solo practices / `12` Couch Mode games.
+- **Verification:** `npm run lint -- --ignore-pattern '.test-data/**'`, `npm run typecheck`, Vitest (`4/4` files, `9/9` tests), `npm run build` (`index-4tKoCkox.js` `331.83 kB` / `105.39 kB` gzip, `dist/index.js` `807.1kb`), and Playwright (`railwright`, `design-revamp`, `shelf-learning`, `couch-mode`: `10 passed, 1 skipped` in `14.8s`).
+
+
 
 
 

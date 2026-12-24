@@ -40,3 +40,5 @@ export const crownlandsTutorialEnabled = on(import.meta.env.VITE_CROWNLANDS_TUTO
 export const crownlandsPracticeEnabled = on(import.meta.env.VITE_CROWNLANDS_PRACTICE);
 export const telegraphTutorialEnabled = on(import.meta.env.VITE_TELEGRAPH_TUTORIAL);
 export const telegraphPracticeEnabled = on(import.meta.env.VITE_TELEGRAPH_PRACTICE);
+export const railwrightTutorialEnabled = on(import.meta.env.VITE_RAILWRIGHT_TUTORIAL);
+export const railwrightPracticeEnabled = on(import.meta.env.VITE_RAILWRIGHT_PRACTICE);
