@@ -35,6 +35,7 @@
     "@opentaverns/telegraph": "*",
     "@opentaverns/railwright": "*",
     "@opentaverns/millbrook": "*",
-    "@opentaverns/marketbell": "*"
+    "@opentaverns/marketbell": "*",
+    "@opentaverns/ironbridge": "*"
   }
 }

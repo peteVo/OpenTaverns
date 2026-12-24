@@ -927,6 +927,12 @@ The read-only Luna review identified existing browser fixtures and untested inte
 - **Platform, UI & Couch integration:** Registered cleanly via `GameAdapter` (zero edits to `index.ts` or `main.tsx`), lazy French rulebook (`rules-fr.ts`), EN/DE/VI/FR/ES genre, SVG cover & bell emblem, in-table `RulesButton`, `trio-recap-store.ts`, Couch Mode (#14 with sealed-order privacy curtain), zero-storage `/learn/marketbell` & `/practice/marketbell`, and `tests/e2e/marketbell.spec.ts`. Updated counts to `23` games / `23` lessons / `22` practices / `14` Couch Mode.
 - **Verification:** `npm run lint -- --ignore-pattern '.test-data/**'`, `npm run typecheck`, Vitest (`4/4` files, `9/9` tests), `npm run build` (`index-8GS6zVIF.js` `334.60 kB` / `106.02 kB` gzip, `dist/index.js` `824.2kb`), and Playwright (`marketbell`, `design-revamp`, `shelf-learning`, `couch-mode`: `10 passed, 1 skipped` in `15.4s`).
 
+## 2026-12-24 · Slice v2.9.4 — Ironbridge (24th game, 2p asymmetric tactical duel)
+
+- **Headless engine (`packages/ironbridge/`):** Implemented `Ironbridge` (strictly 2p Vanguard vs Sappers across 5 spans `-3..+3`, control at `≥ +2` / `≤ −2`, asymmetric 12-card decks, strictly private 4-card hands, `PLAY_CARD { cardId, span, revision }`, first to 3 spans or lead after 8 clashes wins, EN/DE/VI `rulesByLanguage`). `engine.test.ts` completed **1,000 seeded bot duels in `1.23s`** with 0 deadlocks.
+- **Platform, UI & Couch integration:** Registered cleanly via `GameAdapter` (zero edits to `index.ts` or `main.tsx`; also fixed a pre-existing `werewolf.Game` → `werewolf.View` typo in `AnyView`), lazy French rulebook (`rules-fr.ts`), EN/DE/VI/FR/ES genre, SVG cover & bridge emblem, in-table `RulesButton`, `trio-recap-store.ts`, Couch Mode (#15, updated intro count `11` → `15`), zero-storage `/learn/ironbridge` & `/practice/ironbridge`, and `tests/e2e/ironbridge.spec.ts`. Updated counts to `24` games / `24` lessons / `23` practices / `15` Couch Mode.
+- **Verification:** `npm run lint -- --ignore-pattern '.test-data/**'`, `npm run typecheck`, Vitest (`4/4` files, `9/9` tests), `npm run build` (`index-BLyCOe_d.js` `336.18 kB` / `106.44 kB` gzip, `dist/index.js` `831.8kb`), and Playwright (`ironbridge`, `design-revamp`, `shelf-learning`, `couch-mode`: `10 passed, 1 skipped` in `17.7s`). Visually inspected `.test-data/ironbridge-1440.png` and `.test-data/ironbridge-320.png` (zero overflow, crisp span meters and cards).
+
 
 
 

@@ -71,6 +71,7 @@ export const catalogueGenres: Record<GameId, Record<SupportedLocale, string>> = 
   railwright: { en: 'Route & network builder', de: 'Streckenbau & Netze', vi: 'Xây mạng đường sắt', fr: 'Réseau ferroviaire', es: 'Construcción de rutas' },
   millbrook: { en: 'Worker placement Euro', de: 'Arbeiter-Einsetzspiel', vi: 'Đặt nhân công chiến thuật', fr: 'Pose d’ouvriers', es: 'Colocación de trabajadores' },
   marketbell: { en: 'Simultaneous market trading', de: 'Gleichzeitiger Handel', vi: 'Giao dịch thị trường kín', fr: 'Marché simultané', es: 'Mercado simultáneo' },
+  ironbridge: { en: '2p asymmetric tactical duel', de: 'Asymmetrisches 2er-Duell', vi: 'Đối đầu 2 người bất đối xứng', fr: 'Duel asymétrique à 2', es: 'Duelo asimétrico de 2' },
   hearthlands: { en: 'Frontier strategy', de: 'Siedlungsstrategie', vi: 'Chiến thuật khai phá', fr: 'Stratégie de frontière', es: 'Estrategia de frontera' },
   'saigon-grid': { en: 'City & negotiation', de: 'Stadt und Verhandlung', vi: 'Đô thị và thương lượng', fr: 'Ville et négociation', es: 'Ciudad y negociación' },
   blackout: { en: 'Hidden-role crisis', de: 'Krise mit geheimen Rollen', vi: 'Khủng hoảng ẩn vai', fr: 'Crise à rôles cachés', es: 'Roles ocultos' },

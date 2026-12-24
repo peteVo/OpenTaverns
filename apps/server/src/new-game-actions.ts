@@ -12,6 +12,7 @@ import type { Action as TelegraphAction } from '@opentaverns/telegraph';
 import type { Action as RailwrightAction } from '@opentaverns/railwright';
 import { slotIds as millSlots, type Action as MillbrookAction } from '@opentaverns/millbrook';
 import { goods as marketGoods, type Action as MarketbellAction } from '@opentaverns/marketbell';
+import type { Action as IronbridgeAction } from '@opentaverns/ironbridge';
 
 const revision=z.number().int().nonnegative();
 const card=z.enum(cardIds);
@@ -52,6 +53,7 @@ const railwrightIntent=z.union([
 ]);
 const millbrookIntent=z.object({type:z.literal('PLACE_WORKER'),revision,slot:z.enum(millSlots),buildId:z.string().min(2).max(12).nullable().optional()}).strict();
 const marketbellIntent=z.object({type:z.literal('SUBMIT_ORDER'),revision,commodity:z.enum(marketGoods),side:z.enum(['BUY','SELL','HOLD']),qty:z.union([z.literal(0),z.literal(1),z.literal(2)])}).strict();
+const ironbridgeIntent=z.object({type:z.literal('PLAY_CARD'),revision,cardId:z.string().min(3).max(8),span:z.number().int().min(0).max(4)}).strict();
 export const parseCipherAction=(raw:unknown):CipherAction=>cipherIntent.parse(raw);
 export const parseGuildAction=(raw:unknown):GuildAction=>guildIntent.parse(raw);
 export const parseCollectorAction=(raw:unknown):CollectorAction=>collectorIntent.parse(raw);
@@ -65,3 +67,4 @@ export const parseTelegraphAction=(raw:unknown):TelegraphAction=>telegraphIntent
 export const parseRailwrightAction=(raw:unknown):RailwrightAction=>railwrightIntent.parse(raw);
 export const parseMillbrookAction=(raw:unknown):MillbrookAction=>millbrookIntent.parse(raw);
 export const parseMarketbellAction=(raw:unknown):MarketbellAction=>marketbellIntent.parse(raw);
+export const parseIronbridgeAction=(raw:unknown):IronbridgeAction=>ironbridgeIntent.parse(raw);

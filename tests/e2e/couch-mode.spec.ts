@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('Couch Mode runs offline with zero network/storage and privacy curtains across 11 games', async ({ page }) => {
+test('Couch Mode runs offline with zero network/storage and privacy curtains across 15 games', async ({ page }) => {
   const apiCalls: string[] = [];
   const wsCalls: string[] = [];
   page.on('request', req => {
@@ -17,7 +17,7 @@ test('Couch Mode runs offline with zero network/storage and privacy curtains acr
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/couch');
   await expect(page.getByRole('heading', { name: 'Pass & play (Couch Mode)' })).toBeVisible();
-  await expect(page.getByLabel('Choose a game').locator('option')).toHaveCount(14);
+  await expect(page.getByLabel('Choose a game').locator('option')).toHaveCount(15);
 
   await page.getByLabel('Player 1').fill('Ada');
   await page.getByLabel('Player 2').fill('Ben');

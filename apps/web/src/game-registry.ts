@@ -23,6 +23,8 @@ import {
   millbrookTutorialEnabled,
   marketbellPracticeEnabled,
   marketbellTutorialEnabled,
+  ironbridgePracticeEnabled,
+  ironbridgeTutorialEnabled,
   watchtowerPracticeEnabled,
   watchtowerTutorialEnabled,
   guildforgePracticeEnabled,
@@ -54,7 +56,7 @@ export type StandardRoom = { game: unknown; self: string | null; code: string; s
 export type StandardGameProps = { room: StandardRoom; send: (action: never) => void; rematch: () => void; error: string };
 
 export const standardGameIds = new Set([
-  'collector', 'labyrinth', 'deepvault', 'watchtower', 'ink-and-ridge', 'gilded-bid', 'crownlands', 'telegraph', 'railwright', 'millbrook', 'marketbell',
+  'collector', 'labyrinth', 'deepvault', 'watchtower', 'ink-and-ridge', 'gilded-bid', 'crownlands', 'telegraph', 'railwright', 'millbrook', 'marketbell', 'ironbridge',
 ]);
 
 export const gameRenderers = {
@@ -81,6 +83,7 @@ export const gameRenderers = {
   railwright: lazy(() => import('./Railwright')),
   millbrook: lazy(() => import('./Millbrook')),
   marketbell: lazy(() => import('./Marketbell')),
+  ironbridge: lazy(() => import('./Ironbridge')),
 };
 
 export const learningRoutes: Record<string, ComponentType<LessonProps> | null> = {
@@ -129,6 +132,8 @@ export const learningRoutes: Record<string, ComponentType<LessonProps> | null> =
   '/practice/millbrook': millbrookPracticeEnabled ? lazy(() => import('./tutorials/MillbrookPractice').then(m => ({ default: m.MillbrookPractice }))) : null,
   '/learn/marketbell': marketbellTutorialEnabled ? lazy(() => import('./tutorials/MarketbellPractice').then(m => ({ default: m.MarketbellTutorial }))) : null,
   '/practice/marketbell': marketbellPracticeEnabled ? lazy(() => import('./tutorials/MarketbellPractice').then(m => ({ default: m.MarketbellPractice }))) : null,
+  '/learn/ironbridge': ironbridgeTutorialEnabled ? lazy(() => import('./tutorials/IronbridgePractice').then(m => ({ default: m.IronbridgeTutorial }))) : null,
+  '/practice/ironbridge': ironbridgePracticeEnabled ? lazy(() => import('./tutorials/IronbridgePractice').then(m => ({ default: m.IronbridgePractice }))) : null,
 };
 
 export function resolveLearningRoute(pathname: string): ComponentType<LessonProps> | null {

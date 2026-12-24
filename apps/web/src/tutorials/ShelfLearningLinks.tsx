@@ -20,6 +20,7 @@ const lessons: Record<GameId, boolean> = {
   railwright: flags.railwrightTutorialEnabled,
   millbrook: flags.millbrookTutorialEnabled,
   marketbell: flags.marketbellTutorialEnabled,
+  ironbridge: flags.ironbridgeTutorialEnabled,
 };
 const practice: Partial<Record<GameId, boolean>> = {
   mosaic: flags.mosaicPracticeEnabled, wildways: flags.wildwaysPracticeEnabled,
@@ -38,6 +39,7 @@ const practice: Partial<Record<GameId, boolean>> = {
   railwright: flags.railwrightPracticeEnabled,
   millbrook: flags.millbrookPracticeEnabled,
   marketbell: flags.marketbellPracticeEnabled,
+  ironbridge: flags.ironbridgePracticeEnabled,
 };
 const copy = {
   en: {

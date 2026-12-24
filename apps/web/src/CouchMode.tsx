@@ -13,6 +13,7 @@ import { applyAction as applyStarloom, createGame as createStarloom, project as 
 import { applyAction as applyRailwright, createGame as createRailwright, project as projectRailwright, type Action as RailwrightAction, type Game as RailwrightGame } from '@opentaverns/railwright';
 import { applyAction as applyMillbrook, createGame as createMillbrook, project as projectMillbrook, type Action as MillbrookAction, type Game as MillbrookGame } from '@opentaverns/millbrook';
 import { applyAction as applyMarketbell, createGame as createMarketbell, project as projectMarketbell, type Action as MarketbellAction, type Game as MarketbellGame } from '@opentaverns/marketbell';
+import { applyAction as applyIronbridge, createGame as createIronbridge, project as projectIronbridge, type Action as IronbridgeAction, type Game as IronbridgeGame } from '@opentaverns/ironbridge';
 import { gameCatalog } from '@opentaverns/game-catalog';
 import { CollectorBoard } from './Collector';
 import { LabyrinthBoard } from './Labyrinth';
@@ -28,6 +29,7 @@ import Starloom from './Starloom';
 import { RailwrightBoard } from './Railwright';
 import { MillbrookBoard } from './Millbrook';
 import { MarketbellBoard } from './Marketbell';
+import { IronbridgeBoard } from './Ironbridge';
 import { ClubPreferenceControls, ClubWordmark, useClubPreferences } from './ClubPreferences';
 import type { RulesLocale } from './Rules';
 import './catalogue.css';
@@ -36,7 +38,7 @@ import './couch-mode.css';
 export const couchGameIds = [
   'collector', 'labyrinth', 'deepvault', 'guildforge',
   'gilded-bid', 'crownlands', 'telegraph', 'ink-and-ridge',
-  'watchtower', 'mosaic', 'starloom', 'railwright', 'millbrook', 'marketbell',
+  'watchtower', 'mosaic', 'starloom', 'railwright', 'millbrook', 'marketbell', 'ironbridge',
 ] as const;
 export type CouchGameId = typeof couchGameIds[number];
 
@@ -54,12 +56,13 @@ type CouchState =
   | { id: 'starloom'; game: StarloomGame }
   | { id: 'railwright'; game: RailwrightGame }
   | { id: 'millbrook'; game: MillbrookGame }
-  | { id: 'marketbell'; game: MarketbellGame };
+  | { id: 'marketbell'; game: MarketbellGame }
+  | { id: 'ironbridge'; game: IronbridgeGame };
 
 type AnyCouchAction =
   | CollectorAction | LabyrinthAction | DeepvaultAction | GuildforgeAction
   | GildedBidAction | CrownlandsAction | TelegraphAction | InkRidgeAction
-  | WatchtowerAction | MosaicAction | StarloomAction | RailwrightAction | MillbrookAction | MarketbellAction;
+  | WatchtowerAction | MosaicAction | StarloomAction | RailwrightAction | MillbrookAction | MarketbellAction | IronbridgeAction;
 
 const copy: Record<RulesLocale, {
   title: string;
@@ -78,7 +81,7 @@ const copy: Record<RulesLocale, {
 }> = {
   en: {
     title: 'Pass & play (Couch Mode)',
-    intro: 'Play 11 games locally on one device. Zero network calls and zero saved data — a privacy curtain hides hands and bids between turns.',
+    intro: 'Play 15 games locally on one device. Zero network calls and zero saved data — a privacy curtain hides hands and bids between turns.',
     back: 'Game shelf',
     gameLabel: 'Choose a game',
     playersLabel: 'Players',
@@ -93,7 +96,7 @@ const copy: Record<RulesLocale, {
   },
   de: {
     title: 'Gemeinsam am Gerät',
-    intro: 'Spielt 11 Spiele lokal auf einem Gerät. Ohne Netzwerk und ohne Speicherung – ein Sichtschutz trennt die Züge.',
+    intro: 'Spielt 15 Spiele lokal auf einem Gerät. Ohne Netzwerk und ohne Speicherung – ein Sichtschutz trennt die Züge.',
     back: 'Zur Spieleauswahl',
     gameLabel: 'Spiel wählen',
     playersLabel: 'Personen',
@@ -108,7 +111,7 @@ const copy: Record<RulesLocale, {
   },
   vi: {
     title: 'Chơi chung một máy',
-    intro: 'Chơi 11 trò chơi trực tiếp trên một thiết bị. Không gọi mạng và không lưu dữ liệu — màn che giữ kín tay bài giữa các lượt.',
+    intro: 'Chơi 15 trò chơi trực tiếp trên một thiết bị. Không gọi mạng và không lưu dữ liệu — màn che giữ kín tay bài giữa các lượt.',
     back: 'Về kệ trò chơi',
     gameLabel: 'Chọn trò chơi',
     playersLabel: 'Số người',
@@ -164,6 +167,7 @@ function createCouchState(id: CouchGameId, names: string[], seed: number): Couch
     case 'railwright': return { id, game: createRailwright(seats, seed) };
     case 'millbrook': return { id, game: createMillbrook(seats, seed) };
     case 'marketbell': return { id, game: createMarketbell(seats, seed) };
+    case 'ironbridge': return { id, game: createIronbridge(seats, seed) };
   }
 }
 
@@ -216,6 +220,7 @@ export default function CouchMode({ initialLocale }: { initialLocale?: RulesLoca
         case 'railwright': next = { id: 'railwright', game: applyRailwright(match.game, seatId, action as RailwrightAction) }; break;
         case 'millbrook': next = { id: 'millbrook', game: applyMillbrook(match.game, seatId, action as MillbrookAction) }; break;
         case 'marketbell': next = { id: 'marketbell', game: applyMarketbell(match.game, seatId, action as MarketbellAction) }; break;
+        case 'ironbridge': next = { id: 'ironbridge', game: applyIronbridge(match.game, seatId, action as IronbridgeAction) }; break;
       }
       const afterSeat = nextSeat(next);
       setMatch(next);
@@ -311,6 +316,7 @@ export default function CouchMode({ initialLocale }: { initialLocale?: RulesLoca
           {match.id === 'railwright' && <RailwrightBoard game={projectRailwright(match.game, over ? null : activeSeat)} selfId={over ? null : activeSeat} send={a => activeSeat && applyMove(activeSeat, a)} rematch={() => startMatch('railwright')} error={error} isHost={true} locale={locale} />}
           {match.id === 'millbrook' && <MillbrookBoard game={projectMillbrook(match.game, over ? null : activeSeat)} selfId={over ? null : activeSeat} send={a => activeSeat && applyMove(activeSeat, a)} rematch={() => startMatch('millbrook')} error={error} isHost={true} locale={locale} />}
           {match.id === 'marketbell' && <MarketbellBoard game={projectMarketbell(match.game, over ? null : activeSeat)} selfId={over ? null : activeSeat} send={a => activeSeat && applyMove(activeSeat, a)} rematch={() => startMatch('marketbell')} error={error} isHost={true} locale={locale} />}
+          {match.id === 'ironbridge' && <IronbridgeBoard game={projectIronbridge(match.game, over ? null : activeSeat)} selfId={over ? null : activeSeat} send={a => activeSeat && applyMove(activeSeat, a)} rematch={() => startMatch('ironbridge')} error={error} isHost={true} locale={locale} />}
           {match.id === 'guildforge' && (
             <Guildforge
               room={{ game: projectGuildforge(match.game, over ? null : activeSeat), self: over ? null : activeSeat, code: '', matchId: 'couch', spectator: over, isHost: true }}

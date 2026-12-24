@@ -28,6 +28,7 @@ const titles = [
   { id: 'railwright', name: 'Railwright', practice: 'Full match against local bots' },
   { id: 'millbrook', name: 'Millbrook', practice: 'Full match against local bots' },
   { id: 'marketbell', name: 'Marketbell', practice: 'Full match against local bots' },
+  { id: 'ironbridge', name: 'Ironbridge', practice: 'Full match against local bots' },
 ] as const;
 
 const envKey: Record<(typeof titles)[number]['id'], { lesson: string; practice?: string }> = {
@@ -54,9 +55,10 @@ const envKey: Record<(typeof titles)[number]['id'], { lesson: string; practice?:
   railwright: { lesson: 'VITE_RAILWRIGHT_TUTORIAL', practice: 'VITE_RAILWRIGHT_PRACTICE' },
   millbrook: { lesson: 'VITE_MILLBROOK_TUTORIAL', practice: 'VITE_MILLBROOK_PRACTICE' },
   marketbell: { lesson: 'VITE_MARKETBELL_TUTORIAL', practice: 'VITE_MARKETBELL_PRACTICE' },
+  ironbridge: { lesson: 'VITE_IRONBRIDGE_TUTORIAL', practice: 'VITE_IRONBRIDGE_PRACTICE' },
 };
 
-test('the shelf shows the 23 lessons, 22 solo practice modes, and Werewolf limitation (and hides them when disabled)', async ({ page }, info) => {
+test('the shelf shows the 24 lessons, 23 solo practice modes, and Werewolf limitation (and hides them when disabled)', async ({ page }, info) => {
   if (learningDisabled) {
     await page.goto('/');
     await expect(page.locator('a[href^="/learn/"]')).toHaveCount(0);

@@ -20,6 +20,7 @@
     "@opentaverns/railwright": "*",
     "@opentaverns/millbrook": "*",
     "@opentaverns/marketbell": "*",
+    "@opentaverns/ironbridge": "*",
     "@opentaverns/game-catalog": "*",
     "@opentaverns/hearthlands": "*",
     "@opentaverns/saigon-grid": "*",

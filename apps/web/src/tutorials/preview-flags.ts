@@ -46,3 +46,5 @@ export const millbrookTutorialEnabled = on(import.meta.env.VITE_MILLBROOK_TUTORI
 export const millbrookPracticeEnabled = on(import.meta.env.VITE_MILLBROOK_PRACTICE);
 export const marketbellTutorialEnabled = on(import.meta.env.VITE_MARKETBELL_TUTORIAL);
 export const marketbellPracticeEnabled = on(import.meta.env.VITE_MARKETBELL_PRACTICE);
+export const ironbridgeTutorialEnabled = on(import.meta.env.VITE_IRONBRIDGE_TUTORIAL);
+export const ironbridgePracticeEnabled = on(import.meta.env.VITE_IRONBRIDGE_PRACTICE);

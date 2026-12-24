@@ -284,4 +284,18 @@ export const frenchRules: Record<GameId, RulesData> = {
       sec('prices', 'Cours et évaluation', 'En fin de manche 6 : espèces + valeur des stocks.'),
     ],
   },
+  ironbridge: {
+    title: 'Ironbridge',
+    summary: 'Deux factions asymétriques — Avant-garde contre Sapeurs — se disputent cinq travées d’un pont de fer.',
+    quick: [
+      'Strictement 2 joueurs : l’Avant-garde pousse vers +3 ; les Sapeurs vers −3.',
+      'Une travée est contrôlée à ≥ +2 (Avant-garde) ou ≤ −2 (Sapeurs).',
+      'Jouez 1 carte de votre main privée de 4 cartes sur n’importe quelle travée et piochez.',
+      'Contrôlez 3 travées pour gagner aussitôt, ou menez après 8 affrontements.',
+    ],
+    sections: [
+      sec('factions', 'Decks asymétriques', 'L’Avant-garde privilégie les poussées directes (Mur de boucliers, Charge, Bannière, Siège, Ralliement). Les Sapeurs misent sur les flancs et la perturbation (Mine, Flanc, Fumée, Brèche, Sabotage).'),
+      sec('victory', 'Prendre le pont', 'Contrôler 3 travées met fin au duel immédiatement. Après 16 cartes jouées, la majorité l’emporte (égalité : solde net).'),
+    ],
+  },
 };
