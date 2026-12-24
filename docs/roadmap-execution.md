@@ -23,6 +23,11 @@ Updated December 22, 2026. **`opentaverns-2.0/implementation`** is at **`9bf0d40
 | **v2.5.1–v2.5.5** · Audio, Couch Mode, presets/print, tournaments, `fr` | **Done locally** | None | Completed (`ab81362`, `8c349ce`, `ec93645`). |
 | **v2.6.1–v2.6.3** · Watchtower, Ink & Ridge, Gilded Bid | **Done locally** | None | Completed (`21a358b`, `b6dc7be`, `1f57d2b`, `a11f56e`). |
 | **v2.7.1–v2.7.2** · Crownlands & Telegraph (**20 games**) | **Done locally** | None | Completed (`c67721b`, `9bf0d40`). |
+| **2.8.1** · Complete `GameAdapter` dispatch & flake fix | **Ready (active)** | None | Move `apply` + `botStep` for #13–#20 into `apps/server/src/game-registry.ts`, add `StandardRenderer` in `main.tsx`, bump `tidecall-scorecard-store` timeout. |
+| **2.8.2** · Expand Couch Mode (`/couch`) to 11 games | **Ready** | `2.8.1` | Add `Gilded Bid`, `Crownlands`, `Telegraph`, `Ink & Ridge`, `Watchtower`, `Mosaic`, and `Starloom` with dynamic counts & privacy curtains. |
+| **2.8.3** · Generic Standings Recaps, SVG/Rules polish & Series Awards | **Ready** | `2.8.1` | Generalize `trio-recap-store.ts`, add `RulesButton` + SVG emblems + sound cues on #16–#20, add Game Night Series Awards ribbon. |
+| **2.8.4** · Full French (`fr`) rulebooks & 5th locale (`es`) | **Ready** | `2.8.3` | Lazy `apps/web/src/i18n/rules-fr.ts` (20 games) + Spanish (`es`) club shell/presets with 5-locale parity tests. |
+| **v2.9.1–v2.9.5** · Railwright, Millbrook, Marketbell, Ironbridge, Lanterns (**25 games**) | **Ready** | `2.8.4` | Ship 5 genre-gap vertical slices through the `GameAdapter` registry (network, worker placement, market trading, 2p duel, co-op trick-taking). |
 | **v2.1.0–v2.1.4** · Online club platform (`M08`–`M13`) | Blocked on owner policy & infra | Approved OIDC provider, production HTTPS origin, durable storage/backup SLA, signed erasure & moderation policies, VAPID keys | Lock prerequisites, then mount existing tested `club-*`, `async-*`, `matchmaking-*`, `party-inbox*` modules behind reversible flags with guests kept first-class. |
 | **v3.0** · Scale & operations | Deferred (traffic-driven) | Real multi-instance load exceeding single-writer `data/` | Migrate to PostgreSQL + Redis pub/sub, encrypted PITR backups, privacy-safe metrics, and cross-browser Playwright CI matrix. |
 

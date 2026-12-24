@@ -57,10 +57,35 @@ Each title ships through the `v2.4.2` Game Registry as one vertical slice: headl
 | Slice | Title (working) | Players | Genre gap filled | Core hook & privacy model |
 |---|---|---|---|---|
 | **v2.6.1** | **Watchtower** | 1–4 | **Pure cooperative crisis** *(first full co-op)* | Shared town defense against an escalating deterministic deck of storms/breaches; players coordinate limited actions and win/lose together. Native 1p solo. |
-| **v2.6.2** | **Ink & Ridge** | 1–8 | **Flip-and-write / survey** | Simultaneous shared terrain cards drawn each turn; everyone marks their own 6×6 survey sheet for public/private goals. Zero downtime, ideal for phones & large groups. |
+| **v2.6.2** | **Ink & Ridge** | 1–8 | **Flip-and-write / survey** | Simultaneous shared terrain cards drawn each turn; everyone marks their own 4×4 survey sheet for public/private goals. Zero downtime, ideal for phones & large groups. |
 | **v2.6.3** | **Gilded Bid** | 3–5 | **Blind-bid valuation auction** | Closed-economy antique auctions with sealed simultaneous bids (strict server secrecy until reveal) and shifting market values. |
 | **v2.7.1** | **Crownlands** | 2–5 | **Deterministic area-majority** | Shared-incentive territory influence & card-driven maneuvers with zero dice randomness and crisp pacing. |
-| **v2.7.2** | **Telegraph** | 2–6 | **Pattern & word construction** | Shared shifting letter/symbol grid with simultaneous timed rounds and lightweight party energy. |
+| **v2.7.2** | **Telegraph** | 2–6 | **Pattern & word construction** | Shared shifting signal grid with private target patterns and lightweight party energy. |
+
+---
+
+## Horizon F — `v2.8`: Architecture diet, Couch Mode expansion, craft polish & FR/ES locales *(ACTIVE — locally achievable)*
+
+| Slice | Focus | Deliverables & exit bar |
+|---|---|---|
+| **2.8.1** | Complete `GameAdapter` dispatch & flake fix | Move `apply` + `botStep` for modern games (#13–#20) into `apps/server/src/game-registry.ts`, export `AnyView`, use a single `StandardRenderer` helper in `apps/web/src/main.tsx`, and raise `tidecall-scorecard-store.test.ts` timeout to `15s`. |
+| **2.8.2** | Expand Offline Couch Mode (`/couch`) to 11 games | Add `Gilded Bid`, `Crownlands`, `Telegraph`, `Ink & Ridge`, `Watchtower`, `Mosaic`, and `Starloom` with dynamic player-count clamping and privacy curtains for simultaneous sealed moves; zero network/storage verified. |
+| **2.8.3** | Generic Standings Recaps, craft polish & Series Awards | Generalize `trio-recap-store.ts` to games #13–#20 (`1–8p`, `/api/parties/:id/standings-recap` alias + `trio-recap` kept), add in-table `RulesButton` + theme-aware SVG emblems + subtle audio cues to games #16–#20, and add cross-game Game Night **Series Awards** (EN/DE/VI/FR). |
+| **2.8.4** | Full French (`fr`) rulebooks & 5th locale (`es`) | Lazy-load complete French rulebooks (`apps/web/src/i18n/rules-fr.ts`) for all 20 games with 0 bytes added to entry JS; add Spanish (`es` — Español) across shared club bundles, presets, and `ClubPreferences`, verified by 5-locale key-parity tests and `320px` overflow checks. |
+
+---
+
+## Horizon G — `v2.9`: Five new genre-gap games (#21–#25 → 25-game platform) *(ACTIVE — locally achievable)*
+
+Each ships through the `GameAdapter` registry with a headless engine, 1,000-match bot simulation, EN/DE/VI/FR rules, EN/DE/VI/FR/ES genre, SVG cover & board art, in-table `RulesButton`, zero-storage guided lesson & `Casual`/`Standard` solo practice, Game Night recap integration, and `1440px`/`320px` screenshot review.
+
+| Slice | Title | Players | Genre gap filled | Core hook & privacy model |
+|---|---|---|---|---|
+| **v2.9.1** | **Railwright** | 2–5 | **Route / network builder** | 10-city, 15-route network with colored carriage cards and 2 strictly private destination contracts (BFS-scored + longest-network bonus). |
+| **v2.9.2** | **Millbrook** | 2–4 | **Worker placement / engine Euro** | 4 seasons, 6 shared blocking slots, public building contracts, and seasonal grain upkeep. |
+| **v2.9.3** | **Marketbell** | 2–6 | **Simultaneous market trading** | 4 commodities with shifting market news and strictly private sealed `BUY`/`SELL`/`HOLD` orders revealed together. |
+| **v2.9.4** | **Ironbridge** | 2 | **Asymmetric 2-player duel** | **Vanguard** vs **Sappers** fighting tug-of-war control across 5 bridge spans with asymmetric 12-card decks and private 4-card hands. |
+| **v2.9.5** | **Lanterns** | 2–5 | **Cooperative trick-taking** | 28-card deck (`crimson` trump), strictly private hands, and 3 concrete public crew missions (`team: 'CREW'`, win/lose together). |
 
 ---
 
