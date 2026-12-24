@@ -3,24 +3,54 @@ import { applyAction as applyCollector, createGame as createCollector, project a
 import { applyAction as applyLabyrinth, createGame as createLabyrinth, project as projectLabyrinth, type Action as LabyrinthAction, type Game as LabyrinthGame } from '@opentaverns/labyrinth';
 import { applyAction as applyDeepvault, createGame as createDeepvault, project as projectDeepvault, type Action as DeepvaultAction, type Game as DeepvaultGame } from '@opentaverns/deepvault';
 import { applyAction as applyGuildforge, createGame as createGuildforge, project as projectGuildforge, type Action as GuildforgeAction, type Game as GuildforgeGame } from '@opentaverns/guildforge';
+import { applyAction as applyGildedBid, createGame as createGildedBid, project as projectGildedBid, type Action as GildedBidAction, type Game as GildedBidGame } from '@opentaverns/gilded-bid';
+import { applyAction as applyCrownlands, createGame as createCrownlands, project as projectCrownlands, type Action as CrownlandsAction, type Game as CrownlandsGame } from '@opentaverns/crownlands';
+import { applyAction as applyTelegraph, createGame as createTelegraph, project as projectTelegraph, type Action as TelegraphAction, type Game as TelegraphGame } from '@opentaverns/telegraph';
+import { applyAction as applyInkRidge, createGame as createInkRidge, project as projectInkRidge, type Action as InkRidgeAction, type Game as InkRidgeGame } from '@opentaverns/ink-and-ridge';
+import { applyAction as applyWatchtower, createGame as createWatchtower, project as projectWatchtower, type Action as WatchtowerAction, type Game as WatchtowerGame } from '@opentaverns/watchtower';
+import { applyAction as applyMosaic, createGame as createMosaic, project as projectMosaic, type DraftAction as MosaicAction, type Game as MosaicGame } from '@opentaverns/mosaic';
+import { applyAction as applyStarloom, createGame as createStarloom, project as projectStarloom, type Action as StarloomAction, type Game as StarloomGame } from '@opentaverns/starloom';
 import { gameCatalog } from '@opentaverns/game-catalog';
 import { CollectorBoard } from './Collector';
 import { LabyrinthBoard } from './Labyrinth';
 import { DeepvaultBoard } from './Deepvault';
 import Guildforge from './Guildforge';
+import { GildedBidBoard } from './GildedBid';
+import { CrownlandsBoard } from './Crownlands';
+import { TelegraphBoard } from './Telegraph';
+import { InkAndRidgeBoard } from './InkAndRidge';
+import { WatchtowerBoard } from './Watchtower';
+import Mosaic from './Mosaic';
+import Starloom from './Starloom';
 import { ClubPreferenceControls, ClubWordmark, useClubPreferences } from './ClubPreferences';
 import type { RulesLocale } from './Rules';
 import './catalogue.css';
 import './couch-mode.css';
 
-type CouchGameId = 'collector' | 'labyrinth' | 'deepvault' | 'guildforge';
-const couchGameIds: readonly CouchGameId[] = ['collector', 'labyrinth', 'deepvault', 'guildforge'];
+export const couchGameIds = [
+  'collector', 'labyrinth', 'deepvault', 'guildforge',
+  'gilded-bid', 'crownlands', 'telegraph', 'ink-and-ridge',
+  'watchtower', 'mosaic', 'starloom',
+] as const;
+export type CouchGameId = typeof couchGameIds[number];
 
 type CouchState =
   | { id: 'collector'; game: CollectorGame }
   | { id: 'labyrinth'; game: LabyrinthGame }
   | { id: 'deepvault'; game: DeepvaultGame }
-  | { id: 'guildforge'; game: GuildforgeGame };
+  | { id: 'guildforge'; game: GuildforgeGame }
+  | { id: 'gilded-bid'; game: GildedBidGame }
+  | { id: 'crownlands'; game: CrownlandsGame }
+  | { id: 'telegraph'; game: TelegraphGame }
+  | { id: 'ink-and-ridge'; game: InkRidgeGame }
+  | { id: 'watchtower'; game: WatchtowerGame }
+  | { id: 'mosaic'; game: MosaicGame }
+  | { id: 'starloom'; game: StarloomGame };
+
+type AnyCouchAction =
+  | CollectorAction | LabyrinthAction | DeepvaultAction | GuildforgeAction
+  | GildedBidAction | CrownlandsAction | TelegraphAction | InkRidgeAction
+  | WatchtowerAction | MosaicAction | StarloomAction;
 
 const copy: Record<RulesLocale, {
   title: string;
@@ -39,7 +69,7 @@ const copy: Record<RulesLocale, {
 }> = {
   en: {
     title: 'Pass & play (Couch Mode)',
-    intro: 'Play locally on one device with 2–4 players. Zero network calls and zero saved data — a privacy curtain hides hands between turns.',
+    intro: 'Play 11 games locally on one device. Zero network calls and zero saved data — a privacy curtain hides hands and bids between turns.',
     back: 'Game shelf',
     gameLabel: 'Choose a game',
     playersLabel: 'Players',
@@ -54,7 +84,7 @@ const copy: Record<RulesLocale, {
   },
   de: {
     title: 'Gemeinsam am Gerät',
-    intro: 'Spielt lokal auf einem Gerät zu zweit bis viert. Ohne Netzwerk und ohne Speicherung – ein Sichtschutz trennt die Züge.',
+    intro: 'Spielt 11 Spiele lokal auf einem Gerät. Ohne Netzwerk und ohne Speicherung – ein Sichtschutz trennt die Züge.',
     back: 'Zur Spieleauswahl',
     gameLabel: 'Spiel wählen',
     playersLabel: 'Personen',
@@ -69,14 +99,14 @@ const copy: Record<RulesLocale, {
   },
   vi: {
     title: 'Chơi chung một máy',
-    intro: 'Chơi trực tiếp trên một thiết bị cho 2–4 người. Không gọi mạng và không lưu dữ liệu — màn che giữ kín tay bài giữa các lượt.',
+    intro: 'Chơi 11 trò chơi trực tiếp trên một thiết bị. Không gọi mạng và không lưu dữ liệu — màn che giữ kín tay bài giữa các lượt.',
     back: 'Về kệ trò chơi',
     gameLabel: 'Chọn trò chơi',
     playersLabel: 'Số người',
     playerName: n => `Người chơi ${n}`,
     start: 'Bắt đầu chơi chung',
     passTitle: name => `Chuyển máy cho ${name}`,
-    passHint: 'Các người chơi khác vui lòng không nhìn trước khi mở bài riêng.',
+    passHint: 'Các người chơi khác vui lòng không nhìn trước khi mở góc nhìn riêng.',
     reveal: 'Chạm để xem',
     newSetup: 'Đổi trò chơi / ghế',
     activeSeat: name => `Đang xem: ${name}`,
@@ -86,21 +116,40 @@ const copy: Record<RulesLocale, {
 
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] || 1;
 
+function seatBounds(id: CouchGameId): [number, number] {
+  const { minPlayers, maxPlayers } = gameCatalog[id];
+  return [minPlayers, Math.min(maxPlayers, 6)];
+}
+
 function nextSeat(state: CouchState): string | null {
   if (state.game.phase === 'GAME_OVER') return null;
   if (state.id === 'deepvault') {
-    const waiting = state.game.players.find(p => p.inCave && p.pending === null);
-    return waiting?.id ?? null;
+    return state.game.players.find(p => p.inCave && p.pending === null)?.id ?? null;
+  }
+  if (state.id === 'gilded-bid') {
+    return state.game.players.find(p => p.pendingBid === null)?.id ?? null;
+  }
+  if (state.id === 'ink-and-ridge') {
+    return state.game.players.find(p => p.pending === null)?.id ?? null;
   }
   return state.game.active;
 }
 
 function createCouchState(id: CouchGameId, names: string[], seed: number): CouchState {
   const seats = names.map((name, i) => ({ id: `seat-${i + 1}`, name: name.trim() || `Player ${i + 1}` }));
-  if (id === 'collector') return { id, game: createCollector(seats, seed) };
-  if (id === 'labyrinth') return { id, game: createLabyrinth(seats, seed) };
-  if (id === 'deepvault') return { id, game: createDeepvault(seats, seed) };
-  return { id, game: createGuildforge(seats, seed) };
+  switch (id) {
+    case 'collector': return { id, game: createCollector(seats, seed) };
+    case 'labyrinth': return { id, game: createLabyrinth(seats, seed) };
+    case 'deepvault': return { id, game: createDeepvault(seats, seed) };
+    case 'guildforge': return { id, game: createGuildforge(seats, seed) };
+    case 'gilded-bid': return { id, game: createGildedBid(seats, seed) };
+    case 'crownlands': return { id, game: createCrownlands(seats, seed) };
+    case 'telegraph': return { id, game: createTelegraph(seats, seed) };
+    case 'ink-and-ridge': return { id, game: createInkRidge(seats, seed) };
+    case 'watchtower': return { id, game: createWatchtower(seats, seed) };
+    case 'mosaic': return { id, game: createMosaic(seats, seed) };
+    case 'starloom': return { id, game: createStarloom(seats, seed) };
+  }
 }
 
 export default function CouchMode({ initialLocale }: { initialLocale?: RulesLocale }) {
@@ -110,32 +159,46 @@ export default function CouchMode({ initialLocale }: { initialLocale?: RulesLoca
 
   const [gameId, setGameId] = useState<CouchGameId>('collector');
   const [count, setCount] = useState(2);
-  const [names, setNames] = useState<string[]>(['Player 1', 'Player 2', 'Player 3', 'Player 4']);
+  const [names, setNames] = useState<string[]>(['Player 1', 'Player 2', 'Player 3', 'Player 4', 'Player 5', 'Player 6']);
   const [match, setMatch] = useState<CouchState | null>(null);
   const [revealedFor, setRevealedFor] = useState<string | null>(null);
   const [error, setError] = useState('');
 
+  const [minP, maxP] = seatBounds(gameId);
+  const playerOptions = Array.from({ length: maxP - minP + 1 }, (_, i) => minP + i);
+  const safeCount = Math.max(minP, Math.min(maxP, count));
   const activeSeat = match ? nextSeat(match) : null;
   const over = match?.game.phase === 'GAME_OVER';
   const activeName = match && activeSeat ? match.game.players.find(p => p.id === activeSeat)?.name ?? activeSeat : '';
-  const showCurtain = !!match && !over && activeSeat !== null && revealedFor !== activeSeat;
+  const showCurtain = !!match && !over && activeSeat !== null && revealedFor !== activeSeat && safeCount > 1;
 
   function startMatch(nextId: CouchGameId = gameId) {
-    const selectedNames = names.slice(0, count).map((n, i) => n.trim() || t.playerName(i + 1));
+    const [nextMin, nextMax] = seatBounds(nextId);
+    const useCount = Math.max(nextMin, Math.min(nextMax, count));
+    const selectedNames = names.slice(0, useCount).map((n, i) => n.trim() || t.playerName(i + 1));
     setError('');
     setRevealedFor(null);
     setMatch(createCouchState(nextId, selectedNames, randomSeed()));
   }
 
-  function applyMove(seatId: string, action: CollectorAction | LabyrinthAction | DeepvaultAction | GuildforgeAction) {
+  function applyMove(seatId: string, action: AnyCouchAction) {
     if (!match) return;
     setError('');
     try {
       let next: CouchState;
-      if (match.id === 'collector') next = { id: 'collector', game: applyCollector(match.game, seatId, action as CollectorAction) };
-      else if (match.id === 'labyrinth') next = { id: 'labyrinth', game: applyLabyrinth(match.game, seatId, action as LabyrinthAction) };
-      else if (match.id === 'deepvault') next = { id: 'deepvault', game: applyDeepvault(match.game, seatId, action as DeepvaultAction) };
-      else next = { id: 'guildforge', game: applyGuildforge(match.game, seatId, action as GuildforgeAction) };
+      switch (match.id) {
+        case 'collector': next = { id: 'collector', game: applyCollector(match.game, seatId, action as CollectorAction) }; break;
+        case 'labyrinth': next = { id: 'labyrinth', game: applyLabyrinth(match.game, seatId, action as LabyrinthAction) }; break;
+        case 'deepvault': next = { id: 'deepvault', game: applyDeepvault(match.game, seatId, action as DeepvaultAction) }; break;
+        case 'guildforge': next = { id: 'guildforge', game: applyGuildforge(match.game, seatId, action as GuildforgeAction) }; break;
+        case 'gilded-bid': next = { id: 'gilded-bid', game: applyGildedBid(match.game, seatId, action as GildedBidAction) }; break;
+        case 'crownlands': next = { id: 'crownlands', game: applyCrownlands(match.game, seatId, action as CrownlandsAction) }; break;
+        case 'telegraph': next = { id: 'telegraph', game: applyTelegraph(match.game, seatId, action as TelegraphAction) }; break;
+        case 'ink-and-ridge': next = { id: 'ink-and-ridge', game: applyInkRidge(match.game, seatId, action as InkRidgeAction) }; break;
+        case 'watchtower': next = { id: 'watchtower', game: applyWatchtower(match.game, seatId, action as WatchtowerAction) }; break;
+        case 'mosaic': next = { id: 'mosaic', game: applyMosaic(match.game, seatId, action as MosaicAction) }; break;
+        case 'starloom': next = { id: 'starloom', game: applyStarloom(match.game, seatId, action as StarloomAction) }; break;
+      }
       const afterSeat = nextSeat(next);
       setMatch(next);
       if (afterSeat !== seatId) setRevealedFor(null);
@@ -143,6 +206,8 @@ export default function CouchMode({ initialLocale }: { initialLocale?: RulesLoca
       setError(e instanceof Error ? e.message : 'Action rejected.');
     }
   }
+
+  const fakeSeats = match ? match.game.players.map(p => ({ id: p.id, name: p.name, connected: true, bot: false })) : [];
 
   return <main className="club-surface couch-page" data-theme={afterHours ? 'after-hours' : 'daylight'} lang={locale}>
     <header className="club-masthead">
@@ -172,18 +237,23 @@ export default function CouchMode({ initialLocale }: { initialLocale?: RulesLoca
         <form className="couch-setup" onSubmit={e => { e.preventDefault(); startMatch(); }}>
           <label>
             {t.gameLabel}
-            <select value={gameId} onChange={e => setGameId(e.currentTarget.value as CouchGameId)}>
+            <select value={gameId} onChange={e => {
+              const nextId = e.currentTarget.value as CouchGameId;
+              const [lo, hi] = seatBounds(nextId);
+              setGameId(nextId);
+              setCount(cur => Math.max(lo, Math.min(hi, cur)));
+            }}>
               {couchGameIds.map(id => <option key={id} value={id}>{gameCatalog[id].name}</option>)}
             </select>
           </label>
           <label>
             {t.playersLabel}
-            <select value={count} onChange={e => setCount(Number(e.currentTarget.value))}>
-              {[2, 3, 4].map(n => <option key={n} value={n}>{n}</option>)}
+            <select value={safeCount} onChange={e => setCount(Number(e.currentTarget.value))}>
+              {playerOptions.map(n => <option key={n} value={n}>{n}</option>)}
             </select>
           </label>
           <div className="couch-names">
-            {Array.from({ length: count }, (_, i) => (
+            {Array.from({ length: safeCount }, (_, i) => (
               <label key={i}>
                 {t.playerName(i + 1)}
                 <input
@@ -212,52 +282,31 @@ export default function CouchMode({ initialLocale }: { initialLocale?: RulesLoca
           <p className="couch-seat-banner" role="status">
             {over ? t.roundOver : t.activeSeat(activeName)}
           </p>
-          {match.id === 'collector' && (
-            <CollectorBoard
-              game={projectCollector(match.game, over ? null : activeSeat)}
-              selfId={over ? null : activeSeat}
-              send={action => activeSeat && applyMove(activeSeat, action)}
-              rematch={() => startMatch('collector')}
-              error={error}
-              isHost={true}
-              locale={locale}
-            />
-          )}
-          {match.id === 'labyrinth' && (
-            <LabyrinthBoard
-              game={projectLabyrinth(match.game, over ? null : activeSeat)}
-              selfId={over ? null : activeSeat}
-              send={action => activeSeat && applyMove(activeSeat, action)}
-              rematch={() => startMatch('labyrinth')}
-              error={error}
-              isHost={true}
-              locale={locale}
-            />
-          )}
-          {match.id === 'deepvault' && (
-            <DeepvaultBoard
-              game={projectDeepvault(match.game, over ? null : activeSeat)}
-              selfId={over ? null : activeSeat}
-              send={action => activeSeat && applyMove(activeSeat, action)}
-              rematch={() => startMatch('deepvault')}
-              error={error}
-              isHost={true}
-              locale={locale}
-            />
-          )}
+          {match.id === 'collector' && <CollectorBoard game={projectCollector(match.game, over ? null : activeSeat)} selfId={over ? null : activeSeat} send={a => activeSeat && applyMove(activeSeat, a)} rematch={() => startMatch('collector')} error={error} isHost={true} locale={locale} />}
+          {match.id === 'labyrinth' && <LabyrinthBoard game={projectLabyrinth(match.game, over ? null : activeSeat)} selfId={over ? null : activeSeat} send={a => activeSeat && applyMove(activeSeat, a)} rematch={() => startMatch('labyrinth')} error={error} isHost={true} locale={locale} />}
+          {match.id === 'deepvault' && <DeepvaultBoard game={projectDeepvault(match.game, over ? null : activeSeat)} selfId={over ? null : activeSeat} send={a => activeSeat && applyMove(activeSeat, a)} rematch={() => startMatch('deepvault')} error={error} isHost={true} locale={locale} />}
+          {match.id === 'gilded-bid' && <GildedBidBoard game={projectGildedBid(match.game, over ? null : activeSeat)} selfId={over ? null : activeSeat} send={a => activeSeat && applyMove(activeSeat, a)} rematch={() => startMatch('gilded-bid')} error={error} isHost={true} locale={locale} />}
+          {match.id === 'crownlands' && <CrownlandsBoard game={projectCrownlands(match.game, over ? null : activeSeat)} selfId={over ? null : activeSeat} send={a => activeSeat && applyMove(activeSeat, a)} rematch={() => startMatch('crownlands')} error={error} isHost={true} locale={locale} />}
+          {match.id === 'telegraph' && <TelegraphBoard game={projectTelegraph(match.game, over ? null : activeSeat)} selfId={over ? null : activeSeat} send={a => activeSeat && applyMove(activeSeat, a)} rematch={() => startMatch('telegraph')} error={error} isHost={true} locale={locale} />}
+          {match.id === 'ink-and-ridge' && <InkAndRidgeBoard game={projectInkRidge(match.game, over ? null : activeSeat)} selfId={over ? null : activeSeat} send={a => activeSeat && applyMove(activeSeat, a)} rematch={() => startMatch('ink-and-ridge')} error={error} isHost={true} locale={locale} />}
+          {match.id === 'watchtower' && <WatchtowerBoard game={projectWatchtower(match.game, over ? null : activeSeat)} selfId={over ? null : activeSeat} send={a => activeSeat && applyMove(activeSeat, a)} rematch={() => startMatch('watchtower')} error={error} isHost={true} locale={locale} />}
           {match.id === 'guildforge' && (
             <Guildforge
-              room={{
-                game: projectGuildforge(match.game, over ? null : activeSeat),
-                self: over ? null : activeSeat,
-                code: '',
-                matchId: 'couch',
-                spectator: over,
-                isHost: true,
-              }}
-              send={action => activeSeat && applyMove(activeSeat, action)}
-              rematch={() => startMatch('guildforge')}
-              error={error}
+              room={{ game: projectGuildforge(match.game, over ? null : activeSeat), self: over ? null : activeSeat, code: '', matchId: 'couch', spectator: over, isHost: true }}
+              send={a => activeSeat && applyMove(activeSeat, a)} rematch={() => startMatch('guildforge')} error={error}
+            />
+          )}
+          {match.id === 'mosaic' && (
+            <Mosaic
+              skipStorage={true}
+              room={{ code: 'COUCH', matchId: 'couch', inviteUrl: '', host: 'seat-1', hostName: fakeSeats[0]?.name ?? '', hostOnly: false, isHost: true, self: over ? null : activeSeat, seats: fakeSeats, game: projectMosaic(match.game), deadlineAt: null }}
+              send={a => activeSeat && applyMove(activeSeat, a)} start={() => {}} rematch={() => startMatch('mosaic')} manageBot={() => {}} error={error}
+            />
+          )}
+          {match.id === 'starloom' && (
+            <Starloom
+              room={{ code: 'COUCH', matchId: 'couch', inviteUrl: '', host: 'seat-1', isHost: true, self: over ? null : activeSeat, spectator: over, seats: fakeSeats, game: projectStarloom(match.game), deadlineAt: null }}
+              send={a => activeSeat && applyMove(activeSeat, a)} start={() => {}} rematch={() => startMatch('starloom')} manageBot={() => {}} error={error}
             />
           )}
         </section>

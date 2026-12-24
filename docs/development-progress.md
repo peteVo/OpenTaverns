@@ -891,6 +891,12 @@ The read-only Luna review identified existing browser fixtures and untested inte
 - **Stability (`apps/server/src/tidecall-scorecard-store.test.ts`):** Bumped test timeouts to `15_000ms` to prevent CPU-contention flakes under `--maxWorkers=2`.
 - **Verification:** `npm run lint -- --ignore-pattern '.test-data/**'`, `npm run typecheck`, Vitest (`game-registry` + `tidecall-scorecard-store`: `5/5`), `npm run build` (`index-ixa5KD3q.js` `327.07 kB` / `103.76 kB` gzip, `dist/index.js` `797.1kb`), and Playwright (`table.spec.ts` + `telegraph.spec.ts`: `9 passed` in `29.6s`).
 
+## 2026-12-24 · Slice 2.8.2 — Offline Couch Mode expanded to 11 games
+
+- **Couch Mode (`apps/web/src/CouchMode.tsx`, `Mosaic.tsx`):** Expanded `/couch` from 4 to **11 playable games** (`collector`, `labyrinth`, `deepvault`, `guildforge`, `gilded-bid`, `crownlands`, `telegraph`, `ink-and-ridge`, `watchtower`, `mosaic`, `starloom`) with dynamic player-count clamping from `gameCatalog[id]` (supporting 1p for `watchtower`/`ink-and-ridge`, 3–5p for `gilded-bid`, up to 6p for others) and explicit privacy curtains for simultaneous sealed moves (`deepvault`, `gilded-bid`, `ink-and-ridge`). Guarded `Mosaic.tsx` `localStorage` access with `safeGet`/`safeSet` and `skipStorage`.
+- **Verification:** `npm run lint -- --ignore-pattern '.test-data/**'`, `npm run typecheck`, `npm run build` (`index-BthOqcHr.js` `327.24 kB` / `103.81 kB` gzip, `CouchMode` lazy chunk `3.63 kB` gzip), and Playwright `couch-mode.spec.ts` (`1 passed` in `2.2s`, checking 11 selectable games, `Gilded Bid` 3p clamp + sealed-bid privacy curtain, `Mosaic` zero-storage render, zero `/api/` or WS requests, and `1440px`/`320px` fit).
+
+
 
 
 
