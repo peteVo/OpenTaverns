@@ -120,7 +120,17 @@
 }
 
 .club-shelf { grid-column: 1; grid-row: 1; min-width: 0; scroll-margin-top: 20px; }
-.club-shelf-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; border-bottom: 2px solid var(--club-line); padding-bottom: 13px; margin-bottom: 20px; }
+.club-shelf-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; border-bottom: 2px solid var(--club-line); padding-bottom: 13px; margin-bottom: 14px; }
+.club-shelf-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 20px; }
+.club-search { flex: 1 1 200px; min-height: 44px; border: 1px solid var(--club-control-line); border-radius: 0; background: var(--club-field); color: var(--club-ink); padding: 8px 10px; font: 500 .95rem/1.2 var(--ot-body); }
+.club-tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.club-chip { min-height: 44px; padding: 6px 12px; border: 1px solid var(--club-control-line); background: transparent; color: var(--club-ink); font: 700 .85rem/1.15 var(--ot-body); cursor: pointer; }
+.club-chip[aria-pressed='true'] { background: var(--club-accent); border-color: var(--club-accent); color: var(--club-on-accent); }
+.club-chip.club-random { background: var(--club-counter); }
+.club-chip:disabled { opacity: .55; cursor: not-allowed; }
+.club-empty-shelf { padding: 24px 16px; border: 1px dashed var(--club-line); background: var(--club-counter); display: grid; justify-items: start; gap: 10px; }
+.club-empty-shelf p { margin: 0; font-weight: 650; }
+.club-minutes { font-variant-numeric: tabular-nums; }
 .club-shelf-heading h1 { margin: 0; color: var(--club-ink); font: 850 clamp(2.4rem, 5.2vw, 5.4rem)/.99 var(--ot-display); letter-spacing: -.035em; }
 .club-shelf-heading label { min-width: 107px; }
 .club-editions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 18px; }
@@ -177,6 +187,14 @@
   .club-editions { gap: 15px 12px; }
   .club-home .club-cover { aspect-ratio: 1.22; }
   .club-cover-title { font-size: clamp(1rem, 5vw, 1.8rem); padding: 7px 8px 3px; }
+}
+@media (max-width: 480px) {
+  .club-shelf-tools { gap: 6px; margin-bottom: 14px; }
+  .club-chip { padding: 6px 10px; font-size: .82rem; }
+  .club-editions { gap: 14px 10px; }
+  .club-cover-details { padding-top: 6px; }
+  .club-cover-details p { font-size: .78rem; line-height: 1.28; }
+  .club-cover-title { font-size: clamp(.95rem, 4.6vw, 1.4rem); }
 }
 @media (prefers-reduced-motion: reduce) { .club-cover-art { transition: none; } }
 

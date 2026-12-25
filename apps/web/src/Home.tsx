@@ -3,14 +3,13 @@ import { gameNightEnabled, gameNightLabel, useGameNightAccess } from './game-nig
 import { archiveEnabled } from './archive-flags';
 import { gameCatalog, gameIds, isNewGame, type GameId } from '@opentaverns/game-catalog';
 import { CatalogueArt } from './CatalogueArt';
-import { catalogueGenres, catalogueText } from './catalogue-text';
+import { catalogueGenres, catalogueMeta, catalogueText, shelfTags, type ShelfTag } from './catalogue-text';
 import { RulesButton } from './Rules';
 import { ClubPreferenceControls, ClubWordmark, type ClubPreferences } from './ClubPreferences';
 import './catalogue.css';
 import { ShelfLearningLinks } from './tutorials/ShelfLearningLinks';
 
 const groupSizes = Array.from({ length: 18 }, (_, index) => index + 1);
-const targetMinutes: Partial<Record<GameId, string>> = { mosaic: '15–25', 'clockwork-couriers': '20–30', 'night-transit': '25–45', starloom: '20–35' };
 
 type Props = {
   preferences: ClubPreferences;
@@ -28,6 +27,8 @@ export default function Home(props: Props) {
   const { gameId, setGameId, name, setName, code, codeInput, setCodeInput, pacing, setPacing, loading, error, spectator, setSpectator, hostOnly, setHostOnly, create, join } = props;
   const [entry, setEntry] = useState<'host' | 'join'>('host');
   const [groupSize, setGroupSize] = useState(0);
+  const [search, setSearch] = useState('');
+  const [tag, setTag] = useState<ShelfTag | 'all'>('all');
   const { afterHours, locale, uiLocale } = props.preferences;
   const text = catalogueText[uiLocale];
   const submitting = useRef(false);
@@ -37,9 +38,19 @@ export default function Home(props: Props) {
   const isHost = !code && entry === 'host';
   const selected = gameCatalog[gameId];
   const visibleGames: readonly GameId[] = props.previewAccess ? gameIds : gameIds.filter(id => !isNewGame(id));
+  const query = search.trim().toLowerCase();
+  const tagLabel: Record<ShelfTag, string> = {
+    coop: text.tagCoop, party: text.tagParty, duel: text.tagDuel, strategy: text.tagStrategy, quick: text.tagQuick,
+  };
   const compatible = visibleGames.filter(id => {
-    const { minPlayers, maxPlayers } = gameCatalog[id];
-    return !groupSize || groupSize >= minPlayers && groupSize <= maxPlayers;
+    const { name, minPlayers, maxPlayers } = gameCatalog[id];
+    if (groupSize && !(groupSize >= minPlayers && groupSize <= maxPlayers)) return false;
+    if (tag !== 'all' && !catalogueMeta[id].tags.includes(tag)) return false;
+    if (query) {
+      const hay = `${name} ${catalogueGenres[id][uiLocale]} ${catalogueGenres[id].en}`.toLowerCase();
+      if (!hay.includes(query)) return false;
+    }
+    return true;
   });
 
   useEffect(() => {
@@ -118,7 +129,27 @@ export default function Home(props: Props) {
             <option value={0}>{text.anyGroup}</option>{groupSizes.map(number => <option key={number} value={number}>{number}</option>)}
           </select></label>
         </div>
-        <div className="club-editions">{compatible.map(id => {
+        <div className="club-shelf-tools">
+          <input type="search" className="club-search" aria-label={text.search} placeholder={text.searchPlaceholder}
+            value={search} onChange={event => setSearch(event.target.value)}/>
+          <div className="club-tag-row" role="group" aria-label={text.category}>
+            <button type="button" className="club-chip" aria-pressed={tag === 'all'} onClick={() => setTag('all')}>{text.allCategories}</button>
+            {shelfTags.map(item => (
+              <button key={item} type="button" className="club-chip" aria-pressed={tag === item} onClick={() => setTag(item)}>{tagLabel[item]}</button>
+            ))}
+          </div>
+          <button type="button" className="club-chip club-random" disabled={compatible.length === 0} onClick={() => {
+            if (!compatible.length) return;
+            const pick = compatible[Math.floor(Math.random() * compatible.length)]!;
+            choose(pick);
+          }}>{text.randomGame}</button>
+        </div>
+        {compatible.length === 0 ? (
+          <div className="club-empty-shelf" role="status">
+            <p>{text.noMatches}</p>
+            <button type="button" className="club-chip" onClick={() => { setSearch(''); setTag('all'); setGroupSize(0); }}>{text.clearFilters}</button>
+          </div>
+        ) : <div className="club-editions">{compatible.map(id => {
           const { name, minPlayers, maxPlayers } = gameCatalog[id];
           return <article className="club-edition" data-game={id} key={id}>
             <button className="club-cover game-volume" type="button" aria-label={text.chooseBox + ' ' + name} aria-pressed={gameId === id} onClick={() => choose(id)}>
@@ -127,12 +158,12 @@ export default function Home(props: Props) {
             </button>
             <div className="club-cover-details">
               <p>{minPlayers}–{maxPlayers} {text.playerRange} <span aria-hidden="true">·</span> {catalogueGenres[id][uiLocale]}</p>
-              {targetMinutes[id] && <p>{targetMinutes[id]} {text.minutes}</p>}
+              <p className="club-minutes">{catalogueMeta[id].minutes} {text.minutes}</p>
               <RulesButton gameId={id} label={text.rules + ' ' + name} className="edition-rules" locale={uiLocale}/>
               <ShelfLearningLinks gameId={id} locale={locale}/>
             </div>
           </article>;
-        })}</div>
+        })}</div>}
       </section>}
     </div>
 

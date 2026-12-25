@@ -10,6 +10,10 @@ const en = {
   hostOnly: 'Host only', hostHelp: 'Manage the table from the spectator view.', create: 'Create a table', opening: 'Opening your table…',
   rules: 'How to play', tableCode: 'Table code', placeholderCode: 'TABLE CODE', watch: 'Watch as spectator',
   joinAction: 'Join table', joining: 'Joining…', register: 'Host register', archive: 'Archive', couch: 'Pass & play',
+  search: 'Search games', searchPlaceholder: 'Search by title or genre…',
+  category: 'Category', allCategories: 'All', tagCoop: 'Co-op', tagParty: 'Party / Hidden role',
+  tagDuel: '2-Player', tagStrategy: 'Strategy', tagQuick: 'Quick',
+  randomGame: 'Random game', noMatches: 'No games match your filters.', clearFilters: 'Clear filters',
 };
 type Text = Record<keyof typeof en, string>;
 
@@ -24,6 +28,10 @@ export const catalogueText: Record<SupportedLocale, Text> = {
     hostOnly: 'Nur leiten', hostHelp: 'Verwalte den Tisch aus der Zuschaueransicht.', create: 'Tisch erstellen', opening: 'Tisch wird geöffnet…',
     rules: 'Spielregeln', tableCode: 'Tischcode', placeholderCode: 'TISCHCODE', watch: 'Als Zuschauer beitreten',
     joinAction: 'Beitreten', joining: 'Verbindung wird aufgebaut…', register: 'Tischverwaltung', archive: 'Archiv', couch: 'Am Gerät spielen',
+    search: 'Spiele suchen', searchPlaceholder: 'Titel oder Genre…',
+    category: 'Kategorie', allCategories: 'Alle', tagCoop: 'Koop', tagParty: 'Party / Rollen',
+    tagDuel: 'Zu zweit', tagStrategy: 'Strategie', tagQuick: 'Kurz',
+    randomGame: 'Zufallsspiel', noMatches: 'Keine passenden Spiele gefunden.', clearFilters: 'Filter zurücksetzen',
   },
   vi: {
     skip: 'Đến phần tạo hoặc tham gia bàn', navigation: 'Điều hướng chính', language: 'Ngôn ngữ', theme: 'After Hours', sound: 'Âm thanh',
@@ -34,6 +42,10 @@ export const catalogueText: Record<SupportedLocale, Text> = {
     hostOnly: 'Chỉ quản lý bàn', hostHelp: 'Quản lý bàn từ góc nhìn khán giả.', create: 'Tạo bàn chơi', opening: 'Đang mở bàn…',
     rules: 'Cách chơi', tableCode: 'Mã bàn', placeholderCode: 'MÃ BÀN', watch: 'Tham gia với vai trò khán giả',
     joinAction: 'Vào bàn', joining: 'Đang vào bàn…', register: 'Quản lý bàn chơi', archive: 'Kho lưu trữ', couch: 'Chơi chung một máy',
+    search: 'Tìm trò chơi', searchPlaceholder: 'Tên hoặc thể loại…',
+    category: 'Thể loại', allCategories: 'Tất cả', tagCoop: 'Phối hợp', tagParty: 'Tiệc / Ẩn vai',
+    tagDuel: '2 người', tagStrategy: 'Chiến thuật', tagQuick: 'Nhanh',
+    randomGame: 'Chọn ngẫu nhiên', noMatches: 'Không tìm thấy trò phù hợp.', clearFilters: 'Xóa bộ lọc',
   },
   fr: {
     skip: 'Aller à la création ou à l’accès de table', navigation: 'Navigation principale', language: 'Langue', theme: 'After Hours', sound: 'Son',
@@ -44,6 +56,10 @@ export const catalogueText: Record<SupportedLocale, Text> = {
     hostOnly: 'Hôte seul', hostHelp: 'Gérer la table depuis la vue spectateur.', create: 'Créer la table', opening: 'Ouverture de la table…',
     rules: 'Règles du jeu', tableCode: 'Code de table', placeholderCode: 'CODE TABLE', watch: 'Regarder en spectateur',
     joinAction: 'Rejoindre', joining: 'Connexion…', register: 'Registre hôte', archive: 'Archives', couch: 'Sur un appareil',
+    search: 'Rechercher', searchPlaceholder: 'Titre ou genre…',
+    category: 'Catégorie', allCategories: 'Tous', tagCoop: 'Coop', tagParty: 'Ambiance / Rôles',
+    tagDuel: '2 joueurs', tagStrategy: 'Stratégie', tagQuick: 'Rapide',
+    randomGame: 'Jeu aléatoire', noMatches: 'Aucun jeu ne correspond.', clearFilters: 'Réinitialiser',
   },
   es: {
     skip: 'Ir a crear o unirse a una mesa', navigation: 'Navegación principal', language: 'Idioma', theme: 'After Hours', sound: 'Sonido',
@@ -54,6 +70,10 @@ export const catalogueText: Record<SupportedLocale, Text> = {
     hostOnly: 'Solo anfitrión', hostHelp: 'Gestiona la mesa desde la vista espectador.', create: 'Crear mesa', opening: 'Abriendo mesa…',
     rules: 'Reglas del juego', tableCode: 'Código de mesa', placeholderCode: 'CÓDIGO', watch: 'Ver como espectador',
     joinAction: 'Entrar', joining: 'Conectando…', register: 'Registro anfitrión', archive: 'Archivo', couch: 'Un dispositivo',
+    search: 'Buscar juegos', searchPlaceholder: 'Título o género…',
+    category: 'Categoría', allCategories: 'Todos', tagCoop: 'Coop', tagParty: 'Fiesta / Roles',
+    tagDuel: '2 jugadores', tagStrategy: 'Estrategia', tagQuick: 'Rápido',
+    randomGame: 'Juego al azar', noMatches: 'Ningún juego coincide.', clearFilters: 'Limpiar filtros',
   },
 };
 
@@ -83,4 +103,35 @@ export const catalogueGenres: Record<GameId, Record<SupportedLocale, string>> = 
   'night-transit': { en: 'Hidden movement', de: 'Verdeckte Bewegung', vi: 'Di chuyển bí mật', fr: 'Mouvement caché', es: 'Movimiento oculto' },
   starloom: { en: 'Dice drafting', de: 'Würfelwahl', vi: 'Chọn xúc xắc', fr: 'Draft de dés', es: 'Draft de dados' },
   wildways: { en: 'Landscape building', de: 'Landschaftsbau', vi: 'Xây dựng cảnh quan', fr: 'Construction de paysage', es: 'Construcción de paisaje' },
+};
+
+export type ShelfTag = 'coop' | 'party' | 'duel' | 'strategy' | 'quick';
+export const shelfTags: readonly ShelfTag[] = ['coop', 'party', 'duel', 'strategy', 'quick'];
+
+export const catalogueMeta: Record<GameId, { minutes: string; tags: readonly ShelfTag[] }> = {
+  hearthlands: { minutes: '35–55', tags: ['strategy'] },
+  'saigon-grid': { minutes: '40–60', tags: ['strategy'] },
+  blackout: { minutes: '25–40', tags: ['party', 'coop'] },
+  tidecall: { minutes: '20–35', tags: ['strategy', 'quick'] },
+  werewolf: { minutes: '25–50', tags: ['party'] },
+  mosaic: { minutes: '15–25', tags: ['strategy', 'quick'] },
+  'clockwork-couriers': { minutes: '20–30', tags: ['strategy', 'quick'] },
+  'night-transit': { minutes: '25–45', tags: ['coop', 'strategy'] },
+  starloom: { minutes: '20–35', tags: ['strategy'] },
+  wildways: { minutes: '20–35', tags: ['strategy'] },
+  cipher: { minutes: '15–25', tags: ['party', 'quick'] },
+  guildforge: { minutes: '25–40', tags: ['strategy'] },
+  collector: { minutes: '15–25', tags: ['strategy', 'quick'] },
+  labyrinth: { minutes: '15–25', tags: ['strategy', 'quick'] },
+  deepvault: { minutes: '10–20', tags: ['party', 'quick'] },
+  watchtower: { minutes: '15–25', tags: ['coop', 'quick'] },
+  'ink-and-ridge': { minutes: '10–20', tags: ['party', 'quick'] },
+  'gilded-bid': { minutes: '15–20', tags: ['party', 'quick'] },
+  crownlands: { minutes: '15–25', tags: ['strategy'] },
+  telegraph: { minutes: '10–20', tags: ['party', 'quick'] },
+  railwright: { minutes: '20–30', tags: ['strategy'] },
+  millbrook: { minutes: '20–35', tags: ['strategy'] },
+  marketbell: { minutes: '15–25', tags: ['party', 'strategy'] },
+  ironbridge: { minutes: '10–20', tags: ['duel', 'strategy', 'quick'] },
+  lanterns: { minutes: '15–25', tags: ['coop', 'quick'] },
 };

@@ -954,6 +954,11 @@ The read-only Luna review identified existing browser fixtures and untested inte
 - **Client (`ClubLobby.tsx`, `club-lobby.css`, `lobby-text.ts`, `InvitationCopy.tsx`, `main.tsx`):** Switched lobby & `CopyInviteButton` to 5-locale `uiLocale`, opened QR code by default with selectable `inviteUrl`, added Remove button, `Casual`/`Standard` bot difficulty selector, in-lobby game switcher, and post-game "Play another game" bar.
 - **Verification:** `lint`, `typecheck`, Vitest (`2/2` files, `5/5` tests), `build` (`index-DtHi3Nul.js` `341.17 kB` / `107.69 kB` gzip, `dist/index.js` `846.1kb`), Playwright (`club-navigation` + `design-revamp`: `5 passed, 1 skipped`; `lobby-flow`: `1 passed` in `1.4s`). Visually inspected `.test-data/lobby-flow-1440.png` and `.test-data/lobby-flow-320.png`.
 
+## 2026-12-25 · Slice 2.10.2 — 25-Game Shelf Discoverability
+
+- **Data & UI (`catalogue-text.ts`, `Home.tsx`, `catalogue.css`):** Added `catalogueMeta` covering estimated playtimes and category tags (`coop`, `party`, `duel`, `strategy`, `quick`) for all 25 games, 5-locale toolbar labels (`en|de|vi|fr|es`), search input, category filter chips, empty-state reset, "Random game" picker, playtimes on all 25 cards, and compact `<= 480px` mobile spacing (including nudging `.club-cover-title` so `Lanterns` sits comfortably inside 2-column `320px` cards).
+- **Verification:** `lint`, `typecheck`, Vitest (`1/1` file, `3/3` tests), `build` (`index-CThpq8MW.js` `345.29 kB` / `108.82 kB` gzip, `dist/index.js` `846.1kb`), Playwright (`shelf-discoverability`, `design-revamp`, `shelf-learning`: `8 passed, 1 skipped` in `14.5s`). Visually inspected `.test-data/shelf-25-1440.png` and `.test-data/shelf-25-320.png`.
+
 
 
 
