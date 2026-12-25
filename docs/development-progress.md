@@ -959,6 +959,12 @@ The read-only Luna review identified existing browser fixtures and untested inte
 - **Data & UI (`catalogue-text.ts`, `Home.tsx`, `catalogue.css`):** Added `catalogueMeta` covering estimated playtimes and category tags (`coop`, `party`, `duel`, `strategy`, `quick`) for all 25 games, 5-locale toolbar labels (`en|de|vi|fr|es`), search input, category filter chips, empty-state reset, "Random game" picker, playtimes on all 25 cards, and compact `<= 480px` mobile spacing (including nudging `.club-cover-title` so `Lanterns` sits comfortably inside 2-column `320px` cards).
 - **Verification:** `lint`, `typecheck`, Vitest (`1/1` file, `3/3` tests), `build` (`index-CThpq8MW.js` `345.29 kB` / `108.82 kB` gzip, `dist/index.js` `846.1kb`), Playwright (`shelf-discoverability`, `design-revamp`, `shelf-learning`: `8 passed, 1 skipped` in `14.5s`). Visually inspected `.test-data/shelf-25-1440.png` and `.test-data/shelf-25-320.png`.
 
+## 2026-12-25 · Slice 2.10.3 — Mobile Turn Alerts, Classic Audio Cues, Couch FR/ES & Lazy Spanish Rules
+
+- **Turn alerts & audio (`turn-alert.ts`, `turn-alert.test.ts`, `main.tsx`, `club-lobby.css`, `lobby-text.ts`, `vitest.config.ts`):** Added `isViewerTurn()` covering turn-based & simultaneous pending games, sticky 5-locale `.club-turn-banner`, tab-title indicator (`● <yourTurn> — OpenTaverns`), `playCue('turn')` on `false -> true`, and 1-line `playCue('click')` fallback for all 10 classic games lacking inline audio cues. Added `apps/web/src/*.test.ts` to `vitest.config.ts`.
+- **5-Locale & contrast polish (`rules-es.ts`, `Rules.tsx`, `CouchMode.tsx`, `registry.test.ts`, `lanterns.css`, `club-navigation.spec.ts`):** Shipped lazy Spanish rulebooks (`rules-es-BJYG0w0W.js` `17.53 kB` / `7.06 kB` gzip, 0 bytes in entry JS) across all 25 games with exact EN/DE/VI/FR/ES section-ID parity test, added FR/ES copy to `CouchMode.tsx` (`uiLocale`), sharpened disabled waiting-turn card contrast in `lanterns.css` (`opacity: .72; border-style: dashed;`), and verified lazy ES rulebook opening at `320px`.
+- **Verification:** `lint`, `typecheck`, Vitest (`registry` + `sound` `4/4`, `turn-alert` `2/2`), `build` (`index-CXvADkxt.js` `347.62 kB` / `109.60 kB` gzip, `dist/index.js` `846.1kb`), Playwright (`club-navigation`, `couch-mode`, `lanterns`: `4 passed` in `12.2s`). Visually inspected `.test-data/lanterns-320.png`.
+
 
 
 

@@ -67,6 +67,7 @@
 .club-switch-game label { display: grid; gap: 4px; font-size: .85rem; font-weight: 700; flex: 1 1 12rem; min-width: 0; }
 .club-postgame-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px var(--club-gutter); background: var(--club-counter); color: var(--club-ink); border-bottom: 1px solid var(--club-line); }
 .club-postgame-switch label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 700; font-size: .9rem; }
+.club-turn-banner { position: sticky; top: 0; z-index: 18; padding: 6px 14px; text-align: center; background: var(--club-accent); color: var(--club-on-accent); font: 750 .88rem/1.2 var(--ot-body); letter-spacing: .01em; }
 .club-game-setup { margin-top: 30px; scroll-margin-top: 60px; }
 .club-game-setup h2 { margin-bottom: 12px; }
 .club-setup-fields { display: grid; gap: 10px; }

@@ -30,6 +30,7 @@ import { labyrinthText } from '../labyrinth-text';
 import { deepvaultText } from '../deepvault-text';
 import { localeRegistry, resolveLocale, supportedLocales } from './registry';
 import { frenchRules } from './rules-fr';
+import { spanishRules } from './rules-es';
 
 const sortedKeys = (obj: Record<string, unknown>) => Object.keys(obj).sort();
 
@@ -56,7 +57,7 @@ describe('i18n locale registry & key parity', () => {
     }
   });
 
-  it('provides EN/DE/VI and lazy French rulebook parity for all 25 games', () => {
+  it('provides EN/DE/VI and lazy French & Spanish rulebook parity for all 25 games', () => {
     const rulebooks: [keyof typeof frenchRules, Record<'en' | 'de' | 'vi', { title: string; summary: string; quick: readonly string[]; sections: readonly { id: string }[] }>][] = [
       ['hearthlands', hearthlandsRules], ['saigon-grid', saigonGridRules], ['blackout', blackoutRules],
       ['tidecall', tidecallRules], ['werewolf', werewolfRules], ['mosaic', mosaicRules],
@@ -75,10 +76,15 @@ describe('i18n locale registry & key parity', () => {
       const frBook = frenchRules[id];
       expect(frBook, `Missing French rulebook for ${id}`).toBeDefined();
       expect(frBook.sections.map(s => s.id)).toEqual(enIds);
+      const esBook = spanishRules[id];
+      expect(esBook, `Missing Spanish rulebook for ${id}`).toBeDefined();
+      expect(esBook.sections.map(s => s.id)).toEqual(enIds);
     }
     for (const id of ['cipher', 'guildforge', 'collector', 'labyrinth', 'deepvault'] as const) {
       expect(frenchRules[id].title.length).toBeGreaterThan(0);
       expect(frenchRules[id].sections.length).toBeGreaterThan(0);
+      expect(spanishRules[id].title.length).toBeGreaterThan(0);
+      expect(spanishRules[id].sections.length).toBeGreaterThan(0);
     }
     for (const textBundle of [cipherText, guildforgeText, collectorText, labyrinthText, deepvaultText]) {
       for (const code of ['en', 'de', 'vi'] as const) {

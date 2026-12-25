@@ -148,7 +148,7 @@
   border-width: 2px;
   font-variant-numeric: tabular-nums;
 }
-.lt-card:disabled { opacity: .45; cursor: not-allowed; }
+.lt-card:disabled { opacity: .72; border-style: dashed; cursor: not-allowed; }
 .lt-card[data-legal='true']:not(:disabled):hover,
 .lt-card[data-legal='true']:not(:disabled):focus-visible {
   outline: 2px solid var(--lt-accent);

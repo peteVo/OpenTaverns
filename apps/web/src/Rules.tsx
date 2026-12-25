@@ -5,7 +5,7 @@ import './rules.css';
 
 export type RulesGame = GameId;
 export type RulesLocale = 'en' | 'de' | 'vi';
-type SheetLocale = RulesLocale | 'fr';
+type SheetLocale = RulesLocale | 'fr' | 'es';
 type Section = { id: string; title: string; paragraphs: readonly string[]; example?: string };
 export type RulesData = { title: string; summary: string; quick: readonly string[]; sections: readonly Section[] };
 
@@ -16,10 +16,11 @@ const labels: Record<SheetLocale, { eyebrow: string; close: string; nav: string;
   de: { eyebrow: 'OPEN TAVERNS / SPIELANLEITUNG', close: 'Schließen', nav: 'Regelabschnitte', quick: 'Kurzregeln', back: '↑ Zurück zu den Kurzregeln', rules: 'Regeln', details: 'Regeldetails', loading: 'Regeln werden geladen…' },
   vi: { eyebrow: 'OPEN TAVERNS / CÁCH CHƠI', close: 'Đóng', nav: 'Các mục luật chơi', quick: 'Luật nhanh', back: '↑ Trở lại luật nhanh', rules: 'luật chơi', details: 'chi tiết luật chơi', loading: 'Đang tải luật chơi…' },
   fr: { eyebrow: 'OPEN TAVERNS / RÈGLES DU JEU', close: 'Fermer', nav: 'Sections', quick: 'Règles rapides', back: '↑ Retour aux règles rapides', rules: 'règles', details: 'détails des règles', loading: 'Chargement des règles…' },
+  es: { eyebrow: 'OPEN TAVERNS / REGLAS DEL JUEGO', close: 'Cerrar', nav: 'Secciones', quick: 'Reglas rápidas', back: '↑ Volver a reglas rápidas', rules: 'reglas', details: 'detalles de las reglas', loading: 'Cargando reglas…' },
 };
 
 const toSheetLocale = (locale: SupportedLocale): SheetLocale =>
-  locale === 'de' || locale === 'vi' || locale === 'fr' ? locale : 'en';
+  locale === 'de' || locale === 'vi' || locale === 'fr' || locale === 'es' ? locale : 'en';
 
 async function loadRules(gameId: RulesGame, rawLocale: SupportedLocale): Promise<RulesData> {
   const sheetLocale = toSheetLocale(rawLocale);
@@ -29,6 +30,11 @@ async function loadRules(gameId: RulesGame, rawLocale: SupportedLocale): Promise
 
   if (sheetLocale === 'fr') {
     const loaded = (await import('./i18n/rules-fr')).frenchRules[gameId];
+    rulesCache.set(key, loaded);
+    return loaded;
+  }
+  if (sheetLocale === 'es') {
+    const loaded = (await import('./i18n/rules-es')).spanishRules[gameId];
     rulesCache.set(key, loaded);
     return loaded;
   }

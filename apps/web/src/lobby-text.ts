@@ -17,6 +17,7 @@ const en = {
   closed: 'This table has closed.', removed: 'The server host deleted this table and its saved game.', back: 'Back to games',
   copied: 'Copied', copySuccess: 'Invitation link copied.', copyFailure: 'Copy unavailable. The link is selected and you can copy it manually.',
   selectedLink: 'Invitation link, selected for copying',
+  yourTurn: 'It’s your turn',
 };
 
 type Text = typeof en;
@@ -39,6 +40,7 @@ export const lobbyText: Record<SupportedLocale, Text> = {
     closed: 'Dieser Tisch wurde geschlossen.', removed: 'Die Serverleitung hat den Tisch und das gespeicherte Spiel gelöscht.', back: 'Zurück zu den Spielen',
     copied: 'Kopiert', copySuccess: 'Einladungslink kopiert.', copyFailure: 'Der Link ist markiert und kann manuell kopiert werden.',
     selectedLink: 'Markierter Einladungslink zum Kopieren',
+    yourTurn: 'Du bist am Zug',
   },
   vi: {
     table: 'Bàn', players: 'Chỗ chơi', you: 'Bạn', host: 'Chủ bàn', connected: 'Có mặt', away: 'Vắng mặt', bot: 'Máy',
@@ -57,6 +59,7 @@ export const lobbyText: Record<SupportedLocale, Text> = {
     closed: 'Bàn này đã đóng.', removed: 'Người quản lý máy chủ đã xóa bàn và ván đã lưu.', back: 'Về danh sách trò chơi',
     copied: 'Đã sao chép', copySuccess: 'Đã sao chép liên kết mời.', copyFailure: 'Liên kết đã được chọn để bạn sao chép thủ công.',
     selectedLink: 'Liên kết mời đã được chọn để sao chép',
+    yourTurn: 'Đến lượt bạn',
   },
   fr: {
     table: 'Table', players: 'Places', you: 'Vous', host: 'Hôte', connected: 'Présent', away: 'Absent', bot: 'Bot',
@@ -75,6 +78,7 @@ export const lobbyText: Record<SupportedLocale, Text> = {
     closed: 'Cette table est fermée.', removed: 'L’hôte serveur a supprimé cette table et sa sauvegarde.', back: 'Retour aux jeux',
     copied: 'Copié', copySuccess: 'Lien d’invitation copié.', copyFailure: 'Copie indisponible. Le lien est sélectionné.',
     selectedLink: 'Lien d’invitation sélectionné',
+    yourTurn: 'C’est votre tour',
   },
   es: {
     table: 'Mesa', players: 'Plazas', you: 'Tú', host: 'Anfitrión', connected: 'Aquí', away: 'Ausente', bot: 'Bot',
@@ -93,5 +97,6 @@ export const lobbyText: Record<SupportedLocale, Text> = {
     closed: 'Esta mesa se cerró.', removed: 'El anfitrión eliminó esta mesa y su guardado.', back: 'Volver a juegos',
     copied: 'Copiado', copySuccess: 'Enlace copiado.', copyFailure: 'Copia no disponible. El enlace está seleccionado.',
     selectedLink: 'Enlace seleccionado para copiar',
+    yourTurn: 'Es tu turno',
   },
 };

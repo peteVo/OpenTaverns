@@ -32,6 +32,7 @@ import { MarketbellBoard } from './Marketbell';
 import { IronbridgeBoard } from './Ironbridge';
 import { ClubPreferenceControls, ClubWordmark, useClubPreferences } from './ClubPreferences';
 import type { RulesLocale } from './Rules';
+import type { SupportedLocale } from './i18n/registry';
 import './catalogue.css';
 import './couch-mode.css';
 
@@ -64,7 +65,7 @@ type AnyCouchAction =
   | GildedBidAction | CrownlandsAction | TelegraphAction | InkRidgeAction
   | WatchtowerAction | MosaicAction | StarloomAction | RailwrightAction | MillbrookAction | MarketbellAction | IronbridgeAction;
 
-const copy: Record<RulesLocale, {
+const copy: Record<SupportedLocale, {
   title: string;
   intro: string;
   back: string;
@@ -124,6 +125,36 @@ const copy: Record<RulesLocale, {
     activeSeat: name => `Đang xem: ${name}`,
     roundOver: 'Ván đấu kết thúc — mọi người đều có thể xem bảng điểm.',
   },
+  fr: {
+    title: 'Sur un appareil (Mode salon)',
+    intro: 'Jouez à 15 jeux en local sur un seul appareil. Sans réseau ni sauvegarde — un écran cache les mains et mises entre les tours.',
+    back: 'Bibliothèque',
+    gameLabel: 'Choisir un jeu',
+    playersLabel: 'Joueurs',
+    playerName: n => `Joueur ${n}`,
+    start: 'Lancer la partie',
+    passTitle: name => `Passez l’appareil à ${name}`,
+    passHint: 'Assurez-vous que les autres détournent le regard avant d’afficher cette vue privée.',
+    reveal: 'Toucher pour révéler',
+    newSetup: 'Changer de jeu / places',
+    activeSeat: name => `Vue de ${name}`,
+    roundOver: 'Partie terminée — tout le monde peut voir le classement.',
+  },
+  es: {
+    title: 'Un dispositivo (Modo sofá)',
+    intro: 'Juega 15 títulos localmente en un dispositivo. Sin red ni datos guardados — una cortina oculta manos y pujas entre turnos.',
+    back: 'Estantería',
+    gameLabel: 'Elegir juego',
+    playersLabel: 'Jugadores',
+    playerName: n => `Jugador ${n}`,
+    start: 'Iniciar partida',
+    passTitle: name => `Pasa el dispositivo a ${name}`,
+    passHint: 'Asegúrate de que los demás no miren antes de mostrar esta vista privada.',
+    reveal: 'Toca para revelar',
+    newSetup: 'Cambiar juego / plazas',
+    activeSeat: name => `Viendo como ${name}`,
+    roundOver: 'Partida terminada — todos pueden ver la clasificación.',
+  },
 };
 
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] || 1;
@@ -173,8 +204,8 @@ function createCouchState(id: CouchGameId, names: string[], seed: number): Couch
 
 export default function CouchMode({ initialLocale }: { initialLocale?: RulesLocale }) {
   const preferences = useClubPreferences(true, initialLocale);
-  const { locale, afterHours } = preferences;
-  const t = copy[locale];
+  const { locale, uiLocale, afterHours } = preferences;
+  const t = copy[uiLocale];
 
   const [gameId, setGameId] = useState<CouchGameId>('collector');
   const [count, setCount] = useState(2);
@@ -232,7 +263,7 @@ export default function CouchMode({ initialLocale }: { initialLocale?: RulesLoca
 
   const fakeSeats = match ? match.game.players.map(p => ({ id: p.id, name: p.name, connected: true, bot: false })) : [];
 
-  return <main className="club-surface couch-page" data-theme={afterHours ? 'after-hours' : 'daylight'} lang={locale}>
+  return <main className="club-surface couch-page" data-theme={afterHours ? 'after-hours' : 'daylight'} lang={uiLocale}>
     <header className="club-masthead">
       <div className="club-header-inner">
         <ClubWordmark />

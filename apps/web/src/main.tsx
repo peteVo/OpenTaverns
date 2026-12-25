@@ -32,7 +32,15 @@ import { lobbyText } from './lobby-text';
 import { gameNightEnabled, gameNightLabel, gameNightReturn } from './game-night-preview';
 import { archiveEnabled } from './archive-flags';
 import { gameRenderers, resolveLearningRoute, standardGameIds } from './game-registry';
+import { isViewerTurn } from './turn-alert';
+import { playCue } from './sound';
 import { learningDisabled, werewolfTutorialEnabled } from './tutorials/preview-flags';
+
+const ownAudioGames = new Set([
+  'mosaic', 'guildforge', 'collector', 'labyrinth', 'deepvault',
+  'watchtower', 'ink-and-ridge', 'gilded-bid', 'crownlands', 'telegraph',
+  'railwright', 'millbrook', 'marketbell', 'ironbridge', 'lanterns',
+]);
 
 const sharedLobbies = import.meta.env.VITE_LEGACY_LOBBIES !== '1';
 
@@ -189,9 +197,17 @@ function App() {
   const [postGamePick, setPostGamePick] = useState<GameId>('hearthlands');
   const socket = useRef<WebSocket | null>(null);
   const pendingActions = useRef<GameMessage[]>([]);
+  const prevTurnRef = useRef(false);
   const [connected, setConnected] = useState(false);
   const [deleted, setDeleted] = useState(false);
   const code = room?.code || roomFromPath();
+  const myTurn = !!room && !room.spectator && !!room.game && isViewerTurn(room.gameId, room.game, room.self);
+  useEffect(() => {
+    document.title = myTurn ? `● ${lobbyText[preferences.uiLocale].yourTurn} — OpenTaverns` : 'OpenTaverns';
+    if (myTurn && !prevTurnRef.current) playCue('turn');
+    prevTurnRef.current = myTurn;
+    return () => { document.title = 'OpenTaverns'; };
+  }, [myTurn, preferences.uiLocale]);
   useEffect(() => { const followHistory = () => location.reload(); window.addEventListener('popstate', followHistory); return () => window.removeEventListener('popstate', followHistory); }, []);
   useEffect(() => {
     if (!code) return;
@@ -303,7 +319,12 @@ function App() {
   }, [code, room?.self, room?.spectator]);
   async function create() { if (isNewGame(gameId) && !previewAccess) return; if (!name.trim()) { setError('Enter a display name.'); return; } setLoading(true); setError(''); try { localStorage.setItem('opentaverns_name', name); const data = await post<RoomView>('/api/tables', { name, gameId, hostOnly, ...(gameId === 'cipher' ? {cipherLocale: preferences.locale} : {}), ...(gameCatalog[gameId].pacing ? { pacing } : {}) }); history.pushState({}, '', `/t/${data.code}`); window.scrollTo(0, 0); receiveRoom(data); } catch (e) { setError((e as Error).message); } finally { setLoading(false); } }
   async function join() { const target = (code || codeInput).trim().toUpperCase(); if (!/^[A-Z0-9]{6}$/.test(target) || !name.trim()) { setError('Enter your name and a six character table code.'); return; } setLoading(true); setError(''); try { localStorage.setItem('opentaverns_name', name); const data = await post<RoomView>(`/api/tables/${target}/join`, { name, spectator }); history.pushState({}, '', `/t/${target}`); window.scrollTo(0, 0); receiveRoom(data); } catch (e) { setError((e as Error).message); } finally { setLoading(false); } }
-  function send(action: GameMessage['action']) { setError(''); const message: GameMessage = { type: 'GAME_ACTION', matchId: room?.matchId, id: actionId(), action, expectedRevision: room && room.gameId !== 'hearthlands' ? room.game?.revision : undefined }; if (!transmit(socket.current, message)) pendingActions.current.push(message); }
+  function send(action: GameMessage['action']) {
+    if (room && !ownAudioGames.has(room.gameId)) playCue('click');
+    setError('');
+    const message: GameMessage = { type: 'GAME_ACTION', matchId: room?.matchId, id: actionId(), action, expectedRevision: room && room.gameId !== 'hearthlands' ? room.game?.revision : undefined };
+    if (!transmit(socket.current, message)) pendingActions.current.push(message);
+  }
   async function start() { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/start`, {})); } catch (e) { setError((e as Error).message); } }
   async function rematch() { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/rematch`, {})); } catch (e) { setError((e as Error).message); } }
   async function manageBot(replaceSeatId?: string, difficulty?: 'casual' | 'standard') { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/bots`, { ...(replaceSeatId ? { replaceSeatId } : {}), ...(difficulty ? { difficulty } : {}) })); } catch (e) { setError((e as Error).message); } }
@@ -332,6 +353,11 @@ function App() {
     const matchOver = !!room.game && 'phase' in room.game && (room.game.phase === 'GAME_OVER' || room.game.phase === 'MATCH_OVER');
     return <>
       {!lobby && recover}
+      {myTurn && (
+        <div className="club-surface club-turn-banner" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.uiLocale} role="status">
+          ● {lobbyText[preferences.uiLocale].yourTurn}
+        </div>
+      )}
       {room.isHost && !room.partyId && matchOver && (
         <div className="club-surface club-postgame-switch" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.uiLocale}>
           <label>{lobbyText[preferences.uiLocale].playAnother}

@@ -97,6 +97,10 @@ test('masthead navigation connects Shelf, Game Night, and Archive cleanly across
     await expect(phone320.getByRole('link', { name: 'Archivo', exact: true })).toBeVisible();
     expect(await phone320.evaluate(() => document.documentElement.lang)).toBe('es');
     expect(await phone320.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    // Open a Spanish rulebook lazily from the shelf.
+    await phone320.getByRole('button', { name: 'Reglas del juego Watchtower', exact: true }).click();
+    await expect(phone320.getByText(/Defensa cooperativa pura/)).toBeVisible();
+    await phone320.getByRole('button', { name: 'Cerrar reglas', exact: true }).click();
   } finally {
     await phone320Ctx.close();
   }
