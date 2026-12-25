@@ -11,7 +11,7 @@ import { useNewGamesAccess } from './new-games-preview';
 import type { Action as CipherAction, View as CipherView } from '@opentaverns/cipher/client';
 import type { Action as GuildforgeAction, View as GuildforgeView } from '@opentaverns/guildforge/client';
 import type { ComponentType } from 'react';
-import { gameCatalog, isNewGame, type GameId } from '@opentaverns/game-catalog';
+import { gameCatalog, gameIds, isNewGame, type GameId } from '@opentaverns/game-catalog';
 import type { Action, View } from '@opentaverns/hearthlands/client';
 import type { Action as GridAction, View as GridView } from '@opentaverns/saigon-grid/client';
 import type { Action as BlackoutAction, View as BlackoutView } from '@opentaverns/blackout/client';
@@ -117,7 +117,7 @@ function ClockworkHistoryRoute({partyId}:{partyId:string}){
 }
 const GameNight = gameNightEnabled ? lazy(() => import('./GameNight')) : null;
 const Lesson = resolveLearningRoute(location.pathname);
-type RoomBase = { matchId: string; code: string; inviteUrl: string; partyId?: string; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean }[] };
+type RoomBase = { matchId: string; code: string; inviteUrl: string; partyId?: string; botDifficulty?: 'casual' | 'standard'; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean }[] };
 type HearthRoomView = RoomBase & { gameId: 'hearthlands'; game: View | null };
 type GridRoomView = RoomBase & { gameId: 'saigon-grid'; game: GridView | null };
 type BlackoutRoomView = RoomBase & { gameId: 'blackout'; game: BlackoutView | null; deadlineAt: number | null };
@@ -186,6 +186,7 @@ function App() {
   const [hostOnly, setHostOnly] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [postGamePick, setPostGamePick] = useState<GameId>('hearthlands');
   const socket = useRef<WebSocket | null>(null);
   const pendingActions = useRef<GameMessage[]>([]);
   const [connected, setConnected] = useState(false);
@@ -305,7 +306,9 @@ function App() {
   function send(action: GameMessage['action']) { setError(''); const message: GameMessage = { type: 'GAME_ACTION', matchId: room?.matchId, id: actionId(), action, expectedRevision: room && room.gameId !== 'hearthlands' ? room.game?.revision : undefined }; if (!transmit(socket.current, message)) pendingActions.current.push(message); }
   async function start() { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/start`, {})); } catch (e) { setError((e as Error).message); } }
   async function rematch() { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/rematch`, {})); } catch (e) { setError((e as Error).message); } }
-  async function manageBot(replaceSeatId?: string) { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/bots`, replaceSeatId ? { replaceSeatId } : {})); } catch (e) { setError((e as Error).message); } }
+  async function manageBot(replaceSeatId?: string, difficulty?: 'casual' | 'standard') { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/bots`, { ...(replaceSeatId ? { replaceSeatId } : {}), ...(difficulty ? { difficulty } : {}) })); } catch (e) { setError((e as Error).message); } }
+  async function kickSeat(seatId: string) { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/kick`, { seatId })); } catch (e) { setError((e as Error).message); } }
+  async function switchGame(nextGameId: GameId) { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/switch`, { gameId: nextGameId })); } catch (e) { setError((e as Error).message); } }
   async function configureNight(settings: NightSettings) {
     try { receiveRoom(await post<RoomView>(`/api/tables/${code}/setup`, settings)); }
     catch (e) { setError((e as Error).message); }
@@ -323,11 +326,22 @@ function App() {
     if (isNewGame(room.gameId) && !previewAccess) return <main className="club-surface" lang={preferences.locale}><p role="status">{previewAccess === null ? lobbyText[preferences.locale].openingTable : {en:'This game is unavailable.',de:'Dieses Spiel ist nicht verfügbar.',vi:'Trò chơi này không khả dụng.'}[preferences.locale]}</p><a href="/">{lobbyText[preferences.locale].back}</a></main>;
     const actions = { send, start, rematch, manageBot, error };
     if (lobby && room.gameId !== 'werewolf' && room.gameId !== 'night-transit') {
-      return <ClubLobby {...lobby} room={room} error={error} start={start} manageBot={manageBot}/>;
+      return <ClubLobby {...lobby} room={room} error={error} start={start} manageBot={manageBot} kickSeat={kickSeat} switchGame={switchGame}/>;
     }
 
+    const matchOver = !!room.game && 'phase' in room.game && (room.game.phase === 'GAME_OVER' || room.game.phase === 'MATCH_OVER');
     return <>
       {!lobby && recover}
+      {room.isHost && !room.partyId && matchOver && (
+        <div className="club-surface club-postgame-switch" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.uiLocale}>
+          <label>{lobbyText[preferences.uiLocale].playAnother}
+            <select className="club-button club-inline-select" value={postGamePick} onChange={e => setPostGamePick(e.currentTarget.value as GameId)}>
+              {gameIds.map(id => <option key={id} value={id}>{gameCatalog[id].name}</option>)}
+            </select>
+          </label>
+          <button type="button" className="club-button" onClick={() => void switchGame(postGamePick)}>{lobbyText[preferences.uiLocale].switchAction}</button>
+        </div>
+      )}
       {gameNightEnabled && room.game && room.partyId && <nav className="club-surface club-match-party" lang={preferences.locale} aria-label={gameNightLabel[preferences.locale]}
         data-theme={preferences.afterHours ? 'after-hours' : 'daylight'}>
         <a className="club-button club-party-link" href={`/game-night/${room.partyId}`}>{gameNightReturn[preferences.locale]}</a>

@@ -948,6 +948,12 @@ The read-only Luna review identified existing browser fixtures and untested inte
   - 18-spec regression (`watchtower`, `ink-and-ridge`, `gilded-bid`, `crownlands`, `telegraph`, `railwright`, `millbrook`, `marketbell`, `ironbridge`, `lanterns`, `couch-mode`, `game-night-series`, `shared-replay`, `local-archive`, `club-navigation`, `pwa-shell`, `shelf-learning`, `design-revamp`): **`36 passed / 4 skipped / 0 failures (1.2m)`**.
 - **Deferred gates (unchanged):** `2.0.1` owner/physical-device/AT/human-playtest/Tailscale/Render/master-merge gates, `v2.1.0`–`v2.1.4` OIDC/HTTPS/durable-storage/VAPID/moderation services, and `v3.0` traffic-driven PostgreSQL+Redis scaling remain explicitly open.
 
+## 2026-12-25 · Slice 2.10.1 — Lobby, LAN Join & Table Flow
+
+- **Server (`apps/server/src/index.ts`, `game-registry.ts`):** Extracted `detectLanAddress()` and printed `LAN access (same Wi-Fi): http://<lan>:<port>` at startup (preserving the exact `localhost` line). Added `botDifficulty` (`casual`/`standard`) on `Room`/`roomView` and passed it to `botStep` (#13–#25). Added host-only `POST /api/tables/:code/kick` (pre-start non-host seat removal with socket cleanup) and `POST /api/tables/:code/switch` (lobby & post-game game switcher keeping connected phones on the same `/t/CODE` with bot trimming).
+- **Client (`ClubLobby.tsx`, `club-lobby.css`, `lobby-text.ts`, `InvitationCopy.tsx`, `main.tsx`):** Switched lobby & `CopyInviteButton` to 5-locale `uiLocale`, opened QR code by default with selectable `inviteUrl`, added Remove button, `Casual`/`Standard` bot difficulty selector, in-lobby game switcher, and post-game "Play another game" bar.
+- **Verification:** `lint`, `typecheck`, Vitest (`2/2` files, `5/5` tests), `build` (`index-DtHi3Nul.js` `341.17 kB` / `107.69 kB` gzip, `dist/index.js` `846.1kb`), Playwright (`club-navigation` + `design-revamp`: `5 passed, 1 skipped`; `lobby-flow`: `1 passed` in `1.4s`). Visually inspected `.test-data/lobby-flow-1440.png` and `.test-data/lobby-flow-320.png`.
+
 
 
 

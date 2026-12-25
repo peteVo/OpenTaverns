@@ -34,7 +34,7 @@ import { SaigonGridReviewStore, saigonGridReviewLifetimeMs } from './saigon-grid
 import { WerewolfReviewStore, werewolfReviewLifetimeMs } from './werewolf-review-store';
 import { resolveHistoryKey } from './history-keys';
 import { extractPlayerOutcomes, LocalHistoryStore } from './local-history-store';
-import { botSeatName, gameAdapters, type AnyGame, type AnyView } from './game-registry';
+import { botSeatName, gameAdapters, type AnyGame, type AnyView, type BotDifficulty } from './game-registry';
 import { ReplayConsentStore } from './replay-consent';
 import { linkedRoomActor, localPartyHandler, privatePartyOrigin, resolvePartyIdentityKey, type PartyRoomBridge } from './party-http';
 import { matchesCompletedPartyRoom, matchesPartyRoom, partyLinkSchema, partyRosterDigest, partySeatId, type PartyLink } from './party-room';
@@ -76,7 +76,7 @@ import { createScenario as createTidecallScenario, scenarioNames as tidecallScen
 
 const linkedNightHistorySeal=z.strictObject({opening:nightHistorySeal,terminal:z.literal(true).optional()});
 type Seat = { id: string; name: string; token?: string; connected: boolean; bot: boolean };
-type Room = { matchId: string; code: string; inviteUrl: string; gameId: GameId; cipherLocale?: cipher.Locale; cipherReplay?: z.infer<typeof cipherReplaySeal>; guildforgeReplay?: z.infer<typeof guildforgeReplaySeal>; nightHistory?: z.infer<typeof linkedNightHistorySeal>; partyLink?: PartyLink; host: string; hostOnly?: { id: string; name: string; token: string }; seats: Seat[]; spectators: Map<string, string>; game: AnyGame | null; sockets: Map<string, Set<WebSocket>>; controllers: Map<string, WebSocket>; seenActions: Set<string>; created: number; seed: number; debugSeed: boolean; botTurn: string; botActionsThisTurn: number; botsRunning: boolean; deadlineAt: number | null; graceUsed: boolean; pacing: blackout.Pacing; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings; paused: boolean; resumeMs: number | null };
+type Room = { matchId: string; code: string; inviteUrl: string; gameId: GameId; botDifficulty?: BotDifficulty; cipherLocale?: cipher.Locale; cipherReplay?: z.infer<typeof cipherReplaySeal>; guildforgeReplay?: z.infer<typeof guildforgeReplaySeal>; nightHistory?: z.infer<typeof linkedNightHistorySeal>; partyLink?: PartyLink; host: string; hostOnly?: { id: string; name: string; token: string }; seats: Seat[]; spectators: Map<string, string>; game: AnyGame | null; sockets: Map<string, Set<WebSocket>>; controllers: Map<string, WebSocket>; seenActions: Set<string>; created: number; seed: number; debugSeed: boolean; botTurn: string; botActionsThisTurn: number; botsRunning: boolean; deadlineAt: number | null; graceUsed: boolean; pacing: blackout.Pacing; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings; paused: boolean; resumeMs: number | null };
 type SavedRoom = Omit<Room, 'sockets' | 'controllers' | 'botsRunning' | 'spectators' | 'seenActions' | 'paused' | 'resumeMs'> & { spectators: [string, string][]; seenActions: string[]; savedAt: number };
 const rooms = new Map<string, Room>();
 const admittedPartyRooms = new WeakSet<Room>();
@@ -595,20 +595,23 @@ function closeTableSockets(room:Room, canceled=false) {
     socket.close(1000,'Table closed');
   }
 }
+function detectLanAddress(): string | undefined {
+  const addresses = Object.entries(networkInterfaces()).flatMap(([name, entries]) => /wsl|hyper-v|virtual|vmware|virtualbox|docker|loopback/i.test(name) ? [] : entries ?? []);
+  return addresses.find(info => info.family === 'IPv4' && !info.internal && (/^(10|192\.168)\./.test(info.address) || /^172\.(1[6-9]|2\d|3[01])\./.test(info.address)))?.address;
+}
 function inviteUrl(req: IncomingMessage, codeValue: string) {
   const origin = req.headers.origin || `${req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http'}://${req.headers['x-forwarded-host'] || req.headers.host || 'localhost'}`;
   const url = new URL(origin);
   if (['localhost', '127.0.0.1', '::1', '[::1]'].includes(url.hostname)) {
-    const addresses = Object.entries(networkInterfaces()).flatMap(([name, entries]) => /wsl|hyper-v|virtual|vmware|virtualbox|docker|loopback/i.test(name) ? [] : entries ?? []);
-    const lanAddress = addresses.find(info => info.family === 'IPv4' && !info.internal && (/^(10|192\.168)\./.test(info.address) || /^172\.(1[6-9]|2\d|3[01])\./.test(info.address)));
-    if (lanAddress) url.hostname = lanAddress.address;
+    const lanAddress = detectLanAddress();
+    if (lanAddress) url.hostname = lanAddress;
   }
   url.pathname = `/t/${codeValue}`;
   url.search = '';
   url.hash = '';
   return url.toString();
 }
-function roomView(room: Room, sessionToken: string): { matchId: string; partyId?: string; code: string; inviteUrl: string; gameId: string; cipherReplayAvailable?: true; guildforgeReplayAvailable?: true; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean }[]; game: AnyView | null; deadlineAt: number | null; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings } {
+function roomView(room: Room, sessionToken: string): { matchId: string; partyId?: string; code: string; inviteUrl: string; gameId: string; botDifficulty: BotDifficulty; cipherReplayAvailable?: true; guildforgeReplayAvailable?: true; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean }[]; game: AnyView | null; deadlineAt: number | null; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings } {
   if (rooms.get(room.code) !== room) throw Error('The host deleted this table.');
   const seat = viewer(room, sessionToken);
   const eliminated = room.gameId === 'saigon-grid' && (room.game as grid.Game | null)?.players.find(p => p.id === seat?.id)?.eliminated;
@@ -616,7 +619,7 @@ function roomView(room: Room, sessionToken: string): { matchId: string; partyId?
   const cipherReplayAvailable=!!(seat&&cipherRoom&&cipherReplayPreview?.available(cipherRoom,sessionToken));
   const guildRoom=guildforgeReplayRoom(room);
   const guildforgeReplayAvailable=!!(seat&&guildRoom&&guildforgeReplayPreview?.available(guildRoom,sessionToken));
-  return { ...(cipherReplayAvailable?{cipherReplayAvailable:true as const}:{}), ...(guildforgeReplayAvailable?{guildforgeReplayAvailable:true as const}:{}), nightTransitSettings:room.nightTransitSettings, werewolfSettings:room.werewolfSettings, matchId: room.matchId, partyId: room.partyLink?.partyId, code: room.code, inviteUrl: room.inviteUrl, gameId: room.gameId, host: room.host, hostName: room.hostOnly?.name ?? room.seats.find(s => s.id === room.host)?.name ?? '', hostOnly: !!room.hostOnly, isHost: isHost(room, sessionToken), self: eliminated ? null : seat?.id ?? null, spectator: !seat || !!eliminated, seats: room.seats.map(({ id, name, connected, bot }) => ({ id, name, connected, bot })), game: room.game ? gameAdapters[room.gameId].project(room.game, seat?.id ?? null) as ReturnType<typeof roomView>['game'] : null, deadlineAt: room.deadlineAt };
+  return { ...(cipherReplayAvailable?{cipherReplayAvailable:true as const}:{}), ...(guildforgeReplayAvailable?{guildforgeReplayAvailable:true as const}:{}), nightTransitSettings:room.nightTransitSettings, werewolfSettings:room.werewolfSettings, matchId: room.matchId, partyId: room.partyLink?.partyId, code: room.code, inviteUrl: room.inviteUrl, gameId: room.gameId, botDifficulty: room.botDifficulty ?? 'standard', host: room.host, hostName: room.hostOnly?.name ?? room.seats.find(s => s.id === room.host)?.name ?? '', hostOnly: !!room.hostOnly, isHost: isHost(room, sessionToken), self: eliminated ? null : seat?.id ?? null, spectator: !seat || !!eliminated, seats: room.seats.map(({ id, name, connected, bot }) => ({ id, name, connected, bot })), game: room.game ? gameAdapters[room.gameId].project(room.game, seat?.id ?? null) as ReturnType<typeof roomView>['game'] : null, deadlineAt: room.deadlineAt };
 }
 function setDeadline(room: Room) {
   if (!room.game) return;
@@ -725,7 +728,7 @@ async function runBotTurns(room: Room) {
       }
       const adapter = gameAdapters[room.gameId];
       if (adapter.botStep) {
-        const stepped = adapter.botStep(room.game, room.seats);
+        const stepped = adapter.botStep(room.game, room.seats, room.botDifficulty ?? 'standard');
         if (!stepped) return;
         room.game = stepped.game;
         setDeadline(room); broadcast(room);
@@ -849,7 +852,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       rooms.set(roomCode, room); persist(room); send(res, 201, roomView(room, sessionToken)); return;
     }
     if(req.method==='POST' && /^\/api\/tables\/[A-Z0-9]{6}\/setup$/i.test(url.pathname)){const room=roomFor(url.pathname.split('/')[3]!);if(room.gameId==='night-transit'){if(room.game||!isHost(room,sessionToken))throw Error('Only the host can configure an unstarted table.');const settings=nightSettingsSchema.parse(await body(req));if(settings.shadowSeat>=room.seats.length)throw Error('Choose a seated Shadow.');room.nightTransitSettings=settings;broadcast(room);send(res,200,roomView(room,sessionToken));return;}if(room.gameId!=='werewolf'||room.game||!isHost(room,sessionToken))throw Error('Only the host can configure an unstarted Werewolf table.');room.werewolfSettings=werewolfSettingsSchema.parse(await body(req));room.pacing=room.werewolfSettings.pacing;broadcast(room);send(res,200,roomView(room,sessionToken));return;}
-    const match = url.pathname.match(/^\/api\/tables\/([A-Z0-9]{6})(?:\/(join|start|bots|rematch))?$/i);
+    const match = url.pathname.match(/^\/api\/tables\/([A-Z0-9]{6})(?:\/(join|start|bots|rematch|kick|switch))?$/i);
     if (!match) { send(res, 404, { error: 'Table not found.' }); return; }
     const room = roomFor(match[1]!);
     if (req.method === 'GET' && !match[2]) { if (!viewer(room, sessionToken) && !room.spectators.has(sessionToken)) throw Error('Join this table first.'); send(res, 200, roomView(room, sessionToken)); return; }
@@ -866,7 +869,8 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     if (req.method === 'POST' && match[2] === 'bots') {
       if (room.partyLink) throw Error('Game Night tables use the reserved lineup.');
       if (!isHost(room, sessionToken)) throw Error('Only the host can manage bot players.');
-      const input = z.object({ replaceSeatId: z.string().optional() }).strict().parse(await body(req));
+      const input = z.object({ replaceSeatId: z.string().optional(), difficulty: z.enum(['casual', 'standard']).optional() }).strict().parse(await body(req));
+      if (input.difficulty) room.botDifficulty = input.difficulty;
       if (room.game && !gameCatalog[room.gameId].botTakeover) throw Error(`${gameCatalog[room.gameId].name} supports bot replacement in the lobby.`);
       if (room.game && !input.replaceSeatId) throw Error('Choose an Away player to replace during a match.');
       if (input.replaceSeatId) {
@@ -896,6 +900,54 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       armNightHistory(room);
       setDeadline(room);
       broadcast(room); send(res, 200, roomView(room, sessionToken)); void runBotTurns(room); return;
+    }
+    if (req.method === 'POST' && match[2] === 'kick') {
+      if (room.partyLink) throw Error('Game Night tables use the reserved lineup.');
+      if (!isHost(room, sessionToken)) throw Error('Only the host can remove players.');
+      if (room.game) throw Error('Seats can only be removed before the match starts.');
+      const input = z.object({ seatId: z.string().min(1) }).strict().parse(await body(req));
+      const index = room.seats.findIndex(s => s.id === input.seatId);
+      const target = room.seats[index];
+      if (!target || target.id === room.host) throw Error('Choose a non-host seat to remove.');
+      room.seats.splice(index, 1);
+      if (!target.bot && target.token) {
+        const sockets = room.sockets.get(target.token);
+        room.sockets.delete(target.token);
+        room.controllers.delete(target.token);
+        if (sockets) for (const ws of sockets) ws.close(1000, 'Removed from lobby');
+      }
+      broadcast(room); send(res, 200, roomView(room, sessionToken)); return;
+    }
+    if (req.method === 'POST' && match[2] === 'switch') {
+      if (room.partyLink) throw Error('Game Night tables keep their voted game.');
+      if (!isHost(room, sessionToken)) throw Error('Only the host can switch the game.');
+      if (room.game && room.game.phase !== 'GAME_OVER' && room.game.phase !== 'MATCH_OVER') throw Error('Finish this match before switching games.');
+      const input = z.object({ gameId: z.enum(gameIds) }).strict().parse(await body(req));
+      if (isNewGame(input.gameId) && !newGamesAllowed) { send(res, 404, { error: 'Game is unavailable.' }); return; }
+      const { maxPlayers, name } = gameCatalog[input.gameId];
+      const humanCount = room.seats.filter(s => !s.bot).length;
+      if (humanCount > maxPlayers) throw Error(`${name} supports up to ${maxPlayers} players (${humanCount} seated).`);
+      while (room.seats.length > maxPlayers) {
+        let botIdx = -1;
+        for (let i = room.seats.length - 1; i >= 0; i--) {
+          if (room.seats[i]!.bot) { botIdx = i; break; }
+        }
+        if (botIdx < 0) break;
+        room.seats.splice(botIdx, 1);
+      }
+      room.gameId = input.gameId;
+      room.game = null;
+      room.matchId = id();
+      room.deadlineAt = null;
+      room.graceUsed = false;
+      room.paused = false;
+      room.cipherLocale = input.gameId === 'cipher' ? (room.cipherLocale ?? 'en') : undefined;
+      room.cipherReplay = undefined;
+      room.guildforgeReplay = undefined;
+      room.nightHistory = undefined;
+      room.nightTransitSettings = input.gameId === 'night-transit' ? { ...night.defaultSettings } : undefined;
+      room.werewolfSettings = input.gameId === 'werewolf' ? { ...werewolf.defaultSettings, nightSeconds: room.pacing === 'FAST' ? 15 : room.pacing === 'STANDARD' ? 30 : 60, pacing: room.pacing } : undefined;
+      broadcast(room); send(res, 200, roomView(room, sessionToken)); return;
     }
     if (req.method === 'POST' && match[2] === 'rematch') {
       if (room.partyLink) throw Error('Game Night tables have one match.');
@@ -1178,7 +1230,15 @@ server.on('upgrade', (req, socket, head) => {
 });
 const previewLoopbackOnly = process.env.OPENTAVERNS_PARTY_LOCAL_PREVIEW === '1' || newGamesEnabled || !!asyncStore;
 if (tailnetPilot) server.listen(tailnetPilot.socketPath, () => { console.log('Private Game Night pilot listening on its Unix socket.'); });
-else server.listen(port, loopbackOnly || previewLoopbackOnly ? '127.0.0.1' : '0.0.0.0', () => { console.log(`OpenTaverns server listening on http://localhost:${port}`); console.log(`Host management (private): http://localhost:${port}/manage#key=${encodeURIComponent(store.adminKey)}`); console.log(`Table storage: ${store.directory} (${rooms.size} restored)`); });
+else server.listen(port, loopbackOnly || previewLoopbackOnly ? '127.0.0.1' : '0.0.0.0', () => {
+  console.log(`OpenTaverns server listening on http://localhost:${port}`);
+  if (!loopbackOnly && !previewLoopbackOnly) {
+    const lan = detectLanAddress();
+    if (lan) console.log(`LAN access (same Wi-Fi): http://${lan}:${port}`);
+  }
+  console.log(`Host management (private): http://localhost:${port}/manage#key=${encodeURIComponent(store.adminKey)}`);
+  console.log(`Table storage: ${store.directory} (${rooms.size} restored)`);
+});
 if(asyncStore&&process.env.OPENTAVERNS_ASYNC_MOSAIC_TIMER_PREVIEW==='1'){
   let after:string|null=null;
   const sweep=()=>{

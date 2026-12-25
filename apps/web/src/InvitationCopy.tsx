@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { lobbyText } from './lobby-text';
-import type { RulesLocale } from './Rules';
+import type { SupportedLocale } from './i18n/registry';
 
 type CopyInviteButtonProps = {
-  url: string; label?: string; className?: string; locale?: RulesLocale;
+  url: string; label?: string; className?: string; locale?: SupportedLocale;
   feedback?: { copySuccess: string; copyFailure: string; selectedLink: string };
 };
 

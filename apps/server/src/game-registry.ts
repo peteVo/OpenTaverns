@@ -48,6 +48,7 @@ export type CreateContext = {
   hearthlandsRandom?: RandomState;
 };
 
+export type BotDifficulty = 'casual' | 'standard';
 export type GameAdapter = {
   botPrefix: string;
   create: (ctx: CreateContext) => AnyGame;
@@ -55,7 +56,7 @@ export type GameAdapter = {
   project: (game: AnyGame, viewerId: string | null) => AnyView;
   deadlineSeconds: (game: AnyGame, pacing: blackout.Pacing) => number | null;
   apply?: (game: AnyGame, actorId: string, rawAction: unknown, expectedRevision: number | undefined) => AnyGame;
-  botStep?: (game: AnyGame, seats: readonly BotSeat[]) => { game: AnyGame; delayMs: number } | null;
+  botStep?: (game: AnyGame, seats: readonly BotSeat[], difficulty?: BotDifficulty) => { game: AnyGame; delayMs: number } | null;
 };
 
 function assertExactRevision(expected: number | undefined, current: number, msg: string) {
@@ -182,11 +183,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertExactRevision(rev, state.revision, 'The gallery changed. Review the latest state.');
       return collector.applyAction(state, actorId, parseCollectorAction(raw));
     },
-    botStep: (g, seats) => {
+    botStep: (g, seats, difficulty = 'standard') => {
       const state = g as collector.Game;
       const seat = seats.find(s => s.id === state.active);
       if (!seat?.bot) return null;
-      const action = collector.nextBotAction(collector.project(state, seat.id));
+      const action = collector.nextBotAction(collector.project(state, seat.id), difficulty);
       return action ? { game: collector.applyAction(state, seat.id, action), delayMs: 120 } : null;
     },
   },
@@ -201,11 +202,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertExactRevision(rev, state.revision, 'The labyrinth shifted. Review the latest state.');
       return labyrinth.applyAction(state, actorId, parseLabyrinthAction(raw));
     },
-    botStep: (g, seats) => {
+    botStep: (g, seats, difficulty = 'standard') => {
       const state = g as labyrinth.Game;
       const seat = seats.find(s => s.id === state.active);
       if (!seat?.bot) return null;
-      const action = labyrinth.nextBotAction(labyrinth.project(state, seat.id));
+      const action = labyrinth.nextBotAction(labyrinth.project(state, seat.id), difficulty);
       return action ? { game: labyrinth.applyAction(state, seat.id, action), delayMs: 120 } : null;
     },
   },
@@ -220,11 +221,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertStepRevision(rev, state.stepRevision, state.revision, 'The expedition moved on. Review the latest state.');
       return deepvault.applyAction(state, actorId, parseDeepvaultAction(raw));
     },
-    botStep: (g, seats) => {
+    botStep: (g, seats, difficulty = 'standard') => {
       const state = g as deepvault.Game;
       const bot = seats.find(s => s.bot && state.players.some(p => p.id === s.id && p.inCave && p.pending === null));
       if (!bot) return null;
-      const action = deepvault.nextBotAction(deepvault.project(state, bot.id));
+      const action = deepvault.nextBotAction(deepvault.project(state, bot.id), difficulty);
       return action ? { game: deepvault.applyAction(state, bot.id, action), delayMs: 120 } : null;
     },
   },
@@ -239,11 +240,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertExactRevision(rev, state.revision, 'The watch changed. Review the latest state.');
       return watchtower.applyAction(state, actorId, parseWatchtowerAction(raw));
     },
-    botStep: (g, seats) => {
+    botStep: (g, seats, difficulty = 'standard') => {
       const state = g as watchtower.Game;
       const seat = seats.find(s => s.id === state.active);
       if (!seat?.bot) return null;
-      const action = watchtower.nextBotAction(watchtower.project(state, seat.id));
+      const action = watchtower.nextBotAction(watchtower.project(state, seat.id), difficulty);
       return action ? { game: watchtower.applyAction(state, seat.id, action), delayMs: 120 } : null;
     },
   },
@@ -258,11 +259,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertStepRevision(rev, state.stepRevision, state.revision, 'The survey round moved on. Review the latest state.');
       return inkRidge.applyAction(state, actorId, parseInkRidgeAction(raw));
     },
-    botStep: (g, seats) => {
+    botStep: (g, seats, difficulty = 'standard') => {
       const state = g as inkRidge.Game;
       const bot = seats.find(s => s.bot && state.players.some(p => p.id === s.id && p.pending === null));
       if (!bot) return null;
-      const action = inkRidge.nextBotAction(inkRidge.project(state, bot.id));
+      const action = inkRidge.nextBotAction(inkRidge.project(state, bot.id), difficulty);
       return action ? { game: inkRidge.applyAction(state, bot.id, action), delayMs: 120 } : null;
     },
   },
@@ -277,11 +278,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertStepRevision(rev, state.stepRevision, state.revision, 'The auction moved on. Review the latest state.');
       return gildedBid.applyAction(state, actorId, parseGildedBidAction(raw));
     },
-    botStep: (g, seats) => {
+    botStep: (g, seats, difficulty = 'standard') => {
       const state = g as gildedBid.Game;
       const bot = seats.find(s => s.bot && state.players.some(p => p.id === s.id && p.pendingBid === null));
       if (!bot) return null;
-      const action = gildedBid.nextBotAction(gildedBid.project(state, bot.id));
+      const action = gildedBid.nextBotAction(gildedBid.project(state, bot.id), difficulty);
       return action ? { game: gildedBid.applyAction(state, bot.id, action), delayMs: 120 } : null;
     },
   },
@@ -296,11 +297,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertExactRevision(rev, state.revision, 'The realm moved on. Review the latest state.');
       return crownlands.applyAction(state, actorId, parseCrownlandsAction(raw));
     },
-    botStep: (g, seats) => {
+    botStep: (g, seats, difficulty = 'standard') => {
       const state = g as crownlands.Game;
       const seat = seats.find(s => s.id === state.active);
       if (!seat?.bot) return null;
-      const action = crownlands.nextBotAction(crownlands.project(state, seat.id));
+      const action = crownlands.nextBotAction(crownlands.project(state, seat.id), difficulty);
       return action ? { game: crownlands.applyAction(state, seat.id, action), delayMs: 140 } : null;
     },
   },
@@ -315,11 +316,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertExactRevision(rev, state.revision, 'The relay board moved on. Review the latest state.');
       return telegraph.applyAction(state, actorId, parseTelegraphAction(raw));
     },
-    botStep: (g, seats) => {
+    botStep: (g, seats, difficulty = 'standard') => {
       const state = g as telegraph.Game;
       const seat = seats.find(s => s.id === state.active);
       if (!seat?.bot) return null;
-      const action = telegraph.nextBotAction(telegraph.project(state, seat.id));
+      const action = telegraph.nextBotAction(telegraph.project(state, seat.id), difficulty);
       return action ? { game: telegraph.applyAction(state, seat.id, action), delayMs: 140 } : null;
     },
   },
@@ -334,11 +335,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertExactRevision(rev, state.revision, 'The rail line moved on. Review the latest state.');
       return railwright.applyAction(state, actorId, parseRailwrightAction(raw));
     },
-    botStep: (g, seats) => {
+    botStep: (g, seats, difficulty = 'standard') => {
       const state = g as railwright.Game;
       const seat = seats.find(s => s.id === state.active);
       if (!seat?.bot) return null;
-      const action = railwright.nextBotAction(railwright.project(state, seat.id));
+      const action = railwright.nextBotAction(railwright.project(state, seat.id), difficulty);
       return action ? { game: railwright.applyAction(state, seat.id, action), delayMs: 140 } : null;
     },
   },
@@ -353,11 +354,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertExactRevision(rev, state.revision, 'The village moved on. Review the latest state.');
       return millbrook.applyAction(state, actorId, parseMillbrookAction(raw));
     },
-    botStep: (g, seats) => {
+    botStep: (g, seats, difficulty = 'standard') => {
       const state = g as millbrook.Game;
       const seat = seats.find(s => s.id === state.active);
       if (!seat?.bot) return null;
-      const action = millbrook.nextBotAction(millbrook.project(state, seat.id));
+      const action = millbrook.nextBotAction(millbrook.project(state, seat.id), difficulty);
       return action ? { game: millbrook.applyAction(state, seat.id, action), delayMs: 140 } : null;
     },
   },
@@ -372,11 +373,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertStepRevision(rev, state.stepRevision, state.revision, 'The exchange round moved on. Review the latest state.');
       return marketbell.applyAction(state, actorId, parseMarketbellAction(raw));
     },
-    botStep: (g, seats) => {
+    botStep: (g, seats, difficulty = 'standard') => {
       const state = g as marketbell.Game;
       const bot = seats.find(s => s.bot && state.players.some(p => p.id === s.id && p.pendingOrder === null));
       if (!bot) return null;
-      const action = marketbell.nextBotAction(marketbell.project(state, bot.id));
+      const action = marketbell.nextBotAction(marketbell.project(state, bot.id), difficulty);
       return action ? { game: marketbell.applyAction(state, bot.id, action), delayMs: 120 } : null;
     },
   },
@@ -391,11 +392,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertExactRevision(rev, state.revision, 'The bridge clash moved on. Review the latest state.');
       return ironbridge.applyAction(state, actorId, parseIronbridgeAction(raw));
     },
-    botStep: (g, seats) => {
+    botStep: (g, seats, difficulty = 'standard') => {
       const state = g as ironbridge.Game;
       const seat = seats.find(s => s.id === state.active);
       if (!seat?.bot) return null;
-      const action = ironbridge.nextBotAction(ironbridge.project(state, seat.id));
+      const action = ironbridge.nextBotAction(ironbridge.project(state, seat.id), difficulty);
       return action ? { game: ironbridge.applyAction(state, seat.id, action), delayMs: 140 } : null;
     },
   },
@@ -410,11 +411,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertExactRevision(rev, state.revision, 'The lantern trick moved on. Review the latest state.');
       return lanterns.applyAction(state, actorId, parseLanternsAction(raw));
     },
-    botStep: (g, seats) => {
+    botStep: (g, seats, difficulty = 'standard') => {
       const state = g as lanterns.Game;
       const seat = seats.find(s => s.id === state.active);
       if (!seat?.bot) return null;
-      const action = lanterns.nextBotAction(lanterns.project(state, seat.id));
+      const action = lanterns.nextBotAction(lanterns.project(state, seat.id), difficulty);
       return action ? { game: lanterns.applyAction(state, seat.id, action), delayMs: 140 } : null;
     },
   },

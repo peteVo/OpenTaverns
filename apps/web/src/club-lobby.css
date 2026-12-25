@@ -61,6 +61,12 @@
 .club-invite-scan { margin-top: 9px; }
 .club-invite-scan summary { width: fit-content; min-height: 44px; padding: 12px 0; cursor: pointer; color: var(--club-muted); }
 .club-invite-scan svg { display: block; }
+.club-invite-url { display: block; margin-top: 8px; padding: 6px 8px; background: var(--club-field); border: 1px solid var(--club-line); font-size: .78rem; overflow-wrap: anywhere; user-select: all; }
+.club-inline-select { min-height: 44px; padding: 6px 8px; background: var(--club-field); color: var(--club-ink); border: 1px solid var(--club-control-line); font: 650 .9rem/1.2 var(--ot-body); }
+.club-switch-game { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--club-line); }
+.club-switch-game label { display: grid; gap: 4px; font-size: .85rem; font-weight: 700; flex: 1 1 12rem; min-width: 0; }
+.club-postgame-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px var(--club-gutter); background: var(--club-counter); color: var(--club-ink); border-bottom: 1px solid var(--club-line); }
+.club-postgame-switch label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 700; font-size: .9rem; }
 .club-game-setup { margin-top: 30px; scroll-margin-top: 60px; }
 .club-game-setup h2 { margin-bottom: 12px; }
 .club-setup-fields { display: grid; gap: 10px; }
