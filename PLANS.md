@@ -1,6 +1,6 @@
 # OpenTaverns — Long-Term Development Plan
 
-Updated December 24, 2026. Branch `opentaverns-2.0/implementation` is at **`9d5a889`** (**`25` playable games**, `25` guided lessons, `24` solo practice modes, **`15` offline Couch Mode titles**, full EN/DE/VI/FR rulebooks, EN/DE/VI/FR/ES club shell; **Horizons A–C & F–G (`v2.4`–`v2.9`) complete and locally verified**). Detailed historical logs live in [development-progress.md](docs/development-progress.md), release evidence and rollback switches in [release-checkpoint.md](docs/release-checkpoint.md), and the 2.0/2.1 split contract in [release-scope.md](docs/release-scope.md). Active slice execution order is tracked in [docs/roadmap-execution.md](docs/roadmap-execution.md).
+Updated December 25, 2026. Both `master` and `opentaverns-2.0/implementation` are synced at **`d02b0e1`** (CI [`51669928922`](https://github.com/peteVo/OpenTaverns/actions/runs/51669928922) green; **`25` playable games**, `25` guided lessons, `24` solo practice modes, **`15` offline Couch Mode titles**, full EN/DE/VI/FR rulebooks, EN/DE/VI/FR/ES club shell). Detailed historical logs live in [development-progress.md](docs/development-progress.md), release evidence and rollback switches in [release-checkpoint.md](docs/release-checkpoint.md), and the 2.0/2.1 split contract in [release-scope.md](docs/release-scope.md). Active slice execution order is tracked in [docs/roadmap-execution.md](docs/roadmap-execution.md).
 
 ## Completed & locally verified baseline (`v2.0.0` → `v2.9.5`)
 
@@ -27,67 +27,22 @@ Updated December 24, 2026. Branch `opentaverns-2.0/implementation` is at **`9d5a
 
 ---
 
-## Horizon A — `v2.4`: Architecture diet, performance & 15-game parity *(DONE locally)*
-
-Fixing structural boilerplate accumulated across 15 games makes every future game faster to build and lighter on phones.
+## Horizon H — `v2.10`: Friend-Night UX, 25-Game Shelf & Mobile Polish *(READY — locally achievable)*
 
 | Slice | Focus | Deliverables & exit bar |
 |---|---|---|
-| **2.4.1** · Bundle & startup diet | Entry JS `159.42 kB` → `< 115 kB` gzip | Lazy-load all 15 rulebooks inside `apps/web/src/Rules.tsx` (currently eagerly imports 10 full rulebooks into the main chunk) and lazy-load per-game text modules (`cipher-text`, `guildforge-text`, `collector-text`, `labyrinth-text`, `deepvault-text`). |
-| **2.4.2** · Typed Game Registry | Remove 15-way switch boilerplate | Replace nested `gameId` ternaries in `apps/server/src/index.ts` (`1,261` lines) and `apps/web/src/main.tsx` (`478` lines) with a single typed `GameAdapter` registry (`create`, `validate`, `project`, `apply`, `parseAction`, `botStep`, `deadline`, `botName`). Game #16+ registers in 1 file instead of ~12. |
-| **2.4.3** · Full EN/DE/VI Rules parity | Zero English fallbacks | Translate the 6 remaining English-only rulebooks (`Hearthlands`, `Saigon Grid`, `Blackout`, `Tidecall`, `Werewolf`, `Mosaic`) into German and Vietnamese, verified by `apps/web/src/i18n/registry.test.ts`. |
-| **2.4.4** · Archive & Replay parity | Complete consent & replay coverage | Wire one-click **Share recap / Consent toggle** UI directly into `apps/web/src/Archive.tsx` (backing API & `SharedReplay.tsx` already exist); add turn-by-turn recaps/replays for **Collector**, **Labyrinth**, and **Deepvault**; add `Casual`/`Standard` bot tiers to the remaining 7 solo practice modes (`Hearthlands`, `Saigon Grid`, `Blackout`, `Tidecall`, `Clockwork Couriers`, `Night Transit`, `Cipher`). |
+| **2.10.1** · Lobby, LAN Join & Table Flow | Frictionless phone joining & lobby control | Open QR code by default with readable LAN URL underneath, clear startup LAN URL print, host remove/kick idle seat before start, in-lobby game switcher + post-game "Play another game (keep table)" without re-scanning QR codes, and live lobby bot difficulty (`Casual`/`Standard`). |
+| **2.10.2** · 25-Game Shelf Discoverability | Faster game picking on phones | Search input, category filters (*Co-op*, *Hidden Role / Party*, *2-Player*, *Strategy*, *Quick*), "Random game for N players" picker, estimated playtimes for all 25 games (currently 4/25), and compact mobile cards (`apps/web/src/Home.tsx`). |
+| **2.10.3** · Mobile Turn Alerts, Touch Polish & Full 5-Locale / Audio Parity | Complete polish across all 25 titles | Browser tab title turn indicator (`● Your turn — OpenTaverns`) + sticky turn cue, `playCue` audio cues across the remaining 11 classic games, `uiLocale` (`en|de|vi|fr|es`) in `ClubLobby.tsx` & `CouchMode.tsx`, lazy Spanish rulebooks (`apps/web/src/i18n/rules-es.ts`, 0 bytes in entry JS, 25-game parity test), and touch/contrast hardening (misclick guard on narrow screens + sharper waiting-card contrast in `apps/web/src/lanterns.css`). |
 
 ---
 
-## Horizon B — `v2.5`: Table craft, couch modes & club depth *(DONE locally)*
+## Horizon I — `v2.11`: Legacy `GameAdapter` Unification, Presets & Cross-Browser CI *(READY — locally achievable)*
 
 | Slice | Focus | Deliverables & exit bar |
 |---|---|---|
-| **2.5.1** · Synthesized tactile audio | Zero-asset Web Audio feedback | Opt-in, **muted-by-default** procedural sound pack (wood tile tap, card flip, dice roll, soft turn chime) using native Web Audio API, persisted locally, respecting `prefers-reduced-motion` and accessible mute controls. |
-| **2.5.2** · Local Pass-and-Play (Couch Mode) | Single-device 2–5p play | Offline single-tablet/laptop mode with explicit *"Pass device to [Player] — Tap to reveal"* privacy curtains for hidden-hand/secret-target titles (`Collector`, `Labyrinth`, `Deepvault`, `Guildforge`, `Mosaic`, `Wildways`, `Starloom`). |
-| **2.5.3** · Expanded presets & printables | Replayability & table printouts | Expand `packages/game-catalog/src/presets.ts` with version-tagged variants across more titles (`Collector` Blitz 6-round, `Deepvault` 7-expedition gauntlet, `Guildforge` curated kingdoms, `Hearthlands` Fast 8 VP), stamped into Archive & shared recaps; add clean `@media print` Rules sheets and Game Night Series scorecards. |
-| **2.5.4** · Multi-table Game Night events | Bigger groups (6–16 people) | Optional **Swiss / Multi-Table Tournament** mode in Game Night pairing 6–16 members across 2–3 simultaneous linked tables and aggregating standings back to the party hub. |
-| **2.5.5** · 4th community locale | Validate `docs/i18n.md` end-to-end | Use `scripts/export-i18n-template.mjs` to add a dynamically loaded 4th community locale (e.g. `fr` or `es`) across the shared club shell, verifying key parity and `320px` text-expansion fit. |
-
----
-
-## Horizon C — `v2.6` → `v2.7`: Next wave of original board games *(DONE locally — 20 games shipped)*
-
-Each title ships through the `v2.4.2` Game Registry as one vertical slice: headless engine, 1,000-match bot simulation, EN/DE/VI UI & Rules, original SVG art, guided lesson, `Casual`/`Standard` solo practice, Game Night & Archive integration, and `1440px`/`320px` visual audit.
-
-| Slice | Title (working) | Players | Genre gap filled | Core hook & privacy model |
-|---|---|---|---|---|
-| **v2.6.1** | **Watchtower** | 1–4 | **Pure cooperative crisis** *(first full co-op)* | Shared town defense against an escalating deterministic deck of storms/breaches; players coordinate limited actions and win/lose together. Native 1p solo. |
-| **v2.6.2** | **Ink & Ridge** | 1–8 | **Flip-and-write / survey** | Simultaneous shared terrain cards drawn each turn; everyone marks their own 4×4 survey sheet for public/private goals. Zero downtime, ideal for phones & large groups. |
-| **v2.6.3** | **Gilded Bid** | 3–5 | **Blind-bid valuation auction** | Closed-economy antique auctions with sealed simultaneous bids (strict server secrecy until reveal) and shifting market values. |
-| **v2.7.1** | **Crownlands** | 2–5 | **Deterministic area-majority** | Shared-incentive territory influence & card-driven maneuvers with zero dice randomness and crisp pacing. |
-| **v2.7.2** | **Telegraph** | 2–6 | **Pattern & word construction** | Shared shifting signal grid with private target patterns and lightweight party energy. |
-
----
-
-## Horizon F — `v2.8`: Architecture diet, Couch Mode expansion, craft polish & FR/ES locales *(DONE locally)*
-
-| Slice | Focus | Deliverables & exit bar |
-|---|---|---|
-| **2.8.1** | Complete `GameAdapter` dispatch & flake fix | Move `apply` + `botStep` for modern games (#13–#20) into `apps/server/src/game-registry.ts`, export `AnyView`, use a single `StandardRenderer` helper in `apps/web/src/main.tsx`, and raise `tidecall-scorecard-store.test.ts` timeout to `15s`. |
-| **2.8.2** | Expand Offline Couch Mode (`/couch`) to 11 games | Add `Gilded Bid`, `Crownlands`, `Telegraph`, `Ink & Ridge`, `Watchtower`, `Mosaic`, and `Starloom` with dynamic player-count clamping and privacy curtains for simultaneous sealed moves; zero network/storage verified. |
-| **2.8.3** | Generic Standings Recaps, craft polish & Series Awards | Generalize `trio-recap-store.ts` to games #13–#20 (`1–8p`, `/api/parties/:id/standings-recap` alias + `trio-recap` kept), add in-table `RulesButton` + theme-aware SVG emblems + subtle audio cues to games #16–#20, and add cross-game Game Night **Series Awards** (EN/DE/VI/FR). |
-| **2.8.4** | Full French (`fr`) rulebooks & 5th locale (`es`) | Lazy-load complete French rulebooks (`apps/web/src/i18n/rules-fr.ts`) for all 20 games with 0 bytes added to entry JS; add Spanish (`es` — Español) across shared club bundles, presets, and `ClubPreferences`, verified by 5-locale key-parity tests and `320px` overflow checks. |
-
----
-
-## Horizon G — `v2.9`: Five new genre-gap games (#21–#25 → 25-game platform) *(DONE locally — 25 games shipped)*
-
-Each ships through the `GameAdapter` registry with a headless engine, 1,000-match bot simulation, EN/DE/VI/FR rules, EN/DE/VI/FR/ES genre, SVG cover & board art, in-table `RulesButton`, zero-storage guided lesson & `Casual`/`Standard` solo practice, Game Night recap integration, and `1440px`/`320px` screenshot review.
-
-| Slice | Title | Players | Genre gap filled | Core hook & privacy model |
-|---|---|---|---|---|
-| **v2.9.1** | **Railwright** | 2–5 | **Route / network builder** | 10-city, 15-route network with colored carriage cards and 2 strictly private destination contracts (BFS-scored + longest-network bonus). |
-| **v2.9.2** | **Millbrook** | 2–4 | **Worker placement / engine Euro** | 4 seasons, 8 unique blocking slots (deadlock-free 4p play), public building contracts, and seasonal grain upkeep. |
-| **v2.9.3** | **Marketbell** | 2–6 | **Simultaneous market trading** | 4 commodities with shifting market news and strictly private sealed `BUY`/`SELL`/`HOLD` orders revealed together. |
-| **v2.9.4** | **Ironbridge** | 2 | **Asymmetric 2-player duel** | **Vanguard** vs **Sappers** fighting tug-of-war control across 5 bridge spans with asymmetric 12-card decks and private 4-card hands. |
-| **v2.9.5** | **Lanterns** | 2–5 | **Cooperative trick-taking** | 28-card deck (`crimson` trump), strictly private hands, and 3 concrete public crew missions (`team: 'CREW'`, win/lose together). |
+| **2.11.1** · Complete Legacy `GameAdapter` Migration (`#1–#12`) | Cut remaining inline dispatch boilerplate | Move remaining `apply`, `botStep`, `timeout`, and `scenario` dispatch out of `apps/server/src/index.ts` (`1,263` lines) into `apps/server/src/game-registry.ts` and simplify `apps/web/src/main.tsx` (`419` lines) with full test parity. |
+| **2.11.2** · Expanded Presets & Cross-Browser Smoke CI | Variants & non-Chromium browser coverage | Add `presetVersion = 1` curated variants for `#16–#25` in `packages/game-catalog/src/presets.ts`, and add Firefox + WebKit (Safari engine) smoke jobs to `.github/workflows/ci.yml`. |
 
 ---
 

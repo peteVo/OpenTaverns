@@ -1,6 +1,6 @@
 # OpenTaverns — Active Execution Checklist
 
-Updated December 24, 2026. **`opentaverns-2.0/implementation`** is at **`9d5a889`** (**`25` playable games**, `25` lessons, `24` solo practices, **`15` Couch Mode games**, full EN/DE/VI/FR rulebooks, EN/DE/VI/FR/ES club shell, Horizons A–C & F–G **`v2.4`–`v2.9` complete and locally verified**). The full multi-horizon plan lives in [PLANS.md](../PLANS.md); detailed logs live in [development-progress.md](development-progress.md), and release evidence/rollback switches live in [release-checkpoint.md](release-checkpoint.md).
+Updated December 25, 2026. Both **`master`** and **`opentaverns-2.0/implementation`** are synced at **`d02b0e1`** (CI [`51669928922`](https://github.com/peteVo/OpenTaverns/actions/runs/51669928922) green; **`25` playable games**, `25` lessons, `24` solo practices, **`15` Couch Mode games**, full EN/DE/VI/FR rulebooks, EN/DE/VI/FR/ES club shell). The full multi-horizon plan lives in [PLANS.md](../PLANS.md); detailed logs live in [development-progress.md](development-progress.md), and release evidence/rollback switches live in [release-checkpoint.md](release-checkpoint.md).
 
 ## Finished milestones summary (`v2.0.0` → `v2.9.5`)
 
@@ -20,13 +20,13 @@ Updated December 24, 2026. **`opentaverns-2.0/implementation`** is at **`9d5a889
 
 | Slice | Status | Dependencies / owner gates | Next concrete action |
 |---|---|---|---|
-| **2.0.1 + `v2.3.0`** · Real-world validation & `master` release | Waiting on owner hardware & approval | Physical phone/desktop, Safari/Firefox/Edge, VoiceOver/TalkBack/NVDA, PWA lifecycle, human playtests, cold `data/` restore, optional Tailscale Serve, Render check | Run `npm run check:release-browser` on latest `opentaverns-2.0/implementation`, complete [release-checkpoint.md](release-checkpoint.md#december-20-release-prep-audit--owner-acceptance-walkthrough), fix real defects, then promote to `master` when approved. |
-| **v2.4.1–v2.4.4** · Architecture diet & parity | **Done locally** | None | Completed (`299f5f5`, `1bdf05d`, `a161cab`, `9a96aed`). |
-| **v2.5.1–v2.5.5** · Audio, Couch Mode, presets/print, tournaments, `fr` | **Done locally** | None | Completed (`ab81362`, `8c349ce`, `ec93645`). |
-| **v2.6.1–v2.6.3** · Watchtower, Ink & Ridge, Gilded Bid | **Done locally** | None | Completed (`21a358b`, `b6dc7be`, `1f57d2b`, `a11f56e`). |
-| **v2.7.1–v2.7.2** · Crownlands & Telegraph (**20 games**) | **Done locally** | None | Completed (`c67721b`, `9bf0d40`). |
-| **2.8.1–2.8.4** · Craft, Couch Mode, FR rules & ES shell | **Done locally** | None | Completed (`b497b05`, `fb47ec2`, `279c780`, `2a9881a`). |
-| **v2.9.1–v2.9.5** · Railwright, Millbrook, Marketbell, Ironbridge, Lanterns (**25 games**) | **Done locally** | None | Completed (`dbd398d`, `716e433`, `7436b6a`, `86dd791`, `9d5a889`). |
+| **2.0.1** · Real-world validation | Waiting on owner hardware & approval | Physical phone/desktop, Safari/Firefox/Edge, VoiceOver/TalkBack/NVDA, PWA lifecycle, human playtests, cold `data/` restore, optional Tailscale Serve, Render check | Complete [release-checkpoint.md](release-checkpoint.md#december-20-release-prep-audit--owner-acceptance-walkthrough) and fix real defects observed with friends. |
+| **v2.4–v2.9** · Architecture, craft, locales & games #16–#25 | **Done locally & merged to `master`** | None | Completed (`d02b0e1`, CI `51669928922`). |
+| **2.10.1** · Lobby, LAN Join & Table Flow | **Ready** | None | Open QR code + readable LAN URL, startup LAN URL print, kick idle seat, in-lobby game switcher / keep table after match, and live lobby bot difficulty (`Casual`/`Standard`). |
+| **2.10.2** · 25-Game Shelf Discoverability | **Ready** | None | Search, category filters, "Random game for N players", estimated playtimes for all 25 games, and compact mobile cards (`Home.tsx`). |
+| **2.10.3** · Mobile Turn Alerts, Touch Polish & 5-Locale / Audio Parity | **Ready** | None | Tab title turn alert + sticky cue, `playCue` on remaining 11 classic games, `uiLocale` in `ClubLobby.tsx` & `CouchMode.tsx`, lazy `rules-es.ts` (25-game parity), misclick guard & `lanterns.css` contrast tweak. |
+| **2.11.1** · Legacy `GameAdapter` Migration (`#1–#12`) | **Ready** | `2.10.1` | Move remaining `apply`, `botStep`, `timeout`, and `scenario` dispatch out of `apps/server/src/index.ts` into `game-registry.ts` and simplify `apps/web/src/main.tsx`. |
+| **2.11.2** · Expanded Presets & Cross-Browser Smoke CI | **Ready** | None | Add `presetVersion = 1` variants for `#16–#25` (`presets.ts`) and Firefox + WebKit smoke jobs in `.github/workflows/ci.yml`. |
 | **v2.1.0–v2.1.4** · Online club platform (`M08`–`M13`) | Blocked on owner policy & infra | Approved OIDC provider, production HTTPS origin, durable storage/backup SLA, signed erasure & moderation policies, VAPID keys | Lock prerequisites, then mount existing tested `club-*`, `async-*`, `matchmaking-*`, `party-inbox*` modules behind reversible flags with guests kept first-class. |
 | **v3.0** · Scale & operations | Deferred (traffic-driven) | Real multi-instance load exceeding single-writer `data/` | Migrate to PostgreSQL + Redis pub/sub, encrypted PITR backups, privacy-safe metrics, and cross-browser Playwright CI matrix. |
 
