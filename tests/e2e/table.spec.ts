@@ -36,8 +36,8 @@ test('host can add bots and they finish setup and turns automatically', async ({
   const code = new URL(page.url()).pathname.split('/').pop()!;
   await page.getByRole('button', { name: 'Add a bot' }).click();
   await page.getByRole('button', { name: 'Add a bot' }).click();
-  await expect(page.getByText('Wayfarer 1')).toBeVisible();
-  await expect(page.getByText('Wayfarer 2')).toBeVisible();
+  await expect(page.getByText('Wayfarer 1', { exact: true })).toBeVisible();
+  await expect(page.getByText('Wayfarer 2', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Begin Hearthlands/ })).toBeEnabled();
   const hostId = await page.evaluate(async code => (await (await fetch(`/api/tables/${code}`)).json()).self, code);
   await page.getByRole('button', { name: /Begin Hearthlands/ }).click();
@@ -97,7 +97,7 @@ test('host can replace an Away seat with a bot', async ({ browser }) => {
   await host.setViewportSize({ width: 1425, height: 801 });
   await host.screenshot({ path: 'test-results/lobby-away-final-1425.png' });
   await host.getByRole('button', { name: 'Replace Away soon with bot' }).click();
-  await expect(host.getByText('Wayfarer 1')).toBeVisible();
+  await expect(host.getByText('Wayfarer 1', { exact: true })).toBeVisible();
   await host.getByRole('button', { name: 'Add a bot' }).click();
   await expect(host.getByText('3 / 6')).toBeVisible();
   await host.screenshot({ path: 'test-results/lobby-bots-final-1425.png' });
@@ -135,7 +135,7 @@ test('three friends start, play setup, refresh, and keep a spectator private', a
   const invite = await host!.evaluate(() => navigator.clipboard.readText());
   expect(new URL(invite).pathname).toBe(`/t/${code}`);
   await expect(host!.locator('.club-table-code code')).toHaveText(code);
-  await host!.locator('.club-invite-scan > summary').click();
+  await expect(host!.locator('.club-invite-scan')).toHaveAttribute('open', '');
   await expect(host!.locator('.club-invite-scan svg')).toBeVisible();
   await host!.screenshot({ path: 'test-results/lobby.png', fullPage: true });
   await host!.setViewportSize({ width: 390, height: 844 });

@@ -1,14 +1,24 @@
 import { gameCatalog, type GameId } from '@opentaverns/game-catalog';
-import { createGame as createHearthlands, project as projectHearthlands, validateGame as validateHearthlands, type Game as HearthlandsGame, type RandomState } from '@opentaverns/hearthlands';
+import { applyAction as applyHearthlands, createGame as createHearthlands, project as projectHearthlands, validateGame as validateHearthlands, type Action as HearthlandsAction, type Game as HearthlandsGame, type RandomState } from '@opentaverns/hearthlands';
+import { nextBotAction as nextHearthlandsBotAction } from '@opentaverns/hearthlands/simulate';
 import * as grid from '@opentaverns/saigon-grid';
+import { nextBotAction as nextGridBotAction } from '@opentaverns/saigon-grid/simulate';
 import * as blackout from '@opentaverns/blackout';
+import { nextBotAction as nextBlackoutBotAction } from '@opentaverns/blackout/simulate';
 import * as tidecall from '@opentaverns/tidecall';
+import { nextBotAction as nextTidecallBotAction } from '@opentaverns/tidecall/simulate';
 import * as werewolf from '@opentaverns/werewolf';
+import { nextBotAction as nextWerewolfBotAction } from '@opentaverns/werewolf/simulate';
 import * as mosaic from '@opentaverns/mosaic';
+import { nextBotAction as nextMosaicBotAction } from '@opentaverns/mosaic/simulate';
 import * as wildways from '@opentaverns/wildways';
+import { nextBotAction as nextWildwaysBotAction } from '@opentaverns/wildways/simulate';
 import * as clockwork from '@opentaverns/clockwork-couriers';
+import { nextBotAction as nextClockworkBotAction } from '@opentaverns/clockwork-couriers/simulate';
 import * as starloom from '@opentaverns/starloom';
+import { nextBotAction as nextStarloomBotAction } from '@opentaverns/starloom/simulate';
 import * as night from '@opentaverns/night-transit';
+import { nextBotAction as nextNightBotAction } from '@opentaverns/night-transit/simulate';
 import * as cipher from '@opentaverns/cipher';
 import * as guild from '@opentaverns/guildforge';
 import * as collector from '@opentaverns/collector';
@@ -24,7 +34,8 @@ import * as millbrook from '@opentaverns/millbrook';
 import * as marketbell from '@opentaverns/marketbell';
 import * as ironbridge from '@opentaverns/ironbridge';
 import * as lanterns from '@opentaverns/lanterns';
-import { parseCollectorAction, parseCrownlandsAction, parseDeepvaultAction, parseGildedBidAction, parseInkRidgeAction, parseIronbridgeAction, parseLabyrinthAction, parseLanternsAction, parseMarketbellAction, parseMillbrookAction, parseRailwrightAction, parseTelegraphAction, parseWatchtowerAction } from './new-game-actions';
+import { actionSchema, blackoutActionSchema, clockworkActionSchema, gridActionSchema, mosaicActionSchema, nightActionSchema, starloomActionSchema, tidecallActionSchema, werewolfActionSchema, wildwaysActionSchema } from './game-action-schemas';
+import { parseCipherAction, parseCollectorAction, parseCrownlandsAction, parseDeepvaultAction, parseGildedBidAction, parseGuildAction, parseInkRidgeAction, parseIronbridgeAction, parseLabyrinthAction, parseLanternsAction, parseMarketbellAction, parseMillbrookAction, parseRailwrightAction, parseTelegraphAction, parseWatchtowerAction } from './new-game-actions';
 
 export type AnyGame =
   | HearthlandsGame | grid.Game | blackout.Game | tidecall.Game | werewolf.Game
@@ -49,14 +60,18 @@ export type CreateContext = {
 };
 
 export type BotDifficulty = 'casual' | 'standard';
+export type BotContext = { difficulty: BotDifficulty; botTurn: string; botActionsThisTurn: number };
 export type GameAdapter = {
   botPrefix: string;
+  requireMatchId?: boolean;
   create: (ctx: CreateContext) => AnyGame;
   validate: (game: AnyGame) => void;
   project: (game: AnyGame, viewerId: string | null) => AnyView;
   deadlineSeconds: (game: AnyGame, pacing: blackout.Pacing) => number | null;
-  apply?: (game: AnyGame, actorId: string, rawAction: unknown, expectedRevision: number | undefined) => AnyGame;
-  botStep?: (game: AnyGame, seats: readonly BotSeat[], difficulty?: BotDifficulty) => { game: AnyGame; delayMs: number } | null;
+  apply: (game: AnyGame, actorId: string, rawAction: unknown, expectedRevision: number | undefined) => AnyGame;
+  shouldResetDeadline?: (prev: AnyGame, next: AnyGame) => boolean;
+  botStep: (game: AnyGame, seats: readonly BotSeat[], ctx: BotContext) => { game: AnyGame; actor?: string; delayMs: number; resetDeadline?: boolean } | null;
+  timeout?: (game: AnyGame) => AnyGame;
 };
 
 function assertExactRevision(expected: number | undefined, current: number, msg: string) {
@@ -80,20 +95,55 @@ const seatsOnly = (seats: AdapterSeat[]) => seats.map(({ id, name }) => ({ id, n
 export const gameAdapters: Record<GameId, GameAdapter> = {
   hearthlands: {
     botPrefix: 'Wayfarer',
+    requireMatchId: false,
     create: c => createHearthlands(seatsOnly(c.seats), c.seed, c.hearthlandsRandom),
     validate: g => validateHearthlands(g as HearthlandsGame),
     project: (g, v) => projectHearthlands(g as HearthlandsGame, v ?? undefined),
     deadlineSeconds: () => null,
+    apply: (g, actorId, raw) => applyHearthlands(g as HearthlandsGame, actorId, actionSchema.parse(raw) as HearthlandsAction),
+    shouldResetDeadline: () => false,
+    botStep: (g, seats, ctx) => {
+      const game = g as HearthlandsGame;
+      const actor = game.phase === 'DISCARD_REQUIRED' ? game.discards[0]! : game.active;
+      if (!seats.find(s => s.id === actor)?.bot) return null;
+      const turn = `${game.turn}:${game.active}`;
+      if (ctx.botTurn !== turn) { ctx.botTurn = turn; ctx.botActionsThisTurn = 0; }
+      const action = nextHearthlandsBotAction(projectHearthlands(game, actor), ctx.botActionsThisTurn);
+      const next = applyHearthlands(game, actor, action);
+      if (['BUILD_TRAIL', 'BUILD_LODGE', 'UPGRADE_HALL', 'SUPPLY_EXCHANGE', 'BUY_CHRONICLE', 'PLAY_CHRONICLE'].includes(action.type)) ctx.botActionsThisTurn++;
+      return { game: next, actor, delayMs: 80, resetDeadline: false };
+    },
   },
   'saigon-grid': {
     botPrefix: 'Courier',
+    requireMatchId: false,
     create: c => grid.createGame(seatsOnly(c.seats), c.seed),
     validate: g => grid.validateGame(g as grid.Game),
     project: g => grid.project(g as grid.Game),
     deadlineSeconds: () => null,
+    apply: (g, actorId, raw, rev) => {
+      const state = g as grid.Game;
+      const action = gridActionSchema.parse(raw) as grid.Action;
+      if (rev !== undefined && rev !== state.revision) throw Error('The table changed. Review the latest state and try again.');
+      return grid.applyAction(state, actorId, action);
+    },
+    shouldResetDeadline: () => false,
+    botStep: (g, seats, ctx) => {
+      const game = g as grid.Game;
+      const actor = game.trade && game.phase !== 'AUCTION' && seats.find(s => s.id === game.trade?.to)?.bot ? game.trade.to : game.phase === 'AUCTION' ? game.auction!.active.find(id => id !== game.auction!.leader && seats.find(s => s.id === id)?.bot) || '' : game.active;
+      if (!seats.find(s => s.id === actor)?.bot) return null;
+      const turn = `${game.turn}:${game.active}`;
+      if (ctx.botTurn !== turn) { ctx.botTurn = turn; ctx.botActionsThisTurn = 0; }
+      const action = nextGridBotAction(grid.project(game), actor, ctx.botActionsThisTurn);
+      if (!action) return null;
+      const next = grid.applyAction(game, actor, action);
+      if (['DEVELOP', 'PROPOSE_TRADE'].includes(action.type)) ctx.botActionsThisTurn++;
+      return { game: next, actor, delayMs: 80, resetDeadline: false };
+    },
   },
   blackout: {
     botPrefix: 'Relief',
+    requireMatchId: false,
     create: c => blackout.createGame(seatsOnly(c.seats), c.seed, c.pacing),
     validate: g => blackout.validateGame(g as blackout.Game),
     project: (g, v) => blackout.project(g as blackout.Game, v),
@@ -101,6 +151,22 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       const idx = blackoutTimedPhases.indexOf((g as blackout.Game).phase);
       return idx < 0 ? null : blackoutPhaseSeconds[pacing][idx]!;
     },
+    apply: (g, actorId, raw, rev) => {
+      const game = g as blackout.Game;
+      const action = blackoutActionSchema.parse(raw) as blackout.Action;
+      const independent = ['CONFIRM_ROLE', 'LOCK_RESPONSE', 'CAST_AUDIT_VOTE'].includes(action.type);
+      if (!independent && rev !== undefined && rev !== game.revision) throw Error('The table changed. Review the latest state and try again.');
+      return blackout.applyAction(game, actorId, action);
+    },
+    shouldResetDeadline: (prev, next) => next.phase !== prev.phase,
+    botStep: (g, seats) => {
+      const game = g as blackout.Game;
+      const choice = seats.filter(seat => seat.bot).map(seat => ({ actor: seat.id, action: nextBlackoutBotAction(blackout.project(game, seat.id), seat.id) })).find(item => item.action);
+      if (!choice?.action) return null;
+      const next = blackout.applyAction(game, choice.actor, choice.action);
+      return { game: next, actor: choice.actor, delayMs: 20, resetDeadline: next.phase !== game.phase };
+    },
+    timeout: g => blackout.applyAction(g as blackout.Game, '@system', { type: 'TIMEOUT' }),
   },
   tidecall: {
     botPrefix: 'Wayfarer',
@@ -112,6 +178,23 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       const d = pacing === 'RELAXED' ? [180, 120, 90] : pacing === 'STANDARD' ? [90, 60, 45] : [45, 30, 20];
       return phase === 'MATCH_OVER' ? null : phase === 'FORECAST_REQUIRED' ? d[0]! : phase === 'COMPASS_REQUIRED' ? d[1]! : phase === 'TRICK_PLAY' ? d[2]! : phase === 'ROUND_SCORING' ? 25 : 2;
     },
+    apply: (g, actorId, raw, rev) => {
+      const game = g as tidecall.Game;
+      const action = tidecallActionSchema.parse(raw) as tidecall.Action;
+      const independent = ['LOCK_FORECAST', 'LOCK_COMPASS'].includes(action.type);
+      if (!independent && rev !== undefined && rev !== game.revision) throw Error('The table changed. Review the latest state and try again.');
+      return tidecall.applyAction(game, actorId, action);
+    },
+    shouldResetDeadline: (prev, next) => next.phase !== prev.phase || (next as tidecall.Game).trick.current !== (prev as tidecall.Game).trick.current,
+    botStep: (g, seats) => {
+      const game = g as tidecall.Game;
+      if (!['FORECAST_REQUIRED', 'COMPASS_REQUIRED', 'TRICK_PLAY'].includes(game.phase)) return null;
+      const choice = seats.filter(s => s.bot).map(s => ({ actor: s.id, action: nextTidecallBotAction(tidecall.project(game, s.id), s.id) })).find(c => c.action);
+      if (!choice?.action) return null;
+      const next = tidecall.applyAction(game, choice.actor, choice.action);
+      return { game: next, actor: choice.actor, delayMs: 220, resetDeadline: next.phase !== game.phase || next.trick.current !== game.trick.current };
+    },
+    timeout: g => tidecall.applyAction(g as tidecall.Game, '@system', { type: 'TIMEOUT' }),
   },
   werewolf: {
     botPrefix: 'Villager',
@@ -122,6 +205,16 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       const ww = g as werewolf.Game;
       return ww.phase === 'GAME_OVER' ? null : ww.phase === 'NIGHT' ? ww.settings.nightSeconds : ww.phase === 'DAY_DISCUSSION' ? (ww.settings.discussionSeconds || null) : ['DAWN', 'VOTE_RESULT'].includes(ww.phase) ? 8 : ({ RELAXED: 180, STANDARD: 90, FAST: 30 }[ww.settings.pacing]);
     },
+    apply: (g, actorId, raw) => werewolf.applyAction(g as werewolf.Game, actorId, werewolfActionSchema.parse(raw) as werewolf.Action),
+    shouldResetDeadline: (prev, next) => (next as werewolf.Game).window !== (prev as werewolf.Game).window,
+    botStep: (g, seats) => {
+      const game = g as werewolf.Game;
+      const choice = seats.filter(s => s.bot).map(s => ({ actor: s.id, action: nextWerewolfBotAction(werewolf.project(game, s.id), s.id) })).find(c => c.action);
+      if (!choice?.action) return null;
+      const next = werewolf.applyAction(game, choice.actor, choice.action);
+      return { game: next, actor: choice.actor, delayMs: 30, resetDeadline: next.window !== game.window };
+    },
+    timeout: g => werewolf.applyAction(g as werewolf.Game, '@system', { type: 'TIMEOUT' }),
   },
   mosaic: {
     botPrefix: 'Ceramist',
@@ -129,6 +222,19 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
     validate: g => mosaic.validateGame(g as mosaic.Game),
     project: g => mosaic.project(g as mosaic.Game),
     deadlineSeconds: (g, pacing) => g.phase === 'GAME_OVER' ? null : ({ RELAXED: 300, STANDARD: 180, FAST: 60 }[pacing]),
+    apply: (g, actorId, raw, rev) => {
+      const state = g as mosaic.Game;
+      if (rev !== undefined && rev !== state.revision) throw Error('The table changed. Review the latest state.');
+      return mosaic.applyAction(state, actorId, mosaicActionSchema.parse(raw));
+    },
+    botStep: (g, seats) => {
+      const state = g as mosaic.Game;
+      const seat = seats.find(s => s.id === state.active);
+      if (!seat?.bot) return null;
+      const action = nextMosaicBotAction(mosaic.project(state), seat.id);
+      return action ? { game: mosaic.applyAction(state, seat.id, action), actor: seat.id, delayMs: 140 } : null;
+    },
+    timeout: g => mosaic.applyAction(g as mosaic.Game, '@system', { type: 'TIMEOUT' }),
   },
   wildways: {
     botPrefix: 'Wayfinder',
@@ -136,6 +242,21 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
     validate: g => wildways.validateGame(g as wildways.Game),
     project: g => wildways.project(g as wildways.Game),
     deadlineSeconds: (g, pacing) => g.phase === 'GAME_OVER' ? null : ({ RELAXED: 300, STANDARD: 180, FAST: 60 }[pacing]),
+    apply: (g, actorId, raw, rev) => {
+      const state = g as wildways.Game;
+      if (rev !== undefined && rev !== state.revision) throw Error('The table changed. Review the latest state.');
+      const action = wildwaysActionSchema.parse(raw) as wildways.Action;
+      if (action.type === 'TIMEOUT') throw Error('Only the server can time out a turn.');
+      return wildways.applyAction(state, actorId, action);
+    },
+    botStep: (g, seats) => {
+      const state = g as wildways.Game;
+      const seat = seats.find(s => s.id === state.active);
+      if (!seat?.bot) return null;
+      const action = nextWildwaysBotAction(wildways.project(state), seat.id);
+      return action ? { game: wildways.applyAction(state, seat.id, action), actor: seat.id, delayMs: 140 } : null;
+    },
+    timeout: g => wildways.applyAction(g as wildways.Game, '@system', { type: 'TIMEOUT' }),
   },
   'clockwork-couriers': {
     botPrefix: 'Courier',
@@ -143,6 +264,21 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
     validate: g => clockwork.validateGame(g as clockwork.Game),
     project: (g, v) => clockwork.project(g as clockwork.Game, v),
     deadlineSeconds: (g, pacing) => g.phase === 'MATCH_OVER' ? null : g.phase === 'PLANNING' ? ({ RELAXED: 180, STANDARD: 90, FAST: 45 }[pacing]) : g.phase === 'ROUND_RESULTS' ? 4 : 2,
+    apply: (g, actorId, raw, rev) => {
+      const state = g as clockwork.Game;
+      assertStepRevision(rev, state.planningRevision, state.revision, 'The table changed. Review the latest state.');
+      return clockwork.applyAction(state, actorId, clockworkActionSchema.parse(raw));
+    },
+    shouldResetDeadline: (prev, next) => next.phase !== prev.phase,
+    botStep: (g, seats) => {
+      const game = g as clockwork.Game;
+      if (game.phase !== 'PLANNING') return null;
+      const choice = seats.filter(s => s.bot).map(s => ({ actor: s.id, action: nextClockworkBotAction(clockwork.project(game, s.id), s.id) })).find(c => c.action);
+      if (!choice?.action) return null;
+      const next = clockwork.applyAction(game, choice.actor, choice.action);
+      return { game: next, actor: choice.actor, delayMs: 140, resetDeadline: next.phase !== game.phase };
+    },
+    timeout: g => clockwork.applyAction(g as clockwork.Game, '@system', clockwork.timeoutAction(g as clockwork.Game)),
   },
   starloom: {
     botPrefix: 'Astronomer',
@@ -150,6 +286,22 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
     validate: g => starloom.validateGame(g as starloom.Game),
     project: g => starloom.project(g as starloom.Game),
     deadlineSeconds: (g, pacing) => g.phase === 'GAME_OVER' ? null : g.phase === 'ROUND_RESULTS' ? 3 : ({ RELAXED: 180, STANDARD: 90, FAST: 45 }[pacing]),
+    apply: (g, actorId, raw, rev) => {
+      const state = g as starloom.Game;
+      assertExactRevision(rev, state.revision, 'The table changed. Review the latest state.');
+      return starloom.applyAction(state, actorId, starloomActionSchema.parse(raw));
+    },
+    botStep: (g, seats) => {
+      const state = g as starloom.Game;
+      const seat = seats.find(s => s.id === state.active);
+      if (!seat?.bot) return null;
+      const action = nextStarloomBotAction(starloom.project(state), seat.id);
+      return action ? { game: starloom.applyAction(state, seat.id, action), actor: seat.id, delayMs: 140 } : null;
+    },
+    timeout: g => {
+      const s = g as starloom.Game;
+      return starloom.applyAction(s, '@system', { type: 'TIMEOUT', round: s.round, revision: s.revision, phase: s.phase });
+    },
   },
   'night-transit': {
     botPrefix: 'Investigator',
@@ -157,6 +309,20 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
     validate: g => night.validateGame(g as night.Game),
     project: (g, v) => night.project(g as night.Game, v),
     deadlineSeconds: (g, pacing) => g.phase === 'GAME_OVER' ? null : ({ RELAXED: 180, STANDARD: 90, FAST: 45 }[pacing]),
+    apply: (g, actorId, raw, rev) => {
+      const state = g as night.Game;
+      assertExactRevision(rev, state.revision, 'The pursuit changed. Review the latest state.');
+      return night.applyAction(state, actorId, nightActionSchema.parse(raw));
+    },
+    shouldResetDeadline: (prev, next) => (next as night.Game).revision !== (prev as night.Game).revision,
+    botStep: (g, seats) => {
+      const state = g as night.Game;
+      const seat = seats.find(s => s.id === state.active);
+      if (!seat?.bot) return null;
+      const action = nextNightBotAction(night.project(state, seat.id), seat.id);
+      return action ? { game: night.applyAction(state, seat.id, action), actor: seat.id, delayMs: 140 } : null;
+    },
+    timeout: g => night.applyAction(g as night.Game, '@system', night.timeoutAction(g as night.Game)),
   },
   cipher: {
     botPrefix: 'Agent',
@@ -164,6 +330,20 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
     validate: g => cipher.validateGame(g as cipher.Game),
     project: (g, v) => cipher.project(g as cipher.Game, v),
     deadlineSeconds: (g, pacing) => g.phase === 'GAME_OVER' ? null : ({ RELAXED: 180, STANDARD: 90, FAST: 45 }[pacing]),
+    apply: (g, actorId, raw, rev) => {
+      const state = g as cipher.Game;
+      assertExactRevision(rev, state.revision, 'The table changed. Review the latest state.');
+      return cipher.applyAction(state, actorId, parseCipherAction(raw));
+    },
+    botStep: (g, seats) => {
+      const state = g as cipher.Game;
+      for (const seat of seats.filter(s => s.bot)) {
+        const action = cipher.nextBotAction(cipher.project(state, seat.id));
+        if (action) return { game: cipher.applyAction(state, seat.id, action), actor: seat.id, delayMs: 80 };
+      }
+      return null;
+    },
+    timeout: g => cipher.applyAction(g as cipher.Game, '@system', { type: 'TIMEOUT', revision: (g as cipher.Game).revision }),
   },
   guildforge: {
     botPrefix: 'Artisan',
@@ -171,6 +351,19 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
     validate: g => guild.validateGame(g as guild.Game),
     project: (g, v) => guild.project(g as guild.Game, v),
     deadlineSeconds: () => null,
+    apply: (g, actorId, raw, rev) => {
+      const state = g as guild.Game;
+      assertExactRevision(rev, state.revision, 'The table changed. Review the latest state.');
+      return guild.applyAction(state, actorId, parseGuildAction(raw));
+    },
+    botStep: (g, seats) => {
+      const state = g as guild.Game;
+      for (const seat of seats.filter(s => s.bot)) {
+        const action = guild.nextBotAction(guild.project(state, seat.id));
+        if (action) return { game: guild.applyAction(state, seat.id, action), actor: seat.id, delayMs: 80 };
+      }
+      return null;
+    },
   },
   collector: {
     botPrefix: 'Curator',
@@ -183,11 +376,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertExactRevision(rev, state.revision, 'The gallery changed. Review the latest state.');
       return collector.applyAction(state, actorId, parseCollectorAction(raw));
     },
-    botStep: (g, seats, difficulty = 'standard') => {
+    botStep: (g, seats, ctx) => {
       const state = g as collector.Game;
       const seat = seats.find(s => s.id === state.active);
       if (!seat?.bot) return null;
-      const action = collector.nextBotAction(collector.project(state, seat.id), difficulty);
+      const action = collector.nextBotAction(collector.project(state, seat.id), ctx.difficulty);
       return action ? { game: collector.applyAction(state, seat.id, action), delayMs: 120 } : null;
     },
   },
@@ -202,11 +395,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertExactRevision(rev, state.revision, 'The labyrinth shifted. Review the latest state.');
       return labyrinth.applyAction(state, actorId, parseLabyrinthAction(raw));
     },
-    botStep: (g, seats, difficulty = 'standard') => {
+    botStep: (g, seats, ctx) => {
       const state = g as labyrinth.Game;
       const seat = seats.find(s => s.id === state.active);
       if (!seat?.bot) return null;
-      const action = labyrinth.nextBotAction(labyrinth.project(state, seat.id), difficulty);
+      const action = labyrinth.nextBotAction(labyrinth.project(state, seat.id), ctx.difficulty);
       return action ? { game: labyrinth.applyAction(state, seat.id, action), delayMs: 120 } : null;
     },
   },
@@ -221,11 +414,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertStepRevision(rev, state.stepRevision, state.revision, 'The expedition moved on. Review the latest state.');
       return deepvault.applyAction(state, actorId, parseDeepvaultAction(raw));
     },
-    botStep: (g, seats, difficulty = 'standard') => {
+    botStep: (g, seats, ctx) => {
       const state = g as deepvault.Game;
       const bot = seats.find(s => s.bot && state.players.some(p => p.id === s.id && p.inCave && p.pending === null));
       if (!bot) return null;
-      const action = deepvault.nextBotAction(deepvault.project(state, bot.id), difficulty);
+      const action = deepvault.nextBotAction(deepvault.project(state, bot.id), ctx.difficulty);
       return action ? { game: deepvault.applyAction(state, bot.id, action), delayMs: 120 } : null;
     },
   },
@@ -240,11 +433,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertExactRevision(rev, state.revision, 'The watch changed. Review the latest state.');
       return watchtower.applyAction(state, actorId, parseWatchtowerAction(raw));
     },
-    botStep: (g, seats, difficulty = 'standard') => {
+    botStep: (g, seats, ctx) => {
       const state = g as watchtower.Game;
       const seat = seats.find(s => s.id === state.active);
       if (!seat?.bot) return null;
-      const action = watchtower.nextBotAction(watchtower.project(state, seat.id), difficulty);
+      const action = watchtower.nextBotAction(watchtower.project(state, seat.id), ctx.difficulty);
       return action ? { game: watchtower.applyAction(state, seat.id, action), delayMs: 120 } : null;
     },
   },
@@ -259,11 +452,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertStepRevision(rev, state.stepRevision, state.revision, 'The survey round moved on. Review the latest state.');
       return inkRidge.applyAction(state, actorId, parseInkRidgeAction(raw));
     },
-    botStep: (g, seats, difficulty = 'standard') => {
+    botStep: (g, seats, ctx) => {
       const state = g as inkRidge.Game;
       const bot = seats.find(s => s.bot && state.players.some(p => p.id === s.id && p.pending === null));
       if (!bot) return null;
-      const action = inkRidge.nextBotAction(inkRidge.project(state, bot.id), difficulty);
+      const action = inkRidge.nextBotAction(inkRidge.project(state, bot.id), ctx.difficulty);
       return action ? { game: inkRidge.applyAction(state, bot.id, action), delayMs: 120 } : null;
     },
   },
@@ -278,11 +471,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertStepRevision(rev, state.stepRevision, state.revision, 'The auction moved on. Review the latest state.');
       return gildedBid.applyAction(state, actorId, parseGildedBidAction(raw));
     },
-    botStep: (g, seats, difficulty = 'standard') => {
+    botStep: (g, seats, ctx) => {
       const state = g as gildedBid.Game;
       const bot = seats.find(s => s.bot && state.players.some(p => p.id === s.id && p.pendingBid === null));
       if (!bot) return null;
-      const action = gildedBid.nextBotAction(gildedBid.project(state, bot.id), difficulty);
+      const action = gildedBid.nextBotAction(gildedBid.project(state, bot.id), ctx.difficulty);
       return action ? { game: gildedBid.applyAction(state, bot.id, action), delayMs: 120 } : null;
     },
   },
@@ -297,11 +490,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertExactRevision(rev, state.revision, 'The realm moved on. Review the latest state.');
       return crownlands.applyAction(state, actorId, parseCrownlandsAction(raw));
     },
-    botStep: (g, seats, difficulty = 'standard') => {
+    botStep: (g, seats, ctx) => {
       const state = g as crownlands.Game;
       const seat = seats.find(s => s.id === state.active);
       if (!seat?.bot) return null;
-      const action = crownlands.nextBotAction(crownlands.project(state, seat.id), difficulty);
+      const action = crownlands.nextBotAction(crownlands.project(state, seat.id), ctx.difficulty);
       return action ? { game: crownlands.applyAction(state, seat.id, action), delayMs: 140 } : null;
     },
   },
@@ -316,11 +509,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertExactRevision(rev, state.revision, 'The relay board moved on. Review the latest state.');
       return telegraph.applyAction(state, actorId, parseTelegraphAction(raw));
     },
-    botStep: (g, seats, difficulty = 'standard') => {
+    botStep: (g, seats, ctx) => {
       const state = g as telegraph.Game;
       const seat = seats.find(s => s.id === state.active);
       if (!seat?.bot) return null;
-      const action = telegraph.nextBotAction(telegraph.project(state, seat.id), difficulty);
+      const action = telegraph.nextBotAction(telegraph.project(state, seat.id), ctx.difficulty);
       return action ? { game: telegraph.applyAction(state, seat.id, action), delayMs: 140 } : null;
     },
   },
@@ -335,11 +528,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertExactRevision(rev, state.revision, 'The rail line moved on. Review the latest state.');
       return railwright.applyAction(state, actorId, parseRailwrightAction(raw));
     },
-    botStep: (g, seats, difficulty = 'standard') => {
+    botStep: (g, seats, ctx) => {
       const state = g as railwright.Game;
       const seat = seats.find(s => s.id === state.active);
       if (!seat?.bot) return null;
-      const action = railwright.nextBotAction(railwright.project(state, seat.id), difficulty);
+      const action = railwright.nextBotAction(railwright.project(state, seat.id), ctx.difficulty);
       return action ? { game: railwright.applyAction(state, seat.id, action), delayMs: 140 } : null;
     },
   },
@@ -354,11 +547,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertExactRevision(rev, state.revision, 'The village moved on. Review the latest state.');
       return millbrook.applyAction(state, actorId, parseMillbrookAction(raw));
     },
-    botStep: (g, seats, difficulty = 'standard') => {
+    botStep: (g, seats, ctx) => {
       const state = g as millbrook.Game;
       const seat = seats.find(s => s.id === state.active);
       if (!seat?.bot) return null;
-      const action = millbrook.nextBotAction(millbrook.project(state, seat.id), difficulty);
+      const action = millbrook.nextBotAction(millbrook.project(state, seat.id), ctx.difficulty);
       return action ? { game: millbrook.applyAction(state, seat.id, action), delayMs: 140 } : null;
     },
   },
@@ -373,11 +566,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertStepRevision(rev, state.stepRevision, state.revision, 'The exchange round moved on. Review the latest state.');
       return marketbell.applyAction(state, actorId, parseMarketbellAction(raw));
     },
-    botStep: (g, seats, difficulty = 'standard') => {
+    botStep: (g, seats, ctx) => {
       const state = g as marketbell.Game;
       const bot = seats.find(s => s.bot && state.players.some(p => p.id === s.id && p.pendingOrder === null));
       if (!bot) return null;
-      const action = marketbell.nextBotAction(marketbell.project(state, bot.id), difficulty);
+      const action = marketbell.nextBotAction(marketbell.project(state, bot.id), ctx.difficulty);
       return action ? { game: marketbell.applyAction(state, bot.id, action), delayMs: 120 } : null;
     },
   },
@@ -392,11 +585,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertExactRevision(rev, state.revision, 'The bridge clash moved on. Review the latest state.');
       return ironbridge.applyAction(state, actorId, parseIronbridgeAction(raw));
     },
-    botStep: (g, seats, difficulty = 'standard') => {
+    botStep: (g, seats, ctx) => {
       const state = g as ironbridge.Game;
       const seat = seats.find(s => s.id === state.active);
       if (!seat?.bot) return null;
-      const action = ironbridge.nextBotAction(ironbridge.project(state, seat.id), difficulty);
+      const action = ironbridge.nextBotAction(ironbridge.project(state, seat.id), ctx.difficulty);
       return action ? { game: ironbridge.applyAction(state, seat.id, action), delayMs: 140 } : null;
     },
   },
@@ -411,11 +604,11 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       assertExactRevision(rev, state.revision, 'The lantern trick moved on. Review the latest state.');
       return lanterns.applyAction(state, actorId, parseLanternsAction(raw));
     },
-    botStep: (g, seats, difficulty = 'standard') => {
+    botStep: (g, seats, ctx) => {
       const state = g as lanterns.Game;
       const seat = seats.find(s => s.id === state.active);
       if (!seat?.bot) return null;
-      const action = lanterns.nextBotAction(lanterns.project(state, seat.id), difficulty);
+      const action = lanterns.nextBotAction(lanterns.project(state, seat.id), ctx.difficulty);
       return action ? { game: lanterns.applyAction(state, seat.id, action), delayMs: 140 } : null;
     },
   },

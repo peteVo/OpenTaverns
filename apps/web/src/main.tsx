@@ -172,16 +172,18 @@ function App() {
   function receiveRoom(incoming: RoomView) {
     setRoom(current => {
       if (current?.code === incoming.code && current.matchId === incoming.matchId) {
-        // Never reuse another viewer's private projection, even for an older revision.
-        if (current.self === incoming.self && current.spectator === incoming.spectator) {
-          if (current.gameId === 'cipher' && incoming.gameId === 'cipher' && current.game && (!incoming.game || current.game.revision > incoming.game.revision)) return {...incoming, game:current.game, deadlineAt:current.deadlineAt};
-          if (current.gameId === 'guildforge' && incoming.gameId === 'guildforge' && current.game && (!incoming.game || current.game.revision > incoming.game.revision)) return {...incoming, game:current.game, deadlineAt:current.deadlineAt};
-          if (standardGameIds.has(current.gameId) && current.gameId === incoming.gameId && current.game && (!incoming.game || (current.game as { revision: number }).revision > (incoming.game as { revision: number }).revision)) return { ...incoming, game: current.game, deadlineAt: (current as StandardGameRoom).deadlineAt } as RoomView;
+        const sameViewer = current.self === incoming.self && current.spectator === incoming.spectator;
+        const currRev = (current.game as { revision?: number } | null)?.revision;
+        const nextRev = (incoming.game as { revision?: number } | null)?.revision;
+        if (sameViewer && current.gameId === incoming.gameId && (current.gameId === 'cipher' || current.gameId === 'guildforge' || standardGameIds.has(current.gameId))) {
+          if (current.game && (!incoming.game || (currRev !== undefined && nextRev !== undefined && currRev > nextRev))) {
+            return { ...incoming, game: current.game, deadlineAt: (current as { deadlineAt: number | null }).deadlineAt } as RoomView;
+          }
         }
-        if (current.gameId === 'wildways' && incoming.gameId === 'wildways' && current.game && incoming.game && current.game.revision > incoming.game.revision) return {...incoming, game:current.game, deadlineAt:current.deadlineAt};
-        if (current.gameId === 'night-transit' && incoming.gameId === 'night-transit' && current.game && incoming.game && (current.game.revision > incoming.game.revision || current.game.revision===incoming.game.revision && (current.game.team?.revision??0)>(incoming.game.team?.revision??0))) return {...incoming, game:current.game, deadlineAt:current.deadlineAt};
-        if (current.gameId === 'starloom' && incoming.gameId === 'starloom' && current.game && incoming.game && current.game.revision > incoming.game.revision) return {...incoming, game:current.game, deadlineAt:current.deadlineAt};
-        if (current.gameId === 'clockwork-couriers' && incoming.gameId === 'clockwork-couriers' && current.game && incoming.game && current.game.revision > incoming.game.revision) return {...incoming, game:current.game, deadlineAt:current.deadlineAt};
+        if (current.gameId === incoming.gameId && current.game && incoming.game && ['wildways', 'starloom', 'clockwork-couriers'].includes(current.gameId) && currRev !== undefined && nextRev !== undefined && currRev > nextRev) {
+          return { ...incoming, game: current.game, deadlineAt: (current as { deadlineAt: number | null }).deadlineAt } as RoomView;
+        }
+        if (current.gameId === 'night-transit' && incoming.gameId === 'night-transit' && current.game && incoming.game && (current.game.revision > incoming.game.revision || current.game.revision === incoming.game.revision && (current.game.team?.revision ?? 0) > (incoming.game.team?.revision ?? 0))) return { ...incoming, game: current.game, deadlineAt: current.deadlineAt };
       }
       return incoming;
     });

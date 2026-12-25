@@ -11,6 +11,8 @@ describe('server game registry', () => {
       expect(typeof adapter.validate).toBe('function');
       expect(typeof adapter.project).toBe('function');
       expect(typeof adapter.deadlineSeconds).toBe('function');
+      expect(typeof adapter.apply).toBe('function');
+      expect(typeof adapter.botStep).toBe('function');
       expect(botSeatName(id, 0)).toMatch(/^[A-Za-z]+ 1$/);
     }
   });
@@ -23,7 +25,7 @@ describe('server game registry', () => {
       expect(typeof adapter.botStep).toBe('function');
       const g = adapter.create({ seats, seed: 7, pacing: 'STANDARD' });
       expect(() => adapter.apply!(g, 'a', { type: 'BAD' }, 999)).toThrow();
-      const stepped = adapter.botStep!(g, seats);
+      const stepped = adapter.botStep!(g, seats, { difficulty: 'standard', botTurn: '', botActionsThisTurn: 0 });
       expect(stepped).not.toBeNull();
       adapter.validate(stepped!.game);
     }

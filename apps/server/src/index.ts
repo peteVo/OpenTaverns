@@ -7,9 +7,9 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { parse, serialize } from 'cookie';
 import { z } from 'zod';
 import { gameCatalog, gameIds, isNewGame, type GameId } from '@opentaverns/game-catalog';
-import { applyAction, project, type Action, type Game, type RandomState } from '@opentaverns/hearthlands';
+import type { Game, RandomState } from '@opentaverns/hearthlands';
 import { TableStore } from './storage';
-import { actionSchema, blackoutActionSchema, clockworkActionSchema, gridActionSchema, messageSchema, mosaicActionSchema, nightActionSchema, nightSettingsSchema, safeName, starloomActionSchema, tidecallActionSchema, werewolfActionSchema, werewolfSettingsSchema, wildwaysActionSchema } from './game-action-schemas';
+import { messageSchema, nightSettingsSchema, safeName, werewolfSettingsSchema } from './game-action-schemas';
 import { createHistoryRoutes } from './history-routes';
 import { serveStaticAsset } from './static-files';
 import { readTailnetPilot } from './tailnet-pilot';
@@ -39,13 +39,10 @@ import { ReplayConsentStore } from './replay-consent';
 import { linkedRoomActor, localPartyHandler, privatePartyOrigin, resolvePartyIdentityKey, type PartyRoomBridge } from './party-http';
 import { matchesCompletedPartyRoom, matchesPartyRoom, partyLinkSchema, partyRosterDigest, partySeatId, type PartyLink } from './party-room';
 import { getPartyResult } from './party-result';
-import { nextBotAction } from '@opentaverns/hearthlands/simulate';
 import { createScenario as createHearthlandsScenario, scenarioNames as hearthlandsScenarioNames } from '@opentaverns/hearthlands/scenarios';
 import * as grid from '@opentaverns/saigon-grid';
-import { nextBotAction as nextGridBotAction } from '@opentaverns/saigon-grid/simulate';
 import { createScenario, scenarioNames } from '@opentaverns/saigon-grid/scenarios';
 import * as blackout from '@opentaverns/blackout';
-import { nextBotAction as nextBlackoutBotAction } from '@opentaverns/blackout/simulate';
 import { createScenario as createBlackoutScenario, scenarioNames as blackoutScenarioNames } from '@opentaverns/blackout/scenarios';
 import * as tidecall from '@opentaverns/tidecall';
 import * as werewolf from '@opentaverns/werewolf';
@@ -55,23 +52,15 @@ import * as cipher from '@opentaverns/cipher';
 import { cipherReplaySeal, createCipherReplayPreview } from './cipher-replay-preview';
 import * as guild from '@opentaverns/guildforge';
 import { createGuildforgeReplayPreview, guildforgeReplaySeal, handleGuildforgeReplayPreview } from './guildforge-replay-preview';
-import { parseCipherAction, parseGuildAction } from './new-game-actions';
 import * as night from '@opentaverns/night-transit';
-import { nextBotAction as nextNightBotAction } from '@opentaverns/night-transit/simulate';
 import { createScenario as createNightScenario, scenarioNames as nightScenarioNames } from '@opentaverns/night-transit/scenarios';
 import * as starloom from '@opentaverns/starloom';
-import { nextBotAction as nextStarloomBotAction } from '@opentaverns/starloom/simulate';
 import { createScenario as createStarloomScenario, scenarioNames as starloomScenarioNames } from '@opentaverns/starloom/scenarios';
 import * as clockwork from '@opentaverns/clockwork-couriers';
-import { nextBotAction as nextClockworkBotAction } from '@opentaverns/clockwork-couriers/simulate';
 import { createScenario as createClockworkScenario, scenarioNames as clockworkScenarioNames } from '@opentaverns/clockwork-couriers/scenarios';
-import { nextBotAction as nextMosaicBotAction } from '@opentaverns/mosaic/simulate';
 import { createScenario as createMosaicScenario, scenarioNames as mosaicScenarioNames } from '@opentaverns/mosaic/scenarios';
-import { nextBotAction as nextWildwaysBotAction } from '@opentaverns/wildways/simulate';
 import { createScenario as createWildwaysScenario, scenarioNames as wildwaysScenarioNames } from '@opentaverns/wildways/scenarios';
-import { nextBotAction as nextWerewolfBotAction } from '@opentaverns/werewolf/simulate';
 import { createScenario as createWerewolfScenario, scenarioNames as werewolfScenarioNames } from '@opentaverns/werewolf/scenarios';
-import { nextBotAction as nextTidecallBotAction } from '@opentaverns/tidecall/simulate';
 import { createScenario as createTidecallScenario, scenarioNames as tidecallScenarioNames } from '@opentaverns/tidecall/scenarios';
 
 const linkedNightHistorySeal=z.strictObject({opening:nightHistorySeal,terminal:z.literal(true).optional()});
@@ -709,94 +698,16 @@ async function runBotTurns(room: Room) {
   try {
     while (rooms.get(room.code) === room && !room.paused && room.game && room.game.phase !== 'GAME_OVER' && actions < 100) {
       actions++;
-      if (isNewGame(room.gameId)) {
-        let moved=false;
-        for (const seat of room.seats.filter(s=>s.bot)) {
-          if(room.gameId==='cipher') {
-            const g=room.game as cipher.Game, action=cipher.nextBotAction(cipher.project(g,seat.id));
-            if(!action) continue;
-            room.game=cipher.applyAction(g,seat.id,action);
-          } else {
-            const g=room.game as guild.Game, action=guild.nextBotAction(guild.project(g,seat.id));
-            if(!action) continue;
-            room.game=guild.applyAction(g,seat.id,action);
-          }
-          moved=true;break;
-        }
-        if(!moved)return;
-        setDeadline(room);broadcast(room);await new Promise(resolve=>setTimeout(resolve,80));continue;
-      }
-      const adapter = gameAdapters[room.gameId];
-      if (adapter.botStep) {
-        const stepped = adapter.botStep(room.game, room.seats, room.botDifficulty ?? 'standard');
-        if (!stepped) return;
-        room.game = stepped.game;
-        setDeadline(room); broadcast(room);
-        await new Promise(resolve => setTimeout(resolve, stepped.delayMs));
-        continue;
-      }
-      if (room.gameId === 'night-transit') {const g=room.game as night.Game,seat=room.seats.find(s=>s.id===g.active);if(!seat?.bot)return;const action=nextNightBotAction(night.project(g,seat.id),seat.id);if(!action)return;actor=seat.id;room.game=night.applyAction(g,actor,action);setDeadline(room);broadcast(room);await new Promise(resolve=>setTimeout(resolve,140));continue;}
-      if (room.gameId === 'starloom') {
-        const g=room.game as starloom.Game;const seat=room.seats.find(s=>s.id===g.active);if(!seat?.bot)return;const action=nextStarloomBotAction(starloom.project(g),seat.id);if(!action)return;actor=seat.id;room.game=starloom.applyAction(g,actor,action);setDeadline(room);broadcast(room);await new Promise(resolve=>setTimeout(resolve,140));continue;
-      }
-      if (room.gameId === 'clockwork-couriers') {
-        const g=room.game as clockwork.Game; if(g.phase!=='PLANNING')return;
-        const choice=room.seats.filter(s=>s.bot).map(s=>({actor:s.id,action:nextClockworkBotAction(clockwork.project(g,s.id),s.id)})).find(c=>c.action);
-        if(!choice?.action)return;actor=choice.actor;room.game=clockwork.applyAction(g,actor,choice.action);if(room.game.phase!==g.phase)setDeadline(room);broadcast(room);await new Promise(resolve=>setTimeout(resolve,140));continue;
-      }
-      if (room.gameId === 'mosaic') {
-        const g=room.game as mosaic.Game;const seat=room.seats.find(s=>s.id===g.active);if(!seat?.bot)return;const action=nextMosaicBotAction(mosaic.project(g),seat.id);if(!action)return;actor=seat.id;room.game=mosaic.applyAction(g,actor,action);setDeadline(room);broadcast(room);await new Promise(resolve=>setTimeout(resolve,140));continue;
-      }
-      if (room.gameId === 'wildways') {
-        const g=room.game as wildways.Game;const seat=room.seats.find(s=>s.id===g.active);if(!seat?.bot)return;const action=nextWildwaysBotAction(wildways.project(g),seat.id);if(!action)return;actor=seat.id;room.game=wildways.applyAction(g,actor,action);setDeadline(room);broadcast(room);await new Promise(resolve=>setTimeout(resolve,140));continue;
-      }
-      if (room.gameId === 'werewolf') {
-        const g=room.game as werewolf.Game;const choice=room.seats.filter(s=>s.bot).map(s=>({actor:s.id,action:nextWerewolfBotAction(werewolf.project(g,s.id),s.id)})).find(c=>c.action);if(!choice?.action)return;actor=choice.actor;room.game=werewolf.applyAction(g,actor,choice.action);if((room.game as werewolf.Game).window!==g.window)setDeadline(room);broadcast(room);await new Promise(resolve=>setTimeout(resolve,30));continue;
-      }
-      if (room.gameId === 'tidecall') {
-        const game = room.game as tidecall.Game;
-        if (!['FORECAST_REQUIRED','COMPASS_REQUIRED','TRICK_PLAY'].includes(game.phase)) return;
-        const choice = room.seats.filter(s => s.bot).map(s => ({ actor: s.id, action: nextTidecallBotAction(tidecall.project(game,s.id),s.id) })).find(c => c.action);
-        if (!choice?.action) return;
-        actor = choice.actor; room.game = tidecall.applyAction(game,actor,choice.action);
-        if (room.game.phase !== game.phase || (room.game as tidecall.Game).trick.current !== game.trick.current) setDeadline(room);
-        broadcast(room); await new Promise(resolve => setTimeout(resolve, 220)); continue;
-      }
-      if (room.gameId === 'blackout') {
-        const game = room.game as blackout.Game;
-        const choice = room.seats.filter(seat => seat.bot).map(seat => ({ actor: seat.id, action: nextBlackoutBotAction(blackout.project(game, seat.id), seat.id) })).find(item => item.action);
-        if (!choice?.action) return;
-        actor = choice.actor;
-        room.game = blackout.applyAction(game, actor, choice.action);
-        if (room.game.phase !== game.phase) setDeadline(room);
-        broadcast(room);
-        await new Promise(resolve => setTimeout(resolve, 20));
-        continue;
-      }
-      if (room.gameId === 'saigon-grid') {
-        const game = room.game as grid.Game;
-        actor = game.trade && game.phase !== 'AUCTION' && room.seats.find(s => s.id === game.trade?.to)?.bot ? game.trade.to : game.phase === 'AUCTION' ? game.auction!.active.find(id => id !== game.auction!.leader && room.seats.find(s => s.id === id)?.bot) || '' : game.active;
-        if (!room.seats.find(s => s.id === actor)?.bot) return;
-        const turn = `${game.turn}:${game.active}`;
-        if (room.botTurn !== turn) { room.botTurn = turn; room.botActionsThisTurn = 0; }
-        const action = nextGridBotAction(grid.project(game), actor, room.botActionsThisTurn);
-        if (!action) return;
-        room.game = grid.applyAction(game, actor, action);
-        if (['DEVELOP', 'PROPOSE_TRADE'].includes(action.type)) room.botActionsThisTurn++;
-        broadcast(room);
-        await new Promise(resolve => setTimeout(resolve, 80));
-        continue;
-      }
-      const game = room.game as Game;
-      actor = game.phase === 'DISCARD_REQUIRED' ? game.discards[0]! : game.active;
-      if (!room.seats.find(s => s.id === actor)?.bot) return;
-      const turn = `${game.turn}:${game.active}`;
-      if (room.botTurn !== turn) { room.botTurn = turn; room.botActionsThisTurn = 0; }
-      const action = nextBotAction(project(game, actor), room.botActionsThisTurn);
-      room.game = applyAction(game, actor, action);
-      if (['BUILD_TRAIL', 'BUILD_LODGE', 'UPGRADE_HALL', 'SUPPLY_EXCHANGE', 'BUY_CHRONICLE', 'PLAY_CHRONICLE'].includes(action.type)) room.botActionsThisTurn++;
+      const ctx = { difficulty: room.botDifficulty ?? 'standard', botTurn: room.botTurn, botActionsThisTurn: room.botActionsThisTurn };
+      const stepped = gameAdapters[room.gameId].botStep(room.game, room.seats, ctx);
+      room.botTurn = ctx.botTurn;
+      room.botActionsThisTurn = ctx.botActionsThisTurn;
+      if (!stepped) return;
+      actor = stepped.actor ?? '';
+      room.game = stepped.game;
+      if (stepped.resetDeadline !== false) setDeadline(room);
       broadcast(room);
-      await new Promise(resolve => setTimeout(resolve, 80));
+      await new Promise(resolve => setTimeout(resolve, stepped.delayMs));
     }
     // Continue long bot-only games in bounded batches rather than stalling after 100 actions.
     if (actions >= 100 && room.game?.phase !== 'GAME_OVER') setTimeout(() => void runBotTurns(room), 0);
@@ -1175,50 +1086,11 @@ server.on('upgrade', (req, socket, head) => {
         if (isNewGame(room.gameId) && message.matchId!==room.matchId) throw Error('That action belongs to a previous match.');
         const actionKey = isNewGame(room.gameId) ? `${room.matchId}:${seat.id}:${message.id}` : `${seat.id}:${message.id}`;
         if (room.seenActions.has(actionKey)) { ws.send(JSON.stringify({ type: 'ACTION_ACK', id: message.id })); return; }
-        if(isNewGame(room.gameId)){
-          if(message.expectedRevision!==(room.game as cipher.Game|guild.Game).revision)throw Error('The table changed. Review the latest state.');
-          room.game = room.gameId==='cipher' ? cipher.applyAction(room.game as cipher.Game,seat.id,parseCipherAction(message.action)) : guild.applyAction(room.game as guild.Game,seat.id,parseGuildAction(message.action));
-          setDeadline(room);
-        }
-        else if (gameAdapters[room.gameId].apply) {
-          if (message.matchId !== room.matchId) throw Error('That action belongs to a previous match.');
-          room.game = gameAdapters[room.gameId].apply!(room.game, seat.id, message.action, message.expectedRevision);
-          setDeadline(room);
-        }
-        else if(room.gameId==='night-transit'){const g=room.game as night.Game;if(message.matchId!==room.matchId)throw Error('That action belongs to a previous match.');if(message.expectedRevision!==g.revision)throw Error('The pursuit changed. Review the latest state.');room.game=night.applyAction(g,seat.id,nightActionSchema.parse(message.action));if(room.game.revision!==g.revision)setDeadline(room);}
-        else if(room.gameId==='starloom'){
-          const g=room.game as starloom.Game;if(message.matchId!==room.matchId)throw Error('That action belongs to a previous match.');if(message.expectedRevision!==g.revision)throw Error('The table changed. Review the latest state.');room.game=starloom.applyAction(g,seat.id,starloomActionSchema.parse(message.action));setDeadline(room);
-        }
-        else if(room.gameId==='clockwork-couriers'){
-          if(message.matchId!==room.matchId)throw Error('That action belongs to a previous match.');
-          const g=room.game as clockwork.Game;
-          // Independent locks may share a planning snapshot, but never another window.
-          if(message.expectedRevision===undefined||message.expectedRevision<g.planningRevision||message.expectedRevision>g.revision)throw Error('The table changed. Review the latest state.');
-          room.game=clockwork.applyAction(g,seat.id,clockworkActionSchema.parse(message.action));if(room.game.phase!==g.phase)setDeadline(room);
-        }
-        else if(room.gameId==='wildways'){if(message.matchId!==room.matchId)throw Error('That action belongs to a previous match.');const g=room.game as wildways.Game;if(message.expectedRevision!==undefined&&message.expectedRevision!==g.revision)throw Error('The table changed. Review the latest state.');const action=wildwaysActionSchema.parse(message.action) as wildways.Action;if(action.type==='TIMEOUT')throw Error('Only the server can time out a turn.');room.game=wildways.applyAction(g,seat.id,action);setDeadline(room);}
-        else if(room.gameId==='mosaic'){if(message.matchId!==room.matchId)throw Error('That action belongs to a previous match.');const g=room.game as mosaic.Game;if(message.expectedRevision!==undefined&&message.expectedRevision!==g.revision)throw Error('The table changed. Review the latest state.');room.game=mosaic.applyAction(g,seat.id,mosaicActionSchema.parse(message.action));setDeadline(room);}
-        else if(room.gameId==='werewolf'){if(message.matchId!==room.matchId)throw Error('That action belongs to a previous match.');const g=room.game as werewolf.Game;room.game=werewolf.applyAction(g,seat.id,werewolfActionSchema.parse(message.action) as werewolf.Action);if((room.game as werewolf.Game).window!==g.window)setDeadline(room);}
-        else if (room.gameId === 'tidecall') {
-          if (message.matchId !== room.matchId) throw Error('That action belongs to a previous match.');
-          const action = tidecallActionSchema.parse(message.action) as tidecall.Action;
-          const game = room.game as tidecall.Game;
-          const independent = ['LOCK_FORECAST','LOCK_COMPASS'].includes(action.type);
-          if (!independent && message.expectedRevision !== undefined && message.expectedRevision !== game.revision) throw Error('The table changed. Review the latest state and try again.');
-          room.game = tidecall.applyAction(game,seat.id,action);
-          if (room.game.phase !== game.phase || (room.game as tidecall.Game).trick.current !== game.trick.current) setDeadline(room);
-        } else if (room.gameId === 'blackout') {
-          const action = blackoutActionSchema.parse(message.action) as blackout.Action;
-          const game = room.game as blackout.Game;
-          const independent = ['CONFIRM_ROLE','LOCK_RESPONSE','CAST_AUDIT_VOTE'].includes(action.type);
-          if (!independent && message.expectedRevision !== undefined && message.expectedRevision !== game.revision) throw Error('The table changed. Review the latest state and try again.');
-          room.game = blackout.applyAction(game, seat.id, action);
-          if (room.game.phase !== game.phase) setDeadline(room);
-        } else if (room.gameId === 'saigon-grid') {
-          const action = gridActionSchema.parse(message.action) as grid.Action;
-          if (message.expectedRevision !== undefined && message.expectedRevision !== (room.game as grid.Game).revision) throw Error('The table changed. Review the latest state and try again.');
-          room.game = grid.applyAction(room.game as grid.Game, seat.id, action);
-        } else room.game = applyAction(room.game as Game, seat.id, actionSchema.parse(message.action) as Action);
+        const adapter = gameAdapters[room.gameId];
+        if (adapter.requireMatchId !== false && message.matchId !== room.matchId) throw Error('That action belongs to a previous match.');
+        const prev = room.game;
+        room.game = adapter.apply(prev, seat.id, message.action, message.expectedRevision);
+        if (adapter.shouldResetDeadline ? adapter.shouldResetDeadline(prev, room.game) : true) setDeadline(room);
         room.seenActions.add(actionKey);
         if (development) console.log(JSON.stringify({ tableId: room.code, gameId: room.gameId, playerId: seat.id, actionId: message.id, gameRevision: room.gameId === 'wildways' ? (room.game as wildways.Game).revision : room.gameId === 'blackout' ? (room.game as blackout.Game).revision : room.gameId === 'saigon-grid' ? (room.game as grid.Game).revision : undefined, phase: room.game.phase, eventType: 'GAME_ACTION' }));
         broadcast(room);
@@ -1290,24 +1162,15 @@ const blackoutClock = setInterval(() => {
     }
   }
   for (const room of rooms.values()) {
-    if (room.paused) continue;
-    if(room.gameId==='cipher'&&room.deadlineAt&&Date.now()>=room.deadlineAt&&room.game&&room.game.phase!=='GAME_OVER'){
-      const g=room.game as cipher.Game;room.game=cipher.applyAction(g,'@system',{type:'TIMEOUT',revision:g.revision});setDeadline(room);broadcast(room);void runBotTurns(room);continue;
+    if (room.paused || !room.deadlineAt || now < room.deadlineAt || !room.game) continue;
+    if (room.game.phase === 'GAME_OVER' || room.game.phase === 'MATCH_OVER') continue;
+    const timeout = gameAdapters[room.gameId].timeout;
+    if (!timeout) continue;
+    try { room.game = timeout(room.game); setDeadline(room); broadcast(room); void runBotTurns(room); }
+    catch (error) {
+      if (room.gameId !== 'cipher') room.deadlineAt = null;
+      console.error(`${gameCatalog[room.gameId].name} timeout failed at table ${room.code}:`, error);
     }
-    if(room.gameId==='night-transit'&&room.deadlineAt&&Date.now()>=room.deadlineAt&&room.game&&room.game.phase!=='GAME_OVER'){try{const g=room.game as night.Game;room.game=night.applyAction(g,'@system',night.timeoutAction(g));setDeadline(room);broadcast(room);void runBotTurns(room);}catch(error){room.deadlineAt=null;console.error('Night Transit timeout failed',error);}continue;}
-    if(room.gameId==='starloom'&&room.deadlineAt&&Date.now()>=room.deadlineAt&&room.game&&room.game.phase!=='GAME_OVER'){try{const g=room.game as starloom.Game;room.game=starloom.applyAction(g,'@system',{type:'TIMEOUT',round:g.round,revision:g.revision,phase:g.phase});setDeadline(room);broadcast(room);void runBotTurns(room);}catch(error){room.deadlineAt=null;console.error('Starloom timeout failed',error);}continue;}
-    if(room.gameId==='clockwork-couriers'&&room.deadlineAt&&Date.now()>=room.deadlineAt&&room.game&&room.game.phase!=='MATCH_OVER'){try{room.game=clockwork.applyAction(room.game as clockwork.Game,'@system',clockwork.timeoutAction(room.game as clockwork.Game));setDeadline(room);broadcast(room);void runBotTurns(room);}catch(error){room.deadlineAt=null;console.error('Clockwork Couriers timeout failed',error);}continue;}
-    if(room.gameId==='mosaic'&&room.deadlineAt&&Date.now()>=room.deadlineAt&&room.game&&room.game.phase!=='GAME_OVER'){try{room.game=mosaic.applyAction(room.game as mosaic.Game,'@system',{type:'TIMEOUT'});setDeadline(room);broadcast(room);void runBotTurns(room);}catch(error){room.deadlineAt=null;console.error('Mosaic timeout failed',error);}continue;}
-    if(room.gameId==='wildways'&&room.deadlineAt&&Date.now()>=room.deadlineAt&&room.game&&room.game.phase!=='GAME_OVER'){try{room.game=wildways.applyAction(room.game as wildways.Game,'@system',{type:'TIMEOUT'});setDeadline(room);broadcast(room);void runBotTurns(room);}catch(error){room.deadlineAt=null;console.error('Wildways timeout failed',error);}continue;}
-    if(room.gameId==='werewolf'&&room.deadlineAt&&Date.now()>=room.deadlineAt&&room.game&&room.game.phase!=='GAME_OVER'){try{room.game=werewolf.applyAction(room.game as werewolf.Game,'@system',{type:'TIMEOUT'});setDeadline(room);broadcast(room);void runBotTurns(room);}catch(error){room.deadlineAt=null;console.error('Werewolf timeout failed',error);}continue;}
-    if (room.gameId === 'tidecall' && room.deadlineAt && Date.now() >= room.deadlineAt && room.game && room.game.phase !== 'MATCH_OVER') {
-      try { room.game = tidecall.applyAction(room.game as tidecall.Game,'@system',{type:'TIMEOUT'}); setDeadline(room); broadcast(room); void runBotTurns(room); }
-      catch (error) { room.deadlineAt = null; console.error(`Tidecall timeout failed at table ${room.code}:`,error); }
-      continue;
-    }
-    if (room.gameId !== 'blackout' || !room.deadlineAt || Date.now() < room.deadlineAt || !room.game || room.game.phase === 'GAME_OVER') continue;
-    try { room.game = blackout.applyAction(room.game as blackout.Game, '@system', { type: 'TIMEOUT' }); setDeadline(room); broadcast(room); void runBotTurns(room); }
-    catch (error) { room.deadlineAt = null; console.error(`Blackout timeout failed at table ${room.code}:`, error); }
   }
 }, 1000);
 const alive = new WeakSet<WebSocket>();
