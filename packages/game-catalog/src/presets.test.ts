@@ -6,6 +6,7 @@ import {
   guildforgePresets,
   hearthlandsPresets,
   nightTransitPresets,
+  presetsForGame,
   presetVersion,
   werewolfPresets,
   type PresetLocale,
@@ -33,5 +34,12 @@ describe('curated game presets', () => {
         }
       }
     }
+  });
+
+  it('looks up presets via presetsForGame', () => {
+    expect(presetsForGame('collector').length).toBe(2);
+    expect(presetsForGame('lanterns').length).toBe(2);
+    expect(presetsForGame('werewolf').length).toBe(3);
+    expect(presetsForGame('unknown-game')).toEqual([]);
   });
 });

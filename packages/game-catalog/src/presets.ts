@@ -312,3 +312,20 @@ export const expandedPresets: Record<ExpandedPresetGameId, readonly CuratedPrese
     [3, 3],
   ),
 };
+
+export type AnyPreset = CuratedPreset<string, Record<string, unknown>>;
+
+const presetsByGame: Partial<Record<string, readonly AnyPreset[]>> = {
+  werewolf: werewolfPresets as readonly AnyPreset[],
+  'night-transit': nightTransitPresets as readonly AnyPreset[],
+  collector: collectorPresets as readonly AnyPreset[],
+  deepvault: deepvaultPresets as readonly AnyPreset[],
+  guildforge: guildforgePresets as readonly AnyPreset[],
+  hearthlands: hearthlandsPresets as readonly AnyPreset[],
+  ...expandedPresets,
+};
+
+/** Returns curated 5-locale presets for a game ID, or an empty list if none exist. */
+export function presetsForGame(gameId: string): readonly AnyPreset[] {
+  return presetsByGame[gameId] ?? [];
+}

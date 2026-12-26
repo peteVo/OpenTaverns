@@ -125,7 +125,8 @@ function ClockworkHistoryRoute({partyId}:{partyId:string}){
 }
 const GameNight = gameNightEnabled ? lazy(() => import('./GameNight')) : null;
 const Lesson = resolveLearningRoute(location.pathname);
-type RoomBase = { matchId: string; code: string; inviteUrl: string; partyId?: string; botDifficulty?: 'casual' | 'standard'; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean }[] };
+type TableReaction = { id: string; seatName: string; kind: 'thinking' | 'nice' | 'ready' | 'gg'; at: number };
+type RoomBase = { matchId: string; code: string; inviteUrl: string; partyId?: string; presetId?: string; botDifficulty?: 'casual' | 'standard'; paused?: boolean; nudge?: { seq: number; at: number }; reactions?: TableReaction[]; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean; hasHuman?: boolean }[] };
 type HearthRoomView = RoomBase & { gameId: 'hearthlands'; game: View | null };
 type GridRoomView = RoomBase & { gameId: 'saigon-grid'; game: GridView | null };
 type BlackoutRoomView = RoomBase & { gameId: 'blackout'; game: BlackoutView | null; deadlineAt: number | null };
@@ -200,6 +201,8 @@ function App() {
   const socket = useRef<WebSocket | null>(null);
   const pendingActions = useRef<GameMessage[]>([]);
   const prevTurnRef = useRef(false);
+  const prevNudgeRef = useRef(0);
+  const [nudgePulse, setNudgePulse] = useState(false);
   const [connected, setConnected] = useState(false);
   const [deleted, setDeleted] = useState(false);
   const code = room?.code || roomFromPath();
@@ -210,6 +213,17 @@ function App() {
     prevTurnRef.current = myTurn;
     return () => { document.title = 'OpenTaverns'; };
   }, [myTurn, preferences.uiLocale]);
+  useEffect(() => {
+    const seq = room?.nudge?.seq ?? 0;
+    if (seq > prevNudgeRef.current && prevNudgeRef.current !== 0 && myTurn) {
+      playCue('turn');
+      setNudgePulse(true);
+      const timer = setTimeout(() => setNudgePulse(false), 1800);
+      prevNudgeRef.current = seq;
+      return () => clearTimeout(timer);
+    }
+    prevNudgeRef.current = seq;
+  }, [room?.nudge?.seq, myTurn]);
   useEffect(() => { const followHistory = () => location.reload(); window.addEventListener('popstate', followHistory); return () => window.removeEventListener('popstate', followHistory); }, []);
   useEffect(() => {
     if (!code) return;
@@ -332,6 +346,11 @@ function App() {
   async function manageBot(replaceSeatId?: string, difficulty?: 'casual' | 'standard') { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/bots`, { ...(replaceSeatId ? { replaceSeatId } : {}), ...(difficulty ? { difficulty } : {}) })); } catch (e) { setError((e as Error).message); } }
   async function kickSeat(seatId: string) { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/kick`, { seatId })); } catch (e) { setError((e as Error).message); } }
   async function switchGame(nextGameId: GameId) { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/switch`, { gameId: nextGameId })); } catch (e) { setError((e as Error).message); } }
+  async function selectPreset(presetId: string) { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/preset`, { presetId })); } catch (e) { setError((e as Error).message); } }
+  async function togglePause() { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/pause`, {})); } catch (e) { setError((e as Error).message); } }
+  async function sendNudge() { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/nudge`, {})); } catch (e) { setError((e as Error).message); } }
+  async function setSeatBot(seatId: string, bot: boolean) { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/seat-bot`, { seatId, bot })); } catch (e) { setError((e as Error).message); } }
+  async function sendReaction(kind: TableReaction['kind']) { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/react`, { kind })); } catch (e) { setError((e as Error).message); } }
   async function configureNight(settings: NightSettings) {
     try { receiveRoom(await post<RoomView>(`/api/tables/${code}/setup`, settings)); }
     catch (e) { setError((e as Error).message); }
@@ -349,15 +368,66 @@ function App() {
     if (isNewGame(room.gameId) && !previewAccess) return <main className="club-surface" lang={preferences.locale}><p role="status">{previewAccess === null ? lobbyText[preferences.locale].openingTable : {en:'This game is unavailable.',de:'Dieses Spiel ist nicht verfügbar.',vi:'Trò chơi này không khả dụng.'}[preferences.locale]}</p><a href="/">{lobbyText[preferences.locale].back}</a></main>;
     const actions = { send, start, rematch, manageBot, error };
     if (lobby && room.gameId !== 'werewolf' && room.gameId !== 'night-transit') {
-      return <ClubLobby {...lobby} room={room} error={error} start={start} manageBot={manageBot} kickSeat={kickSeat} switchGame={switchGame}/>;
+      return <ClubLobby {...lobby} room={room} error={error} start={start} manageBot={manageBot} kickSeat={kickSeat} switchGame={switchGame} selectPreset={selectPreset}/>;
     }
 
     const matchOver = !!room.game && 'phase' in room.game && (room.game.phase === 'GAME_OVER' || room.game.phase === 'MATCH_OVER');
+    const t = lobbyText[preferences.uiLocale];
+    const botToggleSeats = room.isHost && !room.partyId && !matchOver && gameCatalog[room.gameId].botTakeover
+      ? room.seats.filter(s => s.id !== room.host && (!s.bot || s.hasHuman)) : [];
+    const activeReactions = room.reactions ?? [];
     return <>
       {!lobby && recover}
-      {myTurn && (
-        <div className="club-surface club-turn-banner" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.uiLocale} role="status">
-          ● {lobbyText[preferences.uiLocale].yourTurn}
+      {room.paused && (
+        <div className="club-surface club-pause-banner" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.uiLocale} role="status">
+          {t.pausedBanner}
+        </div>
+      )}
+      {myTurn && !room.paused && (
+        <div className={`club-surface club-turn-banner${nudgePulse ? ' is-nudged' : ''}`} data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.uiLocale} role="status">
+          ● {t.yourTurn}
+        </div>
+      )}
+      {room.game && !matchOver && (room.isHost || !room.spectator) && (
+        <div className="club-surface club-table-bar" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.uiLocale}>
+          {room.isHost && (
+            <div className="club-table-bar-group">
+              <button type="button" className="club-button club-bar-btn" onClick={() => void togglePause()}>
+                {room.paused ? t.resume : t.pause}
+              </button>
+              <button type="button" className="club-button club-bar-btn" disabled={!!room.paused} onClick={() => void sendNudge()}>
+                {t.nudge}
+              </button>
+              {botToggleSeats.length > 0 && (
+                <details className="club-seat-bot-menu">
+                  <summary className="club-button club-bar-btn">{t.botControl}</summary>
+                  <div className="club-seat-bot-list">
+                    {botToggleSeats.map(s => (
+                      <button key={s.id} type="button" className="club-button club-bar-btn" onClick={() => void setSeatBot(s.id, !s.bot)}>
+                        {s.bot ? t.returnSeat(s.name) : t.handToBot(s.name)}
+                      </button>
+                    ))}
+                  </div>
+                </details>
+              )}
+            </div>
+          )}
+          {(!room.spectator || room.isHost) && (
+            <div className="club-table-bar-group" role="group" aria-label={t.reactLabel}>
+              {(['thinking', 'nice', 'ready', 'gg'] as const).map(kind => (
+                <button key={kind} type="button" className="club-button club-bar-btn club-react-btn" onClick={() => void sendReaction(kind)}>
+                  {t.reactions[kind]}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {activeReactions.length > 0 && (
+        <div className="club-surface club-reaction-strip" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.uiLocale} role="status" aria-live="polite">
+          {activeReactions.map(r => (
+            <span key={r.id} className="club-reaction-chip"><strong>{r.seatName}</strong>: {t.reactions[r.kind]}</span>
+          ))}
         </div>
       )}
       {room.isHost && !room.partyId && matchOver && (

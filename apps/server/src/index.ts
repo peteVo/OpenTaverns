@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
 import { parse, serialize } from 'cookie';
 import { z } from 'zod';
+import { presetsForGame } from '@opentaverns/game-catalog/presets';
 import { gameCatalog, gameIds, isNewGame, type GameId } from '@opentaverns/game-catalog';
 import type { Game, RandomState } from '@opentaverns/hearthlands';
 import { TableStore } from './storage';
@@ -64,9 +65,12 @@ import { createScenario as createWerewolfScenario, scenarioNames as werewolfScen
 import { createScenario as createTidecallScenario, scenarioNames as tidecallScenarioNames } from '@opentaverns/tidecall/scenarios';
 
 const linkedNightHistorySeal=z.strictObject({opening:nightHistorySeal,terminal:z.literal(true).optional()});
-type Seat = { id: string; name: string; token?: string; connected: boolean; bot: boolean };
-type Room = { matchId: string; code: string; inviteUrl: string; gameId: GameId; botDifficulty?: BotDifficulty; cipherLocale?: cipher.Locale; cipherReplay?: z.infer<typeof cipherReplaySeal>; guildforgeReplay?: z.infer<typeof guildforgeReplaySeal>; nightHistory?: z.infer<typeof linkedNightHistorySeal>; partyLink?: PartyLink; host: string; hostOnly?: { id: string; name: string; token: string }; seats: Seat[]; spectators: Map<string, string>; game: AnyGame | null; sockets: Map<string, Set<WebSocket>>; controllers: Map<string, WebSocket>; seenActions: Set<string>; created: number; seed: number; debugSeed: boolean; botTurn: string; botActionsThisTurn: number; botsRunning: boolean; deadlineAt: number | null; graceUsed: boolean; pacing: blackout.Pacing; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings; paused: boolean; resumeMs: number | null };
-type SavedRoom = Omit<Room, 'sockets' | 'controllers' | 'botsRunning' | 'spectators' | 'seenActions' | 'paused' | 'resumeMs'> & { spectators: [string, string][]; seenActions: string[]; savedAt: number };
+const reactionKinds = ['thinking', 'nice', 'ready', 'gg'] as const;
+type ReactionKind = typeof reactionKinds[number];
+type TableReaction = { id: string; seatName: string; kind: ReactionKind; at: number };
+type Seat = { id: string; name: string; token?: string; humanToken?: string; humanName?: string; connected: boolean; bot: boolean };
+type Room = { matchId: string; code: string; inviteUrl: string; gameId: GameId; presetId?: string; botDifficulty?: BotDifficulty; cipherLocale?: cipher.Locale; cipherReplay?: z.infer<typeof cipherReplaySeal>; guildforgeReplay?: z.infer<typeof guildforgeReplaySeal>; nightHistory?: z.infer<typeof linkedNightHistorySeal>; partyLink?: PartyLink; host: string; hostOnly?: { id: string; name: string; token: string }; seats: Seat[]; spectators: Map<string, string>; game: AnyGame | null; sockets: Map<string, Set<WebSocket>>; controllers: Map<string, WebSocket>; seenActions: Set<string>; created: number; seed: number; debugSeed: boolean; botTurn: string; botActionsThisTurn: number; botsRunning: boolean; deadlineAt: number | null; graceUsed: boolean; pacing: blackout.Pacing; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings; paused: boolean; hostPaused?: boolean; resumeMs: number | null; pausedRemainingMs?: number | null; nudge?: { seq: number; at: number }; reactions?: TableReaction[]; reactionCooldowns?: Map<string, number> };
+type SavedRoom = Omit<Room, 'sockets' | 'controllers' | 'botsRunning' | 'spectators' | 'seenActions' | 'paused' | 'resumeMs' | 'nudge' | 'reactions' | 'reactionCooldowns'> & { spectators: [string, string][]; seenActions: string[]; savedAt: number };
 const rooms = new Map<string, Room>();
 const admittedPartyRooms = new WeakSet<Room>();
 const finishedPartyRooms = new WeakSet<Room>();
@@ -346,10 +350,10 @@ function persist(room: Room) {
       delete guildRoom.game.replay;
     }
   }
-  try { store.save({ matchId: room.matchId, code: room.code, inviteUrl: room.inviteUrl, gameId: room.gameId, partyLink: room.partyLink, cipherLocale: room.cipherLocale, cipherReplay: room.cipherReplay, guildforgeReplay: room.guildforgeReplay, nightHistory:room.nightHistory, host: room.host, hostOnly: room.hostOnly, seats: room.seats, game: room.game,
+  try { store.save({ matchId: room.matchId, code: room.code, inviteUrl: room.inviteUrl, gameId: room.gameId, presetId: room.presetId, partyLink: room.partyLink, cipherLocale: room.cipherLocale, cipherReplay: room.cipherReplay, guildforgeReplay: room.guildforgeReplay, nightHistory:room.nightHistory, host: room.host, hostOnly: room.hostOnly, seats: room.seats, game: room.game,
     spectators: [...room.spectators], seenActions: [...room.seenActions], created: room.created, seed: room.seed, debugSeed: room.debugSeed,
     botTurn: room.botTurn, botActionsThisTurn: room.botActionsThisTurn, deadlineAt: room.paused && room.resumeMs ? Date.now() + room.resumeMs : room.deadlineAt,
-    graceUsed: room.graceUsed, pacing: room.pacing, werewolfSettings: room.werewolfSettings, nightTransitSettings:room.nightTransitSettings, savedAt: Date.now() }); }
+    graceUsed: room.graceUsed, pacing: room.pacing, hostPaused: room.hostPaused, pausedRemainingMs: room.pausedRemainingMs, werewolfSettings: room.werewolfSettings, nightTransitSettings:room.nightTransitSettings, savedAt: Date.now() }); }
   catch (error) { console.error('Table storage failed; stopping before acknowledging unsaved state.', error); process.exit(1); }
   archiveCipher(room);
   archiveGuildforge(room);
@@ -600,7 +604,7 @@ function inviteUrl(req: IncomingMessage, codeValue: string) {
   url.hash = '';
   return url.toString();
 }
-function roomView(room: Room, sessionToken: string): { matchId: string; partyId?: string; code: string; inviteUrl: string; gameId: string; botDifficulty: BotDifficulty; cipherReplayAvailable?: true; guildforgeReplayAvailable?: true; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean }[]; game: AnyView | null; deadlineAt: number | null; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings } {
+function roomView(room: Room, sessionToken: string): { matchId: string; partyId?: string; code: string; inviteUrl: string; gameId: string; presetId?: string; botDifficulty: BotDifficulty; paused: boolean; nudge?: { seq: number; at: number }; reactions: TableReaction[]; cipherReplayAvailable?: true; guildforgeReplayAvailable?: true; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean; hasHuman?: boolean }[]; game: AnyView | null; deadlineAt: number | null; werewolfSettings?: werewolf.Settings; nightTransitSettings?:night.Settings } {
   if (rooms.get(room.code) !== room) throw Error('The host deleted this table.');
   const seat = viewer(room, sessionToken);
   const eliminated = room.gameId === 'saigon-grid' && (room.game as grid.Game | null)?.players.find(p => p.id === seat?.id)?.eliminated;
@@ -608,7 +612,16 @@ function roomView(room: Room, sessionToken: string): { matchId: string; partyId?
   const cipherReplayAvailable=!!(seat&&cipherRoom&&cipherReplayPreview?.available(cipherRoom,sessionToken));
   const guildRoom=guildforgeReplayRoom(room);
   const guildforgeReplayAvailable=!!(seat&&guildRoom&&guildforgeReplayPreview?.available(guildRoom,sessionToken));
-  return { ...(cipherReplayAvailable?{cipherReplayAvailable:true as const}:{}), ...(guildforgeReplayAvailable?{guildforgeReplayAvailable:true as const}:{}), nightTransitSettings:room.nightTransitSettings, werewolfSettings:room.werewolfSettings, matchId: room.matchId, partyId: room.partyLink?.partyId, code: room.code, inviteUrl: room.inviteUrl, gameId: room.gameId, botDifficulty: room.botDifficulty ?? 'standard', host: room.host, hostName: room.hostOnly?.name ?? room.seats.find(s => s.id === room.host)?.name ?? '', hostOnly: !!room.hostOnly, isHost: isHost(room, sessionToken), self: eliminated ? null : seat?.id ?? null, spectator: !seat || !!eliminated, seats: room.seats.map(({ id, name, connected, bot }) => ({ id, name, connected, bot })), game: room.game ? gameAdapters[room.gameId].project(room.game, seat?.id ?? null) as ReturnType<typeof roomView>['game'] : null, deadlineAt: room.deadlineAt };
+  const now = Date.now();
+  const reactions = (room.reactions ?? []).filter(r => now - r.at < 12_000);
+  return { ...(cipherReplayAvailable?{cipherReplayAvailable:true as const}:{}), ...(guildforgeReplayAvailable?{guildforgeReplayAvailable:true as const}:{}), ...(room.presetId ? { presetId: room.presetId } : {}), ...(room.nudge ? { nudge: room.nudge } : {}), reactions, paused: !!room.hostPaused, nightTransitSettings:room.nightTransitSettings, werewolfSettings:room.werewolfSettings, matchId: room.matchId, partyId: room.partyLink?.partyId, code: room.code, inviteUrl: room.inviteUrl, gameId: room.gameId, botDifficulty: room.botDifficulty ?? 'standard', host: room.host, hostName: room.hostOnly?.name ?? room.seats.find(s => s.id === room.host)?.name ?? '', hostOnly: !!room.hostOnly, isHost: isHost(room, sessionToken), self: eliminated ? null : seat?.id ?? null, spectator: !seat || !!eliminated, seats: room.seats.map(({ id, name, connected, bot, humanToken }) => ({ id, name, connected, bot, ...(humanToken ? { hasHuman: true } : {}) })), game: room.game ? gameAdapters[room.gameId].project(room.game, seat?.id ?? null) as ReturnType<typeof roomView>['game'] : null, deadlineAt: room.deadlineAt };
+}
+function pushState(room: Room) {
+  if (rooms.get(room.code) !== room) return;
+  for (const [sessionToken, sockets] of room.sockets) {
+    const message = JSON.stringify({ type: 'STATE', state: roomView(room, sessionToken) });
+    for (const ws of sockets) if (ws.readyState === WebSocket.OPEN) ws.send(message);
+  }
 }
 function setDeadline(room: Room) {
   if (!room.game) return;
@@ -691,12 +704,12 @@ function reconnect(room: Room, sessionToken: string, connected: boolean) {
   broadcast(room);
 }
 async function runBotTurns(room: Room) {
-  if (room.botsRunning || room.paused || rooms.get(room.code) !== room) return;
+  if (room.botsRunning || room.paused || room.hostPaused || rooms.get(room.code) !== room) return;
   room.botsRunning = true;
   let actor = '';
   let actions = 0;
   try {
-    while (rooms.get(room.code) === room && !room.paused && room.game && room.game.phase !== 'GAME_OVER' && actions < 100) {
+    while (rooms.get(room.code) === room && !room.paused && !room.hostPaused && room.game && room.game.phase !== 'GAME_OVER' && actions < 100) {
       actions++;
       const ctx = { difficulty: room.botDifficulty ?? 'standard', botTurn: room.botTurn, botActionsThisTurn: room.botActionsThisTurn };
       const stepped = gameAdapters[room.gameId].botStep(room.game, room.seats, ctx);
@@ -763,7 +776,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       rooms.set(roomCode, room); persist(room); send(res, 201, roomView(room, sessionToken)); return;
     }
     if(req.method==='POST' && /^\/api\/tables\/[A-Z0-9]{6}\/setup$/i.test(url.pathname)){const room=roomFor(url.pathname.split('/')[3]!);if(room.gameId==='night-transit'){if(room.game||!isHost(room,sessionToken))throw Error('Only the host can configure an unstarted table.');const settings=nightSettingsSchema.parse(await body(req));if(settings.shadowSeat>=room.seats.length)throw Error('Choose a seated Shadow.');room.nightTransitSettings=settings;broadcast(room);send(res,200,roomView(room,sessionToken));return;}if(room.gameId!=='werewolf'||room.game||!isHost(room,sessionToken))throw Error('Only the host can configure an unstarted Werewolf table.');room.werewolfSettings=werewolfSettingsSchema.parse(await body(req));room.pacing=room.werewolfSettings.pacing;broadcast(room);send(res,200,roomView(room,sessionToken));return;}
-    const match = url.pathname.match(/^\/api\/tables\/([A-Z0-9]{6})(?:\/(join|start|bots|rematch|kick|switch))?$/i);
+    const match = url.pathname.match(/^\/api\/tables\/([A-Z0-9]{6})(?:\/(join|start|bots|rematch|kick|switch|preset|pause|seat-bot|nudge|react))?$/i);
     if (!match) { send(res, 404, { error: 'Table not found.' }); return; }
     const room = roomFor(match[1]!);
     if (req.method === 'GET' && !match[2]) { if (!viewer(room, sessionToken) && !room.spectators.has(sessionToken)) throw Error('Join this table first.'); send(res, 200, roomView(room, sessionToken)); return; }
@@ -847,11 +860,16 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
         room.seats.splice(botIdx, 1);
       }
       room.gameId = input.gameId;
+      room.presetId = undefined;
       room.game = null;
       room.matchId = id();
       room.deadlineAt = null;
       room.graceUsed = false;
       room.paused = false;
+      room.hostPaused = false;
+      room.pausedRemainingMs = null;
+      room.nudge = undefined;
+      room.reactions = undefined;
       room.cipherLocale = input.gameId === 'cipher' ? (room.cipherLocale ?? 'en') : undefined;
       room.cipherReplay = undefined;
       room.guildforgeReplay = undefined;
@@ -859,6 +877,93 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       room.nightTransitSettings = input.gameId === 'night-transit' ? { ...night.defaultSettings } : undefined;
       room.werewolfSettings = input.gameId === 'werewolf' ? { ...werewolf.defaultSettings, nightSeconds: room.pacing === 'FAST' ? 15 : room.pacing === 'STANDARD' ? 30 : 60, pacing: room.pacing } : undefined;
       broadcast(room); send(res, 200, roomView(room, sessionToken)); return;
+    }
+    if (req.method === 'POST' && match[2] === 'preset') {
+      if (!isHost(room, sessionToken)) throw Error('Only the host can choose a preset.');
+      if (room.game) throw Error('Presets can only be selected before the match starts.');
+      const input = z.object({ presetId: z.string().min(1).max(64) }).strict().parse(await body(req));
+      const found = presetsForGame(room.gameId).find(p => p.id === input.presetId);
+      if (!found) throw Error('That preset is not available for this game.');
+      room.presetId = found.id;
+      const pacing = found.settings.pacing;
+      if (pacing === 'RELAXED' || pacing === 'STANDARD' || pacing === 'FAST') room.pacing = pacing;
+      if (room.gameId === 'werewolf') {
+        room.werewolfSettings = { ...(room.werewolfSettings ?? werewolf.defaultSettings), ...found.settings } as werewolf.Settings;
+      } else if (room.gameId === 'night-transit' && typeof found.settings.assistance === 'boolean') {
+        room.nightTransitSettings = { ...(room.nightTransitSettings ?? night.defaultSettings), assistance: found.settings.assistance };
+      }
+      broadcast(room); send(res, 200, roomView(room, sessionToken)); return;
+    }
+    if (req.method === 'POST' && match[2] === 'pause') {
+      if (!isHost(room, sessionToken)) throw Error('Only the host can pause the table.');
+      if (!room.game || room.game.phase === 'GAME_OVER' || room.game.phase === 'MATCH_OVER') throw Error('Pause is only available during an active match.');
+      const input = z.object({ paused: z.boolean().optional() }).strict().parse(await body(req));
+      const nextPaused = input.paused ?? !room.hostPaused;
+      if (nextPaused && !room.hostPaused) {
+        room.hostPaused = true;
+        room.pausedRemainingMs = room.deadlineAt ? Math.max(1000, room.deadlineAt - Date.now()) : null;
+        room.deadlineAt = null;
+      } else if (!nextPaused && room.hostPaused) {
+        room.hostPaused = false;
+        room.deadlineAt = room.pausedRemainingMs ? Date.now() + room.pausedRemainingMs : null;
+        room.pausedRemainingMs = null;
+      }
+      broadcast(room); send(res, 200, roomView(room, sessionToken));
+      if (!room.hostPaused) void runBotTurns(room);
+      return;
+    }
+    if (req.method === 'POST' && match[2] === 'seat-bot') {
+      if (room.partyLink) throw Error('Game Night tables use the reserved lineup.');
+      if (!isHost(room, sessionToken)) throw Error('Only the host can manage bot control.');
+      if (!room.game || room.game.phase === 'GAME_OVER' || room.game.phase === 'MATCH_OVER') throw Error('Seat bot control is only available during an active match.');
+      if (!gameCatalog[room.gameId].botTakeover) throw Error(`${gameCatalog[room.gameId].name} supports bot replacement in the lobby.`);
+      const input = z.object({ seatId: z.string().min(1), bot: z.boolean() }).strict().parse(await body(req));
+      const target = room.seats.find(s => s.id === input.seatId);
+      if (!target || target.id === room.host) throw Error('Choose a non-host seat.');
+      if (input.bot && !target.bot) {
+        target.humanToken = target.token;
+        target.humanName = target.name;
+        if (target.token) room.spectators.set(target.token, target.name);
+        target.bot = true;
+        target.connected = true;
+        const player = room.game.players.find(p => p.id === target.id);
+        if (player) player.connected = true;
+      } else if (!input.bot && target.bot) {
+        if (!target.humanToken) throw Error('This seat started as a bot and cannot be reclaimed.');
+        target.token = target.humanToken;
+        target.name = target.humanName ?? target.name;
+        room.spectators.delete(target.token);
+        delete target.humanToken;
+        delete target.humanName;
+        target.bot = false;
+        target.connected = !!room.sockets.get(target.token)?.size;
+        const player = room.game.players.find(p => p.id === target.id);
+        if (player) player.connected = target.connected;
+      }
+      broadcast(room); send(res, 200, roomView(room, sessionToken));
+      if (input.bot) void runBotTurns(room);
+      return;
+    }
+    if (req.method === 'POST' && match[2] === 'nudge') {
+      if (!isHost(room, sessionToken)) throw Error('Only the host can nudge the active player.');
+      if (!room.game || room.game.phase === 'GAME_OVER' || room.game.phase === 'MATCH_OVER') throw Error('Nudge is only available during an active match.');
+      const now = Date.now();
+      if (room.nudge && now - room.nudge.at < 10_000) { send(res, 429, { error: 'Wait a few seconds before nudging again.' }); return; }
+      room.nudge = { seq: (room.nudge?.seq ?? 0) + 1, at: now };
+      pushState(room); send(res, 200, roomView(room, sessionToken)); return;
+    }
+    if (req.method === 'POST' && match[2] === 'react') {
+      const seat = viewer(room, sessionToken);
+      if (!seat && !isHost(room, sessionToken)) throw Error('Join this table to react.');
+      const input = z.object({ kind: z.enum(reactionKinds) }).strict().parse(await body(req));
+      const now = Date.now();
+      room.reactionCooldowns ??= new Map();
+      const last = room.reactionCooldowns.get(sessionToken) ?? 0;
+      if (now - last < 3000) { send(res, 429, { error: 'Wait a moment before reacting again.' }); return; }
+      room.reactionCooldowns.set(sessionToken, now);
+      const seatName = seat?.name ?? room.hostOnly?.name ?? 'Host';
+      room.reactions = [...(room.reactions ?? []).filter(r => now - r.at < 12_000), { id: id(), seatName, kind: input.kind, at: now }].slice(-4);
+      pushState(room); send(res, 200, roomView(room, sessionToken)); return;
     }
     if (req.method === 'POST' && match[2] === 'rematch') {
       if (room.partyLink) throw Error('Game Night tables have one match.');
@@ -1082,6 +1187,7 @@ server.on('upgrade', (req, socket, head) => {
         const seat = viewer(room, sessionToken);
         if (!seat) throw Error('Spectators cannot play.');
         if (!room.game) throw Error('The match has not started.');
+        if (room.hostPaused) throw Error('The host paused the table.');
         if (room.controllers.get(sessionToken) !== ws) throw Error('A newer tab controls this seat.');
         if (isNewGame(room.gameId) && message.matchId!==room.matchId) throw Error('That action belongs to a previous match.');
         const actionKey = isNewGame(room.gameId) ? `${room.matchId}:${seat.id}:${message.id}` : `${seat.id}:${message.id}`;
@@ -1162,7 +1268,7 @@ const blackoutClock = setInterval(() => {
     }
   }
   for (const room of rooms.values()) {
-    if (room.paused || !room.deadlineAt || now < room.deadlineAt || !room.game) continue;
+    if (room.paused || room.hostPaused || !room.deadlineAt || now < room.deadlineAt || !room.game) continue;
     if (room.game.phase === 'GAME_OVER' || room.game.phase === 'MATCH_OVER') continue;
     const timeout = gameAdapters[room.gameId].timeout;
     if (!timeout) continue;

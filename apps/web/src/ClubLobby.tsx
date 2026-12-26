@@ -1,5 +1,6 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { gameCatalog, gameIds, type GameId } from '@opentaverns/game-catalog';
+import type { AnyPreset } from '@opentaverns/game-catalog/presets';
 import { QRCodeSVG } from 'qrcode.react';
 import { CatalogueArt } from './CatalogueArt';
 import { ClubPreferenceControls, ClubWordmark, type ClubPreferences } from './ClubPreferences';
@@ -13,6 +14,7 @@ import './club-lobby.css';
 type Seat = { id: string; name: string; connected: boolean; bot: boolean };
 type LobbyRoom = {
   gameId: GameId; code: string; inviteUrl: string; seats: Seat[]; partyId?: string;
+  presetId?: string;
   botDifficulty?: 'casual' | 'standard';
   host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean;
 };
@@ -30,6 +32,7 @@ type Props = LobbyOptions & {
   manageBot: (seat?: string, difficulty?: 'casual' | 'standard') => Promise<void>;
   kickSeat?: (seatId: string) => Promise<void>;
   switchGame?: (gameId: GameId) => Promise<void>;
+  selectPreset?: (presetId: string) => Promise<void>;
   settings?: ReactNode;
   setupReady?: boolean;
   assignments?: ReadonlyMap<string, string>;
@@ -48,21 +51,30 @@ export function ConnectionNotice({ preferences, retry, retrying = false }: Pick<
   </div>;
 }
 
-export function ClubLobby({ room, preferences, connected, retry, error, start, manageBot, kickSeat, switchGame, settings, setupReady = true, assignments }: Props) {
+export function ClubLobby({ room, preferences, connected, retry, error, start, manageBot, kickSeat, switchGame, selectPreset, settings, setupReady = true, assignments }: Props) {
   const { uiLocale: locale, afterHours } = preferences;
   const text = lobbyText[locale];
   const { name, minPlayers, maxPlayers } = gameCatalog[room.gameId];
-  const [busy, setBusy] = useState<'start' | 'seats' | 'kick' | 'switch' | null>(null);
+  const [busy, setBusy] = useState<'start' | 'seats' | 'kick' | 'switch' | 'preset' | null>(null);
   const [botDiff, setBotDiff] = useState<'casual' | 'standard'>(room.botDifficulty ?? 'standard');
   const [nextGame, setNextGame] = useState<GameId>(room.gameId);
+  const [gamePresets, setGamePresets] = useState<readonly AnyPreset[]>([]);
   const actionPending = useRef(false);
+  useEffect(() => {
+    if (room.gameId === 'werewolf' || room.gameId === 'night-transit') { setGamePresets([]); return; }
+    let alive = true;
+    void import('@opentaverns/game-catalog/presets').then(mod => {
+      if (alive) setGamePresets(mod.presetsForGame(room.gameId));
+    });
+    return () => { alive = false; };
+  }, [room.gameId]);
   const hasAway = room.seats.some(seat => !seat.bot && !seat.connected);
   const ready = connected && room.seats.length >= minPlayers && room.seats.length <= maxPlayers && !hasAway && setupReady;
   const startLabel = (locale === 'en' ? startLabels[room.gameId] : undefined) ?? text.start(name);
   const readiness = room.seats.length < minPlayers ? text.minimum(minPlayers)
     : hasAway ? (room.partyId ? text.partyAwayHint : text.awayHint) : setupReady ? text.enough : text.unsaved;
 
-  async function act(kind: 'start' | 'seats' | 'kick' | 'switch', target?: string) {
+  async function act(kind: 'start' | 'seats' | 'kick' | 'switch' | 'preset', target?: string) {
     if (actionPending.current) return;
     actionPending.current = true;
     setBusy(kind);
@@ -71,6 +83,7 @@ export function ClubLobby({ room, preferences, connected, retry, error, start, m
       else if (kind === 'seats') await manageBot(target, botDiff);
       else if (kind === 'kick' && kickSeat && target) await kickSeat(target);
       else if (kind === 'switch' && switchGame && target) await switchGame(target as GameId);
+      else if (kind === 'preset' && selectPreset && target) await selectPreset(target);
     }
     finally { actionPending.current = false; setBusy(null); }
   }
@@ -150,6 +163,30 @@ export function ClubLobby({ room, preferences, connected, retry, error, start, m
           </> : <p className="club-table-note">{text.waiting}</p>}
           {error && <p className="club-error" role="alert">{error}</p>}
         </section>
+        {gamePresets.length > 0 && (
+          <section className="club-game-setup" aria-labelledby="preset-heading">
+            <h2 id="preset-heading">{text.presets}</h2>
+            <div className="club-presets" role="group" aria-label={text.presets}>
+              {gamePresets.map(preset => {
+                const active = room.presetId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    className={`club-button club-preset-pill${active ? ' is-active' : ''}`}
+                    aria-pressed={active}
+                    disabled={!room.isHost || !connected || !!busy || !selectPreset}
+                    title={preset.descriptions[locale]}
+                    onClick={() => void act('preset', preset.id)}
+                  >
+                    {preset.labels[locale]}
+                  </button>
+                );
+              })}
+            </div>
+            {room.presetId && <p className="club-table-note">{gamePresets.find(p => p.id === room.presetId)?.descriptions[locale]}</p>}
+          </section>
+        )}
         {settings && <section className="club-game-setup" id="club-game-setup" aria-labelledby="setup-heading">
           <h2 id="setup-heading">{text.settings}</h2>
           {settings}
