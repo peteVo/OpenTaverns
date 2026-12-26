@@ -970,6 +970,11 @@ The read-only Luna review identified existing browser fixtures and untested inte
 - **Server unification (`apps/server/src/game-registry.ts`, `index.ts`, `game-registry.test.ts`):** Made `apply` and `botStep` required across all 25 games; added `requireMatchId`, `shouldResetDeadline`, `BotContext` (`difficulty`/`botTurn`/`botActionsThisTurn`), and `timeout`. Moved all legacy `#1–#12` `apply`, `botStep`, and `timeout` branches + unused imports out of `apps/server/src/index.ts` (**`-137` net lines**, `dist/index.js` `846.1kb` → **`841.0kb`**). Simplified `receiveRoom` revision guards in `apps/web/src/main.tsx`. Updated `table.spec.ts` assertions for `2.10.1` open QR and `Remove` buttons.
 - **Verification:** `lint`, `typecheck`, Vitest (**`108/108` files, `901/901` tests**), `build` (`index-CJI2fGHb.js` `347.15 kB` / `109.60 kB` gzip, `dist/index.js` **`841.0kb`**), Playwright `table` + `lanterns` (`9 passed` in `30.7s`), and 6 legacy multiplayer specs (`blackout-multiplayer`, `tidecall-multiplayer`, `werewolf-multiplayer`, `mosaic-multiplayer`, `cipher-action-retry`, `guildforge-action-retry`: **`18 passed / 5 skipped / 0 failures` in `5.8m`**).
 
+## 2026-12-25 · Slice 2.11.2 — `#16–#25` Presets, Cross-Browser CI & Final `v2.10`–`v2.11` Verification
+
+- **Presets & CI (`packages/game-catalog/src/presets.ts`, `presets.test.ts`, `playwright.config.ts`, `.github/workflows/ci.yml`, `tests/e2e/club-navigation.spec.ts`):** Added `expandedPresets` (`presetVersion = 1`, EN/DE/VI/FR/ES) for all 10 games `#16–#25` and validated all 5 locales across every preset group. Added `OPENTAVERNS_BROWSER` (`chromium`/`firefox`/`webkit`) support in `playwright.config.ts`, Firefox `isMobile` guard in `club-navigation.spec.ts`, and `browser-cross-engine` (`firefox`, `webkit`) matrix job in `.github/workflows/ci.yml` covering `club-navigation`, `couch-mode`, `shelf-discoverability`, and `lobby-flow`.
+- **Final verification:** `npm run lint -- --ignore-pattern '.test-data/**'` (pass), `npm run typecheck` (pass), `npm test -- --maxWorkers=2` (**`108/108` files, `901/901` tests passed**), `npm run build` (`index-DGcd3WaU.js` `347.15 kB` / **`109.62 kB` gzip**, `dist/index.js` **`841.0kb`**), Playwright `--grep production` (**`6 passed` in `3.4s`**), and 8-spec regression (**`15 passed / 4 skipped / 0 failures` in `35.4s`**).
+
 
 
 

@@ -1,3 +1,12 @@
+# OpenTaverns v2.10–v2.11 local update — 2026-12-25
+
+Horizons H and I (`v2.10`–`v2.11`) are complete and locally verified on `opentaverns-2.0/implementation` (`master` remains at `d02b0e1` / 25-game baseline until approved for merge):
+
+- **`v2.10` Friend-Night UX, Shelf & 5-Locale Parity:** `2.10.1` (`94c9a4c`: open QR + readable LAN URL + startup LAN print, seat kick, in-lobby/post-game game switch, live `Casual`/`Standard` bot difficulty, 5-locale `ClubLobby`/`InvitationCopy`), `2.10.2` (`1c62cf8`: 25-game shelf search, category chips, random picker, estimated playtimes on all 25 cards, compact `<= 480px` mobile cards), `2.10.3` (`7726d5e`: `isViewerTurn` tab-title + sticky turn banner + `playCue('turn')`, 1-line `playCue('click')` fallback for the 10 classic games, Couch Mode FR/ES, lazy Spanish rulebooks `rules-es.ts` at `7.06 kB` gzip with EN/DE/VI/FR/ES parity across all 25 games, `lanterns.css` waiting-card contrast polish).
+- **`v2.11` `GameAdapter` Unification, Presets & Cross-Browser CI:** `2.11.1` (`c3e8d4b`: all 25 games unified under required `GameAdapter.apply`/`botStep`/`timeout`, `-137` net lines in `apps/server/src/index.ts`, `dist/index.js` `841.0kb`), `2.11.2` (5-locale `presetVersion = 1` presets for `#16–#25`, `OPENTAVERNS_BROWSER` in `playwright.config.ts`, `browser-cross-engine` `firefox`/`webkit` CI matrix).
+- **Fresh verified totals:** `npm run lint -- --ignore-pattern '.test-data/**'`, `npm run typecheck`, **`108/108` Vitest files / `901/901` tests**, `npm run build` (`index-DGcd3WaU.js` `347.15 kB` / **`109.62 kB` gzip**, `dist/index.js` **`841.0kb`**), **`6/6` production safeguards (`3.4s`)**, and **`15 passed / 4 skipped / 0 failures`** across 8 core Playwright specs (`35.4s`), plus **`9/9`** `table` + `lanterns` and **`18 passed / 5 skipped / 0 failures`** across 6 legacy real-time multiplayer specs in `2.11.1`.
+- **Remaining non-local gates (unchanged):** `2.0.1` owner/physical-device/AT/human-playtest/Tailscale/Render checks, `v2.1.0`–`v2.1.4` OIDC/HTTPS/durable-storage/VAPID/moderation services, and `v3.0` traffic-driven PostgreSQL+Redis scaling remain explicitly deferred.
+
 # OpenTaverns 25-game & v2.8–v2.9 local update — 2026-12-24
 
 All locally achievable milestones on the roadmap (`v2.4`–`v2.9`) are implemented, verified, and pushed on `opentaverns-2.0/implementation` (runtime HEAD `9d5a889`):

@@ -1,8 +1,8 @@
 # OpenTaverns — Long-Term Development Plan
 
-Updated December 25, 2026. Both `master` and `opentaverns-2.0/implementation` are synced at **`d02b0e1`** (CI [`51669928922`](https://github.com/peteVo/OpenTaverns/actions/runs/51669928922) green; **`25` playable games**, `25` guided lessons, `24` solo practice modes, **`15` offline Couch Mode titles**, full EN/DE/VI/FR rulebooks, EN/DE/VI/FR/ES club shell). Detailed historical logs live in [development-progress.md](docs/development-progress.md), release evidence and rollback switches in [release-checkpoint.md](docs/release-checkpoint.md), and the 2.0/2.1 split contract in [release-scope.md](docs/release-scope.md). Active slice execution order is tracked in [docs/roadmap-execution.md](docs/roadmap-execution.md).
+Updated December 25, 2026. **`opentaverns-2.0/implementation`** has completed **Horizons H–I (`v2.10`–`v2.11`)** locally (`94c9a4c`, `1c62cf8`, `7726d5e`, `c3e8d4b`, plus `2.11.2`; **`master`** remains at `d02b0e1` / 25-game baseline until approved for merge). Detailed historical logs live in [development-progress.md](docs/development-progress.md), release evidence and rollback switches in [release-checkpoint.md](docs/release-checkpoint.md), and the 2.0/2.1 split contract in [release-scope.md](docs/release-scope.md). Active slice execution order is tracked in [docs/roadmap-execution.md](docs/roadmap-execution.md).
 
-## Completed & locally verified baseline (`v2.0.0` → `v2.9.5`)
+## Completed & locally verified baseline (`v2.0.0` → `v2.11.2`)
 
 | Release / Slice | Status | Commit / CI | Delivered scope |
 |---|---|---|---|
@@ -17,6 +17,8 @@ Updated December 25, 2026. Both `master` and `opentaverns-2.0/implementation` ar
 | **v2.7** · Crownlands & Telegraph (**20 games**) | Done locally | `c67721b`, `9bf0d40` (`51176156589`) | **Crownlands** (#19, 2–5p deterministic area-majority with recycled 5-card command hands) and **Telegraph** (#20, 2–6p 4×4 shared signal grid & strictly private target patterns). Full 20-game verification: `102/102` Vitest files / `885/885` tests (`101/102` first pass + `tidecall-scorecard-store` `3/3` rerun), `6/6` production safeguards, `26 passed / 4 skipped / 0 failures` across 13 Playwright specs, entry JS **`103.90 kB` gzip** (`dist/index.js` `799.0kb`). |
 | **v2.8** · Craft, Couch Mode, FR rules & ES shell | Done locally | `b497b05`, `fb47ec2`, `279c780`, `2a9881a` | Completed `GameAdapter` dispatch (`AnyView`, `apply`, `botStep` for #13–#20) & `StandardRenderer` in `main.tsx` (new games touch neither `index.ts` nor `main.tsx`); bumped `tidecall-scorecard-store` timeout to `15s`; expanded `/couch` from 4 → 11 games; generalized `trio-recap-store.ts` & added `RulesButton` + SVG emblems on #16–#20 + Game Night Series Awards; lazy French rulebooks (`rules-fr.ts`) & 5th club locale **`es` (Español)**. |
 | **v2.9** · Railwright, Millbrook, Marketbell, Ironbridge, Lanterns (**25 games**) | Done locally | `dbd398d`, `716e433`, `7436b6a`, `86dd791`, `9d5a889` | Added **Railwright** (#21, 2–5p route/network builder), **Millbrook** (#22, 2–4p worker placement Euro, 8 unique blocking slots), **Marketbell** (#23, 2–6p simultaneous market trading), **Ironbridge** (#24, 2p asymmetric tactical duel), and **Lanterns** (#25, 2–5p co-op trick-taking missions, `CREW` team outcome). Full 25-game verification: **`107/107` Vitest files / `899/899` tests**, `6/6` production safeguards, **`36 passed / 4 skipped / 0 failures`** across 18 Playwright specs, entry JS **`106.83 kB` gzip** (`dist/index.js` **`842.3kb`**). |
+| **v2.10** · Friend-Night UX, 25-game shelf & mobile/5-locale polish | Done locally | `94c9a4c`, `1c62cf8`, `7726d5e` | Open QR + LAN URL + startup LAN print, seat kick, in-lobby/post-game game switch, live `Casual`/`Standard` bot difficulty; shelf search/category chips/random picker/25 playtimes/compact mobile cards; `isViewerTurn` tab-title + sticky banner + `playCue('turn')` + classic `playCue('click')` fallback, Couch Mode FR/ES, lazy Spanish rulebooks (`rules-es.ts`, `7.06 kB` gzip, EN/DE/VI/FR/ES parity), `lanterns.css` contrast polish. |
+| **v2.11** · Full `GameAdapter` unification, `#16–#25` presets & cross-browser CI | Done locally | `c3e8d4b` + `2.11.2` | Unified all 25 games under required `GameAdapter.apply`/`botStep`/`timeout` (`-137` net lines in `apps/server/src/index.ts`, `dist/index.js` **`841.0kb`**); 5-locale `presetVersion = 1` presets for `#16–#25`; `OPENTAVERNS_BROWSER` + GitHub Actions `browser-cross-engine` (`firefox`, `webkit`). Verified: **`108/108` Vitest files / `901/901` tests**, `6/6` production safeguards (`3.4s`), **`15 passed / 4 skipped / 0 failures`** across 8 regression specs (`35.4s`), entry JS **`109.62 kB` gzip**. |
 
 ---
 
@@ -27,7 +29,7 @@ Updated December 25, 2026. Both `master` and `opentaverns-2.0/implementation` ar
 
 ---
 
-## Horizon H — `v2.10`: Friend-Night UX, 25-Game Shelf & Mobile Polish *(READY — locally achievable)*
+## Horizon H — `v2.10`: Friend-Night UX, 25-Game Shelf & Mobile Polish *(DONE locally)*
 
 | Slice | Focus | Deliverables & exit bar |
 |---|---|---|
@@ -37,7 +39,7 @@ Updated December 25, 2026. Both `master` and `opentaverns-2.0/implementation` ar
 
 ---
 
-## Horizon I — `v2.11`: Legacy `GameAdapter` Unification, Presets & Cross-Browser CI *(READY — locally achievable)*
+## Horizon I — `v2.11`: Legacy `GameAdapter` Unification, Presets & Cross-Browser CI *(DONE locally)*
 
 | Slice | Focus | Deliverables & exit bar |
 |---|---|---|

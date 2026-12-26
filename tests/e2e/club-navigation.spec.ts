@@ -2,8 +2,9 @@ import { expect, test } from '@playwright/test';
 
 const pwaEnabled = process.env.VITE_DISABLE_PWA_SHELL !== '1' && process.env.VITE_PWA_SHELL !== '0';
 
-test('masthead navigation connects Shelf, Game Night, and Archive cleanly across breakpoints, themes, languages, and reduced motion', async ({ browser, baseURL }, info) => {
+test('masthead navigation connects Shelf, Game Night, and Archive cleanly across breakpoints, themes, languages, and reduced motion', async ({ browser, baseURL, browserName }, info) => {
   test.setTimeout(90000);
+  const mobile = browserName !== 'firefox' ? { isMobile: true } : {};
 
   // 1. Desktop 1440px Daylight EN + PWA tray contrast check.
   const desktopCtx = await browser.newContext({ baseURL, viewport: { width: 1440, height: 1000 } });
@@ -42,7 +43,7 @@ test('masthead navigation connects Shelf, Game Night, and Archive cleanly across
   const phone390Ctx = await browser.newContext({
     baseURL,
     viewport: { width: 390, height: 844 },
-    isMobile: true,
+    ...mobile,
     hasTouch: true,
     reducedMotion: 'reduce',
   });
@@ -69,7 +70,7 @@ test('masthead navigation connects Shelf, Game Night, and Archive cleanly across
   const phone320Ctx = await browser.newContext({
     baseURL,
     viewport: { width: 320, height: 760 },
-    isMobile: true,
+    ...mobile,
     hasTouch: true,
   });
   const phone320 = await phone320Ctx.newPage();
@@ -108,7 +109,7 @@ test('masthead navigation connects Shelf, Game Night, and Archive cleanly across
   const phone360Ctx = await browser.newContext({
     baseURL,
     viewport: { width: 360, height: 800 },
-    isMobile: true,
+    ...mobile,
     hasTouch: true,
   });
   const phone360 = await phone360Ctx.newPage();

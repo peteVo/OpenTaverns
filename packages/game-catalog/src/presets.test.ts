@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   collectorPresets,
   deepvaultPresets,
+  expandedPresets,
   guildforgePresets,
   hearthlandsPresets,
   nightTransitPresets,
@@ -10,11 +11,15 @@ import {
   type PresetLocale,
 } from './presets';
 
-const locales: PresetLocale[] = ['en', 'de', 'vi', 'fr'];
+const locales: PresetLocale[] = ['en', 'de', 'vi', 'fr', 'es'];
 
 describe('curated game presets', () => {
-  it('tags every preset with presetVersion and EN/DE/VI/FR copy', () => {
-    const groups = [werewolfPresets, nightTransitPresets, collectorPresets, deepvaultPresets, guildforgePresets, hearthlandsPresets];
+  it('tags every preset with presetVersion and EN/DE/VI/FR/ES copy', () => {
+    const groups = [
+      werewolfPresets, nightTransitPresets, collectorPresets, deepvaultPresets,
+      guildforgePresets, hearthlandsPresets, ...Object.values(expandedPresets),
+    ];
+    expect(Object.keys(expandedPresets)).toHaveLength(10);
     for (const group of groups) {
       expect(group.length).toBeGreaterThanOrEqual(2);
       const ids = new Set<string>();
