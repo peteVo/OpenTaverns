@@ -39,7 +39,7 @@ import { learningDisabled, werewolfTutorialEnabled } from './tutorials/preview-f
 const ownAudioGames = new Set([
   'mosaic', 'guildforge', 'collector', 'labyrinth', 'deepvault',
   'watchtower', 'ink-and-ridge', 'gilded-bid', 'crownlands', 'telegraph',
-  'railwright', 'millbrook', 'marketbell', 'ironbridge', 'lanterns',
+  'railwright', 'millbrook', 'marketbell', 'ironbridge', 'lanterns', 'chalice',
 ]);
 
 const sharedLobbies = import.meta.env.VITE_LEGACY_LOBBIES !== '1';

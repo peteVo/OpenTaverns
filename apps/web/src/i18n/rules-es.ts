@@ -302,4 +302,16 @@ export const spanishRules: Record<GameId, RulesData> = {
       sec('missions', 'Misiones de la tripulación', 'Tres cartas altas (6 o 7) se asignan al inicio. Completa las 3 para ganar juntos.'),
     ],
   },
+  chalice: {
+    title: 'Chalice',
+    summary: 'Faroleo y riesgo con posavasos secretos de Rosa y Calavera: apila, puja y voltea Rosas sin encontrar una Calavera.',
+    quick: [
+      'Cada jugador tiene 3 Rosas y 1 Calavera y coloca 1 posavasos oculto al inicio.',
+      'Apila otro posavasos o puja cuántas Rosas puedes voltear a salvo.',
+      'Quien puja más voltea primero todos sus posavasos, luego los superiores de los rivales.',
+    ],
+    sections: [
+      sec('victory', 'Victoria y eliminación', 'Suma 2 puntos o sé el último jugador con posavasos. Una Calavera te hace perder 1 al azar.'),
+    ],
+  },
 };

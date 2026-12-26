@@ -14,6 +14,7 @@ import { slotIds as millSlots, type Action as MillbrookAction } from '@opentaver
 import { goods as marketGoods, type Action as MarketbellAction } from '@opentaverns/marketbell';
 import type { Action as IronbridgeAction } from '@opentaverns/ironbridge';
 import type { Action as LanternsAction } from '@opentaverns/lanterns';
+import type { Action as ChaliceAction } from '@opentaverns/chalice';
 
 const revision=z.number().int().nonnegative();
 const card=z.enum(cardIds);
@@ -56,6 +57,12 @@ const millbrookIntent=z.object({type:z.literal('PLACE_WORKER'),revision,slot:z.e
 const marketbellIntent=z.object({type:z.literal('SUBMIT_ORDER'),revision,commodity:z.enum(marketGoods),side:z.enum(['BUY','SELL','HOLD']),qty:z.union([z.literal(0),z.literal(1),z.literal(2)])}).strict();
 const ironbridgeIntent=z.object({type:z.literal('PLAY_CARD'),revision,cardId:z.string().min(3).max(8),span:z.number().int().min(0).max(4)}).strict();
 const lanternsIntent=z.object({type:z.literal('PLAY_CARD'),revision,cardId:z.string().min(2).max(6)}).strict();
+const chaliceIntent=z.discriminatedUnion('type',[
+  z.object({type:z.literal('PLACE_COASTER'),revision,index:z.number().int().min(0).max(3)}).strict(),
+  z.object({type:z.literal('BID'),revision,count:z.number().int().min(1).max(24)}).strict(),
+  z.object({type:z.literal('PASS'),revision}).strict(),
+  z.object({type:z.literal('FLIP'),revision,targetId:z.string().min(1).max(64)}).strict(),
+]);
 export const parseCipherAction=(raw:unknown):CipherAction=>cipherIntent.parse(raw);
 export const parseGuildAction=(raw:unknown):GuildAction=>guildIntent.parse(raw);
 export const parseCollectorAction=(raw:unknown):CollectorAction=>collectorIntent.parse(raw);
@@ -71,3 +78,4 @@ export const parseMillbrookAction=(raw:unknown):MillbrookAction=>millbrookIntent
 export const parseMarketbellAction=(raw:unknown):MarketbellAction=>marketbellIntent.parse(raw);
 export const parseIronbridgeAction=(raw:unknown):IronbridgeAction=>ironbridgeIntent.parse(raw);
 export const parseLanternsAction=(raw:unknown):LanternsAction=>lanternsIntent.parse(raw);
+export const parseChaliceAction=(raw:unknown):ChaliceAction=>chaliceIntent.parse(raw);

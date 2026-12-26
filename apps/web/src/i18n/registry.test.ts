@@ -23,6 +23,7 @@ import { rulesByLanguage as millbrookRules } from '@opentaverns/millbrook/rules'
 import { rulesByLanguage as marketbellRules } from '@opentaverns/marketbell/rules';
 import { rulesByLanguage as ironbridgeRules } from '@opentaverns/ironbridge/rules';
 import { rulesByLanguage as lanternsRules } from '@opentaverns/lanterns/rules';
+import { rulesByLanguage as chaliceRules } from '@opentaverns/chalice/rules';
 import { cipherText } from '../cipher-text';
 import { text as guildforgeText } from '../guildforge-text';
 import { collectorText } from '../collector-text';
@@ -63,7 +64,7 @@ describe('i18n locale registry & key parity', () => {
       ['tidecall', tidecallRules], ['werewolf', werewolfRules], ['mosaic', mosaicRules],
       ['wildways', wildwaysRules], ['night-transit', nightTransitRules], ['starloom', starloomRules],
       ['clockwork-couriers', clockworkRules], ['watchtower', watchtowerRules], ['ink-and-ridge', inkRidgeRules],
-      ['gilded-bid', gildedBidRules], ['crownlands', crownlandsRules], ['telegraph', telegraphRules], ['railwright', railwrightRules], ['millbrook', millbrookRules], ['marketbell', marketbellRules], ['ironbridge', ironbridgeRules], ['lanterns', lanternsRules],
+      ['gilded-bid', gildedBidRules], ['crownlands', crownlandsRules], ['telegraph', telegraphRules], ['railwright', railwrightRules], ['millbrook', millbrookRules], ['marketbell', marketbellRules], ['ironbridge', ironbridgeRules], ['lanterns', lanternsRules], ['chalice', chaliceRules],
     ];
     for (const [id, book] of rulebooks) {
       const enIds = book.en.sections.map(s => s.id);

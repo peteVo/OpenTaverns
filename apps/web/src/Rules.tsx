@@ -92,6 +92,7 @@ async function loadRules(gameId: RulesGame, rawLocale: SupportedLocale): Promise
     case 'marketbell': loaded = (await import('@opentaverns/marketbell/rules')).rulesByLanguage[locale]; break;
     case 'ironbridge': loaded = (await import('@opentaverns/ironbridge/rules')).rulesByLanguage[locale]; break;
     case 'lanterns': loaded = (await import('@opentaverns/lanterns/rules')).rulesByLanguage[locale]; break;
+    case 'chalice': loaded = (await import('@opentaverns/chalice/rules')).rulesByLanguage[locale]; break;
   }
   rulesCache.set(key, loaded);
   return loaded;

@@ -312,4 +312,16 @@ export const frenchRules: Record<GameId, RulesData> = {
       sec('missions', 'Missions de l’équipage', 'Trois cartes hautes (6 ou 7) sont attribuées publiquement au départ. Réussissez les 3 pour remporter la partie ensemble.'),
     ],
   },
+  chalice: {
+    title: 'Chalice',
+    summary: 'Bluff et prise de risque avec des sous-verres Rose et Crâne secrets : empilez, surenchérissez et révélez sans toucher de Crâne.',
+    quick: [
+      'Chaque joueur possède 3 Roses et 1 Crâne et pose 1 sous-verre face cachée en ouverture.',
+      'Empilez un autre sous-verre ou pariez combien de Roses vous pouvez révéler.',
+      'Le plus offrant retourne d’abord ses propres sous-verres, puis ceux des rivaux.',
+    ],
+    sections: [
+      sec('victory', 'Victoire & élimination', 'Marquez 2 points ou soyez le dernier joueur avec des sous-verres. Un Crâne vous fait perdre un sous-verre au hasard.'),
+    ],
+  },
 };

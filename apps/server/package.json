@@ -37,6 +37,7 @@
     "@opentaverns/millbrook": "*",
     "@opentaverns/marketbell": "*",
     "@opentaverns/ironbridge": "*",
-    "@opentaverns/lanterns": "*"
+    "@opentaverns/lanterns": "*",
+    "@opentaverns/chalice": "*"
   }
 }

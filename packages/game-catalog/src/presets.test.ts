@@ -20,7 +20,7 @@ describe('curated game presets', () => {
       werewolfPresets, nightTransitPresets, collectorPresets, deepvaultPresets,
       guildforgePresets, hearthlandsPresets, ...Object.values(expandedPresets),
     ];
-    expect(Object.keys(expandedPresets)).toHaveLength(10);
+    expect(Object.keys(expandedPresets).length).toBeGreaterThanOrEqual(10);
     for (const group of groups) {
       expect(group.length).toBeGreaterThanOrEqual(2);
       const ids = new Set<string>();

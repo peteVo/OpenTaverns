@@ -22,6 +22,7 @@
     "@opentaverns/marketbell": "*",
     "@opentaverns/ironbridge": "*",
     "@opentaverns/lanterns": "*",
+    "@opentaverns/chalice": "*",
     "@opentaverns/game-catalog": "*",
     "@opentaverns/hearthlands": "*",
     "@opentaverns/saigon-grid": "*",

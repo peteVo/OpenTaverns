@@ -50,3 +50,5 @@ export const ironbridgeTutorialEnabled = on(import.meta.env.VITE_IRONBRIDGE_TUTO
 export const ironbridgePracticeEnabled = on(import.meta.env.VITE_IRONBRIDGE_PRACTICE);
 export const lanternsTutorialEnabled = on(import.meta.env.VITE_LANTERNS_TUTORIAL);
 export const lanternsPracticeEnabled = on(import.meta.env.VITE_LANTERNS_PRACTICE);
+export const chaliceTutorialEnabled = on(import.meta.env.VITE_CHALICE_TUTORIAL);
+export const chalicePracticeEnabled = on(import.meta.env.VITE_CHALICE_PRACTICE);

@@ -27,6 +27,8 @@ import {
   ironbridgeTutorialEnabled,
   lanternsPracticeEnabled,
   lanternsTutorialEnabled,
+  chalicePracticeEnabled,
+  chaliceTutorialEnabled,
   watchtowerPracticeEnabled,
   watchtowerTutorialEnabled,
   guildforgePracticeEnabled,
@@ -58,7 +60,7 @@ export type StandardRoom = { game: unknown; self: string | null; code: string; s
 export type StandardGameProps = { room: StandardRoom; send: (action: never) => void; rematch: () => void; error: string };
 
 export const standardGameIds = new Set([
-  'collector', 'labyrinth', 'deepvault', 'watchtower', 'ink-and-ridge', 'gilded-bid', 'crownlands', 'telegraph', 'railwright', 'millbrook', 'marketbell', 'ironbridge', 'lanterns',
+  'collector', 'labyrinth', 'deepvault', 'watchtower', 'ink-and-ridge', 'gilded-bid', 'crownlands', 'telegraph', 'railwright', 'millbrook', 'marketbell', 'ironbridge', 'lanterns', 'chalice',
 ]);
 
 export const gameRenderers = {
@@ -87,6 +89,7 @@ export const gameRenderers = {
   marketbell: lazy(() => import('./Marketbell')),
   ironbridge: lazy(() => import('./Ironbridge')),
   lanterns: lazy(() => import('./Lanterns')),
+  chalice: lazy(() => import('./Chalice')),
 };
 
 export const learningRoutes: Record<string, ComponentType<LessonProps> | null> = {
@@ -139,6 +142,8 @@ export const learningRoutes: Record<string, ComponentType<LessonProps> | null> =
   '/practice/ironbridge': ironbridgePracticeEnabled ? lazy(() => import('./tutorials/IronbridgePractice').then(m => ({ default: m.IronbridgePractice }))) : null,
   '/learn/lanterns': lanternsTutorialEnabled ? lazy(() => import('./tutorials/LanternsPractice').then(m => ({ default: m.LanternsTutorial }))) : null,
   '/practice/lanterns': lanternsPracticeEnabled ? lazy(() => import('./tutorials/LanternsPractice').then(m => ({ default: m.LanternsPractice }))) : null,
+  '/learn/chalice': chaliceTutorialEnabled ? lazy(() => import('./tutorials/ChalicePractice').then(m => ({ default: m.ChaliceTutorial }))) : null,
+  '/practice/chalice': chalicePracticeEnabled ? lazy(() => import('./tutorials/ChalicePractice').then(m => ({ default: m.ChalicePractice }))) : null,
 };
 
 export function resolveLearningRoute(pathname: string): ComponentType<LessonProps> | null {

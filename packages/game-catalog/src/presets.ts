@@ -226,7 +226,7 @@ export const hearthlandsPresets: readonly CuratedPreset<HearthlandsPresetId, Pac
 
 export type ExpandedPresetGameId =
   | 'watchtower' | 'ink-and-ridge' | 'gilded-bid' | 'crownlands' | 'telegraph'
-  | 'railwright' | 'millbrook' | 'marketbell' | 'ironbridge' | 'lanterns';
+  | 'railwright' | 'millbrook' | 'marketbell' | 'ironbridge' | 'lanterns' | 'chalice';
 
 const makePair = (
   id: string,
@@ -310,6 +310,13 @@ export const expandedPresets: Record<ExpandedPresetGameId, readonly CuratedPrese
     { en: 'Festival Night', de: 'Laternenfest', vi: 'Đêm hội đèn lồng', fr: 'Nuit des lanternes', es: 'Noche de linternas' },
     { en: 'Standard 3-mission lantern watch.', de: 'Volle 3-Missionen-Runde.', vi: 'Đủ 3 nhiệm vụ đèn lồng.', fr: 'Veille complète de 3 missions.', es: 'Vigilia completa de 3 misiones.' },
     [3, 3],
+  ),
+  chalice: makePair('chalice',
+    { en: 'Quick Toast', de: 'Kurzer Trunk', vi: 'Nâng chén nhanh', fr: 'Toast rapide', es: 'Brindis rápido' },
+    { en: 'Fast-paced bluffing round for table warm-ups.', de: 'Flotte Bluff-Runde zum Aufwärmen.', vi: 'Ván đánh lừa nhanh làm nóng bàn.', fr: 'Bluff rapide pour lancer la soirée.', es: 'Faroleo rápido para empezar.' },
+    { en: 'Grand Chalice', de: 'Großer Kelch', vi: 'Chén vàng đầy đủ', fr: 'Grand calice', es: 'Gran cáliz' },
+    { en: 'Standard first-to-2-points coaster duel.', de: 'Klassisches Duell bis 2 Punkte.', vi: 'Đấu đế lót ly chuẩn tới 2 điểm.', fr: 'Duel classique jusqu’à 2 points.', es: 'Duelo clásico a 2 puntos.' },
+    [2, 2],
   ),
 };
 

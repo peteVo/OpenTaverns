@@ -34,18 +34,19 @@ import * as millbrook from '@opentaverns/millbrook';
 import * as marketbell from '@opentaverns/marketbell';
 import * as ironbridge from '@opentaverns/ironbridge';
 import * as lanterns from '@opentaverns/lanterns';
+import * as chalice from '@opentaverns/chalice';
 import { actionSchema, blackoutActionSchema, clockworkActionSchema, gridActionSchema, mosaicActionSchema, nightActionSchema, starloomActionSchema, tidecallActionSchema, werewolfActionSchema, wildwaysActionSchema } from './game-action-schemas';
-import { parseCipherAction, parseCollectorAction, parseCrownlandsAction, parseDeepvaultAction, parseGildedBidAction, parseGuildAction, parseInkRidgeAction, parseIronbridgeAction, parseLabyrinthAction, parseLanternsAction, parseMarketbellAction, parseMillbrookAction, parseRailwrightAction, parseTelegraphAction, parseWatchtowerAction } from './new-game-actions';
+import { parseChaliceAction, parseCipherAction, parseCollectorAction, parseCrownlandsAction, parseDeepvaultAction, parseGildedBidAction, parseGuildAction, parseInkRidgeAction, parseIronbridgeAction, parseLabyrinthAction, parseLanternsAction, parseMarketbellAction, parseMillbrookAction, parseRailwrightAction, parseTelegraphAction, parseWatchtowerAction } from './new-game-actions';
 
 export type AnyGame =
   | HearthlandsGame | grid.Game | blackout.Game | tidecall.Game | werewolf.Game
   | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game
-  | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game | inkRidge.Game | gildedBid.Game | crownlands.Game | telegraph.Game | railwright.Game | millbrook.Game | marketbell.Game | ironbridge.Game | lanterns.Game;
+  | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game | inkRidge.Game | gildedBid.Game | crownlands.Game | telegraph.Game | railwright.Game | millbrook.Game | marketbell.Game | ironbridge.Game | lanterns.Game | chalice.Game;
 
 export type AnyView =
   | ReturnType<typeof projectHearthlands> | grid.View | blackout.View | tidecall.View | werewolf.View
   | mosaic.View | wildways.View | clockwork.View | starloom.View | night.View
-  | cipher.View | guild.View | collector.View | labyrinth.View | deepvault.View | watchtower.View | inkRidge.View | gildedBid.View | crownlands.View | telegraph.View | railwright.View | millbrook.View | marketbell.View | ironbridge.View | lanterns.View;
+  | cipher.View | guild.View | collector.View | labyrinth.View | deepvault.View | watchtower.View | inkRidge.View | gildedBid.View | crownlands.View | telegraph.View | railwright.View | millbrook.View | marketbell.View | ironbridge.View | lanterns.View | chalice.View;
 
 export type AdapterSeat = { id: string; name: string };
 export type BotSeat = { id: string; bot: boolean };
@@ -611,6 +612,25 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       if (!seat?.bot) return null;
       const action = lanterns.nextBotAction(lanterns.project(state, seat.id), ctx.difficulty);
       return action ? { game: lanterns.applyAction(state, seat.id, action), delayMs: 140 } : null;
+    },
+  },
+  chalice: {
+    botPrefix: 'Reveler',
+    create: c => chalice.createGame(seatsOnly(c.seats), c.seed),
+    validate: g => chalice.validateGame(g as chalice.Game),
+    project: (g, v) => chalice.project(g as chalice.Game, v),
+    deadlineSeconds: () => null,
+    apply: (g, actorId, raw, rev) => {
+      const state = g as chalice.Game;
+      assertExactRevision(rev, state.revision, 'The chalice table moved on. Review the latest state.');
+      return chalice.applyAction(state, actorId, parseChaliceAction(raw));
+    },
+    botStep: (g, seats, ctx) => {
+      const state = g as chalice.Game;
+      const seat = seats.find(s => s.id === state.active);
+      if (!seat?.bot) return null;
+      const action = chalice.nextBotAction(chalice.project(state, seat.id), ctx.difficulty);
+      return action ? { game: chalice.applyAction(state, seat.id, action), delayMs: 140 } : null;
     },
   },
 };
