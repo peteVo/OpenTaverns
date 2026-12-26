@@ -26,6 +26,8 @@ import { rulesByLanguage as lanternsRules } from '@opentaverns/lanterns/rules';
 import { rulesByLanguage as chaliceRules } from '@opentaverns/chalice/rules';
 import { rulesByLanguage as scriptoriumRules } from '@opentaverns/scriptorium/rules';
 import { rulesByLanguage as courtyardRules } from '@opentaverns/courtyard/rules';
+import { rulesByLanguage as beaconRules } from '@opentaverns/beacon/rules';
+import { rulesByLanguage as compassRules } from '@opentaverns/compass/rules';
 import { cipherText } from '../cipher-text';
 import { text as guildforgeText } from '../guildforge-text';
 import { collectorText } from '../collector-text';
@@ -60,13 +62,13 @@ describe('i18n locale registry & key parity', () => {
     }
   });
 
-  it('provides EN/DE/VI and lazy French & Spanish rulebook parity for all 25 games', () => {
+  it('provides EN/DE/VI and lazy French & Spanish rulebook parity for all 30 games', () => {
     const rulebooks: [keyof typeof frenchRules, Record<'en' | 'de' | 'vi', { title: string; summary: string; quick: readonly string[]; sections: readonly { id: string }[] }>][] = [
       ['hearthlands', hearthlandsRules], ['saigon-grid', saigonGridRules], ['blackout', blackoutRules],
       ['tidecall', tidecallRules], ['werewolf', werewolfRules], ['mosaic', mosaicRules],
       ['wildways', wildwaysRules], ['night-transit', nightTransitRules], ['starloom', starloomRules],
       ['clockwork-couriers', clockworkRules], ['watchtower', watchtowerRules], ['ink-and-ridge', inkRidgeRules],
-      ['gilded-bid', gildedBidRules], ['crownlands', crownlandsRules], ['telegraph', telegraphRules], ['railwright', railwrightRules], ['millbrook', millbrookRules], ['marketbell', marketbellRules], ['ironbridge', ironbridgeRules], ['lanterns', lanternsRules], ['chalice', chaliceRules], ['scriptorium', scriptoriumRules], ['courtyard', courtyardRules],
+      ['gilded-bid', gildedBidRules], ['crownlands', crownlandsRules], ['telegraph', telegraphRules], ['railwright', railwrightRules], ['millbrook', millbrookRules], ['marketbell', marketbellRules], ['ironbridge', ironbridgeRules], ['lanterns', lanternsRules], ['chalice', chaliceRules], ['scriptorium', scriptoriumRules], ['courtyard', courtyardRules], ['beacon', beaconRules], ['compass', compassRules],
     ];
     for (const [id, book] of rulebooks) {
       const enIds = book.en.sections.map(s => s.id);

@@ -338,4 +338,30 @@ export const spanishRules: Record<GameId, RulesData> = {
       sec('solo', '1–5 jugadores', 'Juega solo por tu récord o hasta 5 jardineros en el mismo anillo.'),
     ],
   },
+  beacon: {
+    title: 'Beacon',
+    summary: 'Juego cooperativo de palabras: envía pistas secretas de una palabra — ¡las repetidas se anulan!',
+    quick: [
+      'Cada ronda un jugador adivina sin ver la palabra secreta.',
+      'Los demás envían una pista secreta de una palabra. Las iguales se cancelan automáticamente.',
+      'Adivina una vez o pasa. Logren 6 de 8 rondas juntos.',
+    ],
+    sections: [
+      sec('secrecy', 'Pistas ocultas y duplicados', 'Las pistas permanecen selladas hasta que todos confirman. Las raíces iguales se cancelan.'),
+    ],
+  },
+  compass: {
+    title: 'Compass',
+    summary: 'Bazas con apuesta exacta: predice tus bazas en 5 rondas crecientes con la regla del crupier.',
+    quick: [
+      'Cinco rondas con 2, 3, 4, 5 y 6 cartas y un palo de triunfo revelado.',
+      'Apuesta tus bazas en orden. El crupier no puede igualar la suma al tamaño de mano.',
+      'Sigue el palo de salida si puedes. El triunfo más alto gana.',
+      'Exacto: +20 + 10×apuesta; fallo: −10 por baza de diferencia.',
+    ],
+    sections: [
+      sec('hook', 'Regla del crupier', 'La suma total nunca iguala las bazas disponibles, garantizando tensión.'),
+      sec('hands', 'Manos privadas', 'Tu mano permanece privada y oculta para rivales y espectadores.'),
+    ],
+  },
 };

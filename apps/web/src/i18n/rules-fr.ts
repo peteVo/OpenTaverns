@@ -348,4 +348,30 @@ export const frenchRules: Record<GameId, RulesData> = {
       sec('solo', '1–5 joueurs', 'Jouez en solo pour battre votre record ou jusqu’à 5 jardiniers sur le même anneau.'),
     ],
   },
+  beacon: {
+    title: 'Beacon',
+    summary: 'Jeu de mots coopératif : envoyez des indices d’un mot en secret — les doublons s’annulent !',
+    quick: [
+      'Chaque manche, un joueur devine sans voir le mot secret.',
+      'Les autres envoient un indice d’un mot en secret. Les doublons s’annulent automatiquement.',
+      'Proposez un mot ou passez. Atteignez 6 manches sur 8 ensemble.',
+    ],
+    sections: [
+      sec('secrecy', 'Indices secrets et doublons', 'Les indices restent cachés jusqu’au verrouillage complet. Les radicaux identiques s’annulent.'),
+    ],
+  },
+  compass: {
+    title: 'Compass',
+    summary: 'Jeu de plis à annonces exactes : prévoyez vos plis sur 5 manches croissantes avec la règle du donneur.',
+    quick: [
+      'Cinq manches de 2, 3, 4, 5 et 6 cartes avec une couleur d’atout révélée.',
+      'Annoncez vos plis à tour de rôle. Le donneur ne peut pas égaler la taille de main.',
+      'Suivez la couleur demandée si possible. Le plus fort atout gagne.',
+      'Contrat réussi : +20 + 10×annonce ; échec : −10 par pli d’écart.',
+    ],
+    sections: [
+      sec('hook', 'Règle du donneur', 'La somme des annonces ne peut jamais égaler le nombre de plis disponibles.'),
+      sec('hands', 'Mains privées', 'Votre main reste strictement cachée aux adversaires et aux spectateurs.'),
+    ],
+  },
 };

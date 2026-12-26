@@ -42,6 +42,13 @@ export function isViewerTurn(gameId: GameId, game: unknown, selfId: string | nul
       const prompt = self.prompt as Record<string, unknown> | null | undefined;
       return !!prompt && prompt.submitted !== true;
     }
+    case 'beacon': {
+      const self = g.self as Record<string, unknown> | undefined;
+      if (!self) return false;
+      if (phase === 'CLUE') return !self.isGuesser && !self.submitted;
+      if (phase === 'GUESS') return self.isGuesser === true;
+      return phase === 'REVEAL';
+    }
     default:
       return g.active === selfId || g.currentPlayer === selfId || g.turn === selfId;
   }

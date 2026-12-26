@@ -1,0 +1,72 @@
+import type { SupportedLocale } from './i18n/registry';
+
+const en = {
+  title: 'Compass',
+  round: 'Round',
+  trump: 'Trump',
+  turn: 'Turn',
+  bidPhase: 'Bid exact tricks',
+  playPhase: 'Play a card',
+  dealerHook: 'Dealer hook — cannot bid',
+  bidLabel: 'Bid',
+  tricksLabel: 'Tricks',
+  scoreLabel: 'Score',
+  dealerTag: 'Dealer',
+  yourHand: 'Your hand',
+  currentTrick: 'Current trick',
+  trickEmpty: 'Waiting for the lead card.',
+  leadSuit: 'Lead',
+  standings: 'Players',
+  winner: 'Winner',
+  shared: 'Shared win',
+  playAgain: 'Play again',
+  waiting: 'Waiting for your turn…',
+  spectator: 'Spectator view — hands stay private.',
+  pts: 'pts',
+  sun: 'Sun',
+  tide: 'Tide',
+  gale: 'Gale',
+  ember: 'Ember',
+};
+
+type Text = Record<keyof typeof en, string>;
+
+export const compassText: Record<SupportedLocale, Text> = {
+  en,
+  de: {
+    title: 'Compass', round: 'Runde', trump: 'Trumpf', turn: 'Am Zug',
+    bidPhase: 'Exakte Stiche ansagen', playPhase: 'Karte spielen', dealerHook: 'Geber-Regel — gesperrt:',
+    bidLabel: 'Ansage', tricksLabel: 'Stiche', scoreLabel: 'Punkte', dealerTag: 'Geber',
+    yourHand: 'Deine Hand', currentTrick: 'Aktueller Stich', trickEmpty: 'Warte auf die erste Karte.',
+    leadSuit: 'Angespielt', standings: 'Mitspielende', winner: 'Sieg', shared: 'Geteilter Sieg',
+    playAgain: 'Nochmal spielen', waiting: 'Warte auf deinen Zug…', spectator: 'Zuschaueransicht — Hände bleiben verdeckt.',
+    pts: 'Pkt', sun: 'Sonne', tide: 'Flut', gale: 'Sturm', ember: 'Glut',
+  },
+  vi: {
+    title: 'Compass', round: 'Vòng', trump: 'Chất chủ', turn: 'Lượt',
+    bidPhase: 'Hô đúng số lượt thắng', playPhase: 'Đánh 1 lá bài', dealerHook: 'Luật chặn — không được hô',
+    bidLabel: 'Hô', tricksLabel: 'Thắng', scoreLabel: 'Điểm', dealerTag: 'Chốt',
+    yourHand: 'Bài của bạn', currentTrick: 'Lượt hiện tại', trickEmpty: 'Đang chờ lá dẫn đầu.',
+    leadSuit: 'Chất dẫn', standings: 'Người chơi', winner: 'Thắng cuộc', shared: 'Đồng hạng nhất',
+    playAgain: 'Chơi lại', waiting: 'Đang chờ đến lượt bạn…', spectator: 'Góc nhìn khán giả — bài được giữ kín.',
+    pts: 'điểm', sun: 'Nắng', tide: 'Triều', gale: 'Gió', ember: 'Than',
+  },
+  fr: {
+    title: 'Compass', round: 'Manche', trump: 'Atout', turn: 'Tour',
+    bidPhase: 'Annoncez vos plis exacts', playPhase: 'Jouez une carte', dealerHook: 'Règle du donneur — interdit :',
+    bidLabel: 'Annonce', tricksLabel: 'Plis', scoreLabel: 'Score', dealerTag: 'Donneur',
+    yourHand: 'Votre main', currentTrick: 'Pli en cours', trickEmpty: 'En attente de la première carte.',
+    leadSuit: 'Couleur', standings: 'Joueurs', winner: 'Vainqueur', shared: 'Victoire partagée',
+    playAgain: 'Rejouer', waiting: 'En attente de votre tour…', spectator: 'Vue spectateur — mains privées.',
+    pts: 'pts', sun: 'Soleil', tide: 'Marée', gale: 'Vent', ember: 'Braise',
+  },
+  es: {
+    title: 'Compass', round: 'Ronda', trump: 'Triunfo', turn: 'Turno',
+    bidPhase: 'Apuesta tus bazas exactas', playPhase: 'Juega una carta', dealerHook: 'Regla del crupier — prohibido:',
+    bidLabel: 'Apuesta', tricksLabel: 'Bazas', scoreLabel: 'Puntos', dealerTag: 'Crupier',
+    yourHand: 'Tu mano', currentTrick: 'Baza actual', trickEmpty: 'Esperando la carta de salida.',
+    leadSuit: 'Salida', standings: 'Jugadores', winner: 'Ganador', shared: 'Empate ganador',
+    playAgain: 'Jugar otra vez', waiting: 'Esperando tu turno…', spectator: 'Vista espectador — manos privadas.',
+    pts: 'pts', sun: 'Sol', tide: 'Marea', gale: 'Vendaval', ember: 'Brasa',
+  },
+};

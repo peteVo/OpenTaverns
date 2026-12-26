@@ -30,6 +30,11 @@ const titles = [
   { id: 'marketbell', name: 'Marketbell', practice: 'Full match against local bots' },
   { id: 'ironbridge', name: 'Ironbridge', practice: 'Full match against local bots' },
   { id: 'lanterns', name: 'Lanterns', practice: 'Full match against local bots' },
+  { id: 'chalice', name: 'Chalice', practice: 'Full match against local bots' },
+  { id: 'scriptorium', name: 'Scriptorium', practice: 'Full match against local bots' },
+  { id: 'courtyard', name: 'Courtyard', practice: 'Full match against local bots' },
+  { id: 'beacon', name: 'Beacon', practice: 'Full match against local bots' },
+  { id: 'compass', name: 'Compass', practice: 'Full match against local bots' },
 ] as const;
 
 const envKey: Record<(typeof titles)[number]['id'], { lesson: string; practice?: string }> = {
@@ -58,9 +63,14 @@ const envKey: Record<(typeof titles)[number]['id'], { lesson: string; practice?:
   marketbell: { lesson: 'VITE_MARKETBELL_TUTORIAL', practice: 'VITE_MARKETBELL_PRACTICE' },
   ironbridge: { lesson: 'VITE_IRONBRIDGE_TUTORIAL', practice: 'VITE_IRONBRIDGE_PRACTICE' },
   lanterns: { lesson: 'VITE_LANTERNS_TUTORIAL', practice: 'VITE_LANTERNS_PRACTICE' },
+  chalice: { lesson: 'VITE_CHALICE_TUTORIAL', practice: 'VITE_CHALICE_PRACTICE' },
+  scriptorium: { lesson: 'VITE_SCRIPTORIUM_TUTORIAL', practice: 'VITE_SCRIPTORIUM_PRACTICE' },
+  courtyard: { lesson: 'VITE_COURTYARD_TUTORIAL', practice: 'VITE_COURTYARD_PRACTICE' },
+  beacon: { lesson: 'VITE_BEACON_TUTORIAL', practice: 'VITE_BEACON_PRACTICE' },
+  compass: { lesson: 'VITE_COMPASS_TUTORIAL', practice: 'VITE_COMPASS_PRACTICE' },
 };
 
-test('the shelf shows the 25 lessons, 24 solo practice modes, and Werewolf limitation (and hides them when disabled)', async ({ page }, info) => {
+test('the shelf shows the 30 lessons, 29 solo practice modes, and Werewolf limitation (and hides them when disabled)', async ({ page }, info) => {
   if (learningDisabled) {
     await page.goto('/');
     await expect(page.locator('a[href^="/learn/"]')).toHaveCount(0);

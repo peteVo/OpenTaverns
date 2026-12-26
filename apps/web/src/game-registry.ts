@@ -33,6 +33,10 @@ import {
   scriptoriumTutorialEnabled,
   courtyardPracticeEnabled,
   courtyardTutorialEnabled,
+  beaconPracticeEnabled,
+  beaconTutorialEnabled,
+  compassPracticeEnabled,
+  compassTutorialEnabled,
   watchtowerPracticeEnabled,
   watchtowerTutorialEnabled,
   guildforgePracticeEnabled,
@@ -64,7 +68,7 @@ export type StandardRoom = { game: unknown; self: string | null; code: string; s
 export type StandardGameProps = { room: StandardRoom; send: (action: never) => void; rematch: () => void; error: string };
 
 export const standardGameIds = new Set([
-  'collector', 'labyrinth', 'deepvault', 'watchtower', 'ink-and-ridge', 'gilded-bid', 'crownlands', 'telegraph', 'railwright', 'millbrook', 'marketbell', 'ironbridge', 'lanterns', 'chalice', 'scriptorium', 'courtyard',
+  'collector', 'labyrinth', 'deepvault', 'watchtower', 'ink-and-ridge', 'gilded-bid', 'crownlands', 'telegraph', 'railwright', 'millbrook', 'marketbell', 'ironbridge', 'lanterns', 'chalice', 'scriptorium', 'courtyard', 'beacon', 'compass',
 ]);
 
 export const gameRenderers = {
@@ -96,6 +100,8 @@ export const gameRenderers = {
   chalice: lazy(() => import('./Chalice')),
   scriptorium: lazy(() => import('./Scriptorium')),
   courtyard: lazy(() => import('./Courtyard')),
+  beacon: lazy(() => import('./Beacon')),
+  compass: lazy(() => import('./Compass')),
 };
 
 export const learningRoutes: Record<string, ComponentType<LessonProps> | null> = {
@@ -154,6 +160,10 @@ export const learningRoutes: Record<string, ComponentType<LessonProps> | null> =
   '/practice/scriptorium': scriptoriumPracticeEnabled ? lazy(() => import('./tutorials/ScriptoriumPractice').then(m => ({ default: m.ScriptoriumPractice }))) : null,
   '/learn/courtyard': courtyardTutorialEnabled ? lazy(() => import('./tutorials/CourtyardPractice').then(m => ({ default: m.CourtyardTutorial }))) : null,
   '/practice/courtyard': courtyardPracticeEnabled ? lazy(() => import('./tutorials/CourtyardPractice').then(m => ({ default: m.CourtyardPractice }))) : null,
+  '/learn/beacon': beaconTutorialEnabled ? lazy(() => import('./tutorials/BeaconPractice').then(m => ({ default: m.BeaconTutorial }))) : null,
+  '/practice/beacon': beaconPracticeEnabled ? lazy(() => import('./tutorials/BeaconPractice').then(m => ({ default: m.BeaconPractice }))) : null,
+  '/learn/compass': compassTutorialEnabled ? lazy(() => import('./tutorials/CompassPractice').then(m => ({ default: m.CompassTutorial }))) : null,
+  '/practice/compass': compassPracticeEnabled ? lazy(() => import('./tutorials/CompassPractice').then(m => ({ default: m.CompassPractice }))) : null,
 };
 
 export function resolveLearningRoute(pathname: string): ComponentType<LessonProps> | null {

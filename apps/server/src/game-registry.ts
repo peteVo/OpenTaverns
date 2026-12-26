@@ -37,18 +37,20 @@ import * as lanterns from '@opentaverns/lanterns';
 import * as chalice from '@opentaverns/chalice';
 import * as scriptorium from '@opentaverns/scriptorium';
 import * as courtyard from '@opentaverns/courtyard';
+import * as beacon from '@opentaverns/beacon';
+import * as compass from '@opentaverns/compass';
 import { actionSchema, blackoutActionSchema, clockworkActionSchema, gridActionSchema, mosaicActionSchema, nightActionSchema, starloomActionSchema, tidecallActionSchema, werewolfActionSchema, wildwaysActionSchema } from './game-action-schemas';
-import { parseChaliceAction, parseCipherAction, parseCollectorAction, parseCourtyardAction, parseCrownlandsAction, parseDeepvaultAction, parseGildedBidAction, parseGuildAction, parseInkRidgeAction, parseIronbridgeAction, parseLabyrinthAction, parseLanternsAction, parseMarketbellAction, parseMillbrookAction, parseRailwrightAction, parseScriptoriumAction, parseTelegraphAction, parseWatchtowerAction } from './new-game-actions';
+import { parseBeaconAction, parseChaliceAction, parseCipherAction, parseCollectorAction, parseCompassAction, parseCourtyardAction, parseCrownlandsAction, parseDeepvaultAction, parseGildedBidAction, parseGuildAction, parseInkRidgeAction, parseIronbridgeAction, parseLabyrinthAction, parseLanternsAction, parseMarketbellAction, parseMillbrookAction, parseRailwrightAction, parseScriptoriumAction, parseTelegraphAction, parseWatchtowerAction } from './new-game-actions';
 
 export type AnyGame =
   | HearthlandsGame | grid.Game | blackout.Game | tidecall.Game | werewolf.Game
   | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game
-  | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game | inkRidge.Game | gildedBid.Game | crownlands.Game | telegraph.Game | railwright.Game | millbrook.Game | marketbell.Game | ironbridge.Game | lanterns.Game | chalice.Game | scriptorium.Game | courtyard.Game;
+  | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game | inkRidge.Game | gildedBid.Game | crownlands.Game | telegraph.Game | railwright.Game | millbrook.Game | marketbell.Game | ironbridge.Game | lanterns.Game | chalice.Game | scriptorium.Game | courtyard.Game | beacon.Game | compass.Game;
 
 export type AnyView =
   | ReturnType<typeof projectHearthlands> | grid.View | blackout.View | tidecall.View | werewolf.View
   | mosaic.View | wildways.View | clockwork.View | starloom.View | night.View
-  | cipher.View | guild.View | collector.View | labyrinth.View | deepvault.View | watchtower.View | inkRidge.View | gildedBid.View | crownlands.View | telegraph.View | railwright.View | millbrook.View | marketbell.View | ironbridge.View | lanterns.View | chalice.View | scriptorium.View | courtyard.View;
+  | cipher.View | guild.View | collector.View | labyrinth.View | deepvault.View | watchtower.View | inkRidge.View | gildedBid.View | crownlands.View | telegraph.View | railwright.View | millbrook.View | marketbell.View | ironbridge.View | lanterns.View | chalice.View | scriptorium.View | courtyard.View | beacon.View | compass.View;
 
 export type AdapterSeat = { id: string; name: string };
 export type BotSeat = { id: string; bot: boolean };
@@ -671,6 +673,45 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       if (!seat?.bot) return null;
       const action = courtyard.nextBotAction(courtyard.project(state, seat.id), ctx.difficulty);
       return action ? { game: courtyard.applyAction(state, seat.id, action), delayMs: 140 } : null;
+    },
+  },
+  beacon: {
+    botPrefix: 'Signal',
+    create: c => beacon.createGame(seatsOnly(c.seats), c.seed, (c.cipherLocale ?? 'en') as beacon.Locale),
+    validate: g => beacon.validateGame(g as beacon.Game),
+    project: (g, v) => beacon.project(g as beacon.Game, v),
+    deadlineSeconds: () => null,
+    apply: (g, actorId, raw, rev) => {
+      const state = g as beacon.Game;
+      assertExactRevision(rev, state.revision, 'The signal changed. Review the latest state.');
+      return beacon.applyAction(state, actorId, parseBeaconAction(raw));
+    },
+    botStep: (g, seats, ctx) => {
+      const state = g as beacon.Game;
+      for (const seat of seats.filter(s => s.bot)) {
+        const action = beacon.nextBotAction(beacon.project(state, seat.id), ctx.difficulty);
+        if (action && action.type !== 'NEXT_ROUND') return { game: beacon.applyAction(state, seat.id, action), actor: seat.id, delayMs: 120 };
+      }
+      return null;
+    },
+  },
+  compass: {
+    botPrefix: 'Navigator',
+    create: c => compass.createGame(seatsOnly(c.seats), c.seed),
+    validate: g => compass.validateGame(g as compass.Game),
+    project: (g, v) => compass.project(g as compass.Game, v),
+    deadlineSeconds: () => null,
+    apply: (g, actorId, raw, rev) => {
+      const state = g as compass.Game;
+      assertExactRevision(rev, state.revision, 'The trick moved on. Review the latest state.');
+      return compass.applyAction(state, actorId, parseCompassAction(raw));
+    },
+    botStep: (g, seats, ctx) => {
+      const state = g as compass.Game;
+      const seat = seats.find(s => s.id === state.active);
+      if (!seat?.bot) return null;
+      const action = compass.nextBotAction(compass.project(state, seat.id), ctx.difficulty);
+      return action ? { game: compass.applyAction(state, seat.id, action), delayMs: 140 } : null;
     },
   },
 };

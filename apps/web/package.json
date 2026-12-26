@@ -25,6 +25,8 @@
     "@opentaverns/chalice": "*",
     "@opentaverns/scriptorium": "*",
     "@opentaverns/courtyard": "*",
+    "@opentaverns/beacon": "*",
+    "@opentaverns/compass": "*",
     "@opentaverns/game-catalog": "*",
     "@opentaverns/hearthlands": "*",
     "@opentaverns/saigon-grid": "*",

@@ -56,3 +56,7 @@ export const scriptoriumTutorialEnabled = on(import.meta.env.VITE_SCRIPTORIUM_TU
 export const scriptoriumPracticeEnabled = on(import.meta.env.VITE_SCRIPTORIUM_PRACTICE);
 export const courtyardTutorialEnabled = on(import.meta.env.VITE_COURTYARD_TUTORIAL);
 export const courtyardPracticeEnabled = on(import.meta.env.VITE_COURTYARD_PRACTICE);
+export const beaconTutorialEnabled = on(import.meta.env.VITE_BEACON_TUTORIAL);
+export const beaconPracticeEnabled = on(import.meta.env.VITE_BEACON_PRACTICE);
+export const compassTutorialEnabled = on(import.meta.env.VITE_COMPASS_TUTORIAL);
+export const compassPracticeEnabled = on(import.meta.env.VITE_COMPASS_PRACTICE);

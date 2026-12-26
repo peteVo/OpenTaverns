@@ -22,16 +22,20 @@ type FinishedGame={
   winner?:string|null;
   winners?:readonly string[];
   outcome?:{team:string}|null;
+  result?:'win'|'loss'|null;
 };
 
 export function validPartyResult(gameId:GameId,result:PartyResult) {
   const gameTeams:readonly string[]|undefined=Object.hasOwn(teams,gameId)?teams[gameId as keyof typeof teams]:undefined;
   if(result.type==='team')return gameTeams?.includes(result.winner)??false;
-  return result.type==='no-winner'?gameId==='werewolf'||gameId==='cipher'||gameId==='watchtower'||gameId==='lanterns':!gameTeams;
+  return result.type==='no-winner'?gameId==='werewolf'||gameId==='cipher'||gameId==='watchtower'||gameId==='lanterns'||gameId==='beacon':!gameTeams;
 }
 
 export function getPartyResult(gameId:GameId,game:FinishedGame):PartyResult|null {
   if(game.phase!=='GAME_OVER'&&game.phase!=='MATCH_OVER')return null;
+  if(gameId==='beacon'){
+    return game.result==='win'?partyResultSchema.parse({type:'players',winners:game.players.map(p=>p.name)}):{type:'no-winner'};
+  }
   if(gameId==='werewolf'&&game.outcome?.team==='NO_WINNER')return {type:'no-winner'};
   if(gameId==='cipher'&&!game.winner)return {type:'no-winner'};
   if(Object.hasOwn(teams,gameId)) {

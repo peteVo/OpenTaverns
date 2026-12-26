@@ -95,6 +95,8 @@ async function loadRules(gameId: RulesGame, rawLocale: SupportedLocale): Promise
     case 'chalice': loaded = (await import('@opentaverns/chalice/rules')).rulesByLanguage[locale]; break;
     case 'scriptorium': loaded = (await import('@opentaverns/scriptorium/rules')).rulesByLanguage[locale]; break;
     case 'courtyard': loaded = (await import('@opentaverns/courtyard/rules')).rulesByLanguage[locale]; break;
+    case 'beacon': loaded = (await import('@opentaverns/beacon/rules')).rulesByLanguage[locale]; break;
+    case 'compass': loaded = (await import('@opentaverns/compass/rules')).rulesByLanguage[locale]; break;
   }
   rulesCache.set(key, loaded);
   return loaded;

@@ -226,7 +226,7 @@ export const hearthlandsPresets: readonly CuratedPreset<HearthlandsPresetId, Pac
 
 export type ExpandedPresetGameId =
   | 'watchtower' | 'ink-and-ridge' | 'gilded-bid' | 'crownlands' | 'telegraph'
-  | 'railwright' | 'millbrook' | 'marketbell' | 'ironbridge' | 'lanterns' | 'chalice' | 'scriptorium' | 'courtyard';
+  | 'railwright' | 'millbrook' | 'marketbell' | 'ironbridge' | 'lanterns' | 'chalice' | 'scriptorium' | 'courtyard' | 'beacon' | 'compass';
 
 const makePair = (
   id: string,
@@ -331,6 +331,20 @@ export const expandedPresets: Record<ExpandedPresetGameId, readonly CuratedPrese
     { en: 'Royal Garden', de: 'Königsgarten', vi: 'Ngự uyển', fr: 'Jardin royal', es: 'Jardín real' },
     { en: 'Standard 6-round courtyard design.', de: 'Klassische 6-Runden-Gartenplanung.', vi: 'Đủ 6 vòng thiết kế sân vườn.', fr: 'Création complète en 6 manches.', es: 'Diseño completo de 6 rondas.' },
     [6, 6],
+  ),
+  beacon: makePair('beacon',
+    { en: 'Twilight Signal', de: 'Dämmersignal', vi: 'Tín hiệu hoàng hôn', fr: 'Signal du soir', es: 'Señal al alba' },
+    { en: 'Fast co-op clue rounds for lively tables.', de: 'Flotte kooperative Hinweisrunden.', vi: 'Vòng gợi ý phối hợp nhịp nhanh.', fr: 'Manches coopératives rapides.', es: 'Rondas cooperativas ágiles.' },
+    { en: 'Harbor Watch', de: 'Hafenwache', vi: 'Gác hải đăng', fr: 'Veille du port', es: 'Guardia del faro' },
+    { en: 'Full 8-round crew word challenge.', de: 'Volle 8-Runden-Wortjagd im Team.', vi: 'Đủ 8 vòng đoán từ cả đội.', fr: 'Défi complet en 8 manches.', es: 'Reto completo de 8 rondas.' },
+    [8, 8],
+  ),
+  compass: makePair('compass',
+    { en: 'Short Crossing', de: 'Kurze Überfahrt', vi: 'Chuyến biển ngắn', fr: 'Courte traversée', es: 'Travesía corta' },
+    { en: 'Brisk exact-bid trick-taking.', de: 'Flottes Stichspiel mit Ansage.', vi: 'Đánh lượt đoán số vòng nhanh.', fr: 'Plis annoncés rapides.', es: 'Bazas con apuesta ágiles.' },
+    { en: 'Grand Voyage', de: 'Große Reise', vi: 'Đại hải trình', fr: 'Grand voyage', es: 'Gran travesía' },
+    { en: 'Full 5-round escalating trick campaign.', de: 'Alle 5 Runden mit steigender Hand.', vi: 'Đủ 5 vòng bài tăng dần.', fr: 'Campagne complète en 5 manches.', es: 'Campaña completa de 5 rondas.' },
+    [5, 5],
   ),
 };
 

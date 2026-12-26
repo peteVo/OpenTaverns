@@ -17,6 +17,8 @@ import type { Action as LanternsAction } from '@opentaverns/lanterns';
 import type { Action as ChaliceAction } from '@opentaverns/chalice';
 import type { Action as ScriptoriumAction } from '@opentaverns/scriptorium';
 import type { Action as CourtyardAction } from '@opentaverns/courtyard';
+import type { Action as BeaconAction } from '@opentaverns/beacon';
+import type { Action as CompassAction } from '@opentaverns/compass';
 
 const revision=z.number().int().nonnegative();
 const card=z.enum(cardIds);
@@ -94,3 +96,15 @@ const courtyardIntent = z.discriminatedUnion('type', [
 ]);
 export const parseScriptoriumAction=(raw:unknown):ScriptoriumAction=>scriptoriumIntent.parse(raw);
 export const parseCourtyardAction=(raw:unknown):CourtyardAction=>courtyardIntent.parse(raw);
+const beaconIntent = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('SUBMIT_CLUE'), revision, clue: z.string().min(1).max(32) }).strict(),
+  z.object({ type: z.literal('GUESS'), revision, guess: z.string().min(1).max(32) }).strict(),
+  z.object({ type: z.literal('PASS'), revision }).strict(),
+  z.object({ type: z.literal('NEXT_ROUND'), revision }).strict(),
+]);
+export const parseBeaconAction=(raw:unknown):BeaconAction=>beaconIntent.parse(raw);
+const compassIntent = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('BID'), revision, bid: z.number().int().min(0).max(6) }).strict(),
+  z.object({ type: z.literal('PLAY_CARD'), revision, cardId: z.string().min(2).max(4) }).strict(),
+]);
+export const parseCompassAction=(raw:unknown):CompassAction=>compassIntent.parse(raw);

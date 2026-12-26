@@ -126,7 +126,7 @@ export function extractPlayerOutcomes(
     }));
   }
 
-  if (gameId === 'lanterns') {
+  if (gameId === 'lanterns' || gameId === 'beacon') {
     const won = g.result === 'win';
     return humans.map(seat => ({
       seatToken: seat.token,

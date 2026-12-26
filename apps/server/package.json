@@ -40,6 +40,8 @@
     "@opentaverns/lanterns": "*",
     "@opentaverns/chalice": "*",
     "@opentaverns/scriptorium": "*",
-    "@opentaverns/courtyard": "*"
+    "@opentaverns/courtyard": "*",
+    "@opentaverns/beacon": "*",
+    "@opentaverns/compass": "*"
   }
 }

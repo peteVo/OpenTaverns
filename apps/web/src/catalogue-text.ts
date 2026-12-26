@@ -96,6 +96,8 @@ export const catalogueGenres: Record<GameId, Record<SupportedLocale, string>> = 
   chalice: { en: 'Quick bluffing coasters', de: 'Bluff-Spiel mit Untersetzern', vi: 'Đánh lừa bằng đế lót ly', fr: 'Bluff à sous-verres', es: 'Faroleo de posavasos' },
   scriptorium: { en: 'Deck-building engine', de: 'Deckbau-Spiel', vi: 'Xây dựng bộ bài', fr: 'Deck-building', es: 'Construcción de mazos' },
   courtyard: { en: 'Polyomino tile-packing', de: 'Polyomino-Legespiel', vi: 'Xếp gạch đa hình sân vườn', fr: 'Puzzle de polyominos', es: 'Encaje de poliominós' },
+  beacon: { en: 'Co-op word clues', de: 'Koop-Worträtsel', vi: 'Đoán từ phối hợp', fr: 'Indices coopératifs', es: 'Pistas cooperativas' },
+  compass: { en: 'Exact-bid trick-taking', de: 'Stichspiel mit Ansage', vi: 'Đoán số lượt thắng', fr: 'Plis avec annonce', es: 'Bazas con apuesta' },
   hearthlands: { en: 'Frontier strategy', de: 'Siedlungsstrategie', vi: 'Chiến thuật khai phá', fr: 'Stratégie de frontière', es: 'Estrategia de frontera' },
   'saigon-grid': { en: 'City & negotiation', de: 'Stadt und Verhandlung', vi: 'Đô thị và thương lượng', fr: 'Ville et négociation', es: 'Ciudad y negociación' },
   blackout: { en: 'Hidden-role crisis', de: 'Krise mit geheimen Rollen', vi: 'Khủng hoảng ẩn vai', fr: 'Crise à rôles cachés', es: 'Roles ocultos' },
@@ -140,4 +142,6 @@ export const catalogueMeta: Record<GameId, { minutes: string; tags: readonly She
   chalice: { minutes: '10–15', tags: ['party', 'quick'] },
   scriptorium: { minutes: '20–30', tags: ['strategy'] },
   courtyard: { minutes: '15–20', tags: ['strategy', 'quick'] },
+  beacon: { minutes: '15–20', tags: ['coop', 'party', 'quick'] },
+  compass: { minutes: '15–25', tags: ['strategy', 'quick'] },
 };

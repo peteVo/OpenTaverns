@@ -16,6 +16,8 @@ import { lanternsText } from '../lanterns-text';
 import { chaliceText } from '../chalice-text';
 import { scriptoriumText } from '../scriptorium-text';
 import { courtyardText } from '../courtyard-text';
+import { beaconText } from '../beacon-text';
+import { compassText } from '../compass-text';
 
 const tables = [
   ['collector', collectorText],
@@ -34,9 +36,11 @@ const tables = [
   ['chalice', chaliceText],
   ['scriptorium', scriptoriumText],
   ['courtyard', courtyardText],
+  ['beacon', beaconText],
+  ['compass', compassText],
 ] as const;
 
-describe('#13–#25 board 5-locale parity', () => {
+describe('#13–#30 board 5-locale parity', () => {
   it('defines matching top-level keys for en/de/vi/fr/es in every text module', () => {
     for (const [name, dict] of tables) {
       const enKeys = Object.keys(dict.en).sort();

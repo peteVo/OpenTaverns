@@ -18,6 +18,7 @@ import { applyAction as applyLanterns, createGame as createLanterns, project as 
 import { applyAction as applyChalice, createGame as createChalice, project as projectChalice, type Action as ChaliceAction, type Game as ChaliceGame } from '@opentaverns/chalice';
 import { applyAction as applyScriptorium, createGame as createScriptorium, project as projectScriptorium, type Action as ScriptoriumAction, type Game as ScriptoriumGame } from '@opentaverns/scriptorium';
 import { applyAction as applyCourtyard, createGame as createCourtyard, project as projectCourtyard, type Action as CourtyardAction, type Game as CourtyardGame } from '@opentaverns/courtyard';
+import { applyAction as applyCompass, createGame as createCompass, project as projectCompass, type Action as CompassAction, type Game as CompassGame } from '@opentaverns/compass';
 import { applyAction as applyWildways, createGame as createWildways, project as projectWildways, type Action as WildwaysAction, type Game as WildwaysGame } from '@opentaverns/wildways';
 import { applyAction as applyTidecall, createGame as createTidecall, project as projectTidecall, type Action as TidecallAction, type Game as TidecallGame } from '@opentaverns/tidecall';
 import { applyAction as applySaigonGrid, createGame as createSaigonGrid, project as projectSaigonGrid, type Action as SaigonGridAction, type Game as SaigonGridGame } from '@opentaverns/saigon-grid';
@@ -41,6 +42,7 @@ import { LanternsBoard } from './Lanterns';
 import { ChaliceBoard } from './Chalice';
 import { ScriptoriumBoard } from './Scriptorium';
 import { CourtyardBoard } from './Courtyard';
+import { CompassBoard } from './Compass';
 import Wildways from './Wildways';
 import Tidecall from './Tidecall';
 import SaigonGrid from './SaigonGrid';
@@ -54,7 +56,7 @@ export const couchGameIds = [
   'collector', 'labyrinth', 'deepvault', 'guildforge',
   'gilded-bid', 'crownlands', 'telegraph', 'ink-and-ridge',
   'watchtower', 'mosaic', 'starloom', 'railwright', 'millbrook', 'marketbell', 'ironbridge',
-  'lanterns', 'wildways', 'tidecall', 'saigon-grid', 'chalice', 'scriptorium', 'courtyard',
+  'lanterns', 'wildways', 'tidecall', 'saigon-grid', 'chalice', 'scriptorium', 'courtyard', 'compass',
 ] as const;
 export type CouchGameId = typeof couchGameIds[number];
 
@@ -80,13 +82,14 @@ type CouchState =
   | { id: 'saigon-grid'; game: SaigonGridGame }
   | { id: 'chalice'; game: ChaliceGame }
   | { id: 'scriptorium'; game: ScriptoriumGame }
-  | { id: 'courtyard'; game: CourtyardGame };
+  | { id: 'courtyard'; game: CourtyardGame }
+  | { id: 'compass'; game: CompassGame };
 
 type AnyCouchAction =
   | CollectorAction | LabyrinthAction | DeepvaultAction | GuildforgeAction
   | GildedBidAction | CrownlandsAction | TelegraphAction | InkRidgeAction
   | WatchtowerAction | MosaicAction | StarloomAction | RailwrightAction | MillbrookAction | MarketbellAction | IronbridgeAction
-  | LanternsAction | WildwaysAction | TidecallAction | SaigonGridAction | ChaliceAction | ScriptoriumAction | CourtyardAction;
+  | LanternsAction | WildwaysAction | TidecallAction | SaigonGridAction | ChaliceAction | ScriptoriumAction | CourtyardAction | CompassAction;
 
 const copy: Record<SupportedLocale, {
   title: string;
@@ -105,7 +108,7 @@ const copy: Record<SupportedLocale, {
 }> = {
   en: {
     title: 'Pass & play (Couch Mode)',
-    intro: 'Play 22 games locally on one device. Zero network calls and zero saved data — a privacy curtain hides hands and bids between turns.',
+    intro: 'Play 23 games locally on one device. Zero network calls and zero saved data — a privacy curtain hides hands and bids between turns.',
     back: 'Game shelf',
     gameLabel: 'Choose a game',
     playersLabel: 'Players',
@@ -120,7 +123,7 @@ const copy: Record<SupportedLocale, {
   },
   de: {
     title: 'Gemeinsam am Gerät',
-    intro: 'Spielt 22 Spiele lokal auf einem Gerät. Ohne Netzwerk und ohne Speicherung – ein Sichtschutz trennt die Züge.',
+    intro: 'Spielt 23 Spiele lokal auf einem Gerät. Ohne Netzwerk und ohne Speicherung – ein Sichtschutz trennt die Züge.',
     back: 'Zur Spieleauswahl',
     gameLabel: 'Spiel wählen',
     playersLabel: 'Personen',
@@ -135,7 +138,7 @@ const copy: Record<SupportedLocale, {
   },
   vi: {
     title: 'Chơi chung một máy',
-    intro: 'Chơi 22 trò chơi trực tiếp trên một thiết bị. Không gọi mạng và không lưu dữ liệu — màn che giữ kín tay bài giữa các lượt.',
+    intro: 'Chơi 23 trò chơi trực tiếp trên một thiết bị. Không gọi mạng và không lưu dữ liệu — màn che giữ kín tay bài giữa các lượt.',
     back: 'Về kệ trò chơi',
     gameLabel: 'Chọn trò chơi',
     playersLabel: 'Số người',
@@ -150,7 +153,7 @@ const copy: Record<SupportedLocale, {
   },
   fr: {
     title: 'Sur un appareil (Mode salon)',
-    intro: 'Jouez à 22 jeux en local sur un seul appareil. Sans réseau ni sauvegarde — un écran cache les mains et mises entre les tours.',
+    intro: 'Jouez à 23 jeux en local sur un seul appareil. Sans réseau ni sauvegarde — un écran cache les mains et mises entre les tours.',
     back: 'Bibliothèque',
     gameLabel: 'Choisir un jeu',
     playersLabel: 'Joueurs',
@@ -165,7 +168,7 @@ const copy: Record<SupportedLocale, {
   },
   es: {
     title: 'Un dispositivo (Modo sofá)',
-    intro: 'Juega 22 títulos localmente en un dispositivo. Sin red ni datos guardados — una cortina oculta manos y pujas entre turnos.',
+    intro: 'Juega 23 títulos localmente en un dispositivo. Sin red ni datos guardados — una cortina oculta manos y pujas entre turnos.',
     back: 'Estantería',
     gameLabel: 'Elegir juego',
     playersLabel: 'Jugadores',
@@ -242,6 +245,7 @@ function createCouchState(id: CouchGameId, names: string[], seed: number): Couch
     case 'chalice': return { id, game: createChalice(seats, seed) };
     case 'scriptorium': return { id, game: createScriptorium(seats, seed) };
     case 'courtyard': return { id, game: createCourtyard(seats, seed) };
+    case 'compass': return { id, game: createCompass(seats, seed) };
   }
 }
 
@@ -302,6 +306,7 @@ export default function CouchMode({ initialLocale }: { initialLocale?: RulesLoca
         case 'chalice': next = { id: 'chalice', game: applyChalice(match.game, seatId, action as ChaliceAction) }; break;
         case 'scriptorium': next = { id: 'scriptorium', game: applyScriptorium(match.game, seatId, action as ScriptoriumAction) }; break;
         case 'courtyard': next = { id: 'courtyard', game: applyCourtyard(match.game, seatId, action as CourtyardAction) }; break;
+        case 'compass': next = { id: 'compass', game: applyCompass(match.game, seatId, action as CompassAction) }; break;
       }
       const afterSeat = nextSeat(next);
       setMatch(next);
@@ -402,6 +407,7 @@ export default function CouchMode({ initialLocale }: { initialLocale?: RulesLoca
           {match.id === 'chalice' && <ChaliceBoard game={projectChalice(match.game, over ? null : activeSeat)} selfId={over ? null : activeSeat} send={a => activeSeat && applyMove(activeSeat, a)} rematch={() => startMatch('chalice')} error={error} isHost={true} locale={uiLocale} />}
           {match.id === 'scriptorium' && <ScriptoriumBoard game={projectScriptorium(match.game, over ? null : activeSeat)} selfId={over ? null : activeSeat} send={a => activeSeat && applyMove(activeSeat, a)} rematch={() => startMatch('scriptorium')} error={error} isHost={true} locale={uiLocale} />}
           {match.id === 'courtyard' && <CourtyardBoard game={projectCourtyard(match.game, over ? null : activeSeat)} selfId={over ? null : activeSeat} send={a => activeSeat && applyMove(activeSeat, a)} rematch={() => startMatch('courtyard')} error={error} isHost={true} locale={uiLocale} />}
+          {match.id === 'compass' && <CompassBoard game={projectCompass(match.game, over ? null : activeSeat)} selfId={over ? null : activeSeat} send={a => activeSeat && applyMove(activeSeat, a)} rematch={() => startMatch('compass')} error={error} isHost={true} locale={uiLocale} />}
           {match.id === 'wildways' && (
             <Wildways
               room={{ partyId: undefined, matchId: 'couch', code: 'COUCH', gameId: 'wildways', inviteUrl: '', host: 'seat-1', hostName: fakeSeats[0]?.name ?? '', hostOnly: false, isHost: true, self: over ? null : activeSeat, spectator: over, seats: fakeSeats, game: projectWildways(match.game), deadlineAt: null }}
