@@ -1,7 +1,7 @@
 import type { TrackId } from '@opentaverns/watchtower/client';
-import type { RulesLocale } from './Rules';
+import type { SupportedLocale } from './i18n/registry';
 
-export const watchtowerText: Record<RulesLocale, {
+export const watchtowerText: Record<SupportedLocale, {
   title: string;
   watch: string;
   threat: string;
@@ -80,5 +80,45 @@ export const watchtowerText: Record<RulesLocale, {
     players: 'Đội phòng thủ',
     cards: 'lá',
     anyTrack: 'Khu vực bất kỳ',
+  },
+  fr: {
+    title: 'Watchtower',
+    watch: 'Veille',
+    threat: 'Menace en cours',
+    damage: 'dég.',
+    tracksLabel: 'Intégrité du bastion',
+    tracks: { gate: 'Porte', wall: 'Mur', beacon: 'Fanal', stores: 'Réserves' },
+    handLabel: 'Votre main secrète',
+    rest: 'Reposer & piocher 2',
+    playOn: track => `Renforcer ${track}`,
+    kinds: { fortify: 'Fortifier', rally: 'Rallier', scout: 'Éclaireur', mend: 'Réparer' },
+    waiting: 'En attente du défenseur actif…',
+    spectator: 'Observation du bastion.',
+    win: 'Victoire — l’aube se lève et la tour tient !',
+    loss: 'Défaite — deux sections se sont effondrées.',
+    playAgain: 'Rejouer',
+    players: 'Défenseurs',
+    cards: 'cartes',
+    anyTrack: 'N’importe quelle section',
+  },
+  es: {
+    title: 'Watchtower',
+    watch: 'Guardia',
+    threat: 'Amenaza actual',
+    damage: 'daño',
+    tracksLabel: 'Integridad del bastión',
+    tracks: { gate: 'Puerta', wall: 'Muro', beacon: 'Faro', stores: 'Víveres' },
+    handLabel: 'Tu mano de guardia',
+    rest: 'Descansar y robar 2',
+    playOn: track => `Reforzar ${track}`,
+    kinds: { fortify: 'Fortificar', rally: 'Reagrupar', scout: 'Explorar', mend: 'Reparar' },
+    waiting: 'Esperando al defensor activo…',
+    spectator: 'Observando el bastión.',
+    win: '¡Victoria — amanece y la torre resiste!',
+    loss: 'Derrota — dos secciones han caído.',
+    playAgain: 'Jugar de nuevo',
+    players: 'Defensores',
+    cards: 'cartas',
+    anyTrack: 'Cualquier sección',
   },
 };

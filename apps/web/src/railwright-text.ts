@@ -1,7 +1,7 @@
 import type { CityId, RailColor } from '@opentaverns/railwright/client';
-import type { RulesLocale } from './Rules';
+import type { SupportedLocale } from './i18n/registry';
 
-export const railwrightText: Record<RulesLocale, {
+export const railwrightText: Record<SupportedLocale, {
   title: string; round: string; turn: string; deck: string; drawBtn: string;
   colors: Record<RailColor, string>;
   cities: Record<CityId, string>;
@@ -36,5 +36,23 @@ export const railwrightText: Record<RulesLocale, {
     claim: 'Xây', claimedBy: 'Của', connected: 'Đã nối', pending: 'Chưa nối',
     waiting: 'Chờ kỹ sư đối thủ…', spectator: 'Đang xem mạng đường sắt.', standings: 'Các kỹ sư', pts: 'điểm',
     winner: 'Chiến thắng', shared: 'Đồng chiến thắng', playAgain: 'Chơi lại',
+  },
+  fr: {
+    title: 'Railwright', round: 'Manche', turn: 'Tour', deck: 'Pioche', drawBtn: 'Piocher 2 wagons',
+    colors: { red: 'Rouge', blue: 'Bleu', gold: 'Or', green: 'Vert' },
+    cities: { alder: 'Alder', bram: 'Bram', cove: 'Anse', dune: 'Dune', elm: 'Orme', firth: 'Fjord', glen: 'Val', haven: 'Port', iron: 'Fer', jade: 'Jade' },
+    routesLabel: 'Lignes ferroviaires', contractsLabel: 'Vos contrats secrets', handLabel: 'Vos cartes wagon',
+    claim: 'Poser', claimedBy: 'À', connected: 'Relié', pending: 'Ouvert',
+    waiting: 'En attente de l’ingénieur…', spectator: 'Observation du réseau.', standings: 'Ingénieurs', pts: 'pts',
+    winner: 'Vainqueur', shared: 'Victoire partagée', playAgain: 'Rejouer',
+  },
+  es: {
+    title: 'Railwright', round: 'Ronda', turn: 'Turno', deck: 'Mazo', drawBtn: 'Robar 2 vagones',
+    colors: { red: 'Rojo', blue: 'Azul', gold: 'Oro', green: 'Verde' },
+    cities: { alder: 'Alder', bram: 'Bram', cove: 'Cala', dune: 'Duna', elm: 'Olmo', firth: 'Fiordo', glen: 'Valle', haven: 'Puerto', iron: 'Hierro', jade: 'Jade' },
+    routesLabel: 'Rutas ferroviarias', contractsLabel: 'Tus contratos secretos', handLabel: 'Tus cartas vagón',
+    claim: 'Tomar', claimedBy: 'De', connected: 'Conectado', pending: 'Abierto',
+    waiting: 'Esperando al ingeniero…', spectator: 'Observando la red.', standings: 'Ingenieros', pts: 'pts',
+    winner: 'Ganador', shared: 'Victoria compartida', playAgain: 'Jugar de nuevo',
   },
 };

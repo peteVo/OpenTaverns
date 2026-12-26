@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { applyAction, createGame, nextBotAction, project, type Action, type Game } from '@opentaverns/deepvault';
 import { DeepvaultBoard } from '../Deepvault';
-import type { Locale } from '../deepvault-text';
+import type { RulesLocale as Locale } from '../Rules';
 import { PracticeDifficultyBar, type BotDifficulty } from './PracticeDifficultyBar';
 
 const LEARNER = 'you';

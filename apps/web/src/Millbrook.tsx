@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { canAfford, slotIds, type Action, type Resources, type SlotId, type View } from '@opentaverns/millbrook/client';
 import { ClubPreferenceControls, useClubPreferences } from './ClubPreferences';
-import { RulesButton, type RulesLocale } from './Rules';
+import { RulesButton } from './Rules';
+import type { SupportedLocale } from './i18n/registry';
 import { playCue } from './sound';
 import { millbrookText } from './millbrook-text';
 import './millbrook.css';
@@ -19,7 +20,7 @@ function previewResources(base: Resources, slot: SlotId): Resources {
 }
 
 export function MillbrookBoard({ game, selfId, send, rematch, error, isHost, locale }: {
-  game: View; selfId: string | null; send: (action: Action) => void; rematch?: () => void; error?: string; isHost?: boolean; locale: RulesLocale;
+  game: View; selfId: string | null; send: (action: Action) => void; rematch?: () => void; error?: string; isHost?: boolean; locale: SupportedLocale;
 }) {
   const t = millbrookText[locale];
   const own = game.self?.id === selfId ? game.self : null;
@@ -106,12 +107,12 @@ export default function Millbrook({ room, send, rematch, error }: {
   send: (action: Action) => void; rematch: () => void; error: string;
 }) {
   const preferences = useClubPreferences();
-  const t = millbrookText[preferences.locale];
-  return <main className="mb" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.locale}>
+  const t = millbrookText[preferences.uiLocale];
+  return <main className="mb" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.uiLocale}>
     <header className="mb-head">
       <div><a href="/">OpenTaverns</a><h1><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" style={{verticalAlign:'-3px',marginRight:6}}><circle cx="12" cy="12" r="6"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg>{t.title}</h1></div>
       <nav><RulesButton gameId="millbrook" locale={preferences.uiLocale} className="mb-btn"/><ClubPreferenceControls preferences={preferences} /></nav>
     </header>
-    {room.game ? <MillbrookBoard game={room.game} selfId={room.self} send={send} rematch={rematch} error={error} isHost={room.isHost} locale={preferences.locale} /> : <p role="status">{t.waiting}</p>}
+    {room.game ? <MillbrookBoard game={room.game} selfId={room.self} send={send} rematch={rematch} error={error} isHost={room.isHost} locale={preferences.uiLocale} /> : <p role="status">{t.waiting}</p>}
   </main>;
 }

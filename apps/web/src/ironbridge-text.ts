@@ -1,7 +1,7 @@
 import type { CardKind, Faction } from '@opentaverns/ironbridge/client';
-import type { RulesLocale } from './Rules';
+import type { SupportedLocale } from './i18n/registry';
 
-export const ironbridgeText: Record<RulesLocale, {
+export const ironbridgeText: Record<SupportedLocale, {
   title: string; clash: string; turn: string; bridgeLabel: string; span: string;
   factions: Record<Faction, string>;
   cards: Record<CardKind, { name: string; desc: string }>;
@@ -61,5 +61,41 @@ export const ironbridgeText: Record<RulesLocale, {
     },
     handLabel: 'Bài bí mật phe bạn', playBtn: 'Đánh', waiting: 'Chờ đối thủ…', spectator: 'Đang xem trận đấu.',
     standings: 'Hai phe', controlled: 'nhịp', winner: 'Chiến thắng', shared: 'Hòa', playAgain: 'Đấu lại',
+  },
+  fr: {
+    title: 'Ironbridge', clash: 'Assaut', turn: 'Tour', bridgeLabel: 'Cinq travées du pont', span: 'Travée',
+    factions: { vanguard: 'Avant-garde', sappers: 'Sapeurs' },
+    cards: {
+      shieldwall: { name: 'Mur d’écus', desc: '+1 (+2 si mené)' },
+      charge: { name: 'Charge', desc: '+2 sur la travée' },
+      banner: { name: 'Bannière', desc: '+1 ici & à gauche' },
+      siege: { name: 'Siège', desc: '+2 ici, −1 à droite' },
+      rally: { name: 'Ralliement', desc: '+1 sur travées 1, 3 & 5' },
+      mine: { name: 'Mine', desc: '−2 sur la travée' },
+      flank: { name: 'Flanc', desc: '−1 sur les deux voisins' },
+      smoke: { name: 'Fumigène', desc: 'Remise à 0, puis −1' },
+      breach: { name: 'Brèche', desc: '−1 (−2 si mené)' },
+      sabotage: { name: 'Sabotage', desc: '−1 ici & +2 mod 5' },
+    },
+    handLabel: 'Votre main secrète', playBtn: 'Déployer', waiting: 'En attente de l’adversaire…', spectator: 'Observation du duel.',
+    standings: 'Factions', controlled: 'travées', winner: 'Vainqueur', shared: 'Égalité', playAgain: 'Revanche',
+  },
+  es: {
+    title: 'Ironbridge', clash: 'Choque', turn: 'Turno', bridgeLabel: 'Cinco tramos del puente', span: 'Tramo',
+    factions: { vanguard: 'Vanguardia', sappers: 'Zapadores' },
+    cards: {
+      shieldwall: { name: 'Muro escudos', desc: '+1 (+2 si pierdes)' },
+      charge: { name: 'Carga', desc: '+2 en el tramo' },
+      banner: { name: 'Estandarte', desc: '+1 aquí e izquierda' },
+      siege: { name: 'Asedio', desc: '+2 aquí, −1 derecha' },
+      rally: { name: 'Reagrupar', desc: '+1 en tramos 1, 3 y 5' },
+      mine: { name: 'Mina', desc: '−2 en el tramo' },
+      flank: { name: 'Flanco', desc: '−1 a ambos vecinos' },
+      smoke: { name: 'Humo', desc: 'Reinicia a 0, luego −1' },
+      breach: { name: 'Brecha', desc: '−1 (−2 si pierdes)' },
+      sabotage: { name: 'Sabotaje', desc: '−1 aquí y +2 mod 5' },
+    },
+    handLabel: 'Tu mano privada', playBtn: 'Desplegar', waiting: 'Esperando rival…', spectator: 'Viendo el duelo.',
+    standings: 'Facciones', controlled: 'tramos', winner: 'Ganador', shared: 'Empate', playAgain: 'Revancha',
   },
 };

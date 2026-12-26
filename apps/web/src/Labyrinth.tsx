@@ -143,7 +143,7 @@ export function LabyrinthBoard({ game, selfId, send, rematch, error, isHost, par
 
 export default function Labyrinth({ room, send, rematch, error }: Props) {
   const preferences = useClubPreferences();
-  const { locale, afterHours } = preferences;
+  const { uiLocale: locale, afterHours } = preferences;
   return <main className="lb" data-theme={afterHours ? 'after-hours' : 'daylight'} lang={locale}>
     <header className="lb-head">
       <h1>{labyrinthText[locale].title}</h1>

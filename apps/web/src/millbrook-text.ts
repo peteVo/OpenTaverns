@@ -1,7 +1,7 @@
 import type { Season, SlotId } from '@opentaverns/millbrook/client';
-import type { RulesLocale } from './Rules';
+import type { SupportedLocale } from './i18n/registry';
 
-export const millbrookText: Record<RulesLocale, {
+export const millbrookText: Record<SupportedLocale, {
   title: string; season: string; turn: string;
   seasons: Record<Season, string>;
   slotsLabel: string;
@@ -55,5 +55,35 @@ export const millbrookText: Record<RulesLocale, {
     occupied: 'Đã kín', waiting: 'Chờ người chơi khác…', spectator: 'Đang quan sát Millbrook.', standings: 'Bảng điểm',
     wood: 'Gỗ', stone: 'Đá', grain: 'Lúa', coin: 'Xu', workers: 'thợ', pts: 'điểm',
     winner: 'Chiến thắng', shared: 'Đồng chiến thắng', playAgain: 'Chơi lại',
+  },
+  fr: {
+    title: 'Millbrook', season: 'Saison', turn: 'Tour',
+    seasons: { spring: 'Printemps', summer: 'Été', autumn: 'Automne', winter: 'Hiver' },
+    slotsLabel: 'Cases du village',
+    slots: {
+      forest: { name: 'Forêt', yield: '+2 bois' }, quarry: { name: 'Carrière', yield: '+2 pierre' },
+      granary: { name: 'Grenier', yield: '+2 blé' }, market: { name: 'Marché', yield: '+2 or, +1 blé' },
+      guildhall: { name: 'Guilde', yield: '+1 b/p/o' }, chapel: { name: 'Chapelle', yield: '+2 pts & 1er' },
+      sawmill: { name: 'Scierie', yield: '+1 bois, +1 or' }, farm: { name: 'Ferme', yield: '+1 blé, +1 or' },
+    },
+    contractsLabel: 'Contrats de bâtiment (optionnel)', optionalBuild: 'Construire', noBuild: 'Passer', placeBtn: 'Placer ouvrier',
+    occupied: 'Occupé', waiting: 'En attente du rival…', spectator: 'Observation de Millbrook.', standings: 'Villageois',
+    wood: 'B', stone: 'P', grain: 'Bl', coin: 'Or', workers: 'ouvr.', pts: 'pts',
+    winner: 'Vainqueur', shared: 'Victoire partagée', playAgain: 'Rejouer',
+  },
+  es: {
+    title: 'Millbrook', season: 'Estación', turn: 'Turno',
+    seasons: { spring: 'Primavera', summer: 'Verano', autumn: 'Otoño', winter: 'Invierno' },
+    slotsLabel: 'Casillas del pueblo',
+    slots: {
+      forest: { name: 'Bosque', yield: '+2 madera' }, quarry: { name: 'Cantera', yield: '+2 piedra' },
+      granary: { name: 'Granero', yield: '+2 grano' }, market: { name: 'Mercado', yield: '+2 oro, +1 grano' },
+      guildhall: { name: 'Gremio', yield: '+1 m/p/o' }, chapel: { name: 'Capilla', yield: '+2 pts y 1º' },
+      sawmill: { name: 'Aserradero', yield: '+1 m., +1 oro' }, farm: { name: 'Granja', yield: '+1 grano, +1 oro' },
+    },
+    contractsLabel: 'Contratos de obra (opcional)', optionalBuild: 'Construir', noBuild: 'No construir', placeBtn: 'Colocar trabajador',
+    occupied: 'Ocupado', waiting: 'Esperando rival…', spectator: 'Observando Millbrook.', standings: 'Aldeanos',
+    wood: 'M', stone: 'P', grain: 'G', coin: 'O', workers: 'trab.', pts: 'pts',
+    winner: 'Ganador', shared: 'Victoria compartida', playAgain: 'Jugar de nuevo',
   },
 };

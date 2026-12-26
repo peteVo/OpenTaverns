@@ -1,12 +1,13 @@
 import type { Action, View } from '@opentaverns/lanterns/client';
 import { ClubPreferenceControls, useClubPreferences } from './ClubPreferences';
-import { RulesButton, type RulesLocale } from './Rules';
+import { RulesButton } from './Rules';
+import type { SupportedLocale } from './i18n/registry';
 import { playCue } from './sound';
 import { lanternsText } from './lanterns-text';
 import './lanterns.css';
 
 export function LanternsBoard({ game, selfId, send, rematch, error, isHost, locale }: {
-  game: View; selfId: string | null; send: (action: Action) => void; rematch?: () => void; error?: string; isHost?: boolean; locale: RulesLocale;
+  game: View; selfId: string | null; send: (action: Action) => void; rematch?: () => void; error?: string; isHost?: boolean; locale: SupportedLocale;
 }) {
   const t = lanternsText[locale];
   const own = game.self?.id === selfId ? game.self : null;
@@ -116,8 +117,8 @@ export default function Lanterns({ room, send, rematch, error }: {
   send: (action: Action) => void; rematch: () => void; error: string;
 }) {
   const preferences = useClubPreferences();
-  const t = lanternsText[preferences.locale];
-  return <main className="lt" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.locale}>
+  const t = lanternsText[preferences.uiLocale];
+  return <main className="lt" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.uiLocale}>
     <header className="lt-head">
       <div>
         <a href="/">OpenTaverns</a>
@@ -134,7 +135,7 @@ export default function Lanterns({ room, send, rematch, error }: {
       </nav>
     </header>
     {room.game ? (
-      <LanternsBoard game={room.game} selfId={room.self} send={send} rematch={rematch} error={error} isHost={room.isHost} locale={preferences.locale} />
+      <LanternsBoard game={room.game} selfId={room.self} send={send} rematch={rematch} error={error} isHost={room.isHost} locale={preferences.uiLocale} />
     ) : <p role="status">{t.waiting}</p>}
   </main>;
 }

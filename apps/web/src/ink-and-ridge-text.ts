@@ -1,7 +1,7 @@
 import type { Charter, Terrain } from '@opentaverns/ink-and-ridge/client';
-import type { RulesLocale } from './Rules';
+import type { SupportedLocale } from './i18n/registry';
 
-export const inkRidgeText: Record<RulesLocale, {
+export const inkRidgeText: Record<SupportedLocale, {
   title: string;
   round: string;
   draw: string;
@@ -87,5 +87,51 @@ export const inkRidgeText: Record<RulesLocale, {
     winner: 'Chiến thắng',
     shared: 'Đồng chiến thắng',
     standings: 'Bảng điểm',
+  },
+  fr: {
+    title: 'Ink & Ridge',
+    round: 'Manche',
+    draw: 'Tracer',
+    locked: 'Verrouillé — attente des autres',
+    waiting: 'Choix…',
+    spectator: 'Observation du relevé.',
+    terrains: { forest: 'Forêt', river: 'Rivière', ridge: 'Crête', village: 'Village' },
+    charters: {
+      'corner-forest': 'Forêt d’angle (+4)',
+      'center-village': 'Village central (+4)',
+      'ridge-line': 'Ligne de 2+ crêtes (+4)',
+      'river-span': 'Traversée rivière (+4)',
+    },
+    chartersLabel: 'Chartes publiques',
+    yourSheet: 'Votre grille 4×4',
+    emptyCell: 'Vide',
+    score: 'pts',
+    playAgain: 'Rejouer',
+    winner: 'Vainqueur',
+    shared: 'Victoire partagée',
+    standings: 'Classement',
+  },
+  es: {
+    title: 'Ink & Ridge',
+    round: 'Ronda',
+    draw: 'Dibujar',
+    locked: 'Bloqueado — esperando al resto',
+    waiting: 'Eligiendo…',
+    spectator: 'Observando el mapa.',
+    terrains: { forest: 'Bosque', river: 'Río', ridge: 'Cresta', village: 'Aldea' },
+    charters: {
+      'corner-forest': 'Bosque en esquina (+4)',
+      'center-village': 'Aldea central (+4)',
+      'ridge-line': 'Línea 2+ crestas (+4)',
+      'river-span': 'Cruce de río (+4)',
+    },
+    chartersLabel: 'Cartas públicas',
+    yourSheet: 'Tu hoja 4×4',
+    emptyCell: 'Vacío',
+    score: 'pts',
+    playAgain: 'Jugar de nuevo',
+    winner: 'Ganador',
+    shared: 'Victoria compartida',
+    standings: 'Clasificación',
   },
 };

@@ -24,7 +24,7 @@ const TidecallScorecard=tidecallScorecardBuild?lazy(()=>import('./TidecallScorec
 const BlackoutRecap=blackoutRecapBuild?lazy(()=>import('./BlackoutRecap')):null;
 const PartyReviewPanels=(hearthlandsReviewBuild||saigonGridReviewBuild||werewolfReviewBuild)?lazy(()=>import('./PartyReviewPanels')):null;
 
-type PartySeries = { targetRounds: 3 | 5; completedRounds: number; finished: boolean; rotateHost: boolean; standings: { name: string; points: number; wins: number; rounds: number }[] };
+type PartySeries = { targetRounds: 3 | 5; completedRounds: number; finished: boolean; rotateHost: boolean; playlist?: (keyof typeof gameCatalog)[]; nextPlaylistGame?: keyof typeof gameCatalog | null; standings: { name: string; points: number; wins: number; rounds: number }[] };
 type PartyTournament = { podSize: 2 | 3 | 4; round: number; pods: { tableIndex: number; playerIds: string[] }[] };
 type PartyView = ReturnType<typeof projectParty> & {
   roomCode?: string | null;
@@ -80,6 +80,8 @@ export default function GameNight() {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [seriesRounds, setSeriesRounds] = useState<3 | 5>(3);
   const [seriesRotate, setSeriesRotate] = useState(true);
+  const [playlistPick, setPlaylistPick] = useState<keyof typeof gameCatalog>('collector');
+  const [playlistDraft, setPlaylistDraft] = useState<(keyof typeof gameCatalog)[]>([]);
   const [podSize, setPodSize] = useState<2 | 3 | 4>(4);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | ''>('');
@@ -223,7 +225,7 @@ export default function GameNight() {
     });
   }
 
-  async function configureSeries(body: { targetRounds: 3 | 5; rotateHost: boolean } | { clear: true }) {
+  async function configureSeries(body: { targetRounds: 3 | 5; rotateHost: boolean; playlist?: (keyof typeof gameCatalog)[] } | { clear: true }) {
     if (!party) return;
     await act(async () => {
       show(await request<PartyView>(`${endpoint}/${party.id}/series`, body));
@@ -353,14 +355,47 @@ export default function GameNight() {
             })()}
             <div className="night-party-actions">
               <button type="button" className="night-party-button" onClick={() => exportSeries(party.series!)}>{text.seriesExport}</button>
+              {!launched && party.series.nextPlaylistGame && party.tally.some(t => t.gameId === party.series!.nextPlaylistGame) && (
+                <button type="button" className="night-party-button" disabled={busy}
+                  onClick={() => void command({ type: 'vote', epoch: party.epoch, version: party.self.voteVersion, gameId: party.series!.nextPlaylistGame! })}>
+                  {text.playlistVoteNext(gameCatalog[party.series.nextPlaylistGame].name)}
+                </button>
+              )}
               {host && !launched && <button type="button" className="night-party-button" disabled={busy} onClick={() => void configureSeries({ clear: true })}>{text.seriesClear}</button>}
             </div>
+            {party.series.playlist && party.series.playlist.length > 0 && (
+              <p className="night-party-playlist">
+                {party.series.playlist.map((gid, i) => (
+                  <span key={`${gid}-${i}`} data-current={i === party.series!.completedRounds || undefined}>
+                    {i < party.series!.completedRounds ? '✓ ' : i === party.series!.completedRounds ? '▸ ' : ''}{gameCatalog[gid].name}{i < party.series!.playlist!.length - 1 ? ' → ' : ''}
+                  </span>
+                ))}
+              </p>
+            )}
           </> : <div className="night-party-actions">
             <label>{text.seriesRounds} <select aria-label={text.seriesRounds} value={seriesRounds} onChange={e => setSeriesRounds(Number(e.target.value) as 3 | 5)}>
               <option value={3}>3</option><option value={5}>5</option>
             </select></label>
             <label className="night-party-check"><input type="checkbox" checked={seriesRotate} onChange={e => setSeriesRotate(e.target.checked)}/> {text.seriesRotateHost}</label>
-            <button type="button" className="night-party-button" disabled={busy} onClick={() => void configureSeries({ targetRounds: seriesRounds, rotateHost: seriesRotate })}>{text.seriesStart}</button>
+            {party.tally.length > 0 && (() => {
+              const eligible = party.tally.map(t => t.gameId);
+              const selected = eligible.includes(playlistPick) ? playlistPick : eligible[0]!;
+              return (
+                <>
+                  <label>{text.playlistLabel} <select aria-label={text.playlistLabel} value={selected} onChange={e => setPlaylistPick(e.currentTarget.value as keyof typeof gameCatalog)}>
+                    {eligible.map(gid => <option key={gid} value={gid}>{gameCatalog[gid].name}</option>)}
+                  </select></label>
+                  <button type="button" className="night-party-button" disabled={playlistDraft.length >= 5} onClick={() => {
+                    setPlaylistDraft(cur => [...cur, selected].slice(0, 5));
+                  }}>{text.playlistAdd} ({playlistDraft.length}/5)</button>
+                </>
+              );
+            })()}
+            <button type="button" className="night-party-button" disabled={busy} onClick={() => {
+              const payload = playlistDraft.length >= 2 ? { targetRounds: seriesRounds, rotateHost: seriesRotate, playlist: playlistDraft } : { targetRounds: seriesRounds, rotateHost: seriesRotate };
+              setPlaylistDraft([]);
+              void configureSeries(payload);
+            }}>{text.seriesStart}</button>
           </div>}
         </section>}
         {(party.tournament || (host && !launched && playerCount >= 4)) && <section className="night-party-series" aria-labelledby="party-tournament-title">

@@ -40,6 +40,12 @@ describe('Game Night series and rotating host', () => {
 
       const cleared = store.setSeries(party.id, bob.id, null);
       expect(cleared.series).toBeUndefined();
+
+      // Multi-game playlist tracks nextPlaylistGame across rounds cleanly.
+      const queued = store.setSeries(party.id, bob.id, { targetRounds: 3, rotateHost: false, playlist: ['collector', 'mosaic', 'lanterns'] });
+      const qSummary = summarizePartySeries(queued.party, queued.history ?? [], queued.series!);
+      expect(qSummary.playlist).toEqual(['collector', 'mosaic', 'lanterns']);
+      expect(qSummary.nextPlaylistGame).toBe('collector');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

@@ -1,5 +1,5 @@
 import type { Suit } from '@opentaverns/lanterns/client';
-import type { RulesLocale } from './Rules';
+import type { SupportedLocale } from './i18n/registry';
 
 type Text = {
   title: string;
@@ -27,7 +27,7 @@ type Text = {
   suits: Record<Suit, { name: string; glyph: string }>;
 };
 
-export const lanternsText: Record<RulesLocale, Text> = {
+export const lanternsText: Record<SupportedLocale, Text> = {
   en: {
     title: 'Lanterns',
     trick: 'Trick',
@@ -116,6 +116,66 @@ export const lanternsText: Record<RulesLocale, Text> = {
       jade: { name: 'Ngọc bích', glyph: '♣' },
       cobalt: { name: 'Xanh lam', glyph: '●' },
       crimson: { name: 'Đỏ thẫm', glyph: '★' },
+    },
+  },
+  fr: {
+    title: 'Lanterns',
+    trick: 'Pli',
+    trump: 'Atout',
+    lead: 'Couleur demandée',
+    none: 'Libre',
+    turn: 'Actif',
+    waiting: 'En attente du gardien actif…',
+    spectator: 'Vue spectateur — mains cachées.',
+    missionsLabel: 'Missions d’équipage',
+    trickLabel: 'Pli en cours',
+    handLabel: 'Votre main privée',
+    standings: 'Gardiens',
+    tricksWon: 'plis',
+    cards: 'cartes',
+    win: 'Les 3 lanternes brillent — Victoire d’équipage !',
+    loss: 'Une mission a échoué — Défaite.',
+    playAgain: 'Rejouer',
+    missionDone: 'Allumée',
+    missionFail: 'Perdue',
+    missionOpen: 'Ouverte',
+    mustFollow: 'Suivez la couleur demandée si possible.',
+    playCard: 'Jouer',
+    suits: {
+      amber: { name: 'Ambre', glyph: '◆' },
+      jade: { name: 'Jade', glyph: '♣' },
+      cobalt: { name: 'Cobalt', glyph: '●' },
+      crimson: { name: 'Carmin', glyph: '★' },
+    },
+  },
+  es: {
+    title: 'Lanterns',
+    trick: 'Baza',
+    trump: 'Triunfo',
+    lead: 'Palo inicial',
+    none: 'Libre',
+    turn: 'Activo',
+    waiting: 'Esperando al guardián activo…',
+    spectator: 'Vista espectador — manos ocultas.',
+    missionsLabel: 'Misiones del equipo',
+    trickLabel: 'Baza actual',
+    handLabel: 'Tu mano privada',
+    standings: 'Guardianes',
+    tricksWon: 'bazas',
+    cards: 'cartas',
+    win: '¡Las 3 linternas brillan — Victoria del equipo!',
+    loss: 'Una misión falló — Derrota.',
+    playAgain: 'Jugar de nuevo',
+    missionDone: 'Encendida',
+    missionFail: 'Perdida',
+    missionOpen: 'Abierta',
+    mustFollow: 'Sigue el palo inicial si lo tienes.',
+    playCard: 'Jugar',
+    suits: {
+      amber: { name: 'Ámbar', glyph: '◆' },
+      jade: { name: 'Jade', glyph: '♣' },
+      cobalt: { name: 'Cobalto', glyph: '●' },
+      crimson: { name: 'Carmesí', glyph: '★' },
     },
   },
 };

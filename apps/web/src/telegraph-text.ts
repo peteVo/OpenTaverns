@@ -1,7 +1,7 @@
 import type { PatternShape, SignalType } from '@opentaverns/telegraph/client';
-import type { RulesLocale } from './Rules';
+import type { SupportedLocale } from './i18n/registry';
 
-export const telegraphText: Record<RulesLocale, {
+export const telegraphText: Record<SupportedLocale, {
   title: string;
   round: string;
   turn: string;
@@ -84,5 +84,47 @@ export const telegraphText: Record<RulesLocale, {
     winner: 'Chiến thắng',
     shared: 'Đồng chiến thắng',
     playAgain: 'Chơi lại',
+  },
+  fr: {
+    title: 'Telegraph',
+    round: 'Manche',
+    turn: 'Tour',
+    target: 'Cible',
+    boardLabel: 'Grille relais 4×4',
+    signals: { dot: 'Point', dash: 'Trait', pulse: 'Pulsation', relay: 'Relais' },
+    shapes: { 'line-3': '3 en ligne', 'square-2x2': 'Carré 2×2', 'l-shape': 'Forme L (3 en 2×2)', 'diag-3': '3 en diagonale' },
+    handLabel: 'Vos motifs secrets',
+    rotateLabel: 'Pivoter 2×2 (horaire)',
+    swapHint: 'Touchez deux tuiles adjacentes pour échanger, ou pivotez un bloc 2×2.',
+    swapReset: 'Effacer',
+    waiting: 'En attente de l’opérateur…',
+    spectator: 'Observation du poste.',
+    standings: 'Opérateurs',
+    score: 'pts',
+    patterns: 'motifs',
+    winner: 'Vainqueur',
+    shared: 'Victoire partagée',
+    playAgain: 'Rejouer',
+  },
+  es: {
+    title: 'Telegraph',
+    round: 'Ronda',
+    turn: 'Turno',
+    target: 'Objetivo',
+    boardLabel: 'Tablero relé 4×4',
+    signals: { dot: 'Punto', dash: 'Raya', pulse: 'Pulso', relay: 'Relé' },
+    shapes: { 'line-3': '3 en línea', 'square-2x2': 'Cuadrado 2×2', 'l-shape': 'Forma L (3 en 2×2)', 'diag-3': '3 diagonal' },
+    handLabel: 'Tus patrones secretos',
+    rotateLabel: 'Rotar 2×2 horario',
+    swapHint: 'Toca dos fichas adyacentes para intercambiarlas o rota un bloque 2×2.',
+    swapReset: 'Limpiar',
+    waiting: 'Esperando al operador…',
+    spectator: 'Observando el telégrafo.',
+    standings: 'Operadores',
+    score: 'pts',
+    patterns: 'patrones',
+    winner: 'Ganador',
+    shared: 'Victoria compartida',
+    playAgain: 'Jugar de nuevo',
   },
 };

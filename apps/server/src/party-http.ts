@@ -26,7 +26,7 @@ const commandInput=z.discriminatedUnion('type',[
   z.object({type:z.literal('dissolve'),epoch}).strict(),
 ]);
 const partyPath=/^\/api\/parties\/([a-f0-9]{48})(?:\/(invite|join|command|launch|cancel|series|tournament))?$/;
-const seriesInput=z.union([z.object({targetRounds:z.union([z.literal(3),z.literal(5)]),rotateHost:z.boolean()}).strict(),z.object({clear:z.literal(true)}).strict()]);
+const seriesInput=z.union([z.object({targetRounds:z.union([z.literal(3),z.literal(5)]),rotateHost:z.boolean(),playlist:z.array(z.enum(releasedGameIds)).min(2).max(5).optional()}).strict(),z.object({clear:z.literal(true)}).strict()]);
 const tournamentInput=z.union([z.object({podSize:z.union([z.literal(2),z.literal(3),z.literal(4)]),round:z.number().int().min(1).max(20).optional()}).strict(),z.object({clear:z.literal(true)}).strict()]);
 const launchInput=z.object({epoch,revision:epoch,requestId:z.string().regex(/^[A-Za-z0-9_-]{1,64}$/)}).strict();
 const cancelInput=z.object({epoch}).strict();

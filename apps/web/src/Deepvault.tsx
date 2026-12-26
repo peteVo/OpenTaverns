@@ -84,7 +84,7 @@ export function DeepvaultBoard({ game, selfId, send, rematch, error, isHost, par
 
 export default function Deepvault({ room, send, rematch, error }: Props) {
   const preferences = useClubPreferences();
-  const { locale, afterHours } = preferences;
+  const { uiLocale: locale, afterHours } = preferences;
   return <main className="dv" data-theme={afterHours ? 'after-hours' : 'daylight'} lang={locale}>
     <header className="dv-head">
       <h1>{deepvaultText[locale].title}</h1>

@@ -40,7 +40,7 @@ const invitationShape=z.discriminatedUnion('active',[
 ]);
 const resultEntry=z.object({...reservationFields,gameId,matchId:id,completedAt:versioned,
   rosterDigest:z.string().regex(/^[a-f0-9]{64}$/),result:partyResultSchema}).strict();
-const seriesShape=z.object({targetRounds:z.union([z.literal(3),z.literal(5)]),rotateHost:z.boolean(),startIndex:versioned}).strict();
+const seriesShape=z.object({targetRounds:z.union([z.literal(3),z.literal(5)]),rotateHost:z.boolean(),startIndex:versioned,playlist:z.array(gameId).min(2).max(5).optional()}).strict();
 const tournamentShape=z.object({podSize:z.union([z.literal(2),z.literal(3),z.literal(4)]),round:versioned,
   pods:z.array(z.object({tableIndex:versioned,playerIds:z.array(id).min(2).max(4)}).strict()).max(8)}).strict();
 const snapshotShape=z.object({version:z.literal(1),party:partyShape,reservation:receiptShape.nullable(),invitation:invitationShape.optional(),
@@ -49,7 +49,7 @@ export type PartySnapshot=z.infer<typeof snapshotShape>;
 export type PartyHistoryEntry=z.infer<typeof resultEntry>;
 export type PartySeriesConfig=z.infer<typeof seriesShape>;
 export type PartyTournament=TournamentPlan;
-export type PartySeriesSummary={targetRounds:3|5;completedRounds:number;finished:boolean;rotateHost:boolean;standings:{name:string;points:number;wins:number;rounds:number}[]};
+export type PartySeriesSummary={targetRounds:3|5;completedRounds:number;finished:boolean;rotateHost:boolean;playlist?:readonly string[];nextPlaylistGame?:string|null;standings:{name:string;points:number;wins:number;rounds:number}[]};
 
 export function summarizePartySeries(party:Party,history:readonly PartyHistoryEntry[],series:PartySeriesConfig):PartySeriesSummary {
   const slice=history.slice(Math.min(series.startIndex,history.length),Math.min(series.startIndex,history.length)+series.targetRounds);
@@ -69,7 +69,8 @@ export function summarizePartySeries(party:Party,history:readonly PartyHistoryEn
     for(const row of table.values())row.points+=1;
   }
   const standings=[...table.values()].sort((a,b)=>b.points-a.points||b.wins-a.wins||a.name.localeCompare(b.name));
-  return {targetRounds:series.targetRounds,completedRounds:slice.length,finished:slice.length>=series.targetRounds,rotateHost:series.rotateHost,standings};
+  const nextPlaylistGame=series.playlist&&slice.length<series.playlist.length?series.playlist[slice.length]!:null;
+  return {targetRounds:series.targetRounds,completedRounds:slice.length,finished:slice.length>=series.targetRounds,rotateHost:series.rotateHost,...(series.playlist?{playlist:series.playlist,nextPlaylistGame}:{}),standings};
 }
 const links=({reservation,history=[]}:PartySnapshot)=>reservation?[...history,reservation]:history;
 
@@ -227,14 +228,14 @@ export class PartyStore {
     need(reservation.status==='pending','Party launch already settled.');
     return this.write(partyId,updated);
   }
-  setSeries(partyId:string,actorId:string,config:{targetRounds:3|5;rotateHost:boolean}|null):PartySnapshot {
+  setSeries(partyId:string,actorId:string,config:{targetRounds:3|5;rotateHost:boolean;playlist?:(typeof releasedGameIds)[number][]}|null):PartySnapshot {
     const old=this.read(partyId);
     need(old&&old.party.phase==='open'&&old.party.hostId===actorId,'Only the current host can configure a series.');
     if(config===null){
       const next={...old};delete next.series;
       return this.write(partyId,next);
     }
-    return this.write(partyId,{...old,series:{targetRounds:config.targetRounds,rotateHost:config.rotateHost,startIndex:old.history?.length??0}});
+    return this.write(partyId,{...old,series:{targetRounds:config.targetRounds,rotateHost:config.rotateHost,startIndex:old.history?.length??0,...(config.playlist?.length?{playlist:config.playlist}:{})}});
   }
   setTournament(partyId:string,actorId:string,config:{podSize:2|3|4;round?:number}|null):PartySnapshot {
     const old=this.read(partyId);

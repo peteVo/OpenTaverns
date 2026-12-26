@@ -160,7 +160,7 @@ export function CollectorBoard({ game, selfId, send, rematch, error, isHost, par
 
 export default function Collector({ room, send, rematch, error }: Props) {
   const preferences = useClubPreferences();
-  const { locale, afterHours } = preferences;
+  const { uiLocale: locale, afterHours } = preferences;
   return <main className="cl" data-theme={afterHours ? 'after-hours' : 'daylight'} lang={locale}>
     <header className="cl-head">
       <h1>{collectorText[locale].title}</h1>

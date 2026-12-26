@@ -1,7 +1,7 @@
 import type { CommandCard, ProvinceId } from '@opentaverns/crownlands/client';
-import type { RulesLocale } from './Rules';
+import type { SupportedLocale } from './i18n/registry';
 
-export const crownlandsText: Record<RulesLocale, {
+export const crownlandsText: Record<SupportedLocale, {
   title: string;
   round: string;
   turn: string;
@@ -115,5 +115,67 @@ export const crownlandsText: Record<RulesLocale, {
     winner: 'Chiến thắng',
     shared: 'Đồng chiến thắng',
     playAgain: 'Chơi lại',
+  },
+  fr: {
+    title: 'Crownlands',
+    round: 'Manche',
+    turn: 'Tour',
+    yourTurn: 'À vous — choisissez un ordre & une province',
+    waiting: 'En attente de l’ordre rival…',
+    spectator: 'Observation du royaume.',
+    provincesLabel: 'Six provinces',
+    provinces: {
+      northmarch: 'Marche-Nord', highvale: 'Haut-Val', ironford: 'Gué-de-Fer',
+      sunreach: 'Sol-Étendu', westmere: 'Lac-Ouest', crownkeep: 'Donjon-Royal',
+    },
+    cardsLabel: 'Votre main secrète d’ordres',
+    cards: {
+      deploy: { name: 'Déployer', desc: '+2 influence' },
+      march: { name: 'Marche', desc: '+1 ici & adjacent' },
+      tax: { name: 'Impôt', desc: '+2 pts immédiats' },
+      reinforce: { name: 'Renfort', desc: '+3 si présent, sinon +1' },
+      decree: { name: 'Décret', desc: '+2 pts & bris d’égalité' },
+    },
+    playBtn: 'Donner l’ordre',
+    decreeTag: 'Décret',
+    standings: 'Seigneurs',
+    score: 'pts',
+    handLeft: 'cartes',
+    played: 'jouées',
+    lastScored: 'Dernier décompte',
+    winner: 'Vainqueur',
+    shared: 'Victoire partagée',
+    playAgain: 'Rejouer',
+  },
+  es: {
+    title: 'Crownlands',
+    round: 'Ronda',
+    turn: 'Turno',
+    yourTurn: 'Tu turno — elige orden y provincia',
+    waiting: 'Esperando orden rival…',
+    spectator: 'Observando el reino.',
+    provincesLabel: 'Seis provincias',
+    provinces: {
+      northmarch: 'Marca Norte', highvale: 'Valle Alto', ironford: 'Vado Hierro',
+      sunreach: 'Sol Alto', westmere: 'Lago Oeste', crownkeep: 'Torre Real',
+    },
+    cardsLabel: 'Tu mano secreta de órdenes',
+    cards: {
+      deploy: { name: 'Desplegar', desc: '+2 influencia' },
+      march: { name: 'Marcha', desc: '+1 aquí y adyacente' },
+      tax: { name: 'Tributo', desc: '+2 pts ahora' },
+      reinforce: { name: 'Refuerzo', desc: '+3 si hay tropas, si no +1' },
+      decree: { name: 'Decreto', desc: '+2 pts y desempate' },
+    },
+    playBtn: 'Emitir orden',
+    decreeTag: 'Decreto',
+    standings: 'Gobernantes',
+    score: 'pts',
+    handLeft: 'cartas',
+    played: 'jugadas',
+    lastScored: 'Última provincia puntuada',
+    winner: 'Ganador',
+    shared: 'Victoria compartida',
+    playAgain: 'Jugar de nuevo',
   },
 };

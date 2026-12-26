@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { goods, type Action, type GoodId, type View } from '@opentaverns/marketbell/client';
 import { ClubPreferenceControls, useClubPreferences } from './ClubPreferences';
-import { RulesButton, type RulesLocale } from './Rules';
+import { RulesButton } from './Rules';
+import type { SupportedLocale } from './i18n/registry';
 import { playCue } from './sound';
 import { marketbellText } from './marketbell-text';
 import './marketbell.css';
 
 export function MarketbellBoard({ game, selfId, send, rematch, error, isHost, locale }: {
-  game: View; selfId: string | null; send: (action: Action) => void; rematch?: () => void; error?: string; isHost?: boolean; locale: RulesLocale;
+  game: View; selfId: string | null; send: (action: Action) => void; rematch?: () => void; error?: string; isHost?: boolean; locale: SupportedLocale;
 }) {
   const t = marketbellText[locale];
   const own = game.self?.id === selfId ? game.self : null;
@@ -104,12 +105,12 @@ export default function Marketbell({ room, send, rematch, error }: {
   send: (action: Action) => void; rematch: () => void; error: string;
 }) {
   const preferences = useClubPreferences();
-  const t = marketbellText[preferences.locale];
-  return <main className="mk" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.locale}>
+  const t = marketbellText[preferences.uiLocale];
+  return <main className="mk" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.uiLocale}>
     <header className="mk-head">
       <div><a href="/">OpenTaverns</a><h1><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" style={{verticalAlign:'-3px',marginRight:6}}><path d="M6 17h12l-1-8a5 5 0 0 0-10 0l-1 8zM10 17v1a2 2 0 0 0 4 0v-1"/></svg>{t.title}</h1></div>
       <nav><RulesButton gameId="marketbell" locale={preferences.uiLocale} className="mk-btn"/><ClubPreferenceControls preferences={preferences} /></nav>
     </header>
-    {room.game ? <MarketbellBoard game={room.game} selfId={room.self} send={send} rematch={rematch} error={error} isHost={room.isHost} locale={preferences.locale} /> : <p role="status">{t.waiting}</p>}
+    {room.game ? <MarketbellBoard game={room.game} selfId={room.self} send={send} rematch={rematch} error={error} isHost={room.isHost} locale={preferences.uiLocale} /> : <p role="status">{t.waiting}</p>}
   </main>;
 }

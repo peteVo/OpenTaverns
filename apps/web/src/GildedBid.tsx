@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { Action, Suit, View } from '@opentaverns/gilded-bid/client';
 import { ClubPreferenceControls, useClubPreferences } from './ClubPreferences';
-import { RulesButton, type RulesLocale } from './Rules';
+import { RulesButton } from './Rules';
+import type { SupportedLocale } from './i18n/registry';
 import { playCue } from './sound';
 import { gildedBidText } from './gilded-bid-text';
 import './gilded-bid.css';
@@ -9,7 +10,7 @@ import './gilded-bid.css';
 const glyphs: Record<Suit, string> = { crown: '♛', chalice: '♜', folio: '▣', gem: '◆' };
 
 export function GildedBidBoard({ game, selfId, send, rematch, error, isHost, locale }: {
-  game: View; selfId: string | null; send: (action: Action) => void; rematch?: () => void; error?: string; isHost?: boolean; locale: RulesLocale;
+  game: View; selfId: string | null; send: (action: Action) => void; rematch?: () => void; error?: string; isHost?: boolean; locale: SupportedLocale;
 }) {
   const t = gildedBidText[locale];
   const own = game.self?.id === selfId ? game.self : null;
@@ -105,14 +106,14 @@ export default function GildedBid({ room, send, rematch, error }: {
   error: string;
 }) {
   const preferences = useClubPreferences();
-  const t = gildedBidText[preferences.locale];
-  return <main className="gb" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.locale}>
+  const t = gildedBidText[preferences.uiLocale];
+  return <main className="gb" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.uiLocale}>
     <header className="gb-head">
       <div><a href="/">OpenTaverns</a><h1><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" style={{verticalAlign:'-3px',marginRight:6}}><path d="M4 17h16l-2-9-4 4-2-6-2 6-4-4-2 9zM5 20h14"/></svg>{t.title}</h1></div>
       <nav><RulesButton gameId="gilded-bid" locale={preferences.uiLocale} className="club-button"/><ClubPreferenceControls preferences={preferences} /></nav>
     </header>
     {room.game ? (
-      <GildedBidBoard game={room.game} selfId={room.self} send={send} rematch={rematch} error={error} isHost={room.isHost} locale={preferences.locale} />
+      <GildedBidBoard game={room.game} selfId={room.self} send={send} rematch={rematch} error={error} isHost={room.isHost} locale={preferences.uiLocale} />
     ) : <p role="status">{t.waiting}</p>}
   </main>;
 }

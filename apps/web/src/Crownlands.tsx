@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { adjacency, provinceIds, type Action, type CommandCard, type ProvinceId, type View } from '@opentaverns/crownlands/client';
 import { ClubPreferenceControls, useClubPreferences } from './ClubPreferences';
-import { RulesButton, type RulesLocale } from './Rules';
+import { RulesButton } from './Rules';
+import type { SupportedLocale } from './i18n/registry';
 import { playCue } from './sound';
 import { crownlandsText } from './crownlands-text';
 import './crownlands.css';
 
 export function CrownlandsBoard({ game, selfId, send, rematch, error, isHost, locale }: {
-  game: View; selfId: string | null; send: (action: Action) => void; rematch?: () => void; error?: string; isHost?: boolean; locale: RulesLocale;
+  game: View; selfId: string | null; send: (action: Action) => void; rematch?: () => void; error?: string; isHost?: boolean; locale: SupportedLocale;
 }) {
   const t = crownlandsText[locale];
   const own = game.self?.id === selfId ? game.self : null;
@@ -129,14 +130,14 @@ export default function Crownlands({ room, send, rematch, error }: {
   error: string;
 }) {
   const preferences = useClubPreferences();
-  const t = crownlandsText[preferences.locale];
-  return <main className="cl" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.locale}>
+  const t = crownlandsText[preferences.uiLocale];
+  return <main className="cl" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.uiLocale}>
     <header className="cl-head">
       <div><a href="/">OpenTaverns</a><h1><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" style={{verticalAlign:'-3px',marginRight:6}}><path d="M4 19V7l4 4 4-6 4 6 4-4v12H4z"/></svg>{t.title}</h1></div>
       <nav><RulesButton gameId="crownlands" locale={preferences.uiLocale} className="club-button"/><ClubPreferenceControls preferences={preferences} /></nav>
     </header>
     {room.game ? (
-      <CrownlandsBoard game={room.game} selfId={room.self} send={send} rematch={rematch} error={error} isHost={room.isHost} locale={preferences.locale} />
+      <CrownlandsBoard game={room.game} selfId={room.self} send={send} rematch={rematch} error={error} isHost={room.isHost} locale={preferences.uiLocale} />
     ) : <p role="status">{t.waiting}</p>}
   </main>;
 }

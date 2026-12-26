@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { applyAction, createGame, nextBotAction, project, type Action, type Game } from '@opentaverns/labyrinth';
 import { LabyrinthBoard } from '../Labyrinth';
-import type { Locale } from '../labyrinth-text';
+import type { RulesLocale as Locale } from '../Rules';
 import { PracticeDifficultyBar, type BotDifficulty } from './PracticeDifficultyBar';
 
 const LEARNER = 'you';

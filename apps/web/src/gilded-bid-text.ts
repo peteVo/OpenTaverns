@@ -1,7 +1,7 @@
 import type { Suit } from '@opentaverns/gilded-bid/client';
-import type { RulesLocale } from './Rules';
+import type { SupportedLocale } from './i18n/registry';
 
-export const gildedBidText: Record<RulesLocale, {
+export const gildedBidText: Record<SupportedLocale, {
   title: string;
   round: string;
   lotLabel: string;
@@ -80,5 +80,45 @@ export const gildedBidText: Record<RulesLocale, {
     winner: 'Chiến thắng',
     shared: 'Đồng chiến thắng',
     playAgain: 'Chơi lại',
+  },
+  fr: {
+    title: 'Gilded Bid',
+    round: 'Lot',
+    lotLabel: 'Lot en cours',
+    suits: { crown: 'Couronne', chalice: 'Calice', folio: 'Folio', gem: 'Gemme' },
+    bidLabel: 'Votre mise secrète (florins)',
+    submitBid: 'Verrouiller la mise',
+    locked: 'Mise verrouillée — attente des rivaux.',
+    waiting: 'Enchères…',
+    spectator: 'Observation de la vente.',
+    guilders: 'f',
+    score: 'pts',
+    lastLot: 'Résultat précédent',
+    unsold: 'Invendu (égalité ou zéro)',
+    wonLot: (name, bid) => `Remporté par ${name} (${bid}f)`,
+    standings: 'Collectionneurs',
+    winner: 'Vainqueur',
+    shared: 'Victoire partagée',
+    playAgain: 'Rejouer',
+  },
+  es: {
+    title: 'Gilded Bid',
+    round: 'Lote',
+    lotLabel: 'Lote actual',
+    suits: { crown: 'Corona', chalice: 'Cáliz', folio: 'Folio', gem: 'Gema' },
+    bidLabel: 'Tu puja secreta (florines)',
+    submitBid: 'Fijar puja',
+    locked: 'Puja fijada — esperando al resto.',
+    waiting: 'Pujando…',
+    spectator: 'Observando la subasta.',
+    guilders: 'f',
+    score: 'pts',
+    lastLot: 'Lote anterior',
+    unsold: 'Sin vender (empate o cero)',
+    wonLot: (name, bid) => `Ganado por ${name} (${bid}f)`,
+    standings: 'Coleccionistas',
+    winner: 'Ganador',
+    shared: 'Victoria compartida',
+    playAgain: 'Jugar de nuevo',
   },
 };

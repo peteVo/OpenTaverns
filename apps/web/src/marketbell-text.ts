@@ -1,7 +1,7 @@
 import type { GoodId } from '@opentaverns/marketbell/client';
-import type { RulesLocale } from './Rules';
+import type { SupportedLocale } from './i18n/registry';
 
-export const marketbellText: Record<RulesLocale, {
+export const marketbellText: Record<SupportedLocale, {
   title: string; round: string; marketLabel: string;
   goods: Record<GoodId, string>;
   orderLabel: string; sideBuy: string; sideSell: string; sideHold: string;
@@ -35,5 +35,23 @@ export const marketbellText: Record<RulesLocale, {
     waiting: 'Đang đặt…', spectator: 'Đang xem sàn giao dịch.',
     cash: 'Tiền mặt', value: 'Tài sản', standings: 'Thương nhân', lastRound: 'Lệnh vòng trước',
     winner: 'Chiến thắng', shared: 'Đồng chiến thắng', playAgain: 'Chơi lại',
+  },
+  fr: {
+    title: 'Marketbell', round: 'Manche', marketLabel: 'Cours du marché',
+    goods: { spice: 'Épice', silk: 'Soie', amber: 'Ambre', tea: 'Thé' },
+    orderLabel: 'Votre ordre secret', sideBuy: 'Acheter', sideSell: 'Vendre', sideHold: 'Garder',
+    qty: 'Qté', submit: 'Valider l’ordre', locked: 'Ordre verrouillé — attente des rivaux.',
+    waiting: 'Échanges…', spectator: 'Observation de la place.',
+    cash: 'Or', value: 'Valeur', standings: 'Marchands', lastRound: 'Ordres précédents',
+    winner: 'Vainqueur', shared: 'Victoire partagée', playAgain: 'Rejouer',
+  },
+  es: {
+    title: 'Marketbell', round: 'Ronda', marketLabel: 'Precios del mercado',
+    goods: { spice: 'Especia', silk: 'Seda', amber: 'Ámbar', tea: 'Té' },
+    orderLabel: 'Tu orden sellada', sideBuy: 'Comprar', sideSell: 'Vender', sideHold: 'Mantener',
+    qty: 'Cant.', submit: 'Fijar orden', locked: 'Orden fijada — esperando al resto.',
+    waiting: 'Comerciando…', spectator: 'Observando el mercado.',
+    cash: 'Efectivo', value: 'Patrimonio', standings: 'Mercaderes', lastRound: 'Ronda previa',
+    winner: 'Ganador', shared: 'Victoria compartida', playAgain: 'Jugar de nuevo',
   },
 };
