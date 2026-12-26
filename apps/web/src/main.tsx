@@ -62,6 +62,7 @@ const ManageTables = lazy(() => import('./ManageTables'));
 const LocalArchive = archiveEnabled ? lazy(() => import('./Archive')) : null;
 const SharedReplay = archiveEnabled ? lazy(() => import('./SharedReplay')) : null;
 const CouchMode = lazy(() => import('./CouchMode'));
+const TvDisplay = lazy(() => import('./TvDisplay'));
 const PartyInbox = partyInboxBuild ? lazy(() => import('./PartyInbox')) : null;
 function PartyInboxRoute({partyId}:{partyId:string}){
   const allowed=usePartyInboxAccess();
@@ -203,6 +204,7 @@ function App() {
   const prevTurnRef = useRef(false);
   const prevNudgeRef = useRef(0);
   const [nudgePulse, setNudgePulse] = useState(false);
+  const [tvMode, setTvMode] = useState(() => new URLSearchParams(location.search).get('display') === 'tv');
   const [connected, setConnected] = useState(false);
   const [deleted, setDeleted] = useState(false);
   const code = room?.code || roomFromPath();
@@ -376,6 +378,22 @@ function App() {
     const botToggleSeats = room.isHost && !room.partyId && !matchOver && gameCatalog[room.gameId].botTakeover
       ? room.seats.filter(s => s.id !== room.host && (!s.bot || s.hasHuman)) : [];
     const activeReactions = room.reactions ?? [];
+    const canTv = room.hostOnly || room.spectator;
+    const exitTv = () => {
+      setTvMode(false);
+      const nextUrl = new URL(location.href);
+      if (nextUrl.searchParams.has('display')) {
+        nextUrl.searchParams.delete('display');
+        history.replaceState({}, '', `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
+      }
+    };
+    if (tvMode && canTv && room.game) {
+      return (
+        <Suspense fallback={<div className="ot-loading" role="status">{t.openingTable}</div>}>
+          <TvDisplay room={{ ...room, game: room.game as unknown as Record<string, unknown> }} preferences={preferences} onExit={exitTv}/>
+        </Suspense>
+      );
+    }
     return <>
       {!lobby && recover}
       {room.paused && (
@@ -444,7 +462,17 @@ function App() {
         data-theme={preferences.afterHours ? 'after-hours' : 'daylight'}>
         <a className="club-button club-party-link" href={`/game-night/${room.partyId}`}>{gameNightReturn[preferences.locale]}</a>
       </nav>}
-      {!lobby && room.isHost && room.hostOnly && <div className="host-only-banner" role="status">Hosting only · {room.hostName}. Players join on their own screens.</div>}
+      {!lobby && room.isHost && room.hostOnly && (
+        <div className="host-only-banner" role="status">
+          Hosting only · {room.hostName}. Players join on their own screens.{' '}
+          {room.game && <button type="button" className="club-button club-bar-btn" onClick={() => setTvMode(true)}>{t.tvView}</button>}
+        </div>
+      )}
+      {!lobby && room.spectator && !room.hostOnly && room.game && (
+        <div className="club-surface club-table-bar" data-theme={preferences.afterHours ? 'after-hours' : 'daylight'} lang={preferences.uiLocale}>
+          <button type="button" className="club-button club-bar-btn" onClick={() => setTvMode(true)}>{t.tvView}</button>
+        </div>
+      )}
       <Suspense fallback={<div className="ot-loading" role="status">{lobbyText[preferences.locale].openingTable}</div>}>
         {room.gameId === 'cipher' ? Cipher && <Cipher room={room} {...actions}/>
           : room.gameId === 'guildforge' ? Guildforge && <Guildforge room={room} {...actions}/>

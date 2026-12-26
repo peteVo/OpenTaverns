@@ -16,6 +16,7 @@
     "check:release-browser": "node scripts/test-release-browser.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint .",
+    "host": "node scripts/host-lan.mjs",
     "simulate": "node scripts/simulate.mjs"
   },
   "devDependencies": {
