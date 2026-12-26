@@ -1,6 +1,6 @@
 # OpenTaverns — Long-Term Development Plan
 
-Updated December 26, 2026. **`opentaverns-2.0/implementation`** has completed **`v2.0.0`–`v2.11.2`** locally (HEAD `4bfc08a`, CI [`51913548658`](https://github.com/peteVo/OpenTaverns/actions/runs/51913548658) all 4 jobs `success`: `verify`, `browser-smoke`, `browser-cross-engine (firefox)`, `browser-cross-engine (webkit)`; **`master`** remains at `d02b0e1` / 25-game baseline until approved for merge). Historical logs live in [development-progress.md](docs/development-progress.md), release evidence in [release-checkpoint.md](docs/release-checkpoint.md), and the 2.0/2.1 split contract in [release-scope.md](docs/release-scope.md). Active execution order is tracked in [docs/roadmap-execution.md](docs/roadmap-execution.md).
+Updated December 26, 2026. **`opentaverns-2.0/implementation`** has completed **`v2.0.0`–`v2.14.6`** locally (**30 games / 30 guided lessons / 29 solo practices / 23 offline Couch Mode titles**; **`master`** remains at `d02b0e1` / 25-game baseline until approved for merge). Historical logs live in [development-progress.md](docs/development-progress.md), release evidence in [release-checkpoint.md](docs/release-checkpoint.md), and the 2.0/2.1 split contract in [release-scope.md](docs/release-scope.md). Active execution order is tracked in [docs/roadmap-execution.md](docs/roadmap-execution.md).
 
 ## Completed & locally verified baseline (`v2.0.0` → `v2.11.2`)
 
@@ -21,36 +21,36 @@ Updated December 26, 2026. **`opentaverns-2.0/implementation`** has completed **
 
 ---
 
-## Horizon J — `v2.12`: Live Friend-Night UX, Presets, TV Screen Mode & LAN Helper
+## Horizon J — `v2.12`: Live Friend-Night UX, Presets, TV Screen Mode & LAN Helper *(completed)*
 
-| Slice | Focus | Deliverables & exit bar |
+| Slice | Focus | Verified commit & deliverables |
 |---|---|---|
-| **2.12.1** · Live Presets, Host Controls & Reactions | Instant variants & real-world interruption controls | `presetsForGame(gameId)` + `POST /api/tables/:code/preset` + shared preset pill bar in `ClubLobby`; host `POST /pause` (preserves remaining deadline, blocks actions), `POST /seat-bot` (on-demand bot swap + reclaim), rate-limited `POST /nudge`, and zero-moderation `POST /react` enum chips (`thinking`, `nice`, `ready`, `gg`). |
-| **2.12.2** · TV Display Mode & `npm run host` | Living-room screen & effortless LAN startup | Lazy `TvDisplay` (`?display=tv` / host-only & spectator toggle) showing strictly public state, oversized turn spotlight, standings, reactions, pause badge, and corner QR; `scripts/host-lan.mjs` (`npm run host`) detecting LAN/Tailscale IPs, checking read-only `ufw` status, building if needed, and launching cleanly. |
+| **2.12.1** · Live Presets, Host Controls & Reactions | Instant variants & real-world interruption controls | `54476f3` — `presetsForGame(gameId)` + `POST /api/tables/:code/preset` + preset pill bar in `ClubLobby`; host `POST /pause`, `POST /seat-bot`, rate-limited `POST /nudge`, and zero-moderation `POST /react` enum chips (`thinking`, `nice`, `ready`, `gg`). |
+| **2.12.2** · TV Display Mode & `npm run host` | Living-room screen & effortless LAN startup | `d2264e7` — lazy `TvDisplay` (`?display=tv` / host-only & spectator toggle) showing strictly public state and corner QR; `scripts/host-lan.mjs` (`npm run host`) detecting LAN/Tailscale IPs and checking read-only `ufw` status. |
 
 ---
 
-## Horizon K — `v2.13`: Expanded Couch Mode, Custom Cipher Packs, Playlists & 5-Locale Boards
+## Horizon K — `v2.13`: Expanded Couch Mode, Custom Cipher Packs, Playlists & 5-Locale Boards *(completed)*
 
-| Slice | Focus | Deliverables & exit bar |
+| Slice | Focus | Verified commit & deliverables |
 |---|---|---|
-| **2.13.1** · Couch Mode (`15` → `19`) & Custom Cipher Packs | More offline games & friend-group word lists | Add **Lanterns**, **Wildways**, **Tidecall**, and **Saigon Grid** to `/couch`; add ephemeral validated `customWords` (25–200 unique folded words) to Cipher engine, server setup, and host lobby UI. |
-| **2.13.2** · Multi-Game Night Playlists & 5-Locale Boards | Multi-game evenings & FR/ES in-table parity | Optional backward-compatible `playlist` in Game Night series (`party-store.ts`, `party-http.ts`, `GameNight.tsx`); add `fr`/`es` board translations across `#13–#25` `StandardRenderer` modules with key-parity Vitest check. |
+| **2.13.1** · Couch Mode (`15` → `19`) & Custom Cipher Packs | More offline games & friend-group word lists | `18118ed` — added **Lanterns**, **Wildways**, **Tidecall**, and **Saigon Grid** to `/couch`; ephemeral validated `customWords` (25–200 unique folded words) in Cipher engine, server setup, and host lobby UI. |
+| **2.13.2** · Multi-Game Night Playlists & 5-Locale Boards | Multi-game evenings & FR/ES in-table parity | `f7c43cf` — backward-compatible `playlist` in Game Night series (`party-store.ts`, `party-http.ts`, `GameNight.tsx`); FR/ES board translations across `#13–#25` `StandardRenderer` modules with key-parity Vitest check. |
 
 ---
 
-## Horizon L — `v2.14`: Five Genre-Completing Original Games (`25` → `30`)
+## Horizon L — `v2.14`: Five Genre-Completing Original Games (`25` → `30`) *(completed)*
 
-Every game `#26–#30` ships with headless engine, strict per-viewer projection, `Casual`/`Standard` bot, 1,000-match simulation, 5-locale UI & Rules (`en|de|vi|fr|es`), SVG cover, 5-locale presets, zero-storage lesson & solo practice (except pure social where noted — all 5 support solo practice!), Playwright E2E + `1440px`/`320px` screenshot review, and entry JS kept `< 125 kB` gzip.
+Every game `#26–#30` shipped with headless engine, strict per-viewer projection, `Casual`/`Standard` bot, 1,000-match simulation, 5-locale UI & Rules (`en|de|vi|fr|es`), SVG cover, 5-locale presets, zero-storage lesson & solo practice, Playwright E2E + `1440px`/`320px` screenshot review, and entry JS at **`114.15 kB` gzip** (`< 125 kB` budget).
 
-| Slice | Game | Players / Time | Genre & core mechanic |
+| Slice | Game | Players / Time | Verified commit & genre |
 |---|---|---|---|
-| **2.14.1** | **Chalice** (#26) | 3–6p · ~10 min | Quick bluffing coaster stack & bid duel (Rose/Skull coasters, blind flip reveal, first to 2 points). + Couch Mode (`20`). |
-| **2.14.2** | **Scriptorium** (#27) | 2–4p · ~25 min | Deck-building engine (starter Ink/Parchment deck, 6-card guild market, Gilded Folio/Masterwork VP race). + Couch Mode (`21`). |
-| **2.14.3** | **Courtyard** (#28) | 1–5p · ~15 min | Polyomino spatial tile-packing (`6×6` courtyard, circular 12-tile ring, rotate & place blossoms/fountains/stone). + Couch Mode (`22`). |
-| **2.14.4** | **Beacon** (#29) | 3–8p · ~10 min | Co-op simultaneous one-word clue party game (5-locale word decks, duplicate-clue cancellation, `CREW` score >= 6/8). |
-| **2.14.5** | **Compass** (#30) | 3–6p · ~20 min | Competitive exact-bid trick-taking (52-card deck, 5 escalating rounds 2–6 cards, trump suit, dealer hook). + Couch Mode (`23`). |
-| **2.14.6** | **Final verification** | — | Full lint/typecheck/Vitest/build/E2E/CI pass + doc reconciliation (**30 games / 30 lessons / 29 solo practices / 23 Couch Mode titles**). |
+| **2.14.1** | **Chalice** (#26) | 3–6p · ~10 min | `45598e1` — Quick bluffing coaster stack & bid duel (Rose/Skull coasters, blind flip reveal, first to 2 points). + Couch Mode (`20`). |
+| **2.14.2** | **Scriptorium** (#27) | 2–4p · ~25 min | `202b620` — Deck-building engine (starter Ink/Parchment deck, 6-card guild market, Gilded Folio/Masterwork VP race). + Couch Mode (`21`). |
+| **2.14.3** | **Courtyard** (#28) | 1–5p · ~15 min | `cc849df` — Polyomino spatial tile-packing (`6×6` courtyard, circular 12-tile ring, rotate & place blossoms/fountains/stone). + Couch Mode (`22`). |
+| **2.14.4** | **Beacon** (#29) | 3–8p · ~10 min | `684ae52` — Co-op simultaneous one-word clue party game (native EN/DE/VI/FR/ES word decks, duplicate-clue cancellation, `CREW` score >= 6/8). |
+| **2.14.5** | **Compass** (#30) | 3–6p · ~20 min | `684ae52` — Competitive exact-bid trick-taking (52-card deck, 5 escalating rounds 2–6 cards, trump suit, dealer hook). + Couch Mode (`23`). |
+| **2.14.6** | **Final verification** | — | `116/116` Vitest files / `923/923` tests (`45.43s`), `6/6` prod E2E (`3.3s`), `19 passed / 1 skipped` across 14 specs (`32.3s`), entry JS **`114.15 kB` gzip**, `dist/index.js` **`935.0kb`**. |
 
 ---
 

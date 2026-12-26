@@ -1,3 +1,12 @@
+# OpenTaverns v2.12–v2.14 local update — 2026-12-26
+
+Horizons J, K, and L (`v2.12`–`v2.14`) are complete and locally verified on `opentaverns-2.0/implementation` (**`master` remains at `d02b0e1` / 25-game baseline until approved for merge**):
+
+- **Thirty playable games:** Added **Chalice** (#26, 3–6p bluffing coasters, `45598e1`), **Scriptorium** (#27, 2–4p deck-builder, `202b620`), **Courtyard** (#28, 1–5p polyomino tile-packing, `cc849df`), **Beacon** (#29, 3–8p co-op simultaneous one-word clues with native EN/DE/VI/FR/ES word packs, `684ae52`), and **Compass** (#30, 3–6p exact-bid trick-taking with dealer hook, `684ae52`). Totals: **`30` games / `30` guided lessons / `29` solo practices / `23` offline `/couch` titles** with full lazy `en|de|vi|fr|es` rulebooks and 5-locale `#13–#30` boards.
+- **`v2.12`–`v2.13` live friend-night UX, TV mode, playlists & Cipher packs:** `2.12.1` (`54476f3`: `presetsForGame`, `/preset`, `/pause`, `/seat-bot`, `/nudge`, `/react`, `.club-table-bar`), `2.12.2` (`d2264e7`: lazy public-only `TvDisplay` `?display=tv` and `npm run host` via `scripts/host-lan.mjs`), `2.13.1` (`18118ed`: Couch Mode 15 → 19 + ephemeral validated Cipher custom word packs), and `2.13.2` (`f7c43cf`: Game Night multi-game `playlist` + FR/ES parity for `#13–#25`).
+- **Fresh 30-game verified totals:** `npm run lint -- --ignore-pattern '.test-data/**'`, `npm run typecheck`, **`116/116` Vitest files / `923/923` tests (`45.43s`)**, `npm run build` (`index-DS0Uc4rW.js` `364.13 kB` / **`114.15 kB` gzip**, `dist/index.js` **`935.0kb`**), **`6/6` production safeguards (`3.3s`)**, and **`19 passed / 1 intentional skip / 0 failures` (`32.3s`)** across 14 Playwright specs (`beacon`, `chalice`, `cipher-custom-words`, `compass`, `couch-mode`, `courtyard`, `design-revamp`, `game-night-playlist`, `lobby-flow`, `scriptorium`, `shelf-discoverability`, `shelf-learning`, `table-controls`, `tv-display`).
+- **Remaining non-local gates (unchanged):** `2.0.1` physical phone/tablet/AT/human playtests/cold `data/` restore/Tailscale/Render, `v2.1.0`–`v2.1.4` OIDC/HTTPS/durable storage/VAPID/moderation, and `v3.0` traffic-driven PostgreSQL+Redis scaling remain explicitly deferred.
+
 # OpenTaverns v2.10–v2.11 local update — 2026-12-25
 
 Horizons H and I (`v2.10`–`v2.11`) are complete and locally verified on `opentaverns-2.0/implementation` (`master` remains at `d02b0e1` / 25-game baseline until approved for merge):

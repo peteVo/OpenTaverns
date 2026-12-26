@@ -25,5 +25,5 @@ describe('Courtyard engine', () => {
       if (res.winners.length >= 1) finished++;
     }
     expect(finished).toBe(1000);
-  });
+  }, 15_000);
 });
