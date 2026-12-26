@@ -38,6 +38,7 @@
     "@opentaverns/marketbell": "*",
     "@opentaverns/ironbridge": "*",
     "@opentaverns/lanterns": "*",
-    "@opentaverns/chalice": "*"
+    "@opentaverns/chalice": "*",
+    "@opentaverns/scriptorium": "*"
   }
 }

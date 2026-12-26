@@ -324,4 +324,16 @@ export const frenchRules: Record<GameId, RulesData> = {
       sec('victory', 'Victoire & élimination', 'Marquez 2 points ou soyez le dernier joueur avec des sous-verres. Un Crâne vous fait perdre un sous-verre au hasard.'),
     ],
   },
+  scriptorium: {
+    title: 'Scriptorium',
+    summary: 'Construisez votre deck personnel d’encre, de registres et de cartes de guilde pour acquérir des chefs-d’œuvre.',
+    quick: [
+      'Jouez des cartes de votre main de 5 (ou tout l’or d’un coup) pour obtenir pièces, achats et pioches.',
+      'Achetez des cartes de guilde, folios dorés (+3 PV) ou chefs-d’œuvre (+6 PV).',
+      'Le plus grand score gagne quand la pile Chef-d’œuvre ou 3 piles sont vides.',
+    ],
+    sections: [
+      sec('decks', 'Pioche privée', 'Votre main et l’ordre de votre pioche restent privés. Une pioche vide remélange votre défausse.'),
+    ],
+  },
 };

@@ -35,18 +35,19 @@ import * as marketbell from '@opentaverns/marketbell';
 import * as ironbridge from '@opentaverns/ironbridge';
 import * as lanterns from '@opentaverns/lanterns';
 import * as chalice from '@opentaverns/chalice';
+import * as scriptorium from '@opentaverns/scriptorium';
 import { actionSchema, blackoutActionSchema, clockworkActionSchema, gridActionSchema, mosaicActionSchema, nightActionSchema, starloomActionSchema, tidecallActionSchema, werewolfActionSchema, wildwaysActionSchema } from './game-action-schemas';
-import { parseChaliceAction, parseCipherAction, parseCollectorAction, parseCrownlandsAction, parseDeepvaultAction, parseGildedBidAction, parseGuildAction, parseInkRidgeAction, parseIronbridgeAction, parseLabyrinthAction, parseLanternsAction, parseMarketbellAction, parseMillbrookAction, parseRailwrightAction, parseTelegraphAction, parseWatchtowerAction } from './new-game-actions';
+import { parseChaliceAction, parseCipherAction, parseCollectorAction, parseCrownlandsAction, parseDeepvaultAction, parseGildedBidAction, parseGuildAction, parseInkRidgeAction, parseIronbridgeAction, parseLabyrinthAction, parseLanternsAction, parseMarketbellAction, parseMillbrookAction, parseRailwrightAction, parseScriptoriumAction, parseTelegraphAction, parseWatchtowerAction } from './new-game-actions';
 
 export type AnyGame =
   | HearthlandsGame | grid.Game | blackout.Game | tidecall.Game | werewolf.Game
   | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game
-  | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game | inkRidge.Game | gildedBid.Game | crownlands.Game | telegraph.Game | railwright.Game | millbrook.Game | marketbell.Game | ironbridge.Game | lanterns.Game | chalice.Game;
+  | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game | inkRidge.Game | gildedBid.Game | crownlands.Game | telegraph.Game | railwright.Game | millbrook.Game | marketbell.Game | ironbridge.Game | lanterns.Game | chalice.Game | scriptorium.Game;
 
 export type AnyView =
   | ReturnType<typeof projectHearthlands> | grid.View | blackout.View | tidecall.View | werewolf.View
   | mosaic.View | wildways.View | clockwork.View | starloom.View | night.View
-  | cipher.View | guild.View | collector.View | labyrinth.View | deepvault.View | watchtower.View | inkRidge.View | gildedBid.View | crownlands.View | telegraph.View | railwright.View | millbrook.View | marketbell.View | ironbridge.View | lanterns.View | chalice.View;
+  | cipher.View | guild.View | collector.View | labyrinth.View | deepvault.View | watchtower.View | inkRidge.View | gildedBid.View | crownlands.View | telegraph.View | railwright.View | millbrook.View | marketbell.View | ironbridge.View | lanterns.View | chalice.View | scriptorium.View;
 
 export type AdapterSeat = { id: string; name: string };
 export type BotSeat = { id: string; bot: boolean };
@@ -631,6 +632,25 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       if (!seat?.bot) return null;
       const action = chalice.nextBotAction(chalice.project(state, seat.id), ctx.difficulty);
       return action ? { game: chalice.applyAction(state, seat.id, action), delayMs: 140 } : null;
+    },
+  },
+  scriptorium: {
+    botPrefix: 'Scribe',
+    create: c => scriptorium.createGame(seatsOnly(c.seats), c.seed),
+    validate: g => scriptorium.validateGame(g as scriptorium.Game),
+    project: (g, v) => scriptorium.project(g as scriptorium.Game, v),
+    deadlineSeconds: () => null,
+    apply: (g, actorId, raw, rev) => {
+      const state = g as scriptorium.Game;
+      assertExactRevision(rev, state.revision, 'The scriptorium moved on. Review the latest state.');
+      return scriptorium.applyAction(state, actorId, parseScriptoriumAction(raw));
+    },
+    botStep: (g, seats, ctx) => {
+      const state = g as scriptorium.Game;
+      const seat = seats.find(s => s.id === state.active);
+      if (!seat?.bot) return null;
+      const action = scriptorium.nextBotAction(scriptorium.project(state, seat.id), ctx.difficulty);
+      return action ? { game: scriptorium.applyAction(state, seat.id, action), delayMs: 120 } : null;
     },
   },
 };

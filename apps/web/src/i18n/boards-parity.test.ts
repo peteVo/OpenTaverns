@@ -14,6 +14,7 @@ import { marketbellText } from '../marketbell-text';
 import { ironbridgeText } from '../ironbridge-text';
 import { lanternsText } from '../lanterns-text';
 import { chaliceText } from '../chalice-text';
+import { scriptoriumText } from '../scriptorium-text';
 
 const tables = [
   ['collector', collectorText],
@@ -30,6 +31,7 @@ const tables = [
   ['ironbridge', ironbridgeText],
   ['lanterns', lanternsText],
   ['chalice', chaliceText],
+  ['scriptorium', scriptoriumText],
 ] as const;
 
 describe('#13–#25 board 5-locale parity', () => {

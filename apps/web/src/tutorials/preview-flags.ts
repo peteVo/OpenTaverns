@@ -52,3 +52,5 @@ export const lanternsTutorialEnabled = on(import.meta.env.VITE_LANTERNS_TUTORIAL
 export const lanternsPracticeEnabled = on(import.meta.env.VITE_LANTERNS_PRACTICE);
 export const chaliceTutorialEnabled = on(import.meta.env.VITE_CHALICE_TUTORIAL);
 export const chalicePracticeEnabled = on(import.meta.env.VITE_CHALICE_PRACTICE);
+export const scriptoriumTutorialEnabled = on(import.meta.env.VITE_SCRIPTORIUM_TUTORIAL);
+export const scriptoriumPracticeEnabled = on(import.meta.env.VITE_SCRIPTORIUM_PRACTICE);

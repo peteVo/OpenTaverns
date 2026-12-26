@@ -314,4 +314,16 @@ export const spanishRules: Record<GameId, RulesData> = {
       sec('victory', 'Victoria y eliminación', 'Suma 2 puntos o sé el último jugador con posavasos. Una Calavera te hace perder 1 al azar.'),
     ],
   },
+  scriptorium: {
+    title: 'Scriptorium',
+    summary: 'Construye tu mazo de tinta, libros y cartas del gremio para adquirir folios dorados y obras maestras.',
+    quick: [
+      'Juega cartas de tu mano de 5 (o todo el oro) para conseguir monedas, compras y robos.',
+      'Compra cartas del gremio, folios dorados (+3 PV) u obras maestras (+6 PV).',
+      'Gana más PV cuando se agoten las obras maestras o 3 pilas del mercado.',
+    ],
+    sections: [
+      sec('decks', 'Mazo privado', 'Tu mano y el orden del mazo son privados. Un mazo vacío baraja tu descarte.'),
+    ],
+  },
 };

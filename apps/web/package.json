@@ -23,6 +23,7 @@
     "@opentaverns/ironbridge": "*",
     "@opentaverns/lanterns": "*",
     "@opentaverns/chalice": "*",
+    "@opentaverns/scriptorium": "*",
     "@opentaverns/game-catalog": "*",
     "@opentaverns/hearthlands": "*",
     "@opentaverns/saigon-grid": "*",

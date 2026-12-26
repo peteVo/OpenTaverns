@@ -226,7 +226,7 @@ export const hearthlandsPresets: readonly CuratedPreset<HearthlandsPresetId, Pac
 
 export type ExpandedPresetGameId =
   | 'watchtower' | 'ink-and-ridge' | 'gilded-bid' | 'crownlands' | 'telegraph'
-  | 'railwright' | 'millbrook' | 'marketbell' | 'ironbridge' | 'lanterns' | 'chalice';
+  | 'railwright' | 'millbrook' | 'marketbell' | 'ironbridge' | 'lanterns' | 'chalice' | 'scriptorium';
 
 const makePair = (
   id: string,
@@ -317,6 +317,13 @@ export const expandedPresets: Record<ExpandedPresetGameId, readonly CuratedPrese
     { en: 'Grand Chalice', de: 'Großer Kelch', vi: 'Chén vàng đầy đủ', fr: 'Grand calice', es: 'Gran cáliz' },
     { en: 'Standard first-to-2-points coaster duel.', de: 'Klassisches Duell bis 2 Punkte.', vi: 'Đấu đế lót ly chuẩn tới 2 điểm.', fr: 'Duel classique jusqu’à 2 points.', es: 'Duelo clásico a 2 puntos.' },
     [2, 2],
+  ),
+  scriptorium: makePair('scriptorium',
+    { en: 'Short Press', de: 'Kurzer Druck', vi: 'In nhanh', fr: 'Tirage court', es: 'Tirada corta' },
+    { en: 'Brisk deck-building turns.', de: 'Flotte Deckbau-Züge.', vi: 'Lượt xây bộ bài nhanh gọn.', fr: 'Tours de deck-building rapides.', es: 'Turnos ágiles de mazos.' },
+    { en: 'Grand Library', de: 'Große Bibliothek', vi: 'Đại thư viện', fr: 'Grande bibliothèque', es: 'Gran biblioteca' },
+    { en: 'Standard guild market race for Masterworks.', de: 'Klassisches Rennen um Meisterwerke.', vi: 'Đua mua Kiệt Tác chuẩn.', fr: 'Course classique aux chefs-d’œuvre.', es: 'Carrera clásica por obras maestras.' },
+    [8, 8],
   ),
 };
 

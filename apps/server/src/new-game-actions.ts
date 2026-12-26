@@ -15,6 +15,7 @@ import { goods as marketGoods, type Action as MarketbellAction } from '@opentave
 import type { Action as IronbridgeAction } from '@opentaverns/ironbridge';
 import type { Action as LanternsAction } from '@opentaverns/lanterns';
 import type { Action as ChaliceAction } from '@opentaverns/chalice';
+import type { Action as ScriptoriumAction } from '@opentaverns/scriptorium';
 
 const revision=z.number().int().nonnegative();
 const card=z.enum(cardIds);
@@ -78,4 +79,12 @@ export const parseMillbrookAction=(raw:unknown):MillbrookAction=>millbrookIntent
 export const parseMarketbellAction=(raw:unknown):MarketbellAction=>marketbellIntent.parse(raw);
 export const parseIronbridgeAction=(raw:unknown):IronbridgeAction=>ironbridgeIntent.parse(raw);
 export const parseLanternsAction=(raw:unknown):LanternsAction=>lanternsIntent.parse(raw);
+const scriptoriumCard = z.enum(['ink', 'parchment', 'quill', 'ledger', 'charter', 'press', 'atelier', 'guildhall', 'folio', 'masterwork']);
+const scriptoriumIntent = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('PLAY_CARD'), revision, cardId: scriptoriumCard }).strict(),
+  z.object({ type: z.literal('PLAY_ALL_COIN'), revision }).strict(),
+  z.object({ type: z.literal('BUY_CARD'), revision, cardId: scriptoriumCard }).strict(),
+  z.object({ type: z.literal('END_TURN'), revision }).strict(),
+]);
 export const parseChaliceAction=(raw:unknown):ChaliceAction=>chaliceIntent.parse(raw);
+export const parseScriptoriumAction=(raw:unknown):ScriptoriumAction=>scriptoriumIntent.parse(raw);
