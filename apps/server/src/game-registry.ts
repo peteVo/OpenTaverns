@@ -54,6 +54,7 @@ export type CreateContext = {
   seed: number;
   pacing: blackout.Pacing;
   cipherLocale?: cipher.Locale;
+  cipherCustomWords?: readonly string[];
   werewolfSettings?: werewolf.Settings;
   nightTransitSettings?: night.Settings;
   hearthlandsRandom?: RandomState;
@@ -326,7 +327,7 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
   },
   cipher: {
     botPrefix: 'Agent',
-    create: c => cipher.createGame(c.seats, c.seed, c.cipherLocale),
+    create: c => cipher.createGame(c.seats, c.seed, c.cipherLocale, c.cipherCustomWords),
     validate: g => cipher.validateGame(g as cipher.Game),
     project: (g, v) => cipher.project(g as cipher.Game, v),
     deadlineSeconds: (g, pacing) => g.phase === 'GAME_OVER' ? null : ({ RELAXED: 180, STANDARD: 90, FAST: 45 }[pacing]),

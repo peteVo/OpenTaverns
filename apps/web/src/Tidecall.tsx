@@ -8,7 +8,7 @@ import { RulesButton, RulesSheet } from './Rules';
 import './tidecall.css';
 
 type Room = { partyId?: string; matchId: string; code: string; inviteUrl: string; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; seats: {id: string;name: string;connected: boolean;bot: boolean}[]; game: View | null; deadlineAt: number | null };
-type Props = {room: Room; connected: boolean; send: (action: Action) => void; start: () => void; rematch: () => void; manageBot: (id?:string) => void; error: string};
+type Props = {room: Room; connected: boolean; send: (action: Action) => void; start: () => void; rematch: () => void; manageBot: (id?:string) => void; error: string; skipStorage?: boolean};
 const staleCardMessage = 'The table changed. Review the latest state and try again.';
 const staleCardText = {
   en: staleCardMessage,
@@ -29,18 +29,18 @@ export function SuitMark({suit}:{suit:Suit}) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d={paths[suit]}/>{suit==='SUN'&&<circle cx="12" cy="12" r="4"/>}</svg>;
 }
 function CardFace({card}:{card:Card}) { return <span className={`tc-card tc-${card.suit.toLowerCase()}`}><span className="tc-card-corner"><b>{card.rank}</b><SuitMark suit={card.suit}/></span><span className="tc-card-pattern" aria-hidden="true"><SuitMark suit={card.suit}/><SuitMark suit={card.suit}/><SuitMark suit={card.suit}/></span><span className="tc-card-name">{suitName(card.suit)}</span><span className="tc-card-bottom" aria-hidden="true">{card.rank}</span></span>; }
-function useChoice<T,>(key: string, initial: T) {
-  const read = () => { try { return JSON.parse(sessionStorage.getItem(key) || 'null') as T ?? initial; } catch { return initial; } };
+function useChoice<T,>(key: string, initial: T, skipStorage = false) {
+  const read = () => { if (skipStorage) return initial; try { return JSON.parse(sessionStorage.getItem(key) || 'null') as T ?? initial; } catch { return initial; } };
   const [entry,setEntry] = useState({key,value:read()});
   const value = entry.key === key ? entry.value : read();
-  const set = (value: T) => { try { sessionStorage.setItem(key,JSON.stringify(value)); } catch {/* Also usable without browser storage. */} setEntry({key,value}); };
+  const set = (value: T) => { if (!skipStorage) { try { sessionStorage.setItem(key,JSON.stringify(value)); } catch {/* Also usable without browser storage. */} } setEntry({key,value}); };
   return [value,set] as const;
 }
 function Contours() { return <svg className="tc-contours" viewBox="0 0 900 390" preserveAspectRatio="none" aria-hidden="true">{Array.from({length:8},(_,i)=><ellipse key={i} cx="450" cy="195" rx={160+i*40} ry={65+i*20}/>)}</svg>; }
 function ScoreRound({round,view}:{round:RoundRecord;view:View}) { return <div className="tc-score-table"><div className="tc-score-head"><span>Player</span><span>Call</span><span>Won</span><span>Round</span><span>Total</span></div>{round.scores.map(s=><div className="tc-score-row" key={s.player}><span><b>{view.players.find(p=>p.id===s.player)?.name}</b><small>{s.error?`Miss by ${s.error} · −4 × ${s.error}`:`Exact · 12 + 3 × ${s.forecast}`}</small></span><span>{s.forecast}</span><span>{s.won}</span><strong>{s.delta>0?'+':''}{s.delta}</strong><strong>{s.total}</strong></div>)}</div>; }
 function MatchSummary({view}:{view:View}) { return <div className="tc-match-details">{view.players.map(p=>{ const scores=view.rounds.map(r=>r.scores.find(s=>s.player===p.id)!); let streak=0,best=0; scores.forEach(s=>{streak=s.error?0:streak+1;best=Math.max(best,streak);}); return <section key={p.id}><h3>{p.name} <strong>{p.score}</strong></h3><p>{p.exactRounds} exact rounds · {(scores.reduce((n,s)=>n+s.error,0)/scores.length).toFixed(1)} average error</p><p>Best exact streak {best} · Largest exact Forecast {Math.max(0,...scores.filter(s=>!s.error).map(s=>s.forecast))} · {scores.reduce((n,s)=>n+s.won,0)} tricks taken</p><p>Compass {scores.some(s=>s.compass)?`used in round ${scores.findIndex(s=>s.compass)+1}`:'saved'}</p></section>; })}</div>; }
 
-export default function Tidecall({room,connected,send,start,rematch,manageBot,error}:Props) {
+export default function Tidecall({room,connected,send,start,rematch,manageBot,error,skipStorage=false}:Props) {
   const preferences = useClubPreferences();
   const themeLabel = catalogueText[preferences.locale].theme;
   const [rules,setRules] = useState<string|null>(null);
@@ -51,10 +51,10 @@ export default function Tidecall({room,connected,send,start,rematch,manageBot,er
   useEffect(()=>{ if(inspect) inspectRef.current?.showModal(); },[inspect]);
   const view=room.game;
   const base=`tidecall:${room.code}:${room.matchId}:${room.self}:${view?.round || 0}`;
-  const [forecast,setForecast]=useChoice<number|null>(`${base}:forecast`,null);
-  const [compass,setCompass]=useChoice<-1|0|1>(`${base}:compass`,0);
+  const [forecast,setForecast]=useChoice<number|null>(`${base}:forecast`,null,skipStorage);
+  const [compass,setCompass]=useChoice<-1|0|1>(`${base}:compass`,0,skipStorage);
   const cardKey=`${base}:card:${view?.trick.number || 0}`;
-  const [staged,setSelected]=useChoice<string|null>(cardKey,null);
+  const [staged,setSelected]=useChoice<string|null>(cardKey,null,skipStorage);
   const ownTurn=view?.phase==='TRICK_PLAY' && view.trick.current===room.self;
   const selected=ownTurn && staged && view.self?.legalCards.includes(staged) ? staged : null;
   const [submitting,setSubmitting]=useState<string|null>(null);
@@ -64,7 +64,7 @@ export default function Tidecall({room,connected,send,start,rematch,manageBot,er
   useEffect(()=>{
     if(submitting===null)return;
     if(submitting!==cardKey || !selected){
-      try {sessionStorage.removeItem(submitting);}catch{/* Nothing to clear for this browser. */}
+      if(!skipStorage){try {sessionStorage.removeItem(submitting);}catch{/* Nothing to clear for this browser. */}}
       setSubmitting(null);
     }else if(!connected || error)setSubmitting(null);
   },[submitting,cardKey,selected,connected,error]);
@@ -90,7 +90,7 @@ export default function Tidecall({room,connected,send,start,rematch,manageBot,er
     if(!lockKey||!connected||lockPending)return;
     setLocking(lockKey);send(action);
   }
-  const [help,setHelp]=useState(localStorage.getItem('tidecall-help') !== 'hidden');
+  const [help,setHelp]=useState(()=>{ if(skipStorage)return false; try{return localStorage.getItem('tidecall-help') !== 'hidden';}catch{return true;} });
   const host=room.isHost;
   const invite=<dialog className="tc-dialog tc-invite" ref={inviteRef} aria-label="Tidecall invitation"><button className="tc-close" onClick={()=>inviteRef.current?.close()}>Close ×</button><h2>A place at the table.</h2><QRCodeSVG value={room.inviteUrl} size={180} marginSize={4} title="Scan to join Tidecall"/><code>{room.inviteUrl}</code><CopyInviteButton url={room.inviteUrl} label="Copy invitation"/></dialog>;
   const header=<header className="tc-header"><a href="/" className="tc-wordmark">OPEN TAVERNS <span>/ Tidecall</span></a><div><button onClick={()=>inviteRef.current?.showModal()}>Invite</button><RulesButton gameId="tidecall" locale={preferences.locale}/>{view&&<button type="button" className="tc-theme" aria-label={themeLabel} aria-pressed={preferences.afterHours} onClick={preferences.toggleTheme}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 2a8.8 8.8 0 1 0 8.4 12A9.9 9.9 0 0 1 13.5 2Z"/></svg><span>{themeLabel}</span></button>}</div></header>;

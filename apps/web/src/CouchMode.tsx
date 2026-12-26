@@ -14,6 +14,10 @@ import { applyAction as applyRailwright, createGame as createRailwright, project
 import { applyAction as applyMillbrook, createGame as createMillbrook, project as projectMillbrook, type Action as MillbrookAction, type Game as MillbrookGame } from '@opentaverns/millbrook';
 import { applyAction as applyMarketbell, createGame as createMarketbell, project as projectMarketbell, type Action as MarketbellAction, type Game as MarketbellGame } from '@opentaverns/marketbell';
 import { applyAction as applyIronbridge, createGame as createIronbridge, project as projectIronbridge, type Action as IronbridgeAction, type Game as IronbridgeGame } from '@opentaverns/ironbridge';
+import { applyAction as applyLanterns, createGame as createLanterns, project as projectLanterns, type Action as LanternsAction, type Game as LanternsGame } from '@opentaverns/lanterns';
+import { applyAction as applyWildways, createGame as createWildways, project as projectWildways, type Action as WildwaysAction, type Game as WildwaysGame } from '@opentaverns/wildways';
+import { applyAction as applyTidecall, createGame as createTidecall, project as projectTidecall, type Action as TidecallAction, type Game as TidecallGame } from '@opentaverns/tidecall';
+import { applyAction as applySaigonGrid, createGame as createSaigonGrid, project as projectSaigonGrid, type Action as SaigonGridAction, type Game as SaigonGridGame } from '@opentaverns/saigon-grid';
 import { gameCatalog } from '@opentaverns/game-catalog';
 import { CollectorBoard } from './Collector';
 import { LabyrinthBoard } from './Labyrinth';
@@ -30,6 +34,10 @@ import { RailwrightBoard } from './Railwright';
 import { MillbrookBoard } from './Millbrook';
 import { MarketbellBoard } from './Marketbell';
 import { IronbridgeBoard } from './Ironbridge';
+import { LanternsBoard } from './Lanterns';
+import Wildways from './Wildways';
+import Tidecall from './Tidecall';
+import SaigonGrid from './SaigonGrid';
 import { ClubPreferenceControls, ClubWordmark, useClubPreferences } from './ClubPreferences';
 import type { RulesLocale } from './Rules';
 import type { SupportedLocale } from './i18n/registry';
@@ -40,6 +48,7 @@ export const couchGameIds = [
   'collector', 'labyrinth', 'deepvault', 'guildforge',
   'gilded-bid', 'crownlands', 'telegraph', 'ink-and-ridge',
   'watchtower', 'mosaic', 'starloom', 'railwright', 'millbrook', 'marketbell', 'ironbridge',
+  'lanterns', 'wildways', 'tidecall', 'saigon-grid',
 ] as const;
 export type CouchGameId = typeof couchGameIds[number];
 
@@ -58,12 +67,17 @@ type CouchState =
   | { id: 'railwright'; game: RailwrightGame }
   | { id: 'millbrook'; game: MillbrookGame }
   | { id: 'marketbell'; game: MarketbellGame }
-  | { id: 'ironbridge'; game: IronbridgeGame };
+  | { id: 'ironbridge'; game: IronbridgeGame }
+  | { id: 'lanterns'; game: LanternsGame }
+  | { id: 'wildways'; game: WildwaysGame }
+  | { id: 'tidecall'; game: TidecallGame }
+  | { id: 'saigon-grid'; game: SaigonGridGame };
 
 type AnyCouchAction =
   | CollectorAction | LabyrinthAction | DeepvaultAction | GuildforgeAction
   | GildedBidAction | CrownlandsAction | TelegraphAction | InkRidgeAction
-  | WatchtowerAction | MosaicAction | StarloomAction | RailwrightAction | MillbrookAction | MarketbellAction | IronbridgeAction;
+  | WatchtowerAction | MosaicAction | StarloomAction | RailwrightAction | MillbrookAction | MarketbellAction | IronbridgeAction
+  | LanternsAction | WildwaysAction | TidecallAction | SaigonGridAction;
 
 const copy: Record<SupportedLocale, {
   title: string;
@@ -82,7 +96,7 @@ const copy: Record<SupportedLocale, {
 }> = {
   en: {
     title: 'Pass & play (Couch Mode)',
-    intro: 'Play 15 games locally on one device. Zero network calls and zero saved data — a privacy curtain hides hands and bids between turns.',
+    intro: 'Play 19 games locally on one device. Zero network calls and zero saved data — a privacy curtain hides hands and bids between turns.',
     back: 'Game shelf',
     gameLabel: 'Choose a game',
     playersLabel: 'Players',
@@ -97,7 +111,7 @@ const copy: Record<SupportedLocale, {
   },
   de: {
     title: 'Gemeinsam am Gerät',
-    intro: 'Spielt 15 Spiele lokal auf einem Gerät. Ohne Netzwerk und ohne Speicherung – ein Sichtschutz trennt die Züge.',
+    intro: 'Spielt 19 Spiele lokal auf einem Gerät. Ohne Netzwerk und ohne Speicherung – ein Sichtschutz trennt die Züge.',
     back: 'Zur Spieleauswahl',
     gameLabel: 'Spiel wählen',
     playersLabel: 'Personen',
@@ -112,7 +126,7 @@ const copy: Record<SupportedLocale, {
   },
   vi: {
     title: 'Chơi chung một máy',
-    intro: 'Chơi 15 trò chơi trực tiếp trên một thiết bị. Không gọi mạng và không lưu dữ liệu — màn che giữ kín tay bài giữa các lượt.',
+    intro: 'Chơi 19 trò chơi trực tiếp trên một thiết bị. Không gọi mạng và không lưu dữ liệu — màn che giữ kín tay bài giữa các lượt.',
     back: 'Về kệ trò chơi',
     gameLabel: 'Chọn trò chơi',
     playersLabel: 'Số người',
@@ -127,7 +141,7 @@ const copy: Record<SupportedLocale, {
   },
   fr: {
     title: 'Sur un appareil (Mode salon)',
-    intro: 'Jouez à 15 jeux en local sur un seul appareil. Sans réseau ni sauvegarde — un écran cache les mains et mises entre les tours.',
+    intro: 'Jouez à 19 jeux en local sur un seul appareil. Sans réseau ni sauvegarde — un écran cache les mains et mises entre les tours.',
     back: 'Bibliothèque',
     gameLabel: 'Choisir un jeu',
     playersLabel: 'Joueurs',
@@ -142,7 +156,7 @@ const copy: Record<SupportedLocale, {
   },
   es: {
     title: 'Un dispositivo (Modo sofá)',
-    intro: 'Juega 15 títulos localmente en un dispositivo. Sin red ni datos guardados — una cortina oculta manos y pujas entre turnos.',
+    intro: 'Juega 19 títulos localmente en un dispositivo. Sin red ni datos guardados — una cortina oculta manos y pujas entre turnos.',
     back: 'Estantería',
     gameLabel: 'Elegir juego',
     playersLabel: 'Jugadores',
@@ -165,7 +179,7 @@ function seatBounds(id: CouchGameId): [number, number] {
 }
 
 function nextSeat(state: CouchState): string | null {
-  if (state.game.phase === 'GAME_OVER') return null;
+  if (state.game.phase === 'GAME_OVER' || state.game.phase === 'MATCH_OVER') return null;
   if (state.id === 'deepvault') {
     return state.game.players.find(p => p.inCave && p.pending === null)?.id ?? null;
   }
@@ -177,6 +191,19 @@ function nextSeat(state: CouchState): string | null {
   }
   if (state.id === 'marketbell') {
     return state.game.players.find(p => p.pendingOrder === null)?.id ?? null;
+  }
+  if (state.id === 'tidecall') {
+    const g = state.game;
+    if (g.phase === 'FORECAST_REQUIRED') return g.players.find(p => p.forecast === null)?.id ?? null;
+    if (g.phase === 'COMPASS_REQUIRED') return g.players.find(p => p.compassDecision === null && !p.compassUsed)?.id ?? null;
+    if (g.phase === 'TRICK_PLAY') return g.trick.current ?? null;
+    return g.players[0]?.id ?? null;
+  }
+  if (state.id === 'saigon-grid') {
+    const g = state.game;
+    if (g.trade && g.phase !== 'AUCTION') return g.trade.to;
+    if (g.phase === 'AUCTION' && g.auction) return g.auction.active.find(id => id !== g.auction!.leader) ?? g.active;
+    return g.active;
   }
   return state.game.active;
 }
@@ -199,6 +226,10 @@ function createCouchState(id: CouchGameId, names: string[], seed: number): Couch
     case 'millbrook': return { id, game: createMillbrook(seats, seed) };
     case 'marketbell': return { id, game: createMarketbell(seats, seed) };
     case 'ironbridge': return { id, game: createIronbridge(seats, seed) };
+    case 'lanterns': return { id, game: createLanterns(seats, seed) };
+    case 'wildways': return { id, game: createWildways(seats, seed) };
+    case 'tidecall': return { id, game: createTidecall(seats, seed, 'RELAXED') };
+    case 'saigon-grid': return { id, game: createSaigonGrid(seats, seed) };
   }
 }
 
@@ -218,7 +249,7 @@ export default function CouchMode({ initialLocale }: { initialLocale?: RulesLoca
   const playerOptions = Array.from({ length: maxP - minP + 1 }, (_, i) => minP + i);
   const safeCount = Math.max(minP, Math.min(maxP, count));
   const activeSeat = match ? nextSeat(match) : null;
-  const over = match?.game.phase === 'GAME_OVER';
+  const over = match?.game.phase === 'GAME_OVER' || match?.game.phase === 'MATCH_OVER';
   const activeName = match && activeSeat ? match.game.players.find(p => p.id === activeSeat)?.name ?? activeSeat : '';
   const showCurtain = !!match && !over && activeSeat !== null && revealedFor !== activeSeat && safeCount > 1;
 
@@ -252,6 +283,10 @@ export default function CouchMode({ initialLocale }: { initialLocale?: RulesLoca
         case 'millbrook': next = { id: 'millbrook', game: applyMillbrook(match.game, seatId, action as MillbrookAction) }; break;
         case 'marketbell': next = { id: 'marketbell', game: applyMarketbell(match.game, seatId, action as MarketbellAction) }; break;
         case 'ironbridge': next = { id: 'ironbridge', game: applyIronbridge(match.game, seatId, action as IronbridgeAction) }; break;
+        case 'lanterns': next = { id: 'lanterns', game: applyLanterns(match.game, seatId, action as LanternsAction) }; break;
+        case 'wildways': next = { id: 'wildways', game: applyWildways(match.game, seatId, action as WildwaysAction) }; break;
+        case 'tidecall': next = { id: 'tidecall', game: applyTidecall(match.game, seatId, action as TidecallAction) }; break;
+        case 'saigon-grid': next = { id: 'saigon-grid', game: applySaigonGrid(match.game, seatId, action as SaigonGridAction) }; break;
       }
       const afterSeat = nextSeat(next);
       setMatch(next);
@@ -348,6 +383,26 @@ export default function CouchMode({ initialLocale }: { initialLocale?: RulesLoca
           {match.id === 'millbrook' && <MillbrookBoard game={projectMillbrook(match.game, over ? null : activeSeat)} selfId={over ? null : activeSeat} send={a => activeSeat && applyMove(activeSeat, a)} rematch={() => startMatch('millbrook')} error={error} isHost={true} locale={locale} />}
           {match.id === 'marketbell' && <MarketbellBoard game={projectMarketbell(match.game, over ? null : activeSeat)} selfId={over ? null : activeSeat} send={a => activeSeat && applyMove(activeSeat, a)} rematch={() => startMatch('marketbell')} error={error} isHost={true} locale={locale} />}
           {match.id === 'ironbridge' && <IronbridgeBoard game={projectIronbridge(match.game, over ? null : activeSeat)} selfId={over ? null : activeSeat} send={a => activeSeat && applyMove(activeSeat, a)} rematch={() => startMatch('ironbridge')} error={error} isHost={true} locale={locale} />}
+          {match.id === 'lanterns' && <LanternsBoard game={projectLanterns(match.game, over ? null : activeSeat)} selfId={over ? null : activeSeat} send={a => activeSeat && applyMove(activeSeat, a)} rematch={() => startMatch('lanterns')} error={error} isHost={true} locale={locale} />}
+          {match.id === 'wildways' && (
+            <Wildways
+              room={{ partyId: undefined, matchId: 'couch', code: 'COUCH', gameId: 'wildways', inviteUrl: '', host: 'seat-1', hostName: fakeSeats[0]?.name ?? '', hostOnly: false, isHost: true, self: over ? null : activeSeat, spectator: over, seats: fakeSeats, game: projectWildways(match.game), deadlineAt: null }}
+              send={a => activeSeat && applyMove(activeSeat, a)} rematch={() => startMatch('wildways')} error={error} practiceLocale={locale}
+            />
+          )}
+          {match.id === 'tidecall' && (
+            <Tidecall
+              skipStorage={true}
+              room={{ partyId: undefined, matchId: 'couch', code: 'COUCH', inviteUrl: '', host: 'seat-1', hostName: fakeSeats[0]?.name ?? '', hostOnly: false, isHost: true, self: over ? null : activeSeat, seats: fakeSeats, game: projectTidecall(match.game, over ? null : activeSeat), deadlineAt: null }}
+              connected={true} send={a => activeSeat && applyMove(activeSeat, a)} start={() => {}} rematch={() => startMatch('tidecall')} manageBot={() => {}} error={error}
+            />
+          )}
+          {match.id === 'saigon-grid' && (
+            <SaigonGrid
+              room={{ partyId: undefined, matchId: 'couch', code: 'COUCH', inviteUrl: '', gameId: 'saigon-grid', host: 'seat-1', hostName: fakeSeats[0]?.name ?? '', hostOnly: false, isHost: true, self: over ? null : activeSeat, spectator: over, seats: fakeSeats, game: projectSaigonGrid(match.game) }}
+              connected={true} send={a => activeSeat && applyMove(activeSeat, a)} start={() => {}} manageBot={async () => {}} error={error}
+            />
+          )}
           {match.id === 'guildforge' && (
             <Guildforge
               room={{ game: projectGuildforge(match.game, over ? null : activeSeat), self: over ? null : activeSeat, code: '', matchId: 'couch', spectator: over, isHost: true }}

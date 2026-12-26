@@ -15,6 +15,7 @@ type Seat = { id: string; name: string; connected: boolean; bot: boolean };
 type LobbyRoom = {
   gameId: GameId; code: string; inviteUrl: string; seats: Seat[]; partyId?: string;
   presetId?: string;
+  cipherCustomWordCount?: number;
   botDifficulty?: 'casual' | 'standard';
   host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean;
 };
@@ -33,6 +34,7 @@ type Props = LobbyOptions & {
   kickSeat?: (seatId: string) => Promise<void>;
   switchGame?: (gameId: GameId) => Promise<void>;
   selectPreset?: (presetId: string) => Promise<void>;
+  saveCustomWords?: (words: string[] | null) => Promise<void>;
   settings?: ReactNode;
   setupReady?: boolean;
   assignments?: ReadonlyMap<string, string>;
@@ -51,15 +53,17 @@ export function ConnectionNotice({ preferences, retry, retrying = false }: Pick<
   </div>;
 }
 
-export function ClubLobby({ room, preferences, connected, retry, error, start, manageBot, kickSeat, switchGame, selectPreset, settings, setupReady = true, assignments }: Props) {
+export function ClubLobby({ room, preferences, connected, retry, error, start, manageBot, kickSeat, switchGame, selectPreset, saveCustomWords, settings, setupReady = true, assignments }: Props) {
   const { uiLocale: locale, afterHours } = preferences;
   const text = lobbyText[locale];
   const { name, minPlayers, maxPlayers } = gameCatalog[room.gameId];
-  const [busy, setBusy] = useState<'start' | 'seats' | 'kick' | 'switch' | 'preset' | null>(null);
+  const [busy, setBusy] = useState<'start' | 'seats' | 'kick' | 'switch' | 'preset' | 'words' | null>(null);
   const [botDiff, setBotDiff] = useState<'casual' | 'standard'>(room.botDifficulty ?? 'standard');
   const [nextGame, setNextGame] = useState<GameId>(room.gameId);
   const [gamePresets, setGamePresets] = useState<readonly AnyPreset[]>([]);
+  const [rawWords, setRawWords] = useState('');
   const actionPending = useRef(false);
+  const parsedWords = [...new Set(rawWords.split(/[,\n]+/).map(w => w.trim()).filter(Boolean))];
   useEffect(() => {
     if (room.gameId === 'werewolf' || room.gameId === 'night-transit') { setGamePresets([]); return; }
     let alive = true;
@@ -74,7 +78,7 @@ export function ClubLobby({ room, preferences, connected, retry, error, start, m
   const readiness = room.seats.length < minPlayers ? text.minimum(minPlayers)
     : hasAway ? (room.partyId ? text.partyAwayHint : text.awayHint) : setupReady ? text.enough : text.unsaved;
 
-  async function act(kind: 'start' | 'seats' | 'kick' | 'switch' | 'preset', target?: string) {
+  async function act(kind: 'start' | 'seats' | 'kick' | 'switch' | 'preset' | 'words', target?: string) {
     if (actionPending.current) return;
     actionPending.current = true;
     setBusy(kind);
@@ -84,6 +88,7 @@ export function ClubLobby({ room, preferences, connected, retry, error, start, m
       else if (kind === 'kick' && kickSeat && target) await kickSeat(target);
       else if (kind === 'switch' && switchGame && target) await switchGame(target as GameId);
       else if (kind === 'preset' && selectPreset && target) await selectPreset(target);
+      else if (kind === 'words' && saveCustomWords) await saveCustomWords(target === 'clear' ? null : parsedWords);
     }
     finally { actionPending.current = false; setBusy(null); }
   }
@@ -186,6 +191,24 @@ export function ClubLobby({ room, preferences, connected, retry, error, start, m
             </div>
             {room.presetId && <p className="club-table-note">{gamePresets.find(p => p.id === room.presetId)?.descriptions[locale]}</p>}
           </section>
+        )}
+        {room.gameId === 'cipher' && room.isHost && !room.partyId && saveCustomWords && (
+          <details className="club-game-setup club-custom-words">
+            <summary>{text.customWords}{room.cipherCustomWordCount ? ` · ${text.customWordsActive(room.cipherCustomWordCount)}` : ''}</summary>
+            <div className="club-setup-fields">
+              <p className="club-table-note">{text.customWordsHint} ({parsedWords.length} / 25 min)</p>
+              <textarea
+                rows={4}
+                value={rawWords}
+                onChange={e => setRawWords(e.currentTarget.value)}
+                aria-label={text.customWords}
+              />
+              <div className="club-table-bar-group">
+                <button type="button" className="club-button" disabled={!connected || !!busy || parsedWords.length < 25} onClick={() => void act('words', 'save')}>{text.customWordsSave}</button>
+                <button type="button" className="club-button" disabled={!connected || !!busy || (!rawWords && !room.cipherCustomWordCount)} onClick={() => { setRawWords(''); void act('words', 'clear'); }}>{text.customWordsClear}</button>
+              </div>
+            </div>
+          </details>
         )}
         {settings && <section className="club-game-setup" id="club-game-setup" aria-labelledby="setup-heading">
           <h2 id="setup-heading">{text.settings}</h2>

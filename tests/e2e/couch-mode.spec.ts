@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('Couch Mode runs offline with zero network/storage and privacy curtains across 15 games', async ({ page }) => {
+test('Couch Mode runs offline with zero network/storage and privacy curtains across 19 games', async ({ page }) => {
   const apiCalls: string[] = [];
   const wsCalls: string[] = [];
   page.on('request', req => {
@@ -17,7 +17,7 @@ test('Couch Mode runs offline with zero network/storage and privacy curtains acr
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/couch');
   await expect(page.getByRole('heading', { name: 'Pass & play (Couch Mode)' })).toBeVisible();
-  await expect(page.getByLabel('Choose a game').locator('option')).toHaveCount(15);
+  await expect(page.getByLabel('Choose a game').locator('option')).toHaveCount(19);
 
   await page.getByLabel('Player 1').fill('Ada');
   await page.getByLabel('Player 2').fill('Ben');
@@ -42,7 +42,20 @@ test('Couch Mode runs offline with zero network/storage and privacy curtains acr
   await page.getByRole('button', { name: 'Lock sealed bid' }).click();
   await expect(page.getByRole('heading', { name: /Pass device to/ })).toBeVisible();
 
-  // Verify Mosaic renders safely with thrown localStorage.
+  // Verify Lanterns and Tidecall render safely with thrown Storage.
+  await page.getByRole('button', { name: 'Change game / seats' }).click();
+  await page.getByLabel('Choose a game').selectOption('lanterns');
+  await page.getByRole('button', { name: 'Start pass & play' }).click();
+  await page.getByRole('button', { name: 'Tap to reveal' }).click();
+  await expect(page.getByRole('region', { name: /Missions/i })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Change game / seats' }).click();
+  await page.getByLabel('Choose a game').selectOption('tidecall');
+  await expect(page.getByLabel('Players')).toHaveValue('3');
+  await page.getByRole('button', { name: 'Start pass & play' }).click();
+  await page.getByRole('button', { name: 'Tap to reveal' }).click();
+  await expect(page.getByText(/Forecast/i).first()).toBeVisible();
+
   await page.getByRole('button', { name: 'Change game / seats' }).click();
   await page.getByLabel('Choose a game').selectOption('mosaic');
   await page.getByRole('button', { name: 'Start pass & play' }).click();

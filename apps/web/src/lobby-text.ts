@@ -25,6 +25,8 @@ const en = {
   reactLabel: 'Table reactions',
   reactions: { thinking: 'Thinking…', nice: 'Nice move', ready: 'Ready', gg: 'GG' },
   tvView: 'TV Screen', exitTv: 'Exit TV Screen',
+  customWords: 'Custom word pack', customWordsHint: 'Enter 25–200 unique words (comma or newline separated).',
+  customWordsSave: 'Use pack', customWordsClear: 'Clear', customWordsActive: (n: number) => `Using ${n} custom words`,
 };
 
 type Text = typeof en;
@@ -55,6 +57,8 @@ export const lobbyText: Record<SupportedLocale, Text> = {
     reactLabel: 'Tischreaktionen',
     reactions: { thinking: 'Überlege …', nice: 'Guter Zug', ready: 'Bereit', gg: 'GG' },
     tvView: 'TV-Ansicht', exitTv: 'TV-Ansicht schließen',
+    customWords: 'Eigenes Wortset', customWordsHint: '25–200 eindeutige Wörter (Komma oder Zeilenumbruch).',
+    customWordsSave: 'Set nutzen', customWordsClear: 'Leeren', customWordsActive: n => `${n} eigene Wörter aktiv`,
   },
   vi: {
     table: 'Bàn', players: 'Chỗ chơi', you: 'Bạn', host: 'Chủ bàn', connected: 'Có mặt', away: 'Vắng mặt', bot: 'Máy',
@@ -81,6 +85,8 @@ export const lobbyText: Record<SupportedLocale, Text> = {
     reactLabel: 'Phản hồi bàn',
     reactions: { thinking: 'Đang nghĩ…', nice: 'Nước hay', ready: 'Sẵn sàng', gg: 'GG' },
     tvView: 'Màn hình TV', exitTv: 'Thoát màn TV',
+    customWords: 'Bộ từ tùy chỉnh', customWordsHint: 'Nhập 25–200 từ không trùng (phân cách bằng dấu phẩy hoặc xuống dòng).',
+    customWordsSave: 'Dùng bộ từ', customWordsClear: 'Xóa', customWordsActive: n => `Đang dùng ${n} từ tùy chỉnh`,
   },
   fr: {
     table: 'Table', players: 'Places', you: 'Vous', host: 'Hôte', connected: 'Présent', away: 'Absent', bot: 'Bot',
@@ -107,6 +113,8 @@ export const lobbyText: Record<SupportedLocale, Text> = {
     reactLabel: 'Réactions de table',
     reactions: { thinking: 'Réflexion…', nice: 'Beau coup', ready: 'Prêt', gg: 'GG' },
     tvView: 'Écran TV', exitTv: 'Quitter TV',
+    customWords: 'Mots personnalisés', customWordsHint: 'Entrez 25 à 200 mots uniques (virgule ou nouvelle ligne).',
+    customWordsSave: 'Utiliser', customWordsClear: 'Effacer', customWordsActive: n => `${n} mots personnalisés actifs`,
   },
   es: {
     table: 'Mesa', players: 'Plazas', you: 'Tú', host: 'Anfitrión', connected: 'Aquí', away: 'Ausente', bot: 'Bot',
@@ -133,5 +141,7 @@ export const lobbyText: Record<SupportedLocale, Text> = {
     reactLabel: 'Reacciones de mesa',
     reactions: { thinking: 'Pensando…', nice: 'Buena jugada', ready: 'Listo', gg: 'GG' },
     tvView: 'Pantalla TV', exitTv: 'Salir de TV',
+    customWords: 'Lista personalizada', customWordsHint: 'Escribe 25–200 palabras únicas (coma o salto de línea).',
+    customWordsSave: 'Usar lista', customWordsClear: 'Limpiar', customWordsActive: n => `${n} palabras personalizadas activas`,
   },
 };

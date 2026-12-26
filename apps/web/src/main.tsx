@@ -127,7 +127,7 @@ function ClockworkHistoryRoute({partyId}:{partyId:string}){
 const GameNight = gameNightEnabled ? lazy(() => import('./GameNight')) : null;
 const Lesson = resolveLearningRoute(location.pathname);
 type TableReaction = { id: string; seatName: string; kind: 'thinking' | 'nice' | 'ready' | 'gg'; at: number };
-type RoomBase = { matchId: string; code: string; inviteUrl: string; partyId?: string; presetId?: string; botDifficulty?: 'casual' | 'standard'; paused?: boolean; nudge?: { seq: number; at: number }; reactions?: TableReaction[]; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean; hasHuman?: boolean }[] };
+type RoomBase = { matchId: string; code: string; inviteUrl: string; partyId?: string; presetId?: string; cipherCustomWordCount?: number; botDifficulty?: 'casual' | 'standard'; paused?: boolean; nudge?: { seq: number; at: number }; reactions?: TableReaction[]; host: string; hostName: string; hostOnly: boolean; isHost: boolean; self: string | null; spectator: boolean; seats: { id: string; name: string; connected: boolean; bot: boolean; hasHuman?: boolean }[] };
 type HearthRoomView = RoomBase & { gameId: 'hearthlands'; game: View | null };
 type GridRoomView = RoomBase & { gameId: 'saigon-grid'; game: GridView | null };
 type BlackoutRoomView = RoomBase & { gameId: 'blackout'; game: BlackoutView | null; deadlineAt: number | null };
@@ -349,6 +349,7 @@ function App() {
   async function kickSeat(seatId: string) { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/kick`, { seatId })); } catch (e) { setError((e as Error).message); } }
   async function switchGame(nextGameId: GameId) { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/switch`, { gameId: nextGameId })); } catch (e) { setError((e as Error).message); } }
   async function selectPreset(presetId: string) { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/preset`, { presetId })); } catch (e) { setError((e as Error).message); } }
+  async function saveCustomWords(customWords: string[] | null) { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/setup`, { customWords })); } catch (e) { setError((e as Error).message); } }
   async function togglePause() { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/pause`, {})); } catch (e) { setError((e as Error).message); } }
   async function sendNudge() { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/nudge`, {})); } catch (e) { setError((e as Error).message); } }
   async function setSeatBot(seatId: string, bot: boolean) { try { receiveRoom(await post<RoomView>(`/api/tables/${code}/seat-bot`, { seatId, bot })); } catch (e) { setError((e as Error).message); } }
@@ -370,7 +371,7 @@ function App() {
     if (isNewGame(room.gameId) && !previewAccess) return <main className="club-surface" lang={preferences.locale}><p role="status">{previewAccess === null ? lobbyText[preferences.locale].openingTable : {en:'This game is unavailable.',de:'Dieses Spiel ist nicht verfügbar.',vi:'Trò chơi này không khả dụng.'}[preferences.locale]}</p><a href="/">{lobbyText[preferences.locale].back}</a></main>;
     const actions = { send, start, rematch, manageBot, error };
     if (lobby && room.gameId !== 'werewolf' && room.gameId !== 'night-transit') {
-      return <ClubLobby {...lobby} room={room} error={error} start={start} manageBot={manageBot} kickSeat={kickSeat} switchGame={switchGame} selectPreset={selectPreset}/>;
+      return <ClubLobby {...lobby} room={room} error={error} start={start} manageBot={manageBot} kickSeat={kickSeat} switchGame={switchGame} selectPreset={selectPreset} saveCustomWords={saveCustomWords}/>;
     }
 
     const matchOver = !!room.game && 'phase' in room.game && (room.game.phase === 'GAME_OVER' || room.game.phase === 'MATCH_OVER');
