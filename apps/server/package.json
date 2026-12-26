@@ -39,6 +39,7 @@
     "@opentaverns/ironbridge": "*",
     "@opentaverns/lanterns": "*",
     "@opentaverns/chalice": "*",
-    "@opentaverns/scriptorium": "*"
+    "@opentaverns/scriptorium": "*",
+    "@opentaverns/courtyard": "*"
   }
 }

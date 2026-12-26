@@ -24,6 +24,7 @@ const lessons: Record<GameId, boolean> = {
   lanterns: flags.lanternsTutorialEnabled,
   chalice: flags.chaliceTutorialEnabled,
   scriptorium: flags.scriptoriumTutorialEnabled,
+  courtyard: flags.courtyardTutorialEnabled,
 };
 const practice: Partial<Record<GameId, boolean>> = {
   mosaic: flags.mosaicPracticeEnabled, wildways: flags.wildwaysPracticeEnabled,
@@ -46,6 +47,7 @@ const practice: Partial<Record<GameId, boolean>> = {
   lanterns: flags.lanternsPracticeEnabled,
   chalice: flags.chalicePracticeEnabled,
   scriptorium: flags.scriptoriumPracticeEnabled,
+  courtyard: flags.courtyardPracticeEnabled,
 };
 const copy = {
   en: {

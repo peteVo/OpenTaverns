@@ -31,6 +31,8 @@ import {
   chaliceTutorialEnabled,
   scriptoriumPracticeEnabled,
   scriptoriumTutorialEnabled,
+  courtyardPracticeEnabled,
+  courtyardTutorialEnabled,
   watchtowerPracticeEnabled,
   watchtowerTutorialEnabled,
   guildforgePracticeEnabled,
@@ -62,7 +64,7 @@ export type StandardRoom = { game: unknown; self: string | null; code: string; s
 export type StandardGameProps = { room: StandardRoom; send: (action: never) => void; rematch: () => void; error: string };
 
 export const standardGameIds = new Set([
-  'collector', 'labyrinth', 'deepvault', 'watchtower', 'ink-and-ridge', 'gilded-bid', 'crownlands', 'telegraph', 'railwright', 'millbrook', 'marketbell', 'ironbridge', 'lanterns', 'chalice', 'scriptorium',
+  'collector', 'labyrinth', 'deepvault', 'watchtower', 'ink-and-ridge', 'gilded-bid', 'crownlands', 'telegraph', 'railwright', 'millbrook', 'marketbell', 'ironbridge', 'lanterns', 'chalice', 'scriptorium', 'courtyard',
 ]);
 
 export const gameRenderers = {
@@ -93,6 +95,7 @@ export const gameRenderers = {
   lanterns: lazy(() => import('./Lanterns')),
   chalice: lazy(() => import('./Chalice')),
   scriptorium: lazy(() => import('./Scriptorium')),
+  courtyard: lazy(() => import('./Courtyard')),
 };
 
 export const learningRoutes: Record<string, ComponentType<LessonProps> | null> = {
@@ -149,6 +152,8 @@ export const learningRoutes: Record<string, ComponentType<LessonProps> | null> =
   '/practice/chalice': chalicePracticeEnabled ? lazy(() => import('./tutorials/ChalicePractice').then(m => ({ default: m.ChalicePractice }))) : null,
   '/learn/scriptorium': scriptoriumTutorialEnabled ? lazy(() => import('./tutorials/ScriptoriumPractice').then(m => ({ default: m.ScriptoriumTutorial }))) : null,
   '/practice/scriptorium': scriptoriumPracticeEnabled ? lazy(() => import('./tutorials/ScriptoriumPractice').then(m => ({ default: m.ScriptoriumPractice }))) : null,
+  '/learn/courtyard': courtyardTutorialEnabled ? lazy(() => import('./tutorials/CourtyardPractice').then(m => ({ default: m.CourtyardTutorial }))) : null,
+  '/practice/courtyard': courtyardPracticeEnabled ? lazy(() => import('./tutorials/CourtyardPractice').then(m => ({ default: m.CourtyardPractice }))) : null,
 };
 
 export function resolveLearningRoute(pathname: string): ComponentType<LessonProps> | null {

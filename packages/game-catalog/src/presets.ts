@@ -226,7 +226,7 @@ export const hearthlandsPresets: readonly CuratedPreset<HearthlandsPresetId, Pac
 
 export type ExpandedPresetGameId =
   | 'watchtower' | 'ink-and-ridge' | 'gilded-bid' | 'crownlands' | 'telegraph'
-  | 'railwright' | 'millbrook' | 'marketbell' | 'ironbridge' | 'lanterns' | 'chalice' | 'scriptorium';
+  | 'railwright' | 'millbrook' | 'marketbell' | 'ironbridge' | 'lanterns' | 'chalice' | 'scriptorium' | 'courtyard';
 
 const makePair = (
   id: string,
@@ -324,6 +324,13 @@ export const expandedPresets: Record<ExpandedPresetGameId, readonly CuratedPrese
     { en: 'Grand Library', de: 'Große Bibliothek', vi: 'Đại thư viện', fr: 'Grande bibliothèque', es: 'Gran biblioteca' },
     { en: 'Standard guild market race for Masterworks.', de: 'Klassisches Rennen um Meisterwerke.', vi: 'Đua mua Kiệt Tác chuẩn.', fr: 'Course classique aux chefs-d’œuvre.', es: 'Carrera clásica por obras maestras.' },
     [8, 8],
+  ),
+  courtyard: makePair('courtyard',
+    { en: 'Pocket Plot', de: 'Kleines Beet', vi: 'Vườn nhỏ', fr: 'Petit jardin', es: 'Patio corto' },
+    { en: 'Quick polyomino packing session.', de: 'Schnelles Garten-Puzzle.', vi: 'Xếp gạch vườn nhanh gọn.', fr: 'Puzzle rapide de tuiles.', es: 'Puzle rápido de losetas.' },
+    { en: 'Royal Garden', de: 'Königsgarten', vi: 'Ngự uyển', fr: 'Jardin royal', es: 'Jardín real' },
+    { en: 'Standard 6-round courtyard design.', de: 'Klassische 6-Runden-Gartenplanung.', vi: 'Đủ 6 vòng thiết kế sân vườn.', fr: 'Création complète en 6 manches.', es: 'Diseño completo de 6 rondas.' },
+    [6, 6],
   ),
 };
 

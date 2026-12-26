@@ -336,4 +336,16 @@ export const frenchRules: Record<GameId, RulesData> = {
       sec('decks', 'Pioche privée', 'Votre main et l’ordre de votre pioche restent privés. Une pioche vide remélange votre défausse.'),
     ],
   },
+  courtyard: {
+    title: 'Courtyard',
+    summary: 'Choisissez des tuiles polyominos dans un anneau, pivotez-les et remplissez votre cour 6×6 de fleurs et fontaines.',
+    quick: [
+      'Choisissez parmi les 3 prochaines tuiles, pivotez-la (0°–270°) et posez-la sur des cases libres.',
+      'Ou posez un galet 1×1 si aucune tuile ne rentre.',
+      'Lignes/colonnes complètes (+4), grand massif fleuri (+2/case), fontaines fleuries (+3), cases vides (−1).',
+    ],
+    sections: [
+      sec('solo', '1–5 joueurs', 'Jouez en solo pour battre votre record ou jusqu’à 5 jardiniers sur le même anneau.'),
+    ],
+  },
 };

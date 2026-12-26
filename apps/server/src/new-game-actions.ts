@@ -16,6 +16,7 @@ import type { Action as IronbridgeAction } from '@opentaverns/ironbridge';
 import type { Action as LanternsAction } from '@opentaverns/lanterns';
 import type { Action as ChaliceAction } from '@opentaverns/chalice';
 import type { Action as ScriptoriumAction } from '@opentaverns/scriptorium';
+import type { Action as CourtyardAction } from '@opentaverns/courtyard';
 
 const revision=z.number().int().nonnegative();
 const card=z.enum(cardIds);
@@ -87,4 +88,9 @@ const scriptoriumIntent = z.discriminatedUnion('type', [
   z.object({ type: z.literal('END_TURN'), revision }).strict(),
 ]);
 export const parseChaliceAction=(raw:unknown):ChaliceAction=>chaliceIntent.parse(raw);
+const courtyardIntent = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('PLACE_TILE'), revision, offerIndex: z.number().int().min(0).max(2), rotation: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]), x: z.number().int().min(0).max(5), y: z.number().int().min(0).max(5) }).strict(),
+  z.object({ type: z.literal('PEBBLE'), revision, x: z.number().int().min(0).max(5), y: z.number().int().min(0).max(5) }).strict(),
+]);
 export const parseScriptoriumAction=(raw:unknown):ScriptoriumAction=>scriptoriumIntent.parse(raw);
+export const parseCourtyardAction=(raw:unknown):CourtyardAction=>courtyardIntent.parse(raw);

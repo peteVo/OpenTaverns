@@ -36,18 +36,19 @@ import * as ironbridge from '@opentaverns/ironbridge';
 import * as lanterns from '@opentaverns/lanterns';
 import * as chalice from '@opentaverns/chalice';
 import * as scriptorium from '@opentaverns/scriptorium';
+import * as courtyard from '@opentaverns/courtyard';
 import { actionSchema, blackoutActionSchema, clockworkActionSchema, gridActionSchema, mosaicActionSchema, nightActionSchema, starloomActionSchema, tidecallActionSchema, werewolfActionSchema, wildwaysActionSchema } from './game-action-schemas';
-import { parseChaliceAction, parseCipherAction, parseCollectorAction, parseCrownlandsAction, parseDeepvaultAction, parseGildedBidAction, parseGuildAction, parseInkRidgeAction, parseIronbridgeAction, parseLabyrinthAction, parseLanternsAction, parseMarketbellAction, parseMillbrookAction, parseRailwrightAction, parseScriptoriumAction, parseTelegraphAction, parseWatchtowerAction } from './new-game-actions';
+import { parseChaliceAction, parseCipherAction, parseCollectorAction, parseCourtyardAction, parseCrownlandsAction, parseDeepvaultAction, parseGildedBidAction, parseGuildAction, parseInkRidgeAction, parseIronbridgeAction, parseLabyrinthAction, parseLanternsAction, parseMarketbellAction, parseMillbrookAction, parseRailwrightAction, parseScriptoriumAction, parseTelegraphAction, parseWatchtowerAction } from './new-game-actions';
 
 export type AnyGame =
   | HearthlandsGame | grid.Game | blackout.Game | tidecall.Game | werewolf.Game
   | mosaic.Game | wildways.Game | clockwork.Game | starloom.Game | night.Game
-  | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game | inkRidge.Game | gildedBid.Game | crownlands.Game | telegraph.Game | railwright.Game | millbrook.Game | marketbell.Game | ironbridge.Game | lanterns.Game | chalice.Game | scriptorium.Game;
+  | cipher.Game | guild.Game | collector.Game | labyrinth.Game | deepvault.Game | watchtower.Game | inkRidge.Game | gildedBid.Game | crownlands.Game | telegraph.Game | railwright.Game | millbrook.Game | marketbell.Game | ironbridge.Game | lanterns.Game | chalice.Game | scriptorium.Game | courtyard.Game;
 
 export type AnyView =
   | ReturnType<typeof projectHearthlands> | grid.View | blackout.View | tidecall.View | werewolf.View
   | mosaic.View | wildways.View | clockwork.View | starloom.View | night.View
-  | cipher.View | guild.View | collector.View | labyrinth.View | deepvault.View | watchtower.View | inkRidge.View | gildedBid.View | crownlands.View | telegraph.View | railwright.View | millbrook.View | marketbell.View | ironbridge.View | lanterns.View | chalice.View | scriptorium.View;
+  | cipher.View | guild.View | collector.View | labyrinth.View | deepvault.View | watchtower.View | inkRidge.View | gildedBid.View | crownlands.View | telegraph.View | railwright.View | millbrook.View | marketbell.View | ironbridge.View | lanterns.View | chalice.View | scriptorium.View | courtyard.View;
 
 export type AdapterSeat = { id: string; name: string };
 export type BotSeat = { id: string; bot: boolean };
@@ -651,6 +652,25 @@ export const gameAdapters: Record<GameId, GameAdapter> = {
       if (!seat?.bot) return null;
       const action = scriptorium.nextBotAction(scriptorium.project(state, seat.id), ctx.difficulty);
       return action ? { game: scriptorium.applyAction(state, seat.id, action), delayMs: 120 } : null;
+    },
+  },
+  courtyard: {
+    botPrefix: 'Gardener',
+    create: c => courtyard.createGame(seatsOnly(c.seats), c.seed),
+    validate: g => courtyard.validateGame(g as courtyard.Game),
+    project: (g, v) => courtyard.project(g as courtyard.Game, v),
+    deadlineSeconds: () => null,
+    apply: (g, actorId, raw, rev) => {
+      const state = g as courtyard.Game;
+      assertExactRevision(rev, state.revision, 'The courtyard moved on. Review the latest state.');
+      return courtyard.applyAction(state, actorId, parseCourtyardAction(raw));
+    },
+    botStep: (g, seats, ctx) => {
+      const state = g as courtyard.Game;
+      const seat = seats.find(s => s.id === state.active);
+      if (!seat?.bot) return null;
+      const action = courtyard.nextBotAction(courtyard.project(state, seat.id), ctx.difficulty);
+      return action ? { game: courtyard.applyAction(state, seat.id, action), delayMs: 140 } : null;
     },
   },
 };

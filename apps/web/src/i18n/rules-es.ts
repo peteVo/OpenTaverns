@@ -326,4 +326,16 @@ export const spanishRules: Record<GameId, RulesData> = {
       sec('decks', 'Mazo privado', 'Tu mano y el orden del mazo son privados. Un mazo vacío baraja tu descarte.'),
     ],
   },
+  courtyard: {
+    title: 'Courtyard',
+    summary: 'Elige losetas poliominó de un anillo, rótalas y llena tu patio 6×6 de flores y fuentes.',
+    quick: [
+      'Elige 1 de las próximas 3 losetas, rótala (0°–270°) y colócala en casillas libres.',
+      'O usa un guijarro 1×1 si ninguna loseta encaja.',
+      'Filas/columnas llenas (+4), mayor grupo de flores (+2/casilla), fuentes junto a flores (+3), vacías (−1).',
+    ],
+    sections: [
+      sec('solo', '1–5 jugadores', 'Juega solo por tu récord o hasta 5 jardineros en el mismo anillo.'),
+    ],
+  },
 };
